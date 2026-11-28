@@ -20,6 +20,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch-size", type=int, help="Embedding batch size; defaults to the existing pipeline setting.")
     parser.add_argument("--arxiv-source", choices=("grobid", "extracted-text"), default="grobid")
+    parser.add_argument(
+        "--with-visual",
+        action="store_true",
+        help="Also detect/crop visual regions with GROBID/optional Docling and index ColPali-family vectors.",
+    )
     args = parser.parse_args()
 
     run_step("Downloading and extracting the arXiv corpus", [
@@ -35,6 +40,13 @@ def main() -> int:
     run_step("Indexing arXiv into its Qdrant collection", [
         sys.executable, "retrieval/qdrant_setup.py"
     ])
+    if args.with_visual:
+        run_step("Detecting and cropping tables, figures, and equations", [
+            sys.executable, "scripts/extract_visual_regions.py"
+        ])
+        run_step("Embedding and indexing visual regions", [
+            sys.executable, "scripts/index_visual_regions.py"
+        ])
     return 0
 
 

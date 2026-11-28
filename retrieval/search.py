@@ -5,6 +5,7 @@ import argparse
 import json
 import os
 import sys
+import time
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,7 @@ if str(ROOT) not in sys.path:
 QWEN_MODEL = "Qwen/Qwen3-Embedding-8B"
 COLBERT_MODEL = "colbert-ir/colbertv2.0"
 RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+QUERY_HTTP_ATTEMPTS = 3
 
 
 class Retriever:
@@ -40,7 +42,31 @@ class Retriever:
 
     def encode_query(self, query: str) -> list[float]:
         if self.encoder is None:
-            self.encoder = SentenceTransformer(self.model_name, trust_remote_code=True)
+            if self.model_name == QWEN_MODEL:
+                import torch
+                from transformers import BitsAndBytesConfig
+
+                if not torch.cuda.is_available():
+                    raise RuntimeError(
+                        "Qwen3-Embedding-8B query encoding requires CUDA with the configured 4-bit loader."
+                    )
+                self.encoder = SentenceTransformer(
+                    self.model_name,
+                    model_kwargs={
+                        "quantization_config": BitsAndBytesConfig(
+                            load_in_4bit=True,
+                            bnb_4bit_quant_type="nf4",
+                            bnb_4bit_compute_dtype=torch.float16,
+                        ),
+                        "torch_dtype": torch.float16,
+                    },
+                    device="cuda",
+                    tokenizer_kwargs={"padding_side": "left"},
+                    trust_remote_code=True,
+                )
+                self.encoder.max_seq_length = 2000
+            else:
+                self.encoder = SentenceTransformer(self.model_name, trust_remote_code=True)
         vector = self.encoder.encode_query(query, normalize_embeddings=True)
         return np.asarray(vector, dtype=np.float32).tolist()
 
@@ -71,8 +97,31 @@ class Retriever:
         base_url = os.environ["QDRANT_URL"].rstrip("/")
         headers = {"api-key": os.environ["QDRANT_API_KEY"], "Content-Type": "application/json"}
         url = f"{base_url}/collections/{self.collection}/points/query"
-        response = httpx.post(url, json=body, headers=headers, timeout=60.0)
-        response.raise_for_status()
+        last_error: Exception | None = None
+        for attempt in range(QUERY_HTTP_ATTEMPTS):
+            try:
+                response = httpx.post(url, json=body, headers=headers, timeout=60.0)
+                if response.is_error:
+                    detail = response.text[:1000]
+                    if response.status_code == 429 or response.status_code >= 500:
+                        last_error = RuntimeError(
+                            f"HTTP {response.status_code} from Qdrant: {detail}"
+                        )
+                    else:
+                        raise RuntimeError(
+                            f"Qdrant rejected the query with HTTP {response.status_code}: {detail}"
+                        )
+                else:
+                    break
+            except httpx.TransportError as exc:
+                last_error = exc
+            if attempt + 1 < QUERY_HTTP_ATTEMPTS:
+                time.sleep(2**attempt)
+        else:
+            raise RuntimeError(
+                f"Qdrant query for collection {self.collection!r} failed after "
+                f"{QUERY_HTTP_ATTEMPTS} attempts: {last_error}"
+            ) from last_error
         result = response.json().get("result", {})
         points = result.get("points", []) if isinstance(result, dict) else []
         return [{"id": str(point.get("id")), "score": float(point.get("score", 0)), **(point.get("payload") or {})} for point in points]
@@ -95,7 +144,7 @@ class Retriever:
                 {"query": vector, "using": "dense", "filter": query_filter, "limit": limit},
                 {"query": {"text": query}, "using": "text", "filter": query_filter, "limit": limit},
             ],
-            "query": {"rrf": {}},
+            "query": {"fusion": "rrf"},
             "filter": query_filter,
             "limit": limit,
             "with_payload": True,
@@ -107,8 +156,14 @@ class Retriever:
         mode: str = "hybrid",
         limit: int = 100,
         document_id: str | None = None,
+        candidate_limit: int | None = None,
+        unique_documents: bool = False,
     ) -> list[dict[str, Any]]:
-        common = dict(query_filter=self._filter(document_id), limit=limit, with_payload=True)
+        retrieval_limit = candidate_limit if candidate_limit is not None else limit
+        if retrieval_limit < limit:
+            raise ValueError("candidate_limit must be at least limit")
+
+        common = dict(query_filter=self._filter(document_id), limit=retrieval_limit, with_payload=True)
         if mode == "dense":
             qvec = self.encode_query(query)
             response = self.client.query_points(
@@ -116,13 +171,32 @@ class Retriever:
             )
             candidates = [{"id": str(p.id), "score": float(p.score), **(p.payload or {})} for p in response.points]
         elif mode == "bm25":
-            candidates = self._text_search(query, limit, document_id)
+            candidates = self._text_search(query, retrieval_limit, document_id)
         elif mode == "hybrid":
             qvec = self.encode_query(query)
-            candidates = self._hybrid_search(query, np.asarray(qvec, dtype=np.float32).tolist(), limit, document_id)
+            candidates = self._hybrid_search(
+                query,
+                np.asarray(qvec, dtype=np.float32).tolist(),
+                retrieval_limit,
+                document_id,
+            )
         else:
             raise ValueError("mode must be dense, bm25, or hybrid")
-        return rerank(query, candidates)
+        ranked = rerank(query, candidates)
+        if unique_documents:
+            selected: list[dict[str, Any]] = []
+            seen_documents: set[str] = set()
+            for item in ranked:
+                # Keep records without a paper ID distinct by their chunk/point ID.
+                document_key = str(item.get("document_id") or item.get("chunk_id") or item.get("id"))
+                if document_key in seen_documents:
+                    continue
+                seen_documents.add(document_key)
+                selected.append(item)
+                if len(selected) == limit:
+                    break
+            return selected
+        return ranked[:limit]
 
 
 @lru_cache(maxsize=1)

@@ -33,6 +33,7 @@ RETRYABLE_HTTP_STATUS_CODES = {408, 429, 500, 502, 503, 504}
 
 
 def collection_name_for() -> str:
+    load_dotenv(ROOT / ".env")
     return os.getenv("QDRANT_COLLECTION", "qwen3_embeddings")
 
 
@@ -152,6 +153,7 @@ def ensure_collection(
             field_name="text",
             field_schema=models.TextIndexParams(
                 type=models.TextIndexType.TEXT,
+                tokenizer=models.TokenizerType.WORD,
                 scoring=True,
             ),
             wait=True,
@@ -188,6 +190,7 @@ def ensure_collection(
         field_name="text",
         field_schema=models.TextIndexParams(
             type=models.TextIndexType.TEXT,
+            tokenizer=models.TokenizerType.WORD,
             scoring=True,
         ),
         wait=True,

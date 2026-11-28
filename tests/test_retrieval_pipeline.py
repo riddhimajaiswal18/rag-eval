@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import tempfile
 import unittest
 from pathlib import Path
@@ -8,10 +9,37 @@ from unittest.mock import patch
 import numpy as np
 
 from preprocessing import embeddings
-from retrieval import search
+from retrieval import qdrant_setup, search
+from evals import evaluate_golden_retrieval
 
 
 class RetrievalPipelineTests(unittest.TestCase):
+    def test_collection_setup_configures_bm25_text_index(self):
+        class FakeClient:
+            def __init__(self):
+                self.index_calls = []
+
+            def collection_exists(self, _collection_name):
+                return False
+
+            def create_collection(self, **_kwargs):
+                pass
+
+            def create_payload_index(self, **kwargs):
+                self.index_calls.append(kwargs)
+
+        client = FakeClient()
+        qdrant_setup.ensure_collection(
+            client,
+            "test_collection",
+            4096,
+            qdrant_setup.models.Distance.COSINE,
+        )
+
+        text_index = next(call for call in client.index_calls if call["field_name"] == "text")
+        self.assertEqual(text_index["field_schema"].tokenizer, qdrant_setup.models.TokenizerType.WORD)
+        self.assertTrue(text_index["field_schema"].scoring)
+
     def test_embedding_cache_does_not_reencode_unchanged_chunks(self):
         with tempfile.TemporaryDirectory() as temp:
             cache = Path(temp)
@@ -90,11 +118,131 @@ class RetrievalPipelineTests(unittest.TestCase):
             retriever.search("what happened?", mode="hybrid", limit=5, document_id="2005.11401")
 
         reranker.assert_called_once_with("what happened?", [])
-        self.assertEqual(bodies[0]["query"], {"rrf": {}})
+        self.assertEqual(bodies[0]["query"], {"fusion": "rrf"})
         self.assertEqual(len(bodies[0]["prefetch"]), 2)
         self.assertEqual(bodies[0]["prefetch"][0]["using"], "dense")
         self.assertEqual(bodies[0]["prefetch"][1]["query"], {"text": "what happened?"})
         self.assertEqual(bodies[0]["filter"]["must"][1]["match"]["value"], "2005.11401")
+
+    def test_retrieval_can_rerank_a_deeper_pool_and_return_unique_papers(self):
+        retriever = object.__new__(search.Retriever)
+        retriever.collection = "qwen3_embeddings"
+        retriever.version = "version-123"
+        retriever.encode_query = lambda _query: [0.1, 0.2]
+        bodies = []
+        candidates = [
+            {"id": "chunk-1", "document_id": "paper-a", "text": "first"},
+            {"id": "chunk-2", "document_id": "paper-a", "text": "second"},
+            {"id": "chunk-3", "document_id": "paper-b", "text": "third"},
+        ]
+        retriever._query_text_api = lambda body: (bodies.append(body) or candidates)
+
+        with patch.object(search, "rerank", side_effect=lambda _query, items: items):
+            hits = retriever.search(
+                "compare these papers",
+                mode="hybrid",
+                limit=2,
+                candidate_limit=3,
+                unique_documents=True,
+            )
+
+        self.assertEqual(len(hits), 2)
+        self.assertEqual([hit["document_id"] for hit in hits], ["paper-a", "paper-b"])
+        self.assertEqual(bodies[0]["limit"], 3)
+        self.assertEqual(bodies[0]["prefetch"][0]["limit"], 3)
+
+    def test_retrieval_rejects_candidate_pool_smaller_than_result_k(self):
+        retriever = object.__new__(search.Retriever)
+        with self.assertRaisesRegex(ValueError, "candidate_limit must be at least limit"):
+            retriever.search("question", limit=5, candidate_limit=4)
+
+    def test_evaluation_counts_distinct_relevant_papers_not_duplicate_chunks(self):
+        record = {
+            "query_id": "cross_1",
+            "relevant_doc_ids": ["arxiv:paper-a", "arxiv:paper-b"],
+        }
+        hits = [
+            {"document_id": "paper-a"},
+            {"document_id": "paper-a"},
+            {"document_id": "paper-b"},
+            {"document_id": "paper-b"},
+            {"document_id": "paper-b"},
+        ]
+
+        result = evaluate_golden_retrieval.score_record(record, hits, 5)
+
+        self.assertEqual(result["retrieved_paper_ids"], ["paper-a", "paper-b"])
+        self.assertEqual(result["precision_at_k"], 2 / 5)
+        self.assertEqual(result["recall_at_k"], 1.0)
+
+    def test_evaluation_scores_verified_gold_chunk_ids_and_paper_ids(self):
+        record = {
+            "query_id": "single_1",
+            "relevant_doc_ids": ["incorrect-legacy-value"],
+            "gold_paper_ids": ["paper-a"],
+            "gold_chunk_ids": ["paper-a::s001::results::c000", "paper-a::s002::discussion::c000"],
+        }
+        hits = [
+            {"document_id": "paper-a", "chunk_id": "paper-a::s001::results::c000"},
+            {"document_id": "paper-b", "chunk_id": "paper-b::s001::intro::c000"},
+        ]
+
+        result = evaluate_golden_retrieval.score_record(record, hits, 2)
+
+        self.assertEqual(result["precision_at_k"], 0.5)
+        self.assertEqual(result["recall_at_k"], 1.0)
+        self.assertEqual(result["chunk_precision_at_k"], 0.5)
+        self.assertEqual(result["chunk_recall_at_k"], 0.5)
+        self.assertEqual(result["retrieved_chunk_ids"], [
+            "paper-a::s001::results::c000",
+            "paper-b::s001::intro::c000",
+        ])
+
+    def test_unreviewed_chunk_labels_are_not_scored(self):
+        record = {
+            "query_id": "single_2",
+            "relevant_doc_ids": ["paper-a"],
+            "gold_paper_ids": ["paper-a"],
+            "gold_chunk_ids": None,
+            "gold_chunk_annotation_status": "needs_manual_evidence_review",
+        }
+
+        result = evaluate_golden_retrieval.score_record(
+            record,
+            [{"document_id": "paper-a", "chunk_id": "paper-a::s001::intro::c000"}],
+            1,
+        )
+
+        self.assertNotIn("chunk_precision_at_k", result)
+
+    def test_unanswerable_evaluation_records_retrieval_without_relevance_scores(self):
+        record = {
+            "query_id": "no_evidence_1",
+            "answerability": "unanswerable",
+            "relevant_doc_ids": [],
+        }
+
+        result = evaluate_golden_retrieval.score_record(
+            record,
+            [{"document_id": "2005.11401", "text": "candidate"}],
+            5,
+        )
+
+        self.assertTrue(result["retrieved_anything_at_k"])
+        self.assertNotIn("precision_at_k", result)
+
+    def test_evaluation_checkpoint_is_written_atomically_as_json(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "checkpoint.json"
+            signature = {"mode": "hybrid", "k": 5}
+            completed = {"dataset.jsonl::q1": {"query_id": "q1", "f1_at_k": 0.5}}
+
+            evaluate_golden_retrieval.save_checkpoint(path, signature, completed)
+
+            saved = json.loads(path.read_text(encoding="utf-8"))
+            self.assertEqual(saved["signature"], signature)
+            self.assertEqual(saved["completed"], completed)
+            self.assertFalse(path.with_name(path.name + ".tmp").exists())
 
 
 if __name__ == "__main__":

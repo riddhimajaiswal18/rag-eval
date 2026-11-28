@@ -2,7 +2,9 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -26,17 +28,24 @@ def paper_id(value: Any) -> str:
 
 
 def score_record(record: dict[str, Any], hits: list[dict[str, Any]], k: int) -> dict[str, Any]:
-    relevant = {paper_id(item) for item in record["relevant_doc_ids"]}
+    relevant = {
+        paper_id(item)
+        for item in record.get("gold_paper_ids", record.get("relevant_doc_ids", []))
+    }
     top_hits = hits[:k]
-    retrieved_ids = [paper_id(item.get("document_id", "")) for item in top_hits]
+    retrieved_chunk_ids = [str(item.get("chunk_id", "")) for item in top_hits]
+    retrieved_ids = list(dict.fromkeys(
+        paper_id(item.get("document_id", "")) for item in top_hits
+    ))
     if record.get("answerability") == "unanswerable":
         return {
             "query_id": record.get("query_id"),
             "answerability": "unanswerable",
             "retrieved_anything_at_k": bool(top_hits),
             "retrieved_paper_ids": retrieved_ids,
+            "retrieved_chunk_ids": retrieved_chunk_ids,
         }
-    true_positives = sum(item in relevant for item in retrieved_ids)
+    true_positives = len(set(retrieved_ids) & relevant)
     precision = true_positives / k
     recall = len(set(retrieved_ids) & relevant) / len(relevant) if relevant else 0.0
     f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
@@ -45,7 +54,7 @@ def score_record(record: dict[str, Any], hits: list[dict[str, Any]], k: int) -> 
         {paper_id(item) for item in required} <= set(retrieved_ids)
         for required in required_sets
     ) if required_sets else None
-    return {
+    result = {
         "query_id": record.get("query_id"),
         "answerability": record.get("answerability", "answerable"),
         "challenge_tags": record.get("challenge_tags", []),
@@ -54,21 +63,59 @@ def score_record(record: dict[str, Any], hits: list[dict[str, Any]], k: int) -> 
         "f1_at_k": f1,
         "required_doc_set_covered": required_set_covered,
         "retrieved_paper_ids": retrieved_ids,
+        "retrieved_chunk_ids": retrieved_chunk_ids,
     }
+    gold_chunks = record.get("gold_chunk_ids")
+    annotation_status = record.get("gold_chunk_annotation_status")
+    if (
+        isinstance(gold_chunks, list)
+        and gold_chunks
+        and annotation_status != "needs_manual_evidence_review"
+    ):
+        gold_chunk_set = set(map(str, gold_chunks))
+        retrieved_chunk_set = set(retrieved_chunk_ids)
+        chunk_true_positives = len(gold_chunk_set & retrieved_chunk_set)
+        chunk_precision = chunk_true_positives / k
+        chunk_recall = chunk_true_positives / len(gold_chunk_set)
+        chunk_f1 = (
+            2 * chunk_precision * chunk_recall / (chunk_precision + chunk_recall)
+            if chunk_precision + chunk_recall
+            else 0.0
+        )
+        result.update({
+            "chunk_precision_at_k": chunk_precision,
+            "chunk_recall_at_k": chunk_recall,
+            "chunk_f1_at_k": chunk_f1,
+        })
+    return result
 
 
-def evaluate(path: Path, retriever: Retriever, mode: str, k: int) -> dict[str, Any]:
-    records = read_jsonl(path)
-    results = []
-    for record in records:
-        hits = retriever.search(record["query"], mode=mode, limit=k)
-        results.append(score_record(record, hits, k))
-    summary: dict[str, Any] = {"dataset": path.name, "queries": len(results), "k": k, "mode": mode}
+def summarize(
+    path: Path,
+    results: list[dict[str, Any]],
+    mode: str,
+    k: int,
+    candidate_limit: int | None,
+    unique_documents: bool,
+) -> dict[str, Any]:
+    summary: dict[str, Any] = {
+        "dataset": path.name,
+        "queries": len(results),
+        "k": k,
+        "mode": mode,
+        "candidate_limit": candidate_limit if candidate_limit is not None else k,
+        "unique_documents": unique_documents,
+    }
     scored = [row for row in results if "precision_at_k" in row]
     summary["answerable_queries_scored"] = len(scored)
     summary["unanswerable_queries"] = len(results) - len(scored)
     for metric in ("precision_at_k", "recall_at_k", "f1_at_k"):
         summary[metric] = sum(row[metric] for row in scored) / len(scored) if scored else 0.0
+    chunk_scored = [row for row in results if "chunk_precision_at_k" in row]
+    summary["chunk_annotated_queries_scored"] = len(chunk_scored)
+    for metric in ("chunk_precision_at_k", "chunk_recall_at_k", "chunk_f1_at_k"):
+        if chunk_scored:
+            summary[metric] = sum(row[metric] for row in chunk_scored) / len(chunk_scored)
     coverage = [row["required_doc_set_covered"] for row in scored if row["required_doc_set_covered"] is not None]
     if coverage:
         summary["required_doc_set_coverage"] = sum(coverage) / len(coverage)
@@ -79,16 +126,58 @@ def evaluate(path: Path, retriever: Retriever, mode: str, k: int) -> dict[str, A
     return summary
 
 
+def save_checkpoint(path: Path, signature: dict[str, Any], completed: dict[str, dict[str, Any]]) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary_path = path.with_name(path.name + ".tmp")
+    temporary_path.write_text(
+        json.dumps({"signature": signature, "completed": completed}, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    os.replace(temporary_path, path)
+
+
+def dataset_signature(
+    paths: list[Path],
+    mode: str,
+    k: int,
+    candidate_limit: int | None,
+    unique_documents: bool,
+    version: str,
+    collection: str,
+) -> dict[str, Any]:
+    sources = []
+    for path in paths:
+        content = path.read_bytes()
+        sources.append({
+            "path": str(path.resolve()),
+            "sha256": hashlib.sha256(content).hexdigest(),
+        })
+    return {
+        "datasets": sources,
+        "mode": mode,
+        "k": k,
+        "candidate_limit": candidate_limit,
+        "unique_documents": unique_documents,
+        "version": version,
+        "collection": collection,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("datasets", nargs="+", type=Path, help="Golden JSONL dataset paths")
     parser.add_argument("--mode", choices=("dense", "bm25", "hybrid"), default="hybrid")
     parser.add_argument("--k", type=int, default=5)
+    parser.add_argument("--candidate-limit", type=int, help="Number of chunks to retrieve and rerank before returning K results")
+    parser.add_argument("--unique-documents", action="store_true", help="Return at most one top-ranked chunk per paper")
     parser.add_argument("--version", help="Corpus version; inferred from the local chunk cache by default")
     parser.add_argument("--output", type=Path, help="Optional JSON output path")
+    parser.add_argument("--no-resume", action="store_true", help="Ignore and replace any existing checkpoint")
     args = parser.parse_args()
     if args.k < 1:
         parser.error("--k must be at least 1")
+    if args.candidate_limit is not None and args.candidate_limit < args.k:
+        parser.error("--candidate-limit must be at least --k")
 
     version = args.version
     if not version:
@@ -97,12 +186,76 @@ def main() -> None:
     if not version:
         raise RuntimeError("Could not determine corpus version; pass --version explicitly")
 
-    retriever = Retriever(qdrant_setup.collection_name_for(), version)
-    report = [evaluate(path, retriever, args.mode, args.k) for path in args.datasets]
+    collection = qdrant_setup.collection_name_for()
+    checkpoint_path = (
+        args.output.with_name(args.output.name + ".checkpoint.json")
+        if args.output
+        else ROOT / "evals" / "reports" / "golden_retrieval.checkpoint.json"
+    )
+    signature = dataset_signature(
+        args.datasets,
+        args.mode,
+        args.k,
+        args.candidate_limit,
+        args.unique_documents,
+        version,
+        collection,
+    )
+    completed: dict[str, dict[str, Any]] = {}
+    if not args.no_resume and checkpoint_path.exists():
+        try:
+            saved = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+            if saved.get("signature") == signature:
+                completed = saved.get("completed", {})
+            else:
+                print("Existing checkpoint does not match these datasets/settings; starting a fresh evaluation.")
+        except (OSError, json.JSONDecodeError):
+            print("Existing checkpoint is unreadable; starting a fresh evaluation.")
+    elif args.no_resume:
+        checkpoint_path.unlink(missing_ok=True)
+
+    pending = [
+        (path, record)
+        for path in args.datasets
+        for record in read_jsonl(path)
+        if f"{path.resolve()}::{record.get('query_id')}" not in completed
+    ]
+    retriever = Retriever(collection, version) if pending else None
+    try:
+        for path, record in pending:
+            key = f"{path.resolve()}::{record.get('query_id')}"
+            hits = retriever.search(
+                record["query"],
+                mode=args.mode,
+                limit=args.k,
+                candidate_limit=args.candidate_limit,
+                unique_documents=args.unique_documents,
+            )
+            completed[key] = score_record(record, hits, args.k)
+            save_checkpoint(checkpoint_path, signature, completed)
+    except KeyboardInterrupt:
+        save_checkpoint(checkpoint_path, signature, completed)
+        print(f"Evaluation paused. Saved {len(completed)} completed queries to {checkpoint_path}; rerun the same command to resume.")
+        raise SystemExit(130)
+
+    report = []
+    for path in args.datasets:
+        records = read_jsonl(path)
+        results = [completed[f"{path.resolve()}::{record.get('query_id')}"] for record in records]
+        report.append(summarize(
+            path,
+            results,
+            args.mode,
+            args.k,
+            args.candidate_limit,
+            args.unique_documents,
+        ))
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(rendered + "\n", encoding="utf-8")
     print(rendered)
+    checkpoint_path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
