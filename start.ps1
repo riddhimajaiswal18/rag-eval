@@ -1,4 +1,21 @@
+param(
+    [ValidateRange(0, 2147483647)]
+    [int]$Limit = 0,
+    [switch]$Force,
+    [switch]$SkipDownload,
+    [switch]$DownloadOnly,
+    [ValidateSet('grobid', 'extracted-text')]
+    [string]$ArxivSource = 'grobid',
+    [ValidateRange(0, 2147483647)]
+    [int]$BatchSize = 0,
+    [switch]$WithVisual
+)
+
 $ErrorActionPreference = 'Stop'
+
+if ($SkipDownload -and $DownloadOnly) {
+    throw 'Use either -SkipDownload or -DownloadOnly, not both.'
+}
 
 $projectRoot = $PSScriptRoot
 $python = Join-Path $projectRoot '.venv\Scripts\python.exe'
@@ -30,10 +47,15 @@ function Invoke-PipelineScript {
 }
 
 Write-Host 'Step 1/4: Downloading PDFs and extracting text...'
-Invoke-PipelineScript 'download_corpus\download_pdfs.py' $args
+$downloadArguments = @()
+if ($Limit -gt 0) { $downloadArguments += @('--limit', "$Limit") }
+if ($Force) { $downloadArguments += '--force' }
+if ($SkipDownload) { $downloadArguments += '--skip-download' }
+if ($DownloadOnly) { $downloadArguments += '--download-only' }
+Invoke-PipelineScript 'download_corpus\download_pdfs.py' -ScriptArguments $downloadArguments
 
 Write-Host 'Step 2/4: Chunking the corpus (GROBID is needed only when TEI files are missing)...'
-Invoke-PipelineScript 'preprocessing\chunking.py'
+Invoke-PipelineScript 'preprocessing\chunking.py' -ScriptArguments @('--source', $ArxivSource)
 
 $pdfIds = @(
     Get-ChildItem -LiteralPath $pdfDir -Filter '*.pdf' -File -ErrorAction SilentlyContinue |
@@ -50,9 +72,21 @@ if ($pdfIds.Count -eq 0 -or $unexpectedIds.Count -gt 0 -or $missingIds.Count -gt
 }
 
 Write-Host "Step 3/4: Generating or resuming Qwen embeddings for $($pdfIds.Count) papers..."
-Invoke-PipelineScript 'preprocessing\embeddings.py'
+$embeddingArguments = @()
+if ($BatchSize -gt 0) { $embeddingArguments += @('--batch-size', "$BatchSize") }
+Invoke-PipelineScript 'preprocessing\embeddings.py' -ScriptArguments $embeddingArguments
 
 Write-Host 'Step 4/4: Validating the embedding cache and ingesting it into Qdrant...'
 Invoke-PipelineScript 'retrieval\qdrant_setup.py'
 
-Write-Host 'Corpus ingestion finished. Query with scripts\query.py or retrieval\search.py.'
+if ($WithVisual) {
+    Write-Host 'Step 5/6: Detecting and cropping visual regions...'
+    Invoke-PipelineScript 'scripts\extract_visual_regions.py'
+
+    Write-Host 'Step 6/6: Embedding and indexing visual regions...'
+    Invoke-PipelineScript 'scripts\index_visual_regions.py'
+}
+
+Write-Host 'Corpus ingestion finished.'
+Write-Host 'Text retrieval: .\.venv\Scripts\python.exe scripts\query.py'
+Write-Host 'Text, visual, or combined retrieval with answer generation: .\.venv\Scripts\python.exe scripts\rag_query.py "your question" --mode both'
