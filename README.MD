@@ -79,50 +79,46 @@ An initial keyword-rule experiment used explicit visual-intent wording such as â
 
 ## 3. Architecture
 
-The current implementation consists of a document acquisition and processing pipeline, followed by shared embedding, indexing, and retrieval infrastructure.
+The current implementation has parallel text and visual indexing paths from the same arXiv PDFs. At query time, text retrieval, visual retrieval, or both can be selected; combined results are fused before optional answer generation.
 
 ### High-level architecture
 
-```text
-              ARXIV RESEARCH PAPERS
-                        |
-                 PDF Acquisition
-                        |
-                PDF Text Extraction
-                        |
-                 GROBID / TEI
-                        |
-             Document Structure Parsing
-                        |
-                    Chunking
-                        |
-                Embedding Pipeline
-                        |
-                 Embedding Cache
-                        |
-                  Qdrant Index
-                        |
-                 Retrieval Layer
-                        |
-          +-------------+-------------+
-          |             |             |
-         Dense         BM25         Hybrid
-          |             |             |
-          +-------------+-------------+
-                        |
-                   Reranking
-                   (required for every retrieval mode)
-                        |
-                 Retrieved Evidence
-                        |
-                Evaluation Pipeline
-                        |
-               Retrieval Metrics
-                        |
-                Experiment Reports
+```mermaid
+flowchart TD
+    PDF[arXiv research papers] --> ACQ[PDF acquisition]
+
+    ACQ --> TXT[PDF text extraction]
+    TXT --> TEI[GROBID TEI/XML]
+    TEI --> PARSE[Document structure parsing]
+    PARSE --> CHUNK[Section-aware chunking]
+    CHUNK --> EMBED[Qwen text embeddings]
+    EMBED --> CACHE[Embedding cache]
+    CACHE --> TQ[Qdrant text collection]
+
+    ACQ --> COORD[GROBID visual-region coordinates]
+    COORD --> CROP[Crop figures, tables, and formulas]
+    CROP --> COLQ[ColQwen3 visual encoding]
+    COLQ --> VQ[Qdrant visual collection]
+
+    QUERY[User query] --> TR[Text retrieval: dense, BM25, or hybrid]
+    TQ --> TR
+    TR --> RERANK[Cross-encoder reranking]
+    QUERY --> VR[ColPali-family visual retrieval: MaxSim]
+    VQ --> VR
+
+    RERANK --> MODE{Selected mode}
+    VR --> MODE
+    MODE -->|text or visual| EVIDENCE[Retrieved evidence]
+    MODE -->|both| FUSION[Reciprocal-rank fusion]
+    FUSION --> EVIDENCE
+    EVIDENCE --> GEN[Optional local Qwen3-VL answer generation]
+    EVIDENCE --> EVAL[Retrieval evaluation]
+    GEN --> ANSEVAL[Answer evaluation when enabled]
+    EVAL --> REPORT[Experiment reports]
+    ANSEVAL --> REPORT
 ```
 
-The architecture separates document processing, embedding generation, indexing, retrieval, and evaluation so that individual components can be investigated independently.
+Visual-region extraction and indexing are opt-in stages. The text and visual collections are separate; combined retrieval uses reciprocal-rank fusion, and answer generation runs only when requested. This separation lets the text baseline and visual path be evaluated independently as well as together.
 
 ## 4. Current Implementation
 
@@ -204,7 +200,7 @@ The command reports the actual archive size, reconstruction error, and minimum c
 The current retrieval implementation supports:
 
 - Dense retrieval.
-- BM25 / sparse text retrieval.
+- BM25 text retrieval through Qdrant's scored text payload index.
 - Hybrid retrieval.
 - Cross-encoder reranking is applied to every retrieved candidate list.
 
@@ -217,12 +213,33 @@ An opt-in visual path is available alongside the existing text baseline:
 - `scripts/extract_visual_regions.py` requests GROBID coordinates for figures/tables and display formulas, then renders crops from the original PDFs. It can also run the optional Docling layout fallback (`uv sync --extra visual-fallback`) and merges overlapping detections. The generated crops and `regions.jsonl` manifest are under `preprocessing/data/visual_regions/`; source PDFs are unchanged.
 - `scripts/index_visual_regions.py` encodes crops with the local `models/colqwen3` checkpoint by default (`VAGOsolutions/SauerkrautLM-ColQwen3-1.7b-Turbo-v0.1`) and writes Qdrant MaxSim multivectors to the separate collection configured by `QDRANT_VISUAL_COLLECTION` (default `colpali_visual_regions`). Model, pixel limit, and collection can be overridden with `VISUAL_EMBEDDING_MODEL`, `VISUAL_MAX_PIXELS`, and `QDRANT_VISUAL_COLLECTION`.
 - `scripts/rag_query.py` supports `--mode text`, `visual`, or `both`. `both` retrieves top-K text chunks and visual regions and combines their rankings with reciprocal rank fusion. Retrieval mode is selected explicitly on the command line; automatic query routing is not implemented.
-- When generation is enabled, the retrieved text and image crops are sent to a local `Qwen/Qwen3-VL-2B-Instruct` model loaded in 4-bit mode by default. Set `GENERATION_MODEL` or `--answer-model` to select another compatible local model. `--no-generate` returns evidence only.
-- Per-query local latency and token/resource telemetry is appended to `outputs/rag_runs.jsonl`; visual indexing records elapsed time, vector bytes, crop bytes, and cache reuse under `preprocessing/data/visual_embeddings/`. Monetary cost remains null unless a hardware price model is configured.
+- When generation is enabled, `GENERATION_PROVIDER=auto` prefers Gemini when a retrieved image crop is available and a Gemini key is set, then falls back to NVIDIA; without visual crops, it tries NVIDIA first and Gemini second. If no cloud key is configured, it uses the local `Qwen/Qwen3-VL-2B-Instruct` model. NVIDIA uses `NVIDIA_GENERATION_MODEL` (default `nvidia/nemotron-3.5-bolt-e4b`) and receives text evidence; Gemini uses `GEMINI_GENERATION_MODEL` (default `gemini-3.8-flash`) and can inspect up to three retrieved visual crops. Image inputs are labeled with their evidence citation, and the prompt asks for each comparison dimension separately. Gemini's read timeout defaults to 300 seconds and can be changed with `GEMINI_READ_TIMEOUT_SECONDS`; transient server errors and timeouts are retried up to three times. The local model is loaded in 4-bit mode. Set `GENERATION_PROVIDER` to `nvidia`, `gemini`, or `local` to select a provider explicitly, or use `--answer-provider`. Supply API keys through process environment variables; `.env` files are not loaded. `--no-generate` returns evidence only.
+- Per-query generation provider and latency telemetry is appended to `outputs/rag_runs.jsonl`; visual indexing records elapsed time, vector bytes, crop bytes, and cache reuse under `preprocessing/data/visual_embeddings/`. Monetary cost remains null because provider billing and a local hardware price model are not measured by this path.
 
-The selected visual retriever is SauerkrautLM-ColQwen3-1.7b-Turbo, matching the checkpoint already being downloaded for this workspace. Its model card reports 1.7B parameters, 128-dimensional multivectors, and a ViDoRe v1 score; these are publisher-reported figures, not results on this corpus. GROBID and optional layout detections, crop quality, Qdrant multivector compatibility, retrieval quality, and answer quality have not yet been validated end to end. The new answer path does not establish faithfulness; the golden dataset's visual labels are initially `unknown` pending manual review.
+#### Repeated-query model loading
 
-Run the opt-in visual indexing stage after normal ingestion, or invoke the stages separately:
+**Problem:** `scripts/rag_query.py` normally exits after one question. A new process for every question discards in-memory model instances, so text retrieval and ColPali can pay model initialization costs repeatedly.
+
+**Fix:** `scripts/rag_server.py` keeps the RAG process alive and caches the text retriever, visual retriever, reranker, and answerer. To fit the available GPU memory, compatible models are moved to system RAM between pipeline stages and moved back to the GPU when needed. The server handles one request at a time. The first query still loads the models; later queries can reuse cached weights without loading them again from model files. If the installed quantization backend cannot move a model to CPU, that model falls back to its existing reload behavior.
+
+Start the server in one PowerShell window, then send one or more queries from another:
+
+```powershell
+.\start.ps1 -Serve
+# Or run the Python entry point directly:
+# .\.venv\Scripts\python.exe scripts\rag_server.py
+.\.venv\Scripts\python.exe scripts\rag_query.py "What does the table show about retrieval accuracy?" --mode both --server http://127.0.0.1:8765
+```
+
+Set `QDRANT_URL` and `QDRANT_API_KEY` in the same PowerShell window before running `start.ps1 -Serve`. The server checks these at startup and exits with a clear message if either is missing. The `-Serve` mode does not ingest the corpus.
+
+The server prints startup stages and a `ready` message after it binds to the port. Confirm it is responding from the second PowerShell window with `Invoke-RestMethod http://127.0.0.1:8765/health`; a working server returns `status : ok`. The first query can still take longer because retrieval/generation models load when first used.
+
+When a query request fails, the server prints the rejection reason and the CLI displays the HTTP response detail. Configured API keys are redacted from server-side error messages.
+
+The selected visual retriever is SauerkrautLM-ColQwen3-1.7b-Turbo, matching the checkpoint already being downloaded for this workspace. Its model card reports 1.7B parameters, 128-dimensional multivectors, and a ViDoRe v1 score; these are publisher-reported figures, not results on this corpus. Visual retrieval has been exercised manually, but corpus-level region recall and answer quality have not been established. Only reviewed visual-region labels are included in region metrics; unknown visual labels are excluded.
+
+Run the opt-in visual indexing stage after normal ingestion, or invoke the stages separately. The answer-generation query defaults to the measured single-paper K values (text@10, ColPali@5, fused@10) and the 5-dense/5-BM25 hybrid candidate budget. Use `--text-top-k`, `--visual-top-k`, `--fused-top-k`, `--dense-candidates`, and `--bm25-candidates` to override them; `--top-k` remains as a compatibility override for all result K values.
 
 ```powershell
 uv sync --extra visual-fallback
@@ -232,6 +249,36 @@ uv sync --extra visual-fallback
 ```
 
 For subsequent full ingestions, `scripts/ingest_corpus.py --with-visual` runs both visual stages after building the text index.
+
+#### Controlled hybrid RAG + ColPali candidate-budget comparison
+
+`evals/evaluate_multimodal_retrieval.py` runs the same queries through three hybrid-text candidate configurations, ColPali visual retrieval, and RRF fusion of the top-K results from both sources:
+
+| Experiment | Dense prefetch K | BM25 prefetch K | Maximum hybrid pool before reranking | RAG output K |
+|---|---:|---:|---:|---:|
+| `hybrid_bm25_20_dense_5` | 5 | 20 | 25 | 5 |
+| `hybrid_bm25_5_dense_5` | 5 | 5 | 10 | 5 |
+| `hybrid_dense_10_bm25_5` | 10 | 5 | 15 | 5 |
+
+The script defaults to RAG@10, ColPali@5, and RRF@10 in all three experiments. The hybrid pool is the maximum possible union of dense and BM25 prefetch candidates; overlap between those lists can make the actual pool smaller. After cross-encoder reranking, RAG returns top 10 and ColPali returns top 5 visual regions. The combined arm applies RRF to those two result lists and evaluates the fused top 10. The evaluator reports paper Recall@K, paper precision, required-paper-set coverage, provided or reviewed text chunk recall, provided or reviewed visual-region recall, joint evidence coverage for annotated `both` queries, and retrieval latency for RAG, ColPali, and the combined arm. Its JSON report stores the three candidate settings, each arm's K, dataset hashes, text and visual corpus versions, collection names, model identifiers, visual pixel limit, run timestamps, model-load timing, summary metrics, and per-query results. Answer generation is not included.
+
+Before loading retrieval models, the evaluator checks Qdrant credentials, network access, and collection availability. It reuses pooled Qdrant HTTP connections, retries transient Qdrant connection/server errors during ColPali queries, checkpoints text and visual retrieval every ten queries, and prints progress during both stages. A rerun with the same dataset hashes, corpus version, K, and model/configuration resumes completed text and visual queries; mismatched checkpoints are ignored. Phase timings are included in a successful report, and a `.run-status.json` sidecar records elapsed time, current phase, progress, and failure reason if the run stops early.
+
+Run the full comparison against the active v3 datasets with:
+
+```powershell
+.\.venv\Scripts\python.exe evals\evaluate_multimodal_retrieval.py evals\datasets\golden_single_paper_v3.jsonl evals\datasets\golden_cross_paper_v3.jsonl --output evals\reports\multimodal_retrieval_comparison_v3.json
+```
+
+K can be set independently per arm. For a shorter first pass, run only the 119-query single-paper dataset; the defaults measure RAG@10 while holding ColPali at 5 and fusing to 10:
+
+```powershell
+.\.venv\Scripts\python.exe evals\evaluate_multimodal_retrieval.py evals\datasets\golden_single_paper_v3.jsonl --output evals\reports\multimodal_single_v3_rag10_colpali5.json
+```
+
+The active v3 dataset is derived from the supplied `matched_questions.jsonl` and `question_chunk_matches.csv`: 119 single-paper queries and 276 cross-paper queries. Its 582 distinct gold chunk IDs were checked against the current chunk cache; all were present. One query is explicitly unanswerable. Existing v2 files are retained for reproducibility. The v3 archive annotations are marked `provided`, not independently re-reviewed in this repository; the evaluator includes provided and reviewed labels in chunk and region metrics. Only seven queries have provided visual-region IDs, while unannotated visual requirements remain `unknown`, so report scored-query counts with region metrics. Treat results as a controlled retrieval comparison, not as answer-quality or faithfulness results.
+
+Run the evaluator through `start.ps1 -EvaluateOnly` to use the current Qdrant index without repeating ingestion. Add `-EvaluateRetrieval` to the normal ingestion command to run the evaluation after indexing. It evaluates RAG@10, ColPali@5, and RRF@10 across the three hybrid candidate settings: BM25 20 + dense 5, BM25 5 + dense 5, and BM25 5 + dense 10. `start.ps1` reads `QDRANT_URL` and `QDRANT_API_KEY` from the current PowerShell process and trims surrounding whitespace. Set them in that shell before invoking the script; it does not read `.env` files.
 
 ### Future scope: corpus-aware multimodal routing
 
@@ -296,7 +343,7 @@ A major challenge in RAG evaluation is establishing reliable ground-truth eviden
 
 The project aims to maintain consistent evaluation datasets, stable evidence identifiers, and reproducible experimental configurations.
 
-The versioned copies under `evals/datasets/` expose `gold_paper_ids`, `gold_chunk_ids`, and `visual_requirement`. `visual_requirement` uses `none`, `table`, `chart`, `diagram`, `equation`, `other_visual`, or `unknown`; until reviewed, records are `unknown` with `visual_annotation_status: "needs_manual_review"`. Do not treat unknown as no visual evidence. `gold_paper_ids` are normalized from the existing paper relevance labels. A `null` `gold_chunk_ids` value with `gold_chunk_annotation_status: "needs_manual_evidence_review"` means the supporting chunk has not yet been verified; it must not be treated as an empty gold set or used for chunk metrics. An empty list is reserved for unanswerable questions. The current 320-query cross-paper dataset identifies source papers but lacks passage/page locations for its evidence entries, so exact gold chunk IDs still require evidence review against the source papers and chunk text.
+The active v3 files under `evals/datasets/` expose `gold_paper_ids`, `gold_chunk_ids`, `answerability`, and `visual_requirement`; v2 files are retained as the previous benchmark. `visual_requirement` can be `none`, `table`, `chart`, `diagram`, `equation`, `other_visual`, `both`, or `unknown`. Do not treat unknown as no visual evidence. A `null` `gold_chunk_ids` value with `gold_chunk_annotation_status: "needs_manual_evidence_review"` means the supporting chunk has not yet been verified; it must not be treated as an empty gold set or used for chunk metrics. An empty list is reserved for unanswerable questions. The v3 chunk and paper labels came from the supplied archive and are identified as `provided`; they have not been independently audited here.
 
 Synthetic questions may help expand experimental coverage, but they should not automatically be treated as equivalent to human-validated ground truth.
 
@@ -347,6 +394,41 @@ This allows retrieval experiments to measure evidence quality without introducin
 | Data processing | JSON, JSONL |
 | Experimentation | Reproducible scripts and benchmark artifacts |
 
+### Configuration and secrets
+
+The application reads configuration from process environment variables only. It does not load `.env` files; values in an existing `.env` file are ignored unless you export them into the launching process. `python-dotenv` is not a direct project dependency and the codebase does not call `load_dotenv`; it may remain in `uv.lock` as a transitive dependency of another package. Qdrant requires `QDRANT_URL` and `QDRANT_API_KEY`; hosted answer generation can use `NVIDIA_API_KEY` and `GEMINI_API_KEY` (or `GOOGLE_API_KEY`). Inject the variables before launching the application. This works with GitHub Actions, Docker, and cloud deployment secret managers.
+
+```python
+import os
+
+qdrant_url = os.environ["QDRANT_URL"]
+qdrant_key = os.environ["QDRANT_API_KEY"]
+nvidia_key = os.getenv("NVIDIA_API_KEY")
+gemini_key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+```
+
+This keeps secrets out of source files, works with GitHub Actions, Docker, and cloud deployment environments, and makes credentials easy to replace in tests. Use `.env.example` only as a variable-name template; the application does not read it or a local `.env` file. Set environment variables in the launching shell or inject them through the deployment platform's secret manager. Never commit real keys. `start.ps1` checks that the Qdrant URL and key are set in the current process before it begins ingestion and defaults `QDRANT_COLLECTION` to `qwen3_embeddings` when it is not set.
+
+For a local PowerShell session, set the variables before starting the server or query command. These values apply only to that shell and its child processes:
+
+```powershell
+$env:QDRANT_URL = "https://your-cluster-url"
+$env:QDRANT_API_KEY = "your-qdrant-key"
+$env:NVIDIA_API_KEY = "your-nvidia-key"
+$env:GEMINI_API_KEY = "your-gemini-key"
+.\.venv\Scripts\python.exe scripts\rag_server.py
+```
+
+To run corpus ingestion through the PowerShell helper, set the same Qdrant variables in that PowerShell session and run:
+
+```powershell
+$env:QDRANT_URL = "https://your-cluster-url"
+$env:QDRANT_API_KEY = "your-qdrant-key"
+./start.ps1
+```
+
+The `.env.example` file is a template only. Copy needed values into the process environment; neither it nor an existing `.env` file is read automatically.
+
 ## 9. Repository Structure
 
 ```text
@@ -387,15 +469,30 @@ RagAndEval/
 
 Generated data, embedding caches, credentials, and corpus artifacts should be managed separately from source code.
 
-## 10. Current Limitations
+## 10. Implemented safeguards and capabilities
+
+| Area | What has been implemented | Why it matters |
+|---|---|---|
+| Data integrity | Stable arXiv document IDs, deterministic section-qualified chunk IDs, and SHA-256 corpus-version fingerprints | Keeps document, chunk, embedding, and index versions aligned |
+| Embedding cache | Validates model/configuration, vector dimensions, ordered chunk IDs, text fingerprints, and completion metadata before reuse | Rejects stale, partial, or mismatched caches |
+| Atomic writes | Writes generated files to temporary paths and replaces destinations only after successful completion | Reduces the chance of leaving partially written artifacts |
+| Qdrant indexing | Deterministic UUID5 point IDs, corpus-version payload filters, retryable batch uploads, and exact point-count verification | Makes interrupted uploads safer to resume and confirms the expected points were indexed |
+| Resumability | Embedding checkpoints and retrieval-evaluation checkpoints bound to dataset and run settings | Allows interrupted processing and evaluations to continue without silently mixing configurations |
+| Reliability | Bounded retries with backoff for PDF downloads, GROBID requests, Qdrant upload batches, and transient Gemini failures/timeouts | Recovers from temporary network and service errors |
+| Retrieval | Dense, BM25 via Qdrant text search, hybrid reciprocal-rank fusion, and cross-encoder reranking | Supports controlled comparisons between retrieval approaches |
+| Evaluation | Golden retrieval datasets, optional paper-level result diversity, paper-level and chunk-level metrics, and unanswerable-query tracking | Measures evidence retrieval beyond exact chunk matching alone |
+| Observability | Per-query retrieval/generation latency, text and visual candidate counts, model/provider details, and evidence IDs in run telemetry | Makes query behavior and its costs inspectable |
+| Python package structure | Explicit `__init__.py` markers for importable source packages; CLI scripts and test-discovery folders remain entrypoint/test directories | Makes package boundaries consistent and imports predictable |
+
+BM25 uses the indexed `text` payload with Qdrant's text query API; the uploader does not send sparse vectors. New text collections therefore configure only the dense vector and the BM25 text index. Existing collections created with an unused sparse-vector slot remain compatible; this change does not migrate or rewrite them.
+
+## 11. Current Limitations
 
 Current limitations include:
 
 - No sufficiently validated, general-purpose gold evaluation dataset for the current corpus.
 - The current synthetic evaluation dataset is less reliable than a carefully reviewed, real-world dataset; its questions and evidence labels may not fully represent actual user queries or verified supporting passages.
 - Historical embedding evaluation artifacts require consistency checks and reproduction against the current corpus.
-- Chunk identifiers and evidence mappings require careful version management.
-- Visual retrieval and local answer-generation code paths exist, but have not been validated against live GROBID, Qdrant, or model inference on the golden datasets.
 - Golden visual-evidence labels are unreviewed; answer faithfulness is not established.
 - Vector quantisation trade-offs require controlled benchmarking.
 - Quantization storage and retrieval trade-offs are not yet benchmarked end to end. The current Qdrant collection stores float32 vectors; archive size diagnostics do not measure Qdrant storage or retrieval quality.
@@ -403,7 +500,7 @@ Current limitations include:
 - Comprehensive concurrency and load-testing results are not yet established.
 - Answer faithfulness is outside the current evaluator's scope.
 
-## 11. Project Objective
+## 12. Project Objective
 
 The long-term objective is to move from isolated RAG experiments towards reproducible evaluation and architectural comparison infrastructure.
 

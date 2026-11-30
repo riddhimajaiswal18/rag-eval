@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import sys
+import time
 from pathlib import Path
 from typing import Any
 
@@ -129,11 +130,19 @@ def summarize(
 def save_checkpoint(path: Path, signature: dict[str, Any], completed: dict[str, dict[str, Any]]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary_path = path.with_name(path.name + ".tmp")
-    temporary_path.write_text(
-        json.dumps({"signature": signature, "completed": completed}, ensure_ascii=False),
-        encoding="utf-8",
-    )
-    os.replace(temporary_path, path)
+    rendered = json.dumps({"signature": signature, "completed": completed}, ensure_ascii=False)
+    temporary_path.write_text(rendered, encoding="utf-8")
+    try:
+        os.replace(temporary_path, path)
+    except PermissionError:
+        # Cloud-sync or antivirus software can briefly hold the destination file
+        # open on Windows. Preserve this checkpoint at a unique path so resume
+        # still has the latest completed-query set.
+        recovery_path = path.with_name(
+            f"{path.name}.recovery-{len(completed)}-{time.time_ns()}.json"
+        )
+        recovery_path.write_text(rendered, encoding="utf-8")
+        print(f"Checkpoint destination is locked; saved recovery checkpoint to {recovery_path}")
 
 
 def dataset_signature(
@@ -169,7 +178,12 @@ def main() -> None:
     parser.add_argument("--mode", choices=("dense", "bm25", "hybrid"), default="hybrid")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--candidate-limit", type=int, help="Number of chunks to retrieve and rerank before returning K results")
-    parser.add_argument("--unique-documents", action="store_true", help="Return at most one top-ranked chunk per paper")
+    parser.add_argument(
+        "--unique-documents",
+        action="store_true",
+        default=False,
+        help="Return at most one top-ranked chunk per paper (disabled by default)",
+    )
     parser.add_argument("--version", help="Corpus version; inferred from the local chunk cache by default")
     parser.add_argument("--output", type=Path, help="Optional JSON output path")
     parser.add_argument("--no-resume", action="store_true", help="Ignore and replace any existing checkpoint")
@@ -202,17 +216,33 @@ def main() -> None:
         collection,
     )
     completed: dict[str, dict[str, Any]] = {}
-    if not args.no_resume and checkpoint_path.exists():
-        try:
-            saved = json.loads(checkpoint_path.read_text(encoding="utf-8"))
+    if not args.no_resume:
+        candidates = [checkpoint_path, checkpoint_path.with_name(checkpoint_path.name + ".tmp")]
+        candidates.extend(checkpoint_path.parent.glob(checkpoint_path.name + ".recovery-*.json"))
+        compatible: list[tuple[int, Path, dict[str, Any]]] = []
+        mismatched = False
+        for candidate in candidates:
+            if not candidate.exists():
+                continue
+            try:
+                saved = json.loads(candidate.read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                continue
             if saved.get("signature") == signature:
-                completed = saved.get("completed", {})
+                saved_completed = saved.get("completed", {})
+                compatible.append((len(saved_completed), candidate, saved_completed))
             else:
-                print("Existing checkpoint does not match these datasets/settings; starting a fresh evaluation.")
-        except (OSError, json.JSONDecodeError):
-            print("Existing checkpoint is unreadable; starting a fresh evaluation.")
-    elif args.no_resume:
+                mismatched = True
+        if compatible:
+            count, source, completed = max(compatible, key=lambda item: item[0])
+            print(f"Resuming from {source} ({count} completed queries).")
+        elif mismatched:
+            print("Existing checkpoint does not match these datasets/settings; starting a fresh evaluation.")
+    else:
         checkpoint_path.unlink(missing_ok=True)
+        checkpoint_path.with_name(checkpoint_path.name + ".tmp").unlink(missing_ok=True)
+        for recovery in checkpoint_path.parent.glob(checkpoint_path.name + ".recovery-*.json"):
+            recovery.unlink(missing_ok=True)
 
     pending = [
         (path, record)
@@ -256,6 +286,12 @@ def main() -> None:
         args.output.write_text(rendered + "\n", encoding="utf-8")
     print(rendered)
     checkpoint_path.unlink(missing_ok=True)
+    checkpoint_path.with_name(checkpoint_path.name + ".tmp").unlink(missing_ok=True)
+    for recovery in checkpoint_path.parent.glob(checkpoint_path.name + ".recovery-*.json"):
+        try:
+            recovery.unlink(missing_ok=True)
+        except PermissionError:
+            pass
 
 
 if __name__ == "__main__":

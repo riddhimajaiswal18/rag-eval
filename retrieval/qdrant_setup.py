@@ -17,7 +17,6 @@ from typing import Any
 
 import numpy as np
 import httpx
-from dotenv import load_dotenv
 from qdrant_client import QdrantClient, models
 from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
@@ -33,7 +32,6 @@ RETRYABLE_HTTP_STATUS_CODES = {408, 429, 500, 502, 503, 504}
 
 
 def collection_name_for() -> str:
-    load_dotenv(ROOT / ".env")
     return os.getenv("QDRANT_COLLECTION", "qwen3_embeddings")
 
 
@@ -132,9 +130,6 @@ def ensure_collection(
         client.create_collection(
             collection_name=collection_name,
             vectors_config={"dense": models.VectorParams(size=dimension, distance=distance)},
-            sparse_vectors_config={
-                "sparse": models.SparseVectorParams(modifier=models.Modifier.IDF)
-            },
         )
         client.create_payload_index(
             collection_name=collection_name,
@@ -333,7 +328,6 @@ def main() -> None:
         parser.error("--setup-only and --verify-only cannot be used together")
 
     if args.setup_only:
-        load_dotenv(ROOT / ".env")
         required = ("QDRANT_URL", "QDRANT_API_KEY", "QDRANT_COLLECTION")
         missing = [key for key in required if not os.getenv(key)]
         if missing:
@@ -354,7 +348,6 @@ def main() -> None:
         print(f"Corpus version: {version}")
         return
 
-    load_dotenv(ROOT / ".env")
     required = ("QDRANT_URL", "QDRANT_API_KEY", "QDRANT_COLLECTION")
     missing = [key for key in required if not os.getenv(key)]
     if missing:

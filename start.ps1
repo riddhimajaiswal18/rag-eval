@@ -8,13 +8,28 @@ param(
     [string]$ArxivSource = 'grobid',
     [ValidateRange(0, 2147483647)]
     [int]$BatchSize = 0,
-    [switch]$WithVisual
+    [switch]$WithVisual,
+    [switch]$EvaluateRetrieval,
+    [switch]$EvaluateOnly,
+    [switch]$Serve
 )
 
 $ErrorActionPreference = 'Stop'
 
 if ($SkipDownload -and $DownloadOnly) {
     throw 'Use either -SkipDownload or -DownloadOnly, not both.'
+}
+if ($EvaluateOnly -and $EvaluateRetrieval) {
+    throw 'Use -EvaluateOnly to evaluate the existing index, or -EvaluateRetrieval to evaluate after ingestion, not both.'
+}
+if ($EvaluateOnly -and ($SkipDownload -or $DownloadOnly -or $Force -or $WithVisual -or $Limit -gt 0 -or $BatchSize -gt 0)) {
+    throw '-EvaluateOnly cannot be combined with ingestion options.'
+}
+if ($EvaluateRetrieval -and $DownloadOnly) {
+    throw '-EvaluateRetrieval cannot be combined with -DownloadOnly because no index update would occur.'
+}
+if ($Serve -and ($EvaluateRetrieval -or $EvaluateOnly -or $SkipDownload -or $DownloadOnly -or $Force -or $WithVisual -or $Limit -gt 0 -or $BatchSize -gt 0)) {
+    throw '-Serve starts the persistent RAG server only and cannot be combined with ingestion or evaluation options.'
 }
 
 $projectRoot = $PSScriptRoot
@@ -24,6 +39,18 @@ $chunkDir = Join-Path $projectRoot 'preprocessing\data\chunks'
 
 if (-not (Test-Path $python)) {
     throw "Project Python environment not found at $python. Create it with uv sync before running the pipeline."
+}
+
+$missingSettings = @('QDRANT_URL', 'QDRANT_API_KEY') | Where-Object {
+    [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_, 'Process'))
+}
+if ($missingSettings.Count -gt 0) {
+    throw "Set the required process environment variables before starting: $($missingSettings -join ', '). .env files are not loaded automatically."
+}
+$env:QDRANT_URL = $env:QDRANT_URL.Trim()
+$env:QDRANT_API_KEY = $env:QDRANT_API_KEY.Trim()
+if ([string]::IsNullOrWhiteSpace($env:QDRANT_COLLECTION)) {
+    $env:QDRANT_COLLECTION = 'qwen3_embeddings'
 }
 
 function Invoke-PipelineScript {
@@ -44,6 +71,29 @@ function Invoke-PipelineScript {
     finally {
         Pop-Location
     }
+}
+
+function Invoke-RetrievalEvaluation {
+    Write-Host 'Running the active v3 retrieval evaluation: RAG@10, ColPali@5, RRF@10.'
+    Write-Host 'Hybrid candidate sweep: BM25 20 + dense 5; BM25 5 + dense 5; BM25 5 + dense 10.'
+    Invoke-PipelineScript 'evals\evaluate_multimodal_retrieval.py' -ScriptArguments @(
+        'evals\datasets\golden_single_paper_v3.jsonl',
+        'evals\datasets\golden_cross_paper_v3.jsonl',
+        '--text-k', '10',
+        '--visual-k', '5',
+        '--fusion-k', '10',
+        '--output', 'evals\reports\multimodal_retrieval_comparison_v3.json'
+    )
+}
+
+if ($EvaluateOnly) {
+    Invoke-RetrievalEvaluation
+    return
+}
+if ($Serve) {
+    Write-Host 'Starting the persistent RAG server; keep this PowerShell window open.'
+    Invoke-PipelineScript 'scripts\rag_server.py'
+    return
 }
 
 Write-Host 'Step 1/4: Downloading PDFs and extracting text...'
@@ -78,6 +128,11 @@ Invoke-PipelineScript 'preprocessing\embeddings.py' -ScriptArguments $embeddingA
 
 Write-Host 'Step 4/4: Validating the embedding cache and ingesting it into Qdrant...'
 Invoke-PipelineScript 'retrieval\qdrant_setup.py'
+
+if ($EvaluateRetrieval) {
+    Write-Host 'Ingestion finished; starting retrieval evaluation...'
+    Invoke-RetrievalEvaluation
+}
 
 if ($WithVisual) {
     Write-Host 'Step 5/6: Detecting and cropping visual regions...'

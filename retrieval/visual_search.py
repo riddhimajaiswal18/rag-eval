@@ -10,9 +10,10 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import httpx
 import numpy as np
-from dotenv import load_dotenv
 from qdrant_client import QdrantClient, models
+from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 from sentence_transformers import MultiVectorEncoder
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,10 +21,12 @@ REGIONS_PATH = ROOT / "preprocessing" / "data" / "visual_regions" / "regions.jso
 EMBEDDINGS_ROOT = ROOT / "preprocessing" / "data" / "visual_embeddings"
 DEFAULT_VISUAL_MODEL = "models/colqwen3"
 DEFAULT_MAX_PIXELS = 1_048_576
+VISUAL_QUERY_ATTEMPTS = 4
+RETRY_BASE_DELAY_SECONDS = 1.0
+RETRYABLE_HTTP_STATUS_CODES = {408, 429, 500, 502, 503, 504}
 
 
 def visual_max_pixels() -> int:
-    load_dotenv(ROOT / ".env")
     value = int(os.getenv("VISUAL_MAX_PIXELS", str(DEFAULT_MAX_PIXELS)))
     if value < 1:
         raise ValueError("VISUAL_MAX_PIXELS must be a positive integer")
@@ -31,7 +34,6 @@ def visual_max_pixels() -> int:
 
 
 def visual_model_name() -> str:
-    load_dotenv(ROOT / ".env")
     value = os.getenv("VISUAL_EMBEDDING_MODEL", DEFAULT_VISUAL_MODEL)
     candidate = Path(value)
     if not candidate.is_absolute():
@@ -152,7 +154,6 @@ def _corpus_version(records: list[dict[str, Any]], model_name: str, max_pixels: 
 
 
 def _client() -> QdrantClient:
-    load_dotenv(ROOT / ".env")
     missing = [key for key in ("QDRANT_URL", "QDRANT_API_KEY") if not os.getenv(key)]
     if missing:
         raise ValueError(f"Missing Qdrant settings: {', '.join(missing)}")
@@ -290,7 +291,6 @@ class VisualRetriever:
         corpus_version: str | None = None,
         device: str | None = None,
     ):
-        load_dotenv(ROOT / ".env")
         self.collection = collection or visual_collection_name()
         self.model_name = model_name or visual_model_name()
         self.max_pixels = visual_max_pixels()
@@ -303,18 +303,26 @@ class VisualRetriever:
         self.version = corpus_version
         if not self.client.collection_exists(self.collection):
             raise FileNotFoundError(f"Qdrant visual collection does not exist: {self.collection}")
+        self.device = device or os.getenv("VISUAL_DEVICE") or None
+        self.encoder = None
+
+    def _load_encoder(self) -> MultiVectorEncoder:
         model_location = model_load_location(self.model_name)
         self.encoder = MultiVectorEncoder(
             model_location,
-            device=device or os.getenv("VISUAL_DEVICE") or None,
+            device=self.device,
             processor_kwargs={"max_pixels": self.max_pixels},
             local_files_only=Path(model_location).is_dir(),
         )
+        return self.encoder
 
     def search(self, query: str, limit: int = 5, document_id: str | None = None) -> list[dict[str, Any]]:
         if limit < 1:
             raise ValueError("limit must be positive")
-        vectors = self.encoder.encode_query(
+        encoder = self.encoder or self._load_encoder()
+        if self.device and self.device.startswith("cuda") and encoder.device.type != "cuda":
+            encoder.to(self.device)
+        vectors = encoder.encode_query(
             [query], batch_size=1, show_progress_bar=False, convert_to_numpy=True
         )
         query_vector = np.asarray(vectors)
@@ -331,13 +339,39 @@ class VisualRetriever:
             must.append(models.FieldCondition(
                 key="document_id", match=models.MatchValue(value=document_id)
             ))
-        response = self.client.query_points(
-            collection_name=self.collection,
-            query=query_vector.astype(np.float32).tolist(),
-            using="colpali",
-            query_filter=models.Filter(must=must),
-            limit=limit,
-            with_payload=True,
-        )
+        request = {
+            "collection_name": self.collection,
+            "query": query_vector.astype(np.float32).tolist(),
+            "using": "colpali",
+            "query_filter": models.Filter(must=must),
+            "limit": limit,
+            "with_payload": True,
+        }
+        for attempt in range(1, VISUAL_QUERY_ATTEMPTS + 1):
+            try:
+                response = self.client.query_points(**request)
+                break
+            except ResponseHandlingException as exc:
+                retryable = isinstance(exc.source, httpx.TransportError)
+                if not retryable or attempt == VISUAL_QUERY_ATTEMPTS:
+                    raise
+                delay = RETRY_BASE_DELAY_SECONDS * (2 ** (attempt - 1))
+                print(
+                    f"Transient Qdrant visual-query connection error "
+                    f"({type(exc.source).__name__}; attempt {attempt}/{VISUAL_QUERY_ATTEMPTS}); "
+                    f"retrying in {delay:g}s.",
+                    flush=True,
+                )
+                time.sleep(delay)
+            except UnexpectedResponse as exc:
+                if exc.status_code not in RETRYABLE_HTTP_STATUS_CODES or attempt == VISUAL_QUERY_ATTEMPTS:
+                    raise
+                delay = RETRY_BASE_DELAY_SECONDS * (2 ** (attempt - 1))
+                print(
+                    f"Transient Qdrant visual-query HTTP {exc.status_code} "
+                    f"(attempt {attempt}/{VISUAL_QUERY_ATTEMPTS}); retrying in {delay:g}s.",
+                    flush=True,
+                )
+                time.sleep(delay)
         return [{"id": str(point.id), "score": float(point.score), **(point.payload or {})}
                 for point in response.points]

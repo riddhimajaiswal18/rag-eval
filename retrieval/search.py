@@ -16,7 +16,6 @@ try:  # Support both ``python retrieval/search.py`` and package imports.
     from .qdrant_setup import collection_name_for
 except ImportError:
     from qdrant_setup import collection_name_for
-from dotenv import load_dotenv
 from qdrant_client import QdrantClient, models
 from sentence_transformers import CrossEncoder, SentenceTransformer
 
@@ -31,14 +30,22 @@ QUERY_HTTP_ATTEMPTS = 3
 
 class Retriever:
     def __init__(self, collection: str, corpus_version: str, model_name: str = QWEN_MODEL):
-        load_dotenv(ROOT / ".env")
+        missing = [key for key in ("QDRANT_URL", "QDRANT_API_KEY") if not os.getenv(key)]
+        if missing:
+            raise ValueError(f"Missing Qdrant environment settings: {', '.join(missing)}")
         self.client = QdrantClient(
             url=os.environ["QDRANT_URL"], api_key=os.environ["QDRANT_API_KEY"]
         )
+        self.http_client = httpx.Client(timeout=60.0)
         self.collection = collection
         self.version = corpus_version
         self.model_name = model_name
         self.encoder = None
+
+    def close(self) -> None:
+        """Close the pooled HTTP and Qdrant clients when this retriever is retired."""
+        self.http_client.close()
+        self.client.close()
 
     def encode_query(self, query: str) -> list[float]:
         if self.encoder is None:
@@ -67,6 +74,8 @@ class Retriever:
                 self.encoder.max_seq_length = 2000
             else:
                 self.encoder = SentenceTransformer(self.model_name, trust_remote_code=True)
+        elif self.encoder.device.type != "cuda":
+            self.encoder.to("cuda")
         vector = self.encoder.encode_query(query, normalize_embeddings=True)
         return np.asarray(vector, dtype=np.float32).tolist()
 
@@ -100,7 +109,7 @@ class Retriever:
         last_error: Exception | None = None
         for attempt in range(QUERY_HTTP_ATTEMPTS):
             try:
-                response = httpx.post(url, json=body, headers=headers, timeout=60.0)
+                response = self.http_client.post(url, json=body, headers=headers)
                 if response.is_error:
                     detail = response.text[:1000]
                     if response.status_code == 429 or response.status_code >= 500:
@@ -136,13 +145,19 @@ class Retriever:
         })
 
     def _hybrid_search(
-        self, query: str, vector: list[float], limit: int, document_id: str | None
+        self,
+        query: str,
+        vector: list[float],
+        limit: int,
+        document_id: str | None,
+        dense_limit: int,
+        bm25_limit: int,
     ) -> list[dict[str, Any]]:
         query_filter = self._filter_json(document_id)
         return self._query_text_api({
             "prefetch": [
-                {"query": vector, "using": "dense", "filter": query_filter, "limit": limit},
-                {"query": {"text": query}, "using": "text", "filter": query_filter, "limit": limit},
+                {"query": vector, "using": "dense", "filter": query_filter, "limit": dense_limit},
+                {"query": {"text": query}, "using": "text", "filter": query_filter, "limit": bm25_limit},
             ],
             "query": {"fusion": "rrf"},
             "filter": query_filter,
@@ -158,6 +173,8 @@ class Retriever:
         document_id: str | None = None,
         candidate_limit: int | None = None,
         unique_documents: bool = False,
+        dense_candidate_limit: int | None = None,
+        bm25_candidate_limit: int | None = None,
     ) -> list[dict[str, Any]]:
         retrieval_limit = candidate_limit if candidate_limit is not None else limit
         if retrieval_limit < limit:
@@ -179,6 +196,8 @@ class Retriever:
                 np.asarray(qvec, dtype=np.float32).tolist(),
                 retrieval_limit,
                 document_id,
+                dense_limit=dense_candidate_limit if dense_candidate_limit is not None else retrieval_limit,
+                bm25_limit=bm25_candidate_limit if bm25_candidate_limit is not None else retrieval_limit,
             )
         else:
             raise ValueError("mode must be dense, bm25, or hybrid")
@@ -209,6 +228,8 @@ def rerank(query: str, candidates: list[dict[str, Any]], model_name: str = RERAN
     if not candidates:
         return []
     model = _load_reranker(model_name)
+    if model.device.type != "cuda":
+        model.to("cuda")
     pairs = [(query, item["text"]) for item in candidates]
     scores = model.predict(pairs)
     return [item for _, item in sorted(zip(scores, candidates), key=lambda pair: float(pair[0]), reverse=True)]
@@ -239,7 +260,6 @@ def main() -> None:
         parser.error("provide --query or a positional query")
     if args.query_text and args.question:
         parser.error("provide either --query or a positional query, not both")
-    load_dotenv(ROOT / ".env")
     collection = collection_name_for()
     version = args.version
     if not version:
