@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from retrieval import qdrant_setup
-from retrieval.search import Retriever
+from retrieval.search import COLBERT_COLLECTION_SUFFIX, COLBERT_MODEL, RERANKER_MODEL, Retriever
 
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -168,14 +168,16 @@ def dataset_signature(
         "candidate_limit": candidate_limit,
         "unique_documents": unique_documents,
         "version": version,
-        "collection": collection,
+        "collection": f"{collection}{COLBERT_COLLECTION_SUFFIX}" if mode == "colbert" else collection,
+        "retrieval_model": COLBERT_MODEL if mode == "colbert" else None,
+        "reranker_model": RERANKER_MODEL,
     }
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("datasets", nargs="+", type=Path, help="Golden JSONL dataset paths")
-    parser.add_argument("--mode", choices=("dense", "bm25", "hybrid"), default="hybrid")
+    parser.add_argument("--mode", choices=("dense", "bm25", "hybrid", "colbert"), default="hybrid")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--candidate-limit", type=int, help="Number of chunks to retrieve and rerank before returning K results")
     parser.add_argument(

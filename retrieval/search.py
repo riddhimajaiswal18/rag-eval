@@ -24,6 +24,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 QWEN_MODEL = "Qwen/Qwen3-Embedding-8B"
 COLBERT_MODEL = "colbert-ir/colbertv2.0"
+COLBERT_COLLECTION_SUFFIX = "_colbert"
 RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
 QUERY_HTTP_ATTEMPTS = 3
 
@@ -96,6 +97,25 @@ class Retriever:
         if document_id:
             must.append({"key": "document_id", "match": {"value": document_id}})
         return {"must": must}
+
+    def _colbert_search(self, query: str, limit: int, document_id: str | None) -> list[dict[str, Any]]:
+        query_vectors = colbert_encode(query, role="query")
+        filters = self._filter(document_id).must or []
+        filters.append(models.FieldCondition(
+            key="colbert_model", match=models.MatchValue(value=COLBERT_MODEL)
+        ))
+        response = self.client.query_points(
+            collection_name=f"{self.collection}{COLBERT_COLLECTION_SUFFIX}",
+            query=query_vectors,
+            using="colbert",
+            query_filter=models.Filter(must=filters),
+            limit=limit,
+            with_payload=True,
+        )
+        return [
+            {"id": str(point.id), "score": float(point.score), **(point.payload or {})}
+            for point in response.points
+        ]
 
     def _query_text_api(self, body: dict[str, Any]) -> list[dict[str, Any]]:
         """Call Qdrant's Query API for BM25 text queries.
@@ -199,6 +219,8 @@ class Retriever:
                 dense_limit=dense_candidate_limit if dense_candidate_limit is not None else retrieval_limit,
                 bm25_limit=bm25_candidate_limit if bm25_candidate_limit is not None else retrieval_limit,
             )
+        elif mode == "colbert":
+            candidates = self._colbert_search(query, retrieval_limit, document_id)
         else:
             raise ValueError("mode must be dense, bm25, or hybrid")
         ranked = rerank(query, candidates)
@@ -235,23 +257,57 @@ def rerank(query: str, candidates: list[dict[str, Any]], model_name: str = RERAN
     return [item for _, item in sorted(zip(scores, candidates), key=lambda pair: float(pair[0]), reverse=True)]
 
 
-def colbert_encode(text: str, model_name: str = COLBERT_MODEL) -> list[list[float]]:
-    """Encode token vectors for Qdrant MAX_SIM multivector indexing/search.
+@lru_cache(maxsize=1)
+def _load_colbert_model(model_name: str):
+    try:
+        from fastembed import LateInteractionTextEmbedding
+    except ImportError as exc:
+        raise RuntimeError(
+            "ColBERT mode requires the optional FastEmbed dependency. Install it with `uv sync --extra colbert`."
+        ) from exc
+    return LateInteractionTextEmbedding(model_name)
 
-    Requires FastEmbed's ColBERT support. PLAID's compressed index is a separate
-    ColBERT engine and is not implemented by Qdrant's generic multivector path.
-    """
-    from fastembed import LateInteractionTextEmbedding
 
-    model = LateInteractionTextEmbedding(model_name)
-    return next(model.query_embed(text)).tolist()
+def colbert_encode(text: str, model_name: str = COLBERT_MODEL, role: str = "passage") -> list[list[float]]:
+    """Encode ColBERT token vectors for Qdrant MAX_SIM multi-vector search."""
+    model = _load_colbert_model(model_name)
+    if role == "query":
+        vector = next(model.query_embed(text))
+    elif role == "passage":
+        # ColBERTv2's encoder has a finite token window. Keep all text from the
+        # project's much larger chunks by embedding overlapping short windows.
+        windows = _passage_windows(text)
+        vector = np.concatenate(list(model.passage_embed(windows)), axis=0)
+    else:
+        raise ValueError("role must be 'query' or 'passage'")
+    return np.asarray(vector, dtype=np.float32).tolist()
+
+
+def _passage_windows(text: str, max_chars: int = 900, overlap_chars: int = 100) -> list[str]:
+    if not text.strip():
+        return []
+    windows: list[str] = []
+    start = 0
+    while start < len(text):
+        end = min(start + max_chars, len(text))
+        if end < len(text):
+            boundary = text.rfind(" ", start + max_chars // 2, end)
+            if boundary > start:
+                end = boundary
+        window = text[start:end].strip()
+        if window:
+            windows.append(window)
+        if end >= len(text):
+            break
+        start = max(start + 1, end - overlap_chars)
+    return windows
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("question", nargs="?", help="Query text (positional form retained for compatibility).")
     parser.add_argument("--query", dest="query_text", help="Query text.")
-    parser.add_argument("--mode", choices=("dense", "bm25", "hybrid"), default="hybrid")
+    parser.add_argument("--mode", choices=("dense", "bm25", "hybrid", "colbert"), default="hybrid")
     parser.add_argument("--limit", type=int, default=100)
     parser.add_argument("--version", help="Optional corpus_version; inferred from the selected local corpus cache by default.")
     args = parser.parse_args()
@@ -273,8 +329,11 @@ def main() -> None:
     if not version:
         raise RuntimeError("Could not determine the selected corpus version; pass --version explicitly.")
     retriever = Retriever(collection, version)
-    hits = retriever.search(query, args.mode, args.limit)
-    print(json.dumps(hits, ensure_ascii=False, indent=2))
+    try:
+        hits = retriever.search(query, args.mode, args.limit)
+        print(json.dumps(hits, ensure_ascii=False, indent=2))
+    finally:
+        retriever.close()
 
 
 if __name__ == "__main__":

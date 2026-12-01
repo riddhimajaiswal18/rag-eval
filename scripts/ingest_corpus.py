@@ -25,6 +25,11 @@ def main() -> int:
         action="store_true",
         help="Also detect/crop visual regions with GROBID/optional Docling and index ColPali-family vectors.",
     )
+    parser.add_argument(
+        "--with-colbert",
+        action="store_true",
+        help="Also create/update a separate ColBERT MAX_SIM multi-vector Qdrant index (requires the colbert extra).",
+    )
     args = parser.parse_args()
 
     run_step("Downloading and extracting the arXiv corpus", [
@@ -40,6 +45,10 @@ def main() -> int:
     run_step("Indexing arXiv into its Qdrant collection", [
         sys.executable, "retrieval/qdrant_setup.py"
     ])
+    if args.with_colbert:
+        run_step("Embedding and indexing ColBERT text vectors", [
+            sys.executable, "scripts/index_colbert.py"
+        ])
     if args.with_visual:
         run_step("Detecting and cropping tables, figures, and equations", [
             sys.executable, "scripts/extract_visual_regions.py"

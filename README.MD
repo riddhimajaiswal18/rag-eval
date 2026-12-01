@@ -204,7 +204,7 @@ The current retrieval implementation supports:
 - Hybrid retrieval.
 - Cross-encoder reranking is applied to every retrieved candidate list.
 
-ColBERT-related encoding experimentation exists, but should not be interpreted as a complete end-to-end ColBERT retrieval implementation.
+ColBERT late-interaction retrieval is now available as an optional end-to-end path. See [ColBERT Text Retrieval](#6-colbert-text-retrieval) for dependency setup, index creation, and evaluation commands.
 
 ### Visual retrieval and answer generation
 
@@ -213,7 +213,7 @@ An opt-in visual path is available alongside the existing text baseline:
 - `scripts/extract_visual_regions.py` requests GROBID coordinates for figures/tables and display formulas, then renders crops from the original PDFs. It can also run the optional Docling layout fallback (`uv sync --extra visual-fallback`) and merges overlapping detections. The generated crops and `regions.jsonl` manifest are under `preprocessing/data/visual_regions/`; source PDFs are unchanged.
 - `scripts/index_visual_regions.py` encodes crops with the local `models/colqwen3` checkpoint by default (`VAGOsolutions/SauerkrautLM-ColQwen3-1.7b-Turbo-v0.1`) and writes Qdrant MaxSim multivectors to the separate collection configured by `QDRANT_VISUAL_COLLECTION` (default `colpali_visual_regions`). Model, pixel limit, and collection can be overridden with `VISUAL_EMBEDDING_MODEL`, `VISUAL_MAX_PIXELS`, and `QDRANT_VISUAL_COLLECTION`.
 - `scripts/rag_query.py` supports `--mode text`, `visual`, or `both`. `both` retrieves top-K text chunks and visual regions and combines their rankings with reciprocal rank fusion. Retrieval mode is selected explicitly on the command line; automatic query routing is not implemented.
-- When generation is enabled, `GENERATION_PROVIDER=auto` prefers Gemini when a retrieved image crop is available and a Gemini key is set, then falls back to NVIDIA; without visual crops, it tries NVIDIA first and Gemini second. If no cloud key is configured, it uses the local `Qwen/Qwen3-VL-2B-Instruct` model. NVIDIA uses `NVIDIA_GENERATION_MODEL` (default `nvidia/nemotron-3.5-bolt-e4b`) and receives text evidence; Gemini uses `GEMINI_GENERATION_MODEL` (default `gemini-3.8-flash`) and can inspect up to three retrieved visual crops. Image inputs are labeled with their evidence citation, and the prompt asks for each comparison dimension separately. Gemini's read timeout defaults to 300 seconds and can be changed with `GEMINI_READ_TIMEOUT_SECONDS`; transient server errors and timeouts are retried up to three times. The local model is loaded in 4-bit mode. Set `GENERATION_PROVIDER` to `nvidia`, `gemini`, or `local` to select a provider explicitly, or use `--answer-provider`. Supply API keys through process environment variables; `.env` files are not loaded. `--no-generate` returns evidence only.
+- When generation is enabled, `GENERATION_PROVIDER=auto` prefers Gemini when a retrieved image crop is available and a Gemini key is set, then falls back to NVIDIA; without visual crops, it tries NVIDIA first and Gemini second. If no cloud key is configured, it uses the local `Qwen/Qwen3-VL-2B-Instruct` model. NVIDIA uses `NVIDIA_GENERATION_MODEL` (default `nvidia/nemotron-3.5-bolt-e4b`) and receives text evidence; Gemini uses `GEMINI_GENERATION_MODEL` (default `gemini-3.8-flash`) and can inspect up to three retrieved visual crops. Each provider receives the grounding prompt through its system-instruction channel. Evidence includes the stable chunk or visual-region ID; the model is asked to cite those IDs inline, and source-shaped citations not present in the retrieved evidence are removed and reported in `citation_validation`. This validates IDs, not whether a citation semantically supports a claim. Gemini's read timeout defaults to 300 seconds and can be changed with `GEMINI_READ_TIMEOUT_SECONDS`; transient server errors and timeouts are retried up to three times. The local model is loaded in 4-bit mode. Set `GENERATION_PROVIDER` to `nvidia`, `gemini`, or `local` to select a provider explicitly, or use `--answer-provider`. Supply API keys through process environment variables; `.env` files are not loaded. `--no-generate` returns evidence only.
 - Per-query generation provider and latency telemetry is appended to `outputs/rag_runs.jsonl`; visual indexing records elapsed time, vector bytes, crop bytes, and cache reuse under `preprocessing/data/visual_embeddings/`. Monetary cost remains null because provider billing and a local hardware price model are not measured by this path.
 
 #### Repeated-query model loading
@@ -349,7 +349,38 @@ Synthetic questions may help expand experimental coverage, but they should not a
 
 Evaluation results are meaningful only when the underlying evidence mapping and corpus version are verified.
 
-## 6. Planned Experiments
+## 6. ColBERT Text Retrieval
+
+ColBERT text retrieval is implemented as an optional late-interaction baseline. It encodes document/query tokens with `colbert-ir/colbertv2.0` through FastEmbed and scores token vectors with Qdrant's `MAX_SIM` multivector comparator. The index lives in a separate `<QDRANT_COLLECTION>_colbert` collection, leaving the existing dense/BM25 collection and its corpus version intact. Text chunks are encoded in overlapping short windows so the ColBERT model's input limit does not silently discard the tail of the repository's larger chunks; the window token vectors are stored together for MaxSim scoring. Results are passed through the same cross-encoder reranker used by the other text modes.
+
+Install the optional dependency and build the index after the standard corpus ingestion/indexing:
+
+```powershell
+uv sync --extra colbert
+.\.venv\Scripts\python.exe scripts\index_colbert.py
+```
+
+Then query it through the existing golden retrieval evaluator or CLI:
+
+```powershell
+.\.venv\Scripts\python.exe scripts\query.py "your query" --mode colbert --limit 10
+.\.venv\Scripts\python.exe evals\evaluate_golden_retrieval.py evals\datasets\golden_single_paper_v3.jsonl evals\datasets\golden_cross_paper_v3.jsonl --mode colbert --k 10 --output evals\reports\golden_colbert_v3.json
+```
+
+The multimodal comparison also accepts `--dense-candidates` and `--bm25-candidates` to add a hybrid candidate-depth setting while retaining its existing baselines. For example, compare dense 15 + BM25 10 with ColPali@10 and RRF@10:
+
+```powershell
+.\.venv\Scripts\python.exe evals\evaluate_multimodal_retrieval.py `
+  evals\datasets\golden_single_paper_v3.jsonl `
+  evals\datasets\golden_cross_paper_v3.jsonl `
+  --text-k 10 --dense-candidates 15 --bm25-candidates 10 `
+  --visual-k 10 --fusion-k 10 `
+  --output evals\reports\multimodal_dense15_bm2510_colpali10_v3.json
+```
+
+Alternatively, `scripts/ingest_corpus.py --with-colbert` builds the optional index as part of ingestion. This requires `QDRANT_URL` and `QDRANT_API_KEY`, adds a separate token-vector index with higher storage and indexing cost, and needs to be rerun when the chunk corpus changes. Uploads use a 120-second request timeout and retry transient failures; reruns skip chunks already present for the current corpus/model. The project does not yet claim a ColBERT benchmark result; evaluate it on the same fixed golden data and settings before comparing it with dense, BM25, or hybrid retrieval.
+
+## 7. Planned Experiments
 
 The following are research and engineering directions, not claims about completed implementation.
 
@@ -363,7 +394,7 @@ The following are research and engineering directions, not claims about complete
 | Evaluation | Stable evidence mapping and stronger query coverage |
 | Efficiency | Embedding and indexing cost optimisation |
 
-## 7. Cost and Efficiency Considerations
+## 8. Cost and Efficiency Considerations
 
 Efficiency is treated as an architectural requirement rather than an afterthought.
 
@@ -380,7 +411,7 @@ An important distinction is that retrieval evaluation does not require answer ge
 
 This allows retrieval experiments to measure evidence quality without introducing unnecessary generation costs.
 
-## 8. Technology Stack
+## 9. Technology Stack
 
 | Component | Technology |
 |---|---|
@@ -388,7 +419,7 @@ This allows retrieval experiments to measure evidence quality without introducin
 | Document extraction | GROBID, TEI/XML |
 | Embeddings | Hugging Face embedding models |
 | Vector database | Qdrant |
-| Retrieval | Dense, BM25, hybrid |
+| Retrieval | Dense, BM25, hybrid, ColBERT late interaction |
 | Reranking | Cross-encoder |
 | Evaluation | Custom evaluation pipelines |
 | Data processing | JSON, JSONL |

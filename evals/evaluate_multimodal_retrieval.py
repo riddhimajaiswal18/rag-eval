@@ -197,10 +197,24 @@ def _run_evaluation(context: dict[str, Any]) -> None:
     parser.add_argument("--text-k", type=int, default=10, help="Final reranked RAG chunks to score")
     parser.add_argument("--visual-k", type=int, default=5, help="ColPali visual regions to retrieve and score")
     parser.add_argument("--fusion-k", type=int, default=10, help="Final RRF-fused results to score")
+    parser.add_argument("--dense-candidates", type=int, help="Add a hybrid configuration with this dense candidate depth")
+    parser.add_argument("--bm25-candidates", type=int, help="Add a hybrid configuration with this BM25 candidate depth")
     parser.add_argument("--output", type=Path, default=Path("evals/reports/multimodal_retrieval_comparison.json"))
     args = parser.parse_args()
     if min(args.text_k, args.visual_k, args.fusion_k) < 1:
         parser.error("--text-k, --visual-k, and --fusion-k must be positive")
+    if (args.dense_candidates is None) != (args.bm25_candidates is None):
+        parser.error("--dense-candidates and --bm25-candidates must be provided together")
+    if args.dense_candidates is not None and min(args.dense_candidates, args.bm25_candidates) < 1:
+        parser.error("candidate depths must be positive")
+    configs = dict(CONFIGS)
+    if args.dense_candidates is not None:
+        name = f"hybrid_dense_{args.dense_candidates}_bm25_{args.bm25_candidates}"
+        configs[name] = {
+            "fused": args.dense_candidates + args.bm25_candidates,
+            "dense": args.dense_candidates,
+            "bm25": args.bm25_candidates,
+        }
     context["status_path"] = args.output.with_name(args.output.name + ".run-status.json")
     context["phase_timings_ms"] = {}
     context["status"] = {
@@ -212,7 +226,7 @@ def _run_evaluation(context: dict[str, Any]) -> None:
             "text_k": args.text_k,
             "visual_k": args.visual_k,
             "fusion_k": args.fusion_k,
-            "candidate_configurations": CONFIGS,
+            "candidate_configurations": configs,
         },
         "completed_text_queries": 0,
         "completed_visual_queries": 0,
@@ -230,7 +244,7 @@ def _run_evaluation(context: dict[str, Any]) -> None:
     records = read_datasets(args.datasets)
     print(
         f"Starting evaluation for {len(records)} queries; RAG@{args.text_k}, "
-        f"ColPali@{args.visual_k}, RRF@{args.fusion_k}; 3 hybrid candidate settings.",
+        f"ColPali@{args.visual_k}, RRF@{args.fusion_k}; {len(configs)} hybrid candidate settings.",
         flush=True,
     )
     chunks, _vectors, metadata = qdrant_setup.load_and_validate_cache()
@@ -242,15 +256,15 @@ def _run_evaluation(context: dict[str, Any]) -> None:
     run_started = context["started_perf"]
     run_started_utc = context["started_utc"]
     text_retriever = Retriever(text_collection, text_version)
-    text_hits: dict[str, dict[str, list[dict[str, Any]]]] = {n: {} for n in CONFIGS}
-    latencies: dict[str, dict[str, float]] = {n: {} for n in CONFIGS}
+    text_hits: dict[str, dict[str, list[dict[str, Any]]]] = {n: {} for n in configs}
+    latencies: dict[str, dict[str, float]] = {n: {} for n in configs}
     dataset_hashes = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in args.datasets}
     text_signature = {
         "datasets": dataset_hashes,
         "text_corpus_version": text_version,
         "text_collection": text_collection,
         "text_k": args.text_k,
-        "candidate_configurations": CONFIGS,
+        "candidate_configurations": configs,
         "text_embedding_model": QWEN_MODEL,
         "reranker_model": RERANKER_MODEL,
     }
@@ -262,7 +276,7 @@ def _run_evaluation(context: dict[str, Any]) -> None:
             if saved.get("signature") == text_signature:
                 completed_text = saved.get("completed", {})
                 for query_key, values in completed_text.items():
-                    for name in CONFIGS:
+                    for name in configs:
                         text_hits[name][query_key] = values["hits"][name]
                         latencies[name][query_key] = values["latencies"][name]
                 print(
@@ -285,7 +299,7 @@ def _run_evaluation(context: dict[str, Any]) -> None:
             continue
         query_hits: dict[str, list[dict[str, Any]]] = {}
         query_latencies: dict[str, float] = {}
-        for name, cfg in CONFIGS.items():
+        for name, cfg in configs.items():
             started = time.perf_counter()
             query_hits[name] = text_retriever.search(
                 record["query"], mode="hybrid", limit=args.text_k,
@@ -294,7 +308,7 @@ def _run_evaluation(context: dict[str, Any]) -> None:
             )
             query_latencies[name] = (time.perf_counter() - started) * 1000
         completed_text[qid] = {"hits": query_hits, "latencies": query_latencies}
-        for name in CONFIGS:
+        for name in configs:
             text_hits[name][qid] = query_hits[name]
             latencies[name][qid] = query_latencies[name]
         if len(completed_text) == 1 or len(completed_text) % 10 == 0 or len(completed_text) == len(records):
@@ -303,7 +317,7 @@ def _run_evaluation(context: dict[str, Any]) -> None:
             persist_run_status(context)
             print(
                 f"Text retrieval progress: {len(completed_text)}/{len(records)} queries "
-                "completed across 3 configurations; checkpoint saved.",
+                f"completed across {len(configs)} configurations; checkpoint saved.",
                 flush=True,
             )
     context["phase_timings_ms"]["text_retrieval_total"] = round((time.perf_counter() - text_phase_started) * 1000, 3)
@@ -428,11 +442,11 @@ def _run_evaluation(context: dict[str, Any]) -> None:
             "text_first_query_latency_includes_lazy_model_load": True,
         },
         "phase_timings_ms": context["phase_timings_ms"],
-        "candidate_configurations": CONFIGS,
+        "candidate_configurations": configs,
         "note": "Paper-level recall is available for all answerable rows. Chunk/region metrics include rows with reviewed or provided annotations. Both is RRF over each source's top-K. Latencies are local retrieval wall times; answer generation is excluded.",
         "experiments": {},
     }
-    for name in CONFIGS:
+    for name in configs:
         text_rows, visual_rows, both_rows = [], [], []
         for record in records:
             qid = f"{record['_dataset']}::{record['query_id']}"

@@ -16,7 +16,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("query")
     parser.add_argument("--mode", choices=("both", "text", "visual"), default="both")
-    parser.add_argument("--text-mode", choices=("dense", "bm25", "hybrid"), default="hybrid")
+    parser.add_argument("--text-mode", choices=("dense", "bm25", "hybrid", "colbert"), default="hybrid")
     parser.add_argument("--top-k", type=int, help="Compatibility override for all retrieval K values.")
     parser.add_argument("--text-top-k", type=int, default=10, help="Text RAG result count (default: 10).")
     parser.add_argument("--visual-top-k", type=int, default=5, help="ColPali result count (default: 5).")
