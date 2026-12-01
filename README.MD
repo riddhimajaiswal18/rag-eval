@@ -28,6 +28,24 @@ Run the golden retrieval evaluator with the same Qdrant settings:
 python evals/evaluate_golden_retrieval.py evals/datasets/golden_single_paper_v3.jsonl evals/datasets/golden_cross_paper_v3.jsonl --mode hybrid --k 10 --output evals/reports/golden_hybrid_v3.json
 ```
 
+### Focused formula and table retrieval
+
+`evals/datasets/golden_visual_retrieval_v1.jsonl` is a separate six-query set: three formula questions and three table questions. Each query has reviewed text-chunk and visual-region labels. The active v3 set now includes three additional chart-reading questions in `golden_single_paper_v3.jsonl` (122 single-paper + 276 cross-paper = 398 total); reports from before this update have different dataset hashes. Run standalone hybrid RAG and ColPali retrieval without fusion, with the returned text and region metadata in the report:
+
+```powershell
+python evals/evaluate_multimodal_retrieval.py evals/datasets/golden_visual_retrieval_v1.jsonl --text-k 15 --visual-k 10 --dense-candidates 20 --bm25-candidates 5 --separate-only --include-retrieved-content --output evals/reports/golden_visual_retrieval_v1.json
+```
+
+The report keeps `RAG_hybrid` chunks and `ColPali` visual regions in separate result lists. ColPali retrieves page regions, not text chunks.
+
+For a focused visual test, `evals/datasets/golden_visual_required_v1.jsonl` contains the same three chart questions added to the single-paper v3 set. They ask about values/comparisons visible in FlashAttention figures but not stated at that detail in the extracted text. Run this small subset separately:
+
+```powershell
+python evals/evaluate_multimodal_retrieval.py evals/datasets/golden_visual_required_v1.jsonl --text-k 10 --visual-k 10 --separate-only --include-retrieved-content --output evals/reports/golden_visual_required_v1.json
+```
+
+This set scores ColPali visual-region recall. Its rows have no gold text chunks because the target answers are figure-only; text retrieval can still return the paper's general discussion, but chunk recall is not applicable to these labels.
+
 ## Findings and status
 
 - A historical embedding comparison found higher recall for Qwen3-Embedding-8B and faster encoding/querying for Yuan on that run; it predates current section-qualified chunk IDs. See [experiment 01](docs/experiments/01-embedding-model-comparison.md).

@@ -271,6 +271,16 @@ def _run_evaluation(context: dict[str, Any]) -> None:
     parser.add_argument("--fusion-k", type=int, default=10, help="Final RRF-fused results to score")
     parser.add_argument("--dense-candidates", type=int, help="Add a hybrid configuration with this dense candidate depth")
     parser.add_argument("--bm25-candidates", type=int, help="Add a hybrid configuration with this BM25 candidate depth")
+    parser.add_argument(
+        "--separate-only",
+        action="store_true",
+        help="Report standalone RAG and ColPali results without computing or reporting RRF fusion.",
+    )
+    parser.add_argument(
+        "--include-retrieved-content",
+        action="store_true",
+        help="Include the full retrieved text chunks and visual-region metadata in per-query results.",
+    )
     parser.add_argument("--output", type=Path, default=Path("evals/reports/multimodal_retrieval_comparison.json"))
     args = parser.parse_args()
     if min(args.text_k, args.visual_k, args.fusion_k) < 1:
@@ -297,7 +307,9 @@ def _run_evaluation(context: dict[str, Any]) -> None:
         "retrieval_settings": {
             "text_k": args.text_k,
             "visual_k": args.visual_k,
-            "fusion_k": args.fusion_k,
+            "fusion_k": None if args.separate_only else args.fusion_k,
+            "fusion_enabled": not args.separate_only,
+            "include_retrieved_content": args.include_retrieved_content,
             "candidate_configurations": configs,
         },
         "completed_text_queries": 0,
@@ -314,9 +326,10 @@ def _run_evaluation(context: dict[str, Any]) -> None:
 
     phase_started = time.perf_counter()
     records = read_datasets(args.datasets)
+    fusion_label = f"RRF@{args.fusion_k}" if not args.separate_only else "RRF disabled"
     print(
         f"Starting evaluation for {len(records)} queries; RAG@{args.text_k}, "
-        f"ColPali@{args.visual_k}, RRF@{args.fusion_k}; {len(configs)} hybrid candidate settings.",
+        f"ColPali@{args.visual_k}, {fusion_label}; {len(configs)} hybrid candidate settings.",
         flush=True,
     )
     chunks, _vectors, metadata = qdrant_setup.load_and_validate_cache()
@@ -480,7 +493,11 @@ def _run_evaluation(context: dict[str, Any]) -> None:
     report_phase_started = time.perf_counter()
     report: dict[str, Any] = {
         "datasets": [p.name for p in args.datasets],
-        "k": {"rag": args.text_k, "colpali": args.visual_k, "rrf": args.fusion_k},
+        "k": {
+            "rag": args.text_k,
+            "colpali": args.visual_k,
+            "rrf": None if args.separate_only else args.fusion_k,
+        },
         "run_started_utc": run_started_utc,
         "dataset_sha256": dataset_hashes,
         "text_corpus_version": text_version,
@@ -497,8 +514,8 @@ def _run_evaluation(context: dict[str, Any]) -> None:
             "text_mode": "hybrid",
             "text_output_k": args.text_k,
             "visual_output_k": args.visual_k,
-            "rrf_output_k": args.fusion_k,
-            "rrf_constant": 60,
+            "rrf_output_k": None if args.separate_only else args.fusion_k,
+            "rrf_constant": None if args.separate_only else 60,
             "unique_documents": False,
             "answer_generation": False,
             "visual_retriever_setup_ms": round(visual_model_load_ms, 3),
@@ -509,7 +526,14 @@ def _run_evaluation(context: dict[str, Any]) -> None:
         },
         "phase_timings_ms": context["phase_timings_ms"],
         "candidate_configurations": configs,
-        "note": "Paper-level recall is available for all answerable rows. Chunk/region metrics include rows with reviewed or provided annotations. Both is RRF over each source's top-K. Latencies are local retrieval wall times; answer generation is excluded.",
+        "note": (
+            "Standalone RAG and ColPali results are reported separately. RRF fusion was disabled. "
+            if args.separate_only else
+            "RAG, ColPali, and RRF results are reported. "
+        ) + (
+            "Full retrieved text and visual-region metadata are included. "
+            if args.include_retrieved_content else ""
+        ) + "Paper-level recall is available for all answerable rows. Chunk/region metrics require reviewed labels. Latencies are local retrieval wall times; answer generation is excluded.",
         "experiments": {},
     }
     for name in configs:
@@ -518,19 +542,43 @@ def _run_evaluation(context: dict[str, Any]) -> None:
             qid = f"{record['_dataset']}::{record['query_id']}"
             th = text_hits[name][qid]
             vh = visual_hits[qid]
-            fused = _rrf([("text", th), ("visual", vh)], args.fusion_k)
-            text_rows.append({"query_id": record["query_id"], "dataset": record["_dataset"],
-                              **score_hits(record, th, args.text_k, "text"), "latency_ms": round(latencies[name][qid], 3)})
-            visual_rows.append({"query_id": record["query_id"], "dataset": record["_dataset"],
-                                **score_hits(record, vh, args.visual_k, "visual"), "latency_ms": round(visual_latency[qid], 3)})
-            both_rows.append({"query_id": record["query_id"], "dataset": record["_dataset"],
-                              **score_hits(record, fused, args.fusion_k, "both"),
-                              "latency_ms": round(latencies[name][qid] + visual_latency[qid], 3)})
-        report["experiments"][name] = {
+            text_row = {"query_id": record["query_id"], "dataset": record["_dataset"],
+                        **score_hits(record, th, args.text_k, "text"),
+                        "latency_ms": round(latencies[name][qid], 3)}
+            visual_row = {"query_id": record["query_id"], "dataset": record["_dataset"],
+                          **score_hits(record, vh, args.visual_k, "visual"),
+                          "latency_ms": round(visual_latency[qid], 3)}
+            if args.include_retrieved_content:
+                text_row["retrieved_chunks"] = [
+                    {key: hit.get(key) for key in (
+                        "chunk_id", "document_id", "section_title", "section_index",
+                        "chunk_index", "token_count", "score", "text",
+                    )}
+                    for hit in th
+                ]
+                visual_row["retrieved_regions"] = [
+                    {key: hit.get(key) for key in (
+                        "region_id", "document_id", "region_type", "page_number",
+                        "caption", "crop_uri", "score",
+                    )}
+                    for hit in vh
+                ]
+            text_rows.append(text_row)
+            visual_rows.append(visual_row)
+            if not args.separate_only:
+                fused = _rrf([("text", th), ("visual", vh)], args.fusion_k)
+                both_rows.append({"query_id": record["query_id"], "dataset": record["_dataset"],
+                                  **score_hits(record, fused, args.fusion_k, "both"),
+                                  "latency_ms": round(latencies[name][qid] + visual_latency[qid], 3)})
+        experiment = {
             "RAG_hybrid": {"summary": summarize(text_rows, args.text_k), "per_query": text_rows},
             "ColPali": {"summary": summarize(visual_rows, args.visual_k), "per_query": visual_rows},
-            "RAG_plus_ColPali_RRF": {"summary": summarize(both_rows, args.fusion_k), "per_query": both_rows},
         }
+        if not args.separate_only:
+            experiment["RAG_plus_ColPali_RRF"] = {
+                "summary": summarize(both_rows, args.fusion_k), "per_query": both_rows,
+            }
+        report["experiments"][name] = experiment
     args.output.parent.mkdir(parents=True, exist_ok=True)
     report["run_duration_seconds"] = round(time.perf_counter() - run_started, 3)
     report["run_finished_utc"] = datetime.now(timezone.utc).isoformat()
