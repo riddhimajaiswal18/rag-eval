@@ -38,7 +38,7 @@ MODEL_KWARGS = {
 
 def load_chunks() -> list[dict[str, Any]]:
     """Load corpus chunks in deterministic file and source order."""
-    files = sorted(CHUNKS_DIR.glob("*.json"))
+    files = sorted(CHUNKS_DIR.glob("*_chunks.json"))
     if not files:
         raise FileNotFoundError(f"No chunk JSON files found in {CHUNKS_DIR}")
 
@@ -49,21 +49,27 @@ def load_chunks() -> list[dict[str, Any]]:
             chunk_id = item["chunk_id"]
             chunks.append(
                 {
-                    "id": chunk_id,
+                    "chunk_id": chunk_id,
                     "text": item["text"],
                     "token_count": item.get("token_count"),
                 }
             )
-    counts: dict[str, int] = {}
-    for chunk in chunks:
-        counts[chunk["id"]] = counts.get(chunk["id"], 0) + 1
-    duplicate_count = sum(count - 1 for count in counts.values())
-    if duplicate_count:
-        print(
-            f"Warning: {duplicate_count} repeated chunk IDs found; preserving every source record "
-            "and validating its ordered text fingerprint when resuming."
-        )
+    validate_unique_chunk_ids(chunks)
     return chunks
+
+
+def validate_unique_chunk_ids(chunks: list[dict[str, Any]]) -> None:
+    """Reject ambiguous chunk identities before embedding or cache work begins."""
+    seen: set[str] = set()
+    duplicates: set[str] = set()
+    for chunk in chunks:
+        chunk_id = chunk["chunk_id"]
+        if chunk_id in seen:
+            duplicates.add(chunk_id)
+        seen.add(chunk_id)
+    if duplicates:
+        duplicate_list = ", ".join(repr(chunk_id) for chunk_id in sorted(duplicates))
+        raise ValueError(f"Chunk files contain duplicate chunk_id values: {duplicate_list}")
 
 
 def fingerprint(text: str) -> str:
@@ -104,7 +110,7 @@ def cache_signature(chunks: list[dict[str, Any]], dimension: int) -> dict:
         "model": MODEL_NAME,
         "embedding_dimension": dimension,
         "total_chunks": len(chunks),
-        "chunk_ids": [chunk["id"] for chunk in chunks],
+        "chunk_ids": [chunk["chunk_id"] for chunk in chunks],
         "chunk_fingerprints": [fingerprint(chunk["text"]) for chunk in chunks],
         "batch_size": BATCH_SIZE,
         "max_seq_length": MAX_SEQ_LENGTH,
@@ -257,6 +263,7 @@ def encode_corpus(
     dimension: int,
 ) -> np.ndarray:
     """Resume unchanged records and checkpoint newly encoded batches safely."""
+    validate_unique_chunk_ids(chunks)
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     signature = cache_signature(chunks, dimension)
     config = embedding_config(dimension)

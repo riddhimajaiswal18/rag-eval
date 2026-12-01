@@ -63,11 +63,44 @@ def save_text_checkpoint(
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
-    temporary.write_text(
-        json.dumps({"signature": signature, "completed": completed}, ensure_ascii=False),
-        encoding="utf-8",
-    )
-    os.replace(temporary, path)
+    rendered = json.dumps({"signature": signature, "completed": completed}, ensure_ascii=False)
+    temporary.write_text(rendered, encoding="utf-8")
+    try:
+        os.replace(temporary, path)
+    except PermissionError:
+        # OneDrive/antivirus can briefly lock a Windows destination. Preserve
+        # this completed-query snapshot under a unique name so resume can use it.
+        recovery = path.with_name(
+            f"{path.name}.recovery-{len(completed)}-{time.time_ns()}.json"
+        )
+        recovery.write_text(rendered, encoding="utf-8")
+        print(f"Checkpoint destination is locked; saved recovery checkpoint to {recovery}.", flush=True)
+
+
+def load_checkpoint(path: Path, signature: dict[str, Any]) -> tuple[dict[str, Any], Path | None]:
+    """Load the newest compatible complete checkpoint, temp file, or recovery copy."""
+    candidates = [path, path.with_name(path.name + ".tmp")]
+    candidates.extend(path.parent.glob(path.name + ".recovery-*.json"))
+    compatible: list[tuple[int, int, Path, dict[str, Any]]] = []
+    for candidate in candidates:
+        if not candidate.exists():
+            continue
+        try:
+            saved = json.loads(candidate.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if not isinstance(saved, dict):
+            continue
+        if saved.get("signature") != signature:
+            continue
+        completed = saved.get("completed", {})
+        if not isinstance(completed, dict):
+            continue
+        compatible.append((len(completed), candidate.stat().st_mtime_ns, candidate, completed))
+    if not compatible:
+        return {}, None
+    _count, _modified, source, completed = max(compatible, key=lambda entry: (entry[0], entry[1]))
+    return completed, source
 
 
 def save_run_status(path: Path, status: dict[str, Any]) -> None:
@@ -270,24 +303,21 @@ def _run_evaluation(context: dict[str, Any]) -> None:
     }
     text_checkpoint_path = args.output.with_name(args.output.name + ".text-checkpoint.json")
     completed_text: dict[str, dict[str, Any]] = {}
-    if text_checkpoint_path.exists():
+    completed_text, text_checkpoint_source = load_checkpoint(text_checkpoint_path, text_signature)
+    if text_checkpoint_source is not None:
         try:
-            saved = json.loads(text_checkpoint_path.read_text(encoding="utf-8"))
-            if saved.get("signature") == text_signature:
-                completed_text = saved.get("completed", {})
-                for query_key, values in completed_text.items():
-                    for name in configs:
-                        text_hits[name][query_key] = values["hits"][name]
-                        latencies[name][query_key] = values["latencies"][name]
-                print(
-                    f"Resuming text retrieval from {text_checkpoint_path}: "
-                    f"{len(completed_text)}/{len(records)} queries already complete.",
-                    flush=True,
-                )
-            else:
-                print("Ignoring text checkpoint because its dataset or retrieval settings differ.", flush=True)
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            print(f"Ignoring unreadable text checkpoint ({type(exc).__name__}).", flush=True)
+            for query_key, values in completed_text.items():
+                for name in configs:
+                    text_hits[name][query_key] = values["hits"][name]
+                    latencies[name][query_key] = values["latencies"][name]
+            print(
+                f"Resuming text retrieval from {text_checkpoint_source}: "
+                f"{len(completed_text)}/{len(records)} queries already complete.",
+                flush=True,
+            )
+        except (KeyError, TypeError):
+            completed_text = {}
+            print("Ignoring malformed text checkpoint contents.", flush=True)
     context["status"]["completed_text_queries"] = len(completed_text)
     persist_run_status(context)
 
@@ -347,23 +377,20 @@ def _run_evaluation(context: dict[str, Any]) -> None:
     }
     visual_checkpoint_path = args.output.with_name(args.output.name + ".visual-checkpoint.json")
     completed_visual: dict[str, dict[str, Any]] = {}
-    if visual_checkpoint_path.exists():
+    completed_visual, visual_checkpoint_source = load_checkpoint(visual_checkpoint_path, visual_signature)
+    if visual_checkpoint_source is not None:
         try:
-            saved = json.loads(visual_checkpoint_path.read_text(encoding="utf-8"))
-            if saved.get("signature") == visual_signature:
-                completed_visual = saved.get("completed", {})
-                for query_key, values in completed_visual.items():
-                    visual_hits[query_key] = values["hits"]
-                    visual_latency[query_key] = values["latency_ms"]
-                print(
-                    f"Resuming ColPali retrieval from {visual_checkpoint_path}: "
-                    f"{len(completed_visual)}/{len(records)} queries already complete.",
-                    flush=True,
-                )
-            else:
-                print("Ignoring ColPali checkpoint because its dataset or retrieval settings differ.", flush=True)
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            print(f"Ignoring unreadable ColPali checkpoint ({type(exc).__name__}).", flush=True)
+            for query_key, values in completed_visual.items():
+                visual_hits[query_key] = values["hits"]
+                visual_latency[query_key] = values["latency_ms"]
+            print(
+                f"Resuming ColPali retrieval from {visual_checkpoint_source}: "
+                f"{len(completed_visual)}/{len(records)} queries already complete.",
+                flush=True,
+            )
+        except (KeyError, TypeError):
+            completed_visual = {}
+            print("Ignoring malformed ColPali checkpoint contents.", flush=True)
 
     context["phase_timings_ms"]["visual_retriever_setup"] = round(visual_model_load_ms, 3)
     context["status"].update({

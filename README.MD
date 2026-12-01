@@ -312,6 +312,17 @@ Golden retrieval metrics are paper-level: repeated chunks from the same paper co
 .\.venv\Scripts\python.exe evals\evaluate_golden_retrieval.py "C:\Users\User\Downloads\golden_cross_paper.jsonl" --k 5 --mode hybrid --candidate-limit 20 --unique-documents --output evals\reports\golden_cross_paper_k5_hybrid_c20_unique.json
 ```
 
+To measure chunk recall@15 with the dense 10 + BM25 5 hybrid candidate setting, use the explicit prefetch depths and a fused candidate limit of 15:
+
+```powershell
+.\.venv\Scripts\python.exe evals\evaluate_golden_retrieval.py `
+  evals\datasets\golden_single_paper_v3.jsonl `
+  evals\datasets\golden_cross_paper_v3.jsonl `
+  --k 15 --mode hybrid --candidate-limit 15 `
+  --dense-candidate-limit 10 --bm25-candidate-limit 5 `
+  --output evals\reports\golden_hybrid_dense10_bm255_k15_v3.json
+```
+
 The existing golden retrieval evaluator focuses on retrieval and evidence relevance. The local answer-generation path is separate and does not yet have a validated answer-quality or faithfulness evaluator.
 
 ## 5. Evaluation Methodology

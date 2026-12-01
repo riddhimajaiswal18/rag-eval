@@ -14,6 +14,37 @@ from evals import evaluate_golden_retrieval
 
 
 class RetrievalPipelineTests(unittest.TestCase):
+    def test_embedding_chunk_loader_rejects_duplicate_chunk_ids(self):
+        with tempfile.TemporaryDirectory() as temp:
+            chunk_dir = Path(temp)
+            (chunk_dir / "paper.json").write_text(
+                json.dumps({"chunks": [
+                    {"chunk_id": "duplicate-id", "text": "first"},
+                    {"chunk_id": "duplicate-id", "text": "second"},
+                ]}),
+                encoding="utf-8",
+            )
+
+            with patch.object(embeddings, "CHUNKS_DIR", chunk_dir):
+                with self.assertRaisesRegex(ValueError, "duplicate-id"):
+                    embeddings.load_chunks()
+
+    def test_embedding_cache_rejects_duplicate_ids_before_encoding(self):
+        chunks = [
+            {"id": "duplicate-id", "text": "first"},
+            {"id": "duplicate-id", "text": "second"},
+        ]
+        encoder_called = False
+
+        def encoder(_texts):
+            nonlocal encoder_called
+            encoder_called = True
+            return np.zeros((2, 4), dtype=np.float32)
+
+        with self.assertRaisesRegex(ValueError, "duplicate-id"):
+            embeddings.encode_corpus(chunks, encoder, 4)
+        self.assertFalse(encoder_called)
+
     def test_collection_setup_configures_bm25_text_index(self):
         class FakeClient:
             def __init__(self):

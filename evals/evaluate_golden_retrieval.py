@@ -97,6 +97,8 @@ def summarize(
     mode: str,
     k: int,
     candidate_limit: int | None,
+    dense_candidate_limit: int | None,
+    bm25_candidate_limit: int | None,
     unique_documents: bool,
 ) -> dict[str, Any]:
     summary: dict[str, Any] = {
@@ -105,6 +107,8 @@ def summarize(
         "k": k,
         "mode": mode,
         "candidate_limit": candidate_limit if candidate_limit is not None else k,
+        "dense_candidate_limit": dense_candidate_limit,
+        "bm25_candidate_limit": bm25_candidate_limit,
         "unique_documents": unique_documents,
     }
     scored = [row for row in results if "precision_at_k" in row]
@@ -150,6 +154,8 @@ def dataset_signature(
     mode: str,
     k: int,
     candidate_limit: int | None,
+    dense_candidate_limit: int | None,
+    bm25_candidate_limit: int | None,
     unique_documents: bool,
     version: str,
     collection: str,
@@ -166,6 +172,8 @@ def dataset_signature(
         "mode": mode,
         "k": k,
         "candidate_limit": candidate_limit,
+        "dense_candidate_limit": dense_candidate_limit,
+        "bm25_candidate_limit": bm25_candidate_limit,
         "unique_documents": unique_documents,
         "version": version,
         "collection": f"{collection}{COLBERT_COLLECTION_SUFFIX}" if mode == "colbert" else collection,
@@ -180,6 +188,8 @@ def main() -> None:
     parser.add_argument("--mode", choices=("dense", "bm25", "hybrid", "colbert"), default="hybrid")
     parser.add_argument("--k", type=int, default=5)
     parser.add_argument("--candidate-limit", type=int, help="Number of chunks to retrieve and rerank before returning K results")
+    parser.add_argument("--dense-candidate-limit", type=int, help="Hybrid dense prefetch depth")
+    parser.add_argument("--bm25-candidate-limit", type=int, help="Hybrid BM25 prefetch depth")
     parser.add_argument(
         "--unique-documents",
         action="store_true",
@@ -194,6 +204,14 @@ def main() -> None:
         parser.error("--k must be at least 1")
     if args.candidate_limit is not None and args.candidate_limit < args.k:
         parser.error("--candidate-limit must be at least --k")
+    for name in ("dense_candidate_limit", "bm25_candidate_limit"):
+        value = getattr(args, name)
+        if value is not None and value < 1:
+            parser.error(f"--{name.replace('_', '-')} must be positive")
+    if args.mode != "hybrid" and (
+        args.dense_candidate_limit is not None or args.bm25_candidate_limit is not None
+    ):
+        parser.error("dense and BM25 candidate limits apply only with --mode hybrid")
 
     version = args.version
     if not version:
@@ -213,6 +231,8 @@ def main() -> None:
         args.mode,
         args.k,
         args.candidate_limit,
+        args.dense_candidate_limit,
+        args.bm25_candidate_limit,
         args.unique_documents,
         version,
         collection,
@@ -253,8 +273,14 @@ def main() -> None:
         if f"{path.resolve()}::{record.get('query_id')}" not in completed
     ]
     retriever = Retriever(collection, version) if pending else None
+    print(
+        f"Starting {args.mode} retrieval for {len(pending)} remaining queries "
+        f"(K={args.k}, candidate limit={args.candidate_limit or args.k}, "
+        f"dense={args.dense_candidate_limit}, BM25={args.bm25_candidate_limit}).",
+        flush=True,
+    )
     try:
-        for path, record in pending:
+        for completed_index, (path, record) in enumerate(pending, start=1):
             key = f"{path.resolve()}::{record.get('query_id')}"
             hits = retriever.search(
                 record["query"],
@@ -262,9 +288,17 @@ def main() -> None:
                 limit=args.k,
                 candidate_limit=args.candidate_limit,
                 unique_documents=args.unique_documents,
+                dense_candidate_limit=args.dense_candidate_limit,
+                bm25_candidate_limit=args.bm25_candidate_limit,
             )
             completed[key] = score_record(record, hits, args.k)
             save_checkpoint(checkpoint_path, signature, completed)
+            if completed_index == 1 or completed_index % 10 == 0 or completed_index == len(pending):
+                print(
+                    f"Retrieval progress: {len(completed)}/{len(records)} queries complete; "
+                    f"checkpoint saved to {checkpoint_path}.",
+                    flush=True,
+                )
     except KeyboardInterrupt:
         save_checkpoint(checkpoint_path, signature, completed)
         print(f"Evaluation paused. Saved {len(completed)} completed queries to {checkpoint_path}; rerun the same command to resume.")
@@ -280,6 +314,8 @@ def main() -> None:
             args.mode,
             args.k,
             args.candidate_limit,
+            args.dense_candidate_limit,
+            args.bm25_candidate_limit,
             args.unique_documents,
         ))
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
