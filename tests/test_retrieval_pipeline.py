@@ -14,10 +14,27 @@ from evals import evaluate_golden_retrieval
 
 
 class RetrievalPipelineTests(unittest.TestCase):
+    def test_embedding_chunk_loader_only_reads_chunk_files(self):
+        with tempfile.TemporaryDirectory() as temp:
+            chunk_dir = Path(temp)
+            (chunk_dir / "paper_chunks.json").write_text(
+                json.dumps({"chunks": [{"chunk_id": "chunk-1", "text": "chunk text"}]}),
+                encoding="utf-8",
+            )
+            (chunk_dir / "metadata.json").write_text(
+                json.dumps({"chunks": [{"chunk_id": "wrong-file", "text": "ignore me"}]}),
+                encoding="utf-8",
+            )
+
+            with patch.object(embeddings, "CHUNKS_DIR", chunk_dir):
+                chunks = embeddings.load_chunks()
+
+        self.assertEqual(chunks, [{"chunk_id": "chunk-1", "text": "chunk text", "token_count": None}])
+
     def test_embedding_chunk_loader_rejects_duplicate_chunk_ids(self):
         with tempfile.TemporaryDirectory() as temp:
             chunk_dir = Path(temp)
-            (chunk_dir / "paper.json").write_text(
+            (chunk_dir / "paper_chunks.json").write_text(
                 json.dumps({"chunks": [
                     {"chunk_id": "duplicate-id", "text": "first"},
                     {"chunk_id": "duplicate-id", "text": "second"},
@@ -31,8 +48,8 @@ class RetrievalPipelineTests(unittest.TestCase):
 
     def test_embedding_cache_rejects_duplicate_ids_before_encoding(self):
         chunks = [
-            {"id": "duplicate-id", "text": "first"},
-            {"id": "duplicate-id", "text": "second"},
+            {"chunk_id": "duplicate-id", "text": "first"},
+            {"chunk_id": "duplicate-id", "text": "second"},
         ]
         encoder_called = False
 
@@ -84,7 +101,7 @@ class RetrievalPipelineTests(unittest.TestCase):
                 "PENDING_BATCH_FILE": cache / "pending_batch.npz",
             }
             chunks = [{
-                "id": "2005.11401::s000::introduction::c000",
+                "chunk_id": "2005.11401::s000::introduction::c000",
                 "text": "A reproducible evidence sentence.",
                 "token_count": 5,
             }]

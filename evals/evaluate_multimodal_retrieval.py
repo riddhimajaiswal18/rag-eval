@@ -30,6 +30,28 @@ CONFIGS = {
     "hybrid_dense_10_bm25_5": {"fused": 15, "dense": 10, "bm25": 5},
 }
 
+CHECKPOINT_REPLACE_ATTEMPTS = 5
+CHECKPOINT_REPLACE_BASE_DELAY_SECONDS = 0.25
+
+
+def replace_with_retry(source: Path, destination: Path, *, label: str) -> bool:
+    """Retry transient Windows file locks with exponential backoff."""
+    for attempt in range(1, CHECKPOINT_REPLACE_ATTEMPTS + 1):
+        try:
+            os.replace(source, destination)
+            return True
+        except PermissionError:
+            if attempt == CHECKPOINT_REPLACE_ATTEMPTS:
+                return False
+            delay = CHECKPOINT_REPLACE_BASE_DELAY_SECONDS * (2 ** (attempt - 1))
+            print(
+                f"{label} destination is temporarily locked; retrying "
+                f"({attempt}/{CHECKPOINT_REPLACE_ATTEMPTS - 1}) in {delay:.2f}s...",
+                flush=True,
+            )
+            time.sleep(delay)
+    return False
+
 
 def preflight_qdrant(collection_name: str) -> None:
     """Check Qdrant access before spending time loading retrieval models."""
@@ -65,22 +87,34 @@ def save_text_checkpoint(
     temporary = path.with_name(path.name + ".tmp")
     rendered = json.dumps({"signature": signature, "completed": completed}, ensure_ascii=False)
     temporary.write_text(rendered, encoding="utf-8")
-    try:
-        os.replace(temporary, path)
-    except PermissionError:
-        # OneDrive/antivirus can briefly lock a Windows destination. Preserve
-        # this completed-query snapshot under a unique name so resume can use it.
-        recovery = path.with_name(
-            f"{path.name}.recovery-{len(completed)}-{time.time_ns()}.json"
-        )
-        recovery.write_text(rendered, encoding="utf-8")
-        print(f"Checkpoint destination is locked; saved recovery checkpoint to {recovery}.", flush=True)
+    if replace_with_retry(temporary, path, label="Checkpoint"):
+        print(f"Checkpoint saved: {path}.", flush=True)
+    else:
+        # If Windows keeps denying replacement, save a new independent file.
+        snapshot = path.with_name(f"{path.name}.snapshot-{len(completed)}-{time.time_ns()}.json")
+        snapshot.write_text(rendered, encoding="utf-8")
+        print(f"Checkpoint replacement failed after retries; saved fallback snapshot: {snapshot}.", flush=True)
+    prune_checkpoint_snapshots(path)
+
+
+def prune_checkpoint_snapshots(path: Path, keep: int = 2) -> None:
+    snapshots = sorted(
+        path.parent.glob(path.name + ".snapshot-*.json"),
+        key=lambda candidate: candidate.stat().st_mtime_ns,
+        reverse=True,
+    )
+    for stale in snapshots[keep:]:
+        try:
+            stale.unlink()
+        except OSError:
+            pass
 
 
 def load_checkpoint(path: Path, signature: dict[str, Any]) -> tuple[dict[str, Any], Path | None]:
     """Load the newest compatible complete checkpoint, temp file, or recovery copy."""
     candidates = [path, path.with_name(path.name + ".tmp")]
     candidates.extend(path.parent.glob(path.name + ".recovery-*.json"))
+    candidates.extend(path.parent.glob(path.name + ".snapshot-*.json"))
     compatible: list[tuple[int, int, Path, dict[str, Any]]] = []
     for candidate in candidates:
         if not candidate.exists():
@@ -107,7 +141,10 @@ def save_run_status(path: Path, status: dict[str, Any]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_name(path.name + ".tmp")
     temporary.write_text(json.dumps(status, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    os.replace(temporary, path)
+    if not replace_with_retry(temporary, path, label="Run-status"):
+        recovery = path.with_name(f"{path.name}.recovery-{time.time_ns()}.json")
+        recovery.write_text(temporary.read_text(encoding="utf-8"), encoding="utf-8")
+        print(f"Run-status destination is locked; saved status copy to {recovery}.", flush=True)
 
 
 def redact_secrets(message: str) -> str:

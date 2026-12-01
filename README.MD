@@ -262,7 +262,31 @@ For subsequent full ingestions, `scripts/ingest_corpus.py --with-visual` runs bo
 
 The script defaults to RAG@10, ColPali@5, and RRF@10 in all three experiments. The hybrid pool is the maximum possible union of dense and BM25 prefetch candidates; overlap between those lists can make the actual pool smaller. After cross-encoder reranking, RAG returns top 10 and ColPali returns top 5 visual regions. The combined arm applies RRF to those two result lists and evaluates the fused top 10. The evaluator reports paper Recall@K, paper precision, required-paper-set coverage, provided or reviewed text chunk recall, provided or reviewed visual-region recall, joint evidence coverage for annotated `both` queries, and retrieval latency for RAG, ColPali, and the combined arm. Its JSON report stores the three candidate settings, each arm's K, dataset hashes, text and visual corpus versions, collection names, model identifiers, visual pixel limit, run timestamps, model-load timing, summary metrics, and per-query results. Answer generation is not included.
 
-Before loading retrieval models, the evaluator checks Qdrant credentials, network access, and collection availability. It reuses pooled Qdrant HTTP connections, retries transient Qdrant connection/server errors during ColPali queries, checkpoints text and visual retrieval every ten queries, and prints progress during both stages. A rerun with the same dataset hashes, corpus version, K, and model/configuration resumes completed text and visual queries; mismatched checkpoints are ignored. Phase timings are included in a successful report, and a `.run-status.json` sidecar records elapsed time, current phase, progress, and failure reason if the run stops early.
+Before loading retrieval models, the evaluator checks Qdrant credentials, network access, and collection availability. It reuses pooled Qdrant HTTP connections, retries transient Qdrant connection/server errors during ColPali queries, checkpoints text and visual retrieval every ten queries, and prints progress during both stages. It first replaces the standard checkpoint file, retrying transient Windows file locks up to five times with exponential delays. If replacement still fails, it writes a uniquely named snapshot instead; the latest two snapshots are retained and resume selects the compatible one with the most completed queries. This fallback is automatic, so the same command works whether the standard replacement succeeds or a snapshot is needed. A rerun with the same dataset hashes, corpus version, K, and model/configuration resumes completed text and visual queries; mismatched checkpoints are ignored. Phase timings are included in a successful report, and a `.run-status.json` sidecar records elapsed time, current phase, progress, and failure reason if the run stops early.
+
+#### Windows checkpoint replacement issue
+
+During a multimodal retrieval evaluation, Windows returned `PermissionError [WinError 5]` when `os.replace()` tried to move the temporary visual checkpoint over the existing checkpoint. The exact process holding the file was not identified. A separate replacement probe also saw intermittent `WinError 5` results, but did not establish that checkpoint frequency alone caused them.
+
+Both retrieval evaluators handle this automatically: they retry replacement up to five times with exponential delays (0.25, 0.5, 1, and 2 seconds). If Windows continues to reject the replacement, the evaluator writes the same completed-query data to a unique `.snapshot-<count>-<timestamp>.json` file. Resume checks these snapshots alongside the standard checkpoint and uses the compatible one containing the most completed queries. The newest two snapshots are retained. No command-line change is needed; rerun the same command with the same dataset, settings, and output path to resume. If Windows also prevents creating a new snapshot in that directory, the write still fails; choose an output directory outside a synced or locked folder.
+
+To resume after stopping or pressing Ctrl+C, run the **same command again**, keeping the same dataset files, settings, and `--output` path. Replace each angle-bracketed placeholder below with your actual value before running it in PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe evals\evaluate_multimodal_retrieval.py `
+  <SINGLE_DATASET.jsonl> <CROSS_DATASET.jsonl> `
+  --text-k <TEXT_K> --visual-k <VISUAL_K> --fusion-k <FUSION_K> `
+  --output evals\reports\<RUN_NAME>.json
+```
+
+To run the evaluation from the beginning, use a **new output name** so it gets a new set of checkpoints. Keep the datasets and settings as desired, but do not reuse the previous run's output path:
+
+```powershell
+.\.venv\Scripts\python.exe evals\evaluate_multimodal_retrieval.py `
+  <SINGLE_DATASET.jsonl> <CROSS_DATASET.jsonl> `
+  --text-k <TEXT_K> --visual-k <VISUAL_K> --fusion-k <FUSION_K> `
+  --output evals\reports\<NEW_RUN_NAME>.json
+```
 
 Run the full comparison against the active v3 datasets with:
 
@@ -304,7 +328,23 @@ The evaluation dimensions include:
 | MRR | How highly the first relevant result is ranked |
 | nDCG@K | Ranking quality with graded relevance where available |
 
-`evals/evaluate_golden_retrieval.py` checkpoints each completed query. Pressing Ctrl+C saves progress; rerunning the same command resumes from the checkpoint and skips completed retrievals. Checkpoints are tied to dataset contents, corpus version, collection, retrieval mode, K, candidate limit, and document-diversity setting, so changing those inputs starts a fresh run. A restarted Python process still reloads model weights if unfinished queries remain; model objects cannot remain in GPU memory after the process exits.
+`evals/evaluate_golden_retrieval.py` checkpoints each completed query. Pressing Ctrl+C saves progress; rerunning the same command resumes from the checkpoint and skips completed retrievals. It first replaces the standard checkpoint file, retrying transient Windows file locks up to five times with exponential delays. If replacement still fails, it writes a uniquely named snapshot instead; the latest two snapshots are retained and resume selects the compatible one with the most completed queries. This fallback is automatic, so the same command works whether the standard replacement succeeds or a snapshot is needed. Checkpoints are tied to dataset contents, corpus version, collection, retrieval mode, K, candidate limit, and document-diversity setting, so changing those inputs starts a fresh run. A restarted Python process still reloads model weights if unfinished queries remain; model objects cannot remain in GPU memory after the process exits.
+
+Resume a stopped golden evaluation by rerunning its exact command with the same dataset paths, retrieval options, and `--output` path. For a fresh run, use `--no-resume` to ignore and replace that run's checkpoint, or choose a new output path. Replace placeholders before running these PowerShell templates:
+
+```powershell
+# Resume: repeat the original command and output path.
+.\.venv\Scripts\python.exe evals\evaluate_golden_retrieval.py `
+  <DATASET_PATHS> --k <K> --mode <MODE> `
+  --candidate-limit <CANDIDATE_LIMIT> `
+  --output evals\reports\<RUN_NAME>.json
+
+# Fresh run: a distinct output path keeps the prior checkpoint intact.
+.\.venv\Scripts\python.exe evals\evaluate_golden_retrieval.py `
+  <DATASET_PATHS> --k <K> --mode <MODE> `
+  --candidate-limit <CANDIDATE_LIMIT> `
+  --output evals\reports\<NEW_RUN_NAME>.json
+```
 
 Golden retrieval metrics are paper-level: repeated chunks from the same paper count as one retrieved paper. For cross-paper queries, `--candidate-limit 20 --unique-documents` retrieves and reranks 20 chunks, then returns up to K distinct papers. This is an opt-in comparison setting; ordinary retrieval defaults remain unchanged. Example:
 

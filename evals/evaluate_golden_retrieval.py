@@ -17,6 +17,28 @@ if str(ROOT) not in sys.path:
 from retrieval import qdrant_setup
 from retrieval.search import COLBERT_COLLECTION_SUFFIX, COLBERT_MODEL, RERANKER_MODEL, Retriever
 
+CHECKPOINT_REPLACE_ATTEMPTS = 5
+CHECKPOINT_REPLACE_BASE_DELAY_SECONDS = 0.25
+
+
+def replace_checkpoint_with_retry(source: Path, destination: Path) -> bool:
+    """Retry transient Windows file locks with exponential backoff."""
+    for attempt in range(1, CHECKPOINT_REPLACE_ATTEMPTS + 1):
+        try:
+            os.replace(source, destination)
+            return True
+        except PermissionError:
+            if attempt == CHECKPOINT_REPLACE_ATTEMPTS:
+                return False
+            delay = CHECKPOINT_REPLACE_BASE_DELAY_SECONDS * (2 ** (attempt - 1))
+            print(
+                f"Checkpoint destination is temporarily locked; retrying "
+                f"({attempt}/{CHECKPOINT_REPLACE_ATTEMPTS - 1}) in {delay:.2f}s...",
+                flush=True,
+            )
+            time.sleep(delay)
+    return False
+
 
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
     with path.open(encoding="utf-8") as source:
@@ -136,17 +158,29 @@ def save_checkpoint(path: Path, signature: dict[str, Any], completed: dict[str, 
     temporary_path = path.with_name(path.name + ".tmp")
     rendered = json.dumps({"signature": signature, "completed": completed}, ensure_ascii=False)
     temporary_path.write_text(rendered, encoding="utf-8")
-    try:
-        os.replace(temporary_path, path)
-    except PermissionError:
-        # Cloud-sync or antivirus software can briefly hold the destination file
-        # open on Windows. Preserve this checkpoint at a unique path so resume
-        # still has the latest completed-query set.
-        recovery_path = path.with_name(
-            f"{path.name}.recovery-{len(completed)}-{time.time_ns()}.json"
+    if replace_checkpoint_with_retry(temporary_path, path):
+        print(f"Checkpoint saved: {path}", flush=True)
+    else:
+        snapshot = path.with_name(f"{path.name}.snapshot-{len(completed)}-{time.time_ns()}.json")
+        snapshot.write_text(rendered, encoding="utf-8")
+        print(
+            f"Checkpoint replacement failed after retries; saved fallback snapshot: {snapshot}",
+            flush=True,
         )
-        recovery_path.write_text(rendered, encoding="utf-8")
-        print(f"Checkpoint destination is locked; saved recovery checkpoint to {recovery_path}")
+    prune_checkpoint_snapshots(path)
+
+
+def prune_checkpoint_snapshots(path: Path, keep: int = 2) -> None:
+    snapshots = sorted(
+        path.parent.glob(path.name + ".snapshot-*.json"),
+        key=lambda candidate: candidate.stat().st_mtime_ns,
+        reverse=True,
+    )
+    for stale in snapshots[keep:]:
+        try:
+            stale.unlink()
+        except OSError:
+            pass
 
 
 def dataset_signature(
@@ -241,7 +275,8 @@ def main() -> None:
     if not args.no_resume:
         candidates = [checkpoint_path, checkpoint_path.with_name(checkpoint_path.name + ".tmp")]
         candidates.extend(checkpoint_path.parent.glob(checkpoint_path.name + ".recovery-*.json"))
-        compatible: list[tuple[int, Path, dict[str, Any]]] = []
+        candidates.extend(checkpoint_path.parent.glob(checkpoint_path.name + ".snapshot-*.json"))
+        compatible: list[tuple[int, int, Path, dict[str, Any]]] = []
         mismatched = False
         for candidate in candidates:
             if not candidate.exists():
@@ -252,11 +287,11 @@ def main() -> None:
                 continue
             if saved.get("signature") == signature:
                 saved_completed = saved.get("completed", {})
-                compatible.append((len(saved_completed), candidate, saved_completed))
+                compatible.append((len(saved_completed), candidate.stat().st_mtime_ns, candidate, saved_completed))
             else:
                 mismatched = True
         if compatible:
-            count, source, completed = max(compatible, key=lambda item: item[0])
+            count, _modified, source, completed = max(compatible, key=lambda item: (item[0], item[1]))
             print(f"Resuming from {source} ({count} completed queries).")
         elif mismatched:
             print("Existing checkpoint does not match these datasets/settings; starting a fresh evaluation.")
@@ -265,6 +300,8 @@ def main() -> None:
         checkpoint_path.with_name(checkpoint_path.name + ".tmp").unlink(missing_ok=True)
         for recovery in checkpoint_path.parent.glob(checkpoint_path.name + ".recovery-*.json"):
             recovery.unlink(missing_ok=True)
+        for snapshot in checkpoint_path.parent.glob(checkpoint_path.name + ".snapshot-*.json"):
+            snapshot.unlink(missing_ok=True)
 
     pending = [
         (path, record)
@@ -328,6 +365,11 @@ def main() -> None:
     for recovery in checkpoint_path.parent.glob(checkpoint_path.name + ".recovery-*.json"):
         try:
             recovery.unlink(missing_ok=True)
+        except PermissionError:
+            pass
+    for snapshot in checkpoint_path.parent.glob(checkpoint_path.name + ".snapshot-*.json"):
+        try:
+            snapshot.unlink(missing_ok=True)
         except PermissionError:
             pass
 
