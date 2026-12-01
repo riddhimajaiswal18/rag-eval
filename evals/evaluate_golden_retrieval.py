@@ -93,12 +93,18 @@ def score_record(record: dict[str, Any], hits: list[dict[str, Any]], k: int) -> 
     if (
         isinstance(gold_chunks, list)
         and gold_chunks
-        and annotation_status != "needs_manual_evidence_review"
+        and annotation_status == "reviewed"
     ):
         gold_chunk_set = set(map(str, gold_chunks))
-        retrieved_chunk_set = set(retrieved_chunk_ids)
+        retrieved_chunk_set = {chunk_id for chunk_id in retrieved_chunk_ids if chunk_id}
         chunk_true_positives = len(gold_chunk_set & retrieved_chunk_set)
-        chunk_precision = chunk_true_positives / k
+        # Precision uses the number of distinct chunks actually returned. This
+        # avoids penalizing short result lists as though they contained k items.
+        chunk_precision = (
+            chunk_true_positives / len(retrieved_chunk_set)
+            if retrieved_chunk_set
+            else 0.0
+        )
         chunk_recall = chunk_true_positives / len(gold_chunk_set)
         chunk_f1 = (
             2 * chunk_precision * chunk_recall / (chunk_precision + chunk_recall)
@@ -202,6 +208,8 @@ def dataset_signature(
             "sha256": hashlib.sha256(content).hexdigest(),
         })
     return {
+        # Bump when score semantics change so checkpoints don't preserve old scores.
+        "metrics_version": 2,
         "datasets": sources,
         "mode": mode,
         "k": k,
@@ -309,6 +317,7 @@ def main() -> None:
         for record in read_jsonl(path)
         if f"{path.resolve()}::{record.get('query_id')}" not in completed
     ]
+    total_queries = len(completed) + len(pending)
     retriever = Retriever(collection, version) if pending else None
     print(
         f"Starting {args.mode} retrieval for {len(pending)} remaining queries "
@@ -332,7 +341,7 @@ def main() -> None:
             save_checkpoint(checkpoint_path, signature, completed)
             if completed_index == 1 or completed_index % 10 == 0 or completed_index == len(pending):
                 print(
-                    f"Retrieval progress: {len(completed)}/{len(records)} queries complete; "
+                    f"Retrieval progress: {len(completed)}/{total_queries} queries complete; "
                     f"checkpoint saved to {checkpoint_path}.",
                     flush=True,
                 )

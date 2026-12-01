@@ -210,12 +210,14 @@ def score_hits(record: dict[str, Any], hits: list[dict[str, Any]], k: int, sourc
         result["required_doc_set_covered"] = any(
             paper_ids(req) <= set(retrieved_docs) for req in required_sets
         )
-    if source in {"text", "both"} and record.get("gold_chunk_annotation_status") in {"reviewed", "provided"}:
+    if source in {"text", "both"} and record.get("gold_chunk_annotation_status") == "reviewed":
         gold = set(record.get("gold_chunk_ids") or [])
         got = set(result["retrieved_chunk_ids"])
         result["chunk_recall_at_k"] = len(gold & got) / len(gold) if gold else None
-        result["chunk_precision_at_k"] = len(gold & got) / k if gold else None
-    if source in {"visual", "both"} and record.get("gold_visual_region_annotation_status") in {"reviewed", "provided"}:
+        result["chunk_precision_at_k"] = (
+            len(gold & got) / len(got) if got else (0.0 if gold else None)
+        )
+    if source in {"visual", "both"} and record.get("gold_visual_region_annotation_status") == "reviewed":
         gold = set(record.get("gold_visual_region_ids") or [])
         got = set(result["retrieved_region_ids"])
         if gold:
@@ -224,8 +226,8 @@ def score_hits(record: dict[str, Any], hits: list[dict[str, Any]], k: int, sourc
     if (
         source == "both"
         and record.get("visual_requirement") == "both"
-        and record.get("gold_chunk_annotation_status") in {"reviewed", "provided"}
-        and record.get("gold_visual_region_annotation_status") in {"reviewed", "provided"}
+        and record.get("gold_chunk_annotation_status") == "reviewed"
+        and record.get("gold_visual_region_annotation_status") == "reviewed"
     ):
         gold_chunks = set(record.get("gold_chunk_ids") or [])
         gold_regions = set(record.get("gold_visual_region_ids") or [])
