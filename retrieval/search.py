@@ -22,10 +22,15 @@ from sentence_transformers import CrossEncoder, SentenceTransformer
 ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+from preprocessing.config import MAX_SEQ_LENGTH
+
 QWEN_MODEL = "Qwen/Qwen3-Embedding-8B"
 COLBERT_MODEL = "colbert-ir/colbertv2.0"
 COLBERT_COLLECTION_SUFFIX = "_colbert"
-RERANKER_MODEL = "cross-encoder/ms-marco-MiniLM-L-6-v2"
+RERANKER_MODEL = "BAAI/bge-reranker-v2-m3"
+RERANKER_MAX_LENGTH = 2048
+RERANKER_BATCH_SIZE = 1
+RERANKER_PRECISION = "float16"
 QUERY_HTTP_ATTEMPTS = 3
 
 
@@ -72,7 +77,7 @@ class Retriever:
                     tokenizer_kwargs={"padding_side": "left"},
                     trust_remote_code=True,
                 )
-                self.encoder.max_seq_length = 2000
+                self.encoder.max_seq_length = MAX_SEQ_LENGTH
             else:
                 self.encoder = SentenceTransformer(self.model_name, trust_remote_code=True)
         elif self.encoder.device.type != "cuda":
@@ -195,6 +200,9 @@ class Retriever:
         unique_documents: bool = False,
         dense_candidate_limit: int | None = None,
         bm25_candidate_limit: int | None = None,
+        reranker_model: str = RERANKER_MODEL,
+        reranker_max_length: int | None = RERANKER_MAX_LENGTH,
+        reranker_batch_size: int = RERANKER_BATCH_SIZE,
     ) -> list[dict[str, Any]]:
         retrieval_limit = candidate_limit if candidate_limit is not None else limit
         if retrieval_limit < limit:
@@ -223,7 +231,16 @@ class Retriever:
             candidates = self._colbert_search(query, retrieval_limit, document_id)
         else:
             raise ValueError("mode must be dense, bm25, or hybrid")
-        ranked = rerank(query, candidates)
+        if (
+            reranker_model == RERANKER_MODEL
+            and reranker_max_length == RERANKER_MAX_LENGTH
+            and reranker_batch_size == RERANKER_BATCH_SIZE
+        ):
+            ranked = rerank(query, candidates)
+        else:
+            ranked = rerank(
+                query, candidates, reranker_model, reranker_max_length, reranker_batch_size
+            )
         if unique_documents:
             selected: list[dict[str, Any]] = []
             seen_documents: set[str] = set()
@@ -240,20 +257,32 @@ class Retriever:
         return ranked[:limit]
 
 
-@lru_cache(maxsize=1)
-def _load_reranker(model_name: str) -> CrossEncoder:
-    return CrossEncoder(model_name)
+@lru_cache(maxsize=4)
+def _load_reranker(model_name: str, max_length: int | None = RERANKER_MAX_LENGTH) -> CrossEncoder:
+    import torch
+
+    return CrossEncoder(
+        model_name,
+        max_length=max_length,
+        model_kwargs={"torch_dtype": getattr(torch, RERANKER_PRECISION)},
+    )
 
 
-def rerank(query: str, candidates: list[dict[str, Any]], model_name: str = RERANKER_MODEL) -> list[dict[str, Any]]:
+def rerank(
+    query: str,
+    candidates: list[dict[str, Any]],
+    model_name: str = RERANKER_MODEL,
+    max_length: int | None = RERANKER_MAX_LENGTH,
+    batch_size: int = RERANKER_BATCH_SIZE,
+) -> list[dict[str, Any]]:
     """Always cross-encoder rerank the retrieved candidate set."""
     if not candidates:
         return []
-    model = _load_reranker(model_name)
+    model = _load_reranker(model_name, max_length)
     if model.device.type != "cuda":
         model.to("cuda")
     pairs = [(query, item["text"]) for item in candidates]
-    scores = model.predict(pairs)
+    scores = model.predict(pairs, batch_size=batch_size)
     return [item for _, item in sorted(zip(scores, candidates), key=lambda pair: float(pair[0]), reverse=True)]
 
 

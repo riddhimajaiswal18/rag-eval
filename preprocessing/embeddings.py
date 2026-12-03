@@ -12,6 +12,11 @@ from typing import Any, Callable
 
 import numpy as np
 
+try:  # Support both package imports and ``python preprocessing/embeddings.py``.
+    from .config import MAX_SEQ_LENGTH
+except ImportError:
+    from config import MAX_SEQ_LENGTH
+
 ROOT = Path(__file__).resolve().parent.parent
 CHUNKS_DIR = ROOT / "preprocessing" / "data" / "chunks"
 CACHE_DIR = ROOT / "preprocessing" / "data" / "embeddings" / "qwen3-8B-4bit"
@@ -24,7 +29,6 @@ PENDING_BATCH_FILE = CACHE_DIR / "pending_batch.npz"
 
 MODEL_NAME = "Qwen/Qwen3-Embedding-8B"
 BATCH_SIZE = 2
-MAX_SEQ_LENGTH = 2000
 CONFIG_VERSION = 1
 MODEL_KWARGS = {
     "quantization_config": {
@@ -47,11 +51,17 @@ def load_chunks() -> list[dict[str, Any]]:
         doc = json.loads(path.read_text(encoding="utf-8"))
         for item in doc.get("chunks", []):
             chunk_id = item["chunk_id"]
+            token_count = item.get("token_count")
+            if isinstance(token_count, int) and token_count > MAX_SEQ_LENGTH:
+                raise ValueError(
+                    f"Chunk {chunk_id!r} has {token_count} tokens, exceeding "
+                    f"MAX_SEQ_LENGTH ({MAX_SEQ_LENGTH}); regenerate the chunk files."
+                )
             chunks.append(
                 {
                     "chunk_id": chunk_id,
                     "text": item["text"],
-                    "token_count": item.get("token_count"),
+                    "token_count": token_count,
                 }
             )
     validate_unique_chunk_ids(chunks)

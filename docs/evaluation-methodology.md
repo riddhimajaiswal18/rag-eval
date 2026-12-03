@@ -4,7 +4,27 @@
 
 The implemented golden evaluators measure retrieval and evidence relevance. They do not provide a validated answer-quality or answer-faithfulness path, even though optional answer generation exists.
 
+## LLM-assisted golden evidence audit
+
+`evals/audit_golden_evidence.py` is an optional NVIDIA API screening tool for question quality and chunk-to-answer support. At startup it makes one small NVIDIA API health check. If the check fails or no key is set, the run uses the locally cached model configured by `GENERATION_MODEL` (default `Qwen/Qwen3-VL-2B-Instruct`) without trying NVIDIA again. If NVIDIA passes preflight but a later request fails, the run switches to local immediately and does not retry or probe NVIDIA again. Local fallback requires the configured CUDA/4-bit Transformers stack and an already cached model; it uses `local_files_only=True` and does not download weights. The report records the preflight result and provider/model for each judgment. It does not change golden JSONL files or count as a validated metric. The question review is deliberately non-strict: broad or mildly vague wording is a review flag, not an automatic rejection; only clear, material defects should be marked `likely_flaw`. The chunk judge checks each candidate against answer claims and asks for exact supporting quotes, which the script verifies against the local chunk text.
+
+Set `NVIDIA_API_KEY` in the process environment, then run for a small initial sample:
+
+```powershell
+.venv\Scripts\python.exe -u evals/audit_golden_evidence.py evals/datasets/golden_single_paper_v3.jsonl evals/datasets/golden_cross_paper_v3.jsonl --reports evals/reports/golden_hybrid_dense40_bm255_k15_v3.json --limit 5 --output evals/reports/golden_evidence_audit_sample.json
+```
+
+Remove `--limit 5` to audit all rows. Add more report paths to inspect more prior retrieval runs. The tool prioritizes repeatedly retrieved chunks, includes the dataset's gold and supporting chunk IDs, checkpoints after each query, and writes a separate JSON report. `--fallback-provider none` disables local fallback. It uses current local chunk text for historical retrieved IDs because the existing reports store IDs rather than text; verify that the local chunk cache matches the corpus version used by those runs before interpreting historical chunk verdicts. LLM verdicts and confidence-like language are screening signals only; manually review uncertain cases and a sample of apparently clear cases before changing annotation status.
+
 Available report metrics depend on the evaluator and dataset: paper Recall@K, precision/F1, required-paper-set coverage, chunk evidence recall/precision, unanswerable-query behavior, visual-region recall for labeled cases, and retrieval latency. MRR and nDCG should only be reported where the evaluator actually computes them and relevance grades are defined; do not assume every report contains these metrics.
+
+The multimodal evaluator defaults to `--text-k 15`, so reviewed chunk labels are scored as chunk precision@15 and recall@15. Its report also lists the best text candidate setting for each supported retrieval metric under `best_candidate_settings_by_metric`; eligible query counts accompany each score. These are best settings among the configured candidate-depth sweep for this dataset and run, not evidence that a model is generally best. ColPali-only results are not ranked across text candidate settings because they are identical between those settings.
+
+## Routing history and future evaluation
+
+The removed routing prototype was a query-only keyword heuristic: wording such as “show the diagram,” “display the chart,” or “show the table” selected the visual path. It missed implicit visual questions, and no routing-accuracy score was measured. No learned routing model was used. Qwen3-Embedding-8B and BM25 provide text retrieval, BAAI/bge-reranker-v2-m3 reranks text candidates, SauerkrautLM-ColQwen3-1.7b-Turbo retrieves visual regions, and Qwen3-VL-2B-Instruct is an optional answer-generation model; none currently chooses the route. Current multimodal evaluation runs text, visual, and optionally fused retrieval explicitly, rather than scoring a router.
+
+Future corpus-aware routing should be compared against these explicit paths using reviewed evidence labels. Report route-selection accuracy or coverage where route labels are defined, the downstream paper/chunk/visual evidence metrics for the selected route, and the added decision and retrieval latency. Do not treat the old keyword prototype as a measured baseline or infer that any current retrieval/generation model has router performance.
 
 ## Gold data and eligibility
 

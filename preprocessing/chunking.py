@@ -28,6 +28,11 @@ from xml.etree import ElementTree as ET
 import requests
 from transformers import AutoTokenizer
 
+try:  # Support both package imports and ``python preprocessing/chunking.py``.
+    from .config import CHUNK_SIZE_TOKENS, MAX_SEQ_LENGTH, OVERLAP_TOKENS
+except ImportError:
+    from config import CHUNK_SIZE_TOKENS, MAX_SEQ_LENGTH, OVERLAP_TOKENS
+
 # ---------------------------------------------------------------- config/paths
 ROOT = Path(__file__).resolve().parent.parent
 CORPUS_DIR = ROOT / "download_corpus" / "rag_corpus"
@@ -40,9 +45,6 @@ TEI_DIR.mkdir(parents=True, exist_ok=True)
 CHUNKS_DIR.mkdir(parents=True, exist_ok=True)
 
 DEFAULT_GROBID_URL = "http://localhost:8070"
-CHUNK_SIZE_TOKENS = 1900
-OVERLAP_TOKENS = 100
-MAX_SEQ_LEN = 2000
 TOKENIZER_MODELS = {
     "yuan-0.8B-fp16": "IEITYuan/Yuan-embedding-2.0-en",
     "e5-mistral-7B-4bit": "intfloat/e5-mistral-7b-instruct",
@@ -442,6 +444,11 @@ def _overlap_suffix(text: str, budget: TokenBudget, overlap_size: int) -> str:
 def chunk_section(section: Dict, budget: TokenBudget, chunk_size: int = CHUNK_SIZE_TOKENS,
                   overlap_size: int = OVERLAP_TOKENS) -> List[Dict]:
     """Pack section text while reserving room for overlap on later chunks."""
+    if chunk_size > MAX_SEQ_LENGTH:
+        raise ValueError(
+            f"chunk_size ({chunk_size}) must not exceed the embedding input limit "
+            f"MAX_SEQ_LENGTH ({MAX_SEQ_LENGTH})."
+        )
     if chunk_size <= 0 or overlap_size < 0 or overlap_size >= chunk_size:
         raise ValueError("chunk_size must be positive and overlap_size must be smaller than chunk_size.")
     content_limit = chunk_size - overlap_size
@@ -544,7 +551,7 @@ def build_chunk_document(structured: Dict, budget: TokenBudget) -> Dict:
             "new_content_limit_tokens": CHUNK_SIZE_TOKENS - OVERLAP_TOKENS,
             "tokenizer": "maximum count across benchmark model tokenizers",
             "tokenizers": TOKENIZER_MODELS,
-            "max_sequence_length": MAX_SEQ_LEN,
+            "max_sequence_length": MAX_SEQ_LENGTH,
             "overlap_unit": "sentence",
         },
 
@@ -636,7 +643,7 @@ def main() -> None:
                  f"Chunk size: at most {CHUNK_SIZE_TOKENS} tokens under all benchmark tokenizers",
                  f"Overlap: up to {OVERLAP_TOKENS} tokens (reserved while packing content)",
                  f"New content limit: {CHUNK_SIZE_TOKENS - OVERLAP_TOKENS} tokens",
-                 f"Embedding input limit: {MAX_SEQ_LEN}",
+                 f"Embedding input limit: {MAX_SEQ_LENGTH}",
                  "Hierarchy: disabled (V1)", "Embeddings: not generated here", ""):
         logger.info(line)
 

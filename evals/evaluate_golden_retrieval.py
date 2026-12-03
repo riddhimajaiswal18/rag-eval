@@ -15,7 +15,15 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from retrieval import qdrant_setup
-from retrieval.search import COLBERT_COLLECTION_SUFFIX, COLBERT_MODEL, RERANKER_MODEL, Retriever
+from retrieval.search import (
+    COLBERT_COLLECTION_SUFFIX,
+    COLBERT_MODEL,
+    RERANKER_BATCH_SIZE,
+    RERANKER_MAX_LENGTH,
+    RERANKER_MODEL,
+    RERANKER_PRECISION,
+    Retriever,
+)
 
 CHECKPOINT_REPLACE_ATTEMPTS = 5
 CHECKPOINT_REPLACE_BASE_DELAY_SECONDS = 0.25
@@ -128,6 +136,9 @@ def summarize(
     dense_candidate_limit: int | None,
     bm25_candidate_limit: int | None,
     unique_documents: bool,
+    reranker_model: str,
+    reranker_max_length: int | None,
+    reranker_batch_size: int,
 ) -> dict[str, Any]:
     summary: dict[str, Any] = {
         "dataset": path.name,
@@ -138,6 +149,12 @@ def summarize(
         "dense_candidate_limit": dense_candidate_limit,
         "bm25_candidate_limit": bm25_candidate_limit,
         "unique_documents": unique_documents,
+        "reranker": {
+            "model": reranker_model,
+            "max_pair_tokens": reranker_max_length,
+            "batch_size": reranker_batch_size,
+            "precision": RERANKER_PRECISION,
+        },
     }
     scored = [row for row in results if "precision_at_k" in row]
     summary["answerable_queries_scored"] = len(scored)
@@ -199,6 +216,9 @@ def dataset_signature(
     unique_documents: bool,
     version: str,
     collection: str,
+    reranker_model: str,
+    reranker_max_length: int | None,
+    reranker_batch_size: int,
 ) -> dict[str, Any]:
     sources = []
     for path in paths:
@@ -220,7 +240,10 @@ def dataset_signature(
         "version": version,
         "collection": f"{collection}{COLBERT_COLLECTION_SUFFIX}" if mode == "colbert" else collection,
         "retrieval_model": COLBERT_MODEL if mode == "colbert" else None,
-        "reranker_model": RERANKER_MODEL,
+        "reranker_model": reranker_model,
+        "reranker_max_length": reranker_max_length,
+        "reranker_batch_size": reranker_batch_size,
+        "reranker_precision": RERANKER_PRECISION,
     }
 
 
@@ -232,6 +255,15 @@ def main() -> None:
     parser.add_argument("--candidate-limit", type=int, help="Number of chunks to retrieve and rerank before returning K results")
     parser.add_argument("--dense-candidate-limit", type=int, help="Hybrid dense prefetch depth")
     parser.add_argument("--bm25-candidate-limit", type=int, help="Hybrid BM25 prefetch depth")
+    parser.add_argument("--reranker-model", default=RERANKER_MODEL, help="Cross-encoder model ID")
+    parser.add_argument(
+        "--reranker-max-length", type=int, default=RERANKER_MAX_LENGTH,
+        help="Maximum joint query/document tokens; longer inputs are truncated",
+    )
+    parser.add_argument(
+        "--reranker-batch-size", type=int, default=RERANKER_BATCH_SIZE,
+        help="Cross-encoder inference batch size; reduce for longer inputs or limited GPU memory",
+    )
     parser.add_argument(
         "--unique-documents",
         action="store_true",
@@ -244,6 +276,10 @@ def main() -> None:
     args = parser.parse_args()
     if args.k < 1:
         parser.error("--k must be at least 1")
+    if args.reranker_max_length < 1:
+        parser.error("--reranker-max-length must be positive")
+    if args.reranker_batch_size < 1:
+        parser.error("--reranker-batch-size must be positive")
     if args.candidate_limit is not None and args.candidate_limit < args.k:
         parser.error("--candidate-limit must be at least --k")
     for name in ("dense_candidate_limit", "bm25_candidate_limit"):
@@ -278,6 +314,9 @@ def main() -> None:
         args.unique_documents,
         version,
         collection,
+        args.reranker_model,
+        args.reranker_max_length,
+        args.reranker_batch_size,
     )
     completed: dict[str, dict[str, Any]] = {}
     if not args.no_resume:
@@ -336,6 +375,9 @@ def main() -> None:
                 unique_documents=args.unique_documents,
                 dense_candidate_limit=args.dense_candidate_limit,
                 bm25_candidate_limit=args.bm25_candidate_limit,
+                reranker_model=args.reranker_model,
+                reranker_max_length=args.reranker_max_length,
+                reranker_batch_size=args.reranker_batch_size,
             )
             completed[key] = score_record(record, hits, args.k)
             save_checkpoint(checkpoint_path, signature, completed)
@@ -363,6 +405,9 @@ def main() -> None:
             args.dense_candidate_limit,
             args.bm25_candidate_limit,
             args.unique_documents,
+            args.reranker_model,
+            args.reranker_max_length,
+            args.reranker_batch_size,
         ))
     rendered = json.dumps(report, ensure_ascii=False, indent=2)
     if args.output:

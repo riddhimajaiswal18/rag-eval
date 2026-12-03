@@ -10,6 +10,7 @@ import argparse
 import hashlib
 import json
 import os
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -21,6 +22,10 @@ from qdrant_client import QdrantClient, models
 from qdrant_client.http.exceptions import ResponseHandlingException, UnexpectedResponse
 
 ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+from preprocessing.config import MAX_SEQ_LENGTH
+
 CHUNKS_DIR = ROOT / "preprocessing" / "data" / "chunks"
 EMBEDDING_DIR = ROOT / "preprocessing" / "data" / "embeddings" / "qwen3-8B-4bit"
 EMBEDDINGS_FILE = EMBEDDING_DIR / "embeddings.npy"
@@ -88,6 +93,12 @@ def load_and_validate_cache() -> tuple[list[dict[str, Any]], np.ndarray, dict[st
     vectors = np.load(EMBEDDINGS_FILE, mmap_mode="r", allow_pickle=False)
     if metadata.get("model") != "Qwen/Qwen3-Embedding-8B":
         raise ValueError(f"Unexpected embedding model in cache: {metadata.get('model')!r}.")
+    if metadata.get("max_seq_length") != MAX_SEQ_LENGTH:
+        raise ValueError(
+            f"Embedding cache max_seq_length is {metadata.get('max_seq_length')!r}; "
+            f"expected the configured MAX_SEQ_LENGTH ({MAX_SEQ_LENGTH}). "
+            "Regenerate or safely rebase the embedding cache before indexing."
+        )
 
     dimension = metadata.get("embedding_dimension")
     if not isinstance(dimension, int) or dimension <= 0:

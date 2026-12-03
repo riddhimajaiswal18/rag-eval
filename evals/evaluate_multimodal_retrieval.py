@@ -19,7 +19,14 @@ if str(ROOT) not in sys.path:
 
 from retrieval import qdrant_setup
 from retrieval.multimodal_rag import _release_text_models, _release_visual_model, _rrf
-from retrieval.search import QWEN_MODEL, RERANKER_MODEL, Retriever
+from retrieval.search import (
+    QWEN_MODEL,
+    RERANKER_BATCH_SIZE,
+    RERANKER_MAX_LENGTH,
+    RERANKER_MODEL,
+    RERANKER_PRECISION,
+    Retriever,
+)
 from retrieval.visual_search import VisualRetriever
 
 CONFIGS = {
@@ -251,6 +258,7 @@ def summarize(rows: list[dict[str, Any]], k: int) -> dict[str, Any]:
         "paper_precision_at_k": mean("paper_precision_at_k", scored),
         "paper_recall_at_k": mean("paper_recall_at_k", scored),
         "required_doc_set_coverage": mean("required_doc_set_covered", coverage_rows),
+        "required_doc_set_queries": len(coverage_rows),
         "chunk_annotated_queries": len(chunk_rows),
         "chunk_precision_at_k": mean("chunk_precision_at_k", chunk_rows),
         "chunk_recall_at_k": mean("chunk_recall_at_k", chunk_rows),
@@ -260,13 +268,14 @@ def summarize(rows: list[dict[str, Any]], k: int) -> dict[str, Any]:
         "both_evidence_annotated_queries": len(both_rows),
         "both_evidence_coverage": mean("both_evidence_covered", both_rows),
         "unanswerable_retrieval_rate": mean("retrieved_anything_at_k", [r for r in rows if "retrieved_anything_at_k" in r]),
+        "unanswerable_queries": sum("retrieved_anything_at_k" in r for r in rows),
     }
 
 
 def _run_evaluation(context: dict[str, Any]) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("datasets", nargs="+", type=Path)
-    parser.add_argument("--text-k", type=int, default=10, help="Final reranked RAG chunks to score")
+    parser.add_argument("--text-k", type=int, default=15, help="Final reranked RAG chunks to score")
     parser.add_argument("--visual-k", type=int, default=5, help="ColPali visual regions to retrieve and score")
     parser.add_argument("--fusion-k", type=int, default=10, help="Final RRF-fused results to score")
     parser.add_argument("--dense-candidates", type=int, help="Add a hybrid configuration with this dense candidate depth")
@@ -352,6 +361,9 @@ def _run_evaluation(context: dict[str, Any]) -> None:
         "candidate_configurations": configs,
         "text_embedding_model": QWEN_MODEL,
         "reranker_model": RERANKER_MODEL,
+        "reranker_max_length": RERANKER_MAX_LENGTH,
+        "reranker_batch_size": RERANKER_BATCH_SIZE,
+        "reranker_precision": RERANKER_PRECISION,
     }
     text_checkpoint_path = args.output.with_name(args.output.name + ".text-checkpoint.json")
     completed_text: dict[str, dict[str, Any]] = {}
@@ -507,6 +519,9 @@ def _run_evaluation(context: dict[str, Any]) -> None:
         "models": {
             "text_embedding": QWEN_MODEL,
             "text_reranker": RERANKER_MODEL,
+            "text_reranker_max_length": RERANKER_MAX_LENGTH,
+            "text_reranker_batch_size": RERANKER_BATCH_SIZE,
+            "text_reranker_precision": RERANKER_PRECISION,
             "visual_embedding": visual_model_name,
             "visual_max_pixels": visual_max_pixels,
         },
@@ -579,6 +594,54 @@ def _run_evaluation(context: dict[str, Any]) -> None:
                 "summary": summarize(both_rows, args.fusion_k), "per_query": both_rows,
             }
         report["experiments"][name] = experiment
+
+    # Compare candidate settings on each scored retrieval metric. The same
+    # ColPali-only result is repeated under each text candidate setting, so only
+    # text RAG and fused RRF arms are ranked here.
+    metric_directions = {
+        "paper_precision_at_k": "higher",
+        "paper_recall_at_k": "higher",
+        "required_doc_set_coverage": "higher",
+        "chunk_precision_at_k": "higher",
+        "chunk_recall_at_k": "higher",
+        "both_evidence_coverage": "higher",
+        "unanswerable_retrieval_rate": "lower",
+    }
+    best_settings: dict[str, Any] = {}
+    for arm in ("RAG_hybrid", "RAG_plus_ColPali_RRF"):
+        if args.separate_only and arm == "RAG_plus_ColPali_RRF":
+            continue
+        for metric, direction in metric_directions.items():
+            candidates = []
+            for config_name, experiment in report["experiments"].items():
+                summary = experiment.get(arm, {}).get("summary", {})
+                value = summary.get(metric)
+                if isinstance(value, (int, float)):
+                    eligible = summary.get(
+                        "chunk_annotated_queries" if metric.startswith("chunk_")
+                        else "both_evidence_annotated_queries" if metric == "both_evidence_coverage"
+                        else "required_doc_set_queries" if metric == "required_doc_set_coverage"
+                        else "unanswerable_queries" if metric == "unanswerable_retrieval_rate"
+                        else "answerable_queries"
+                    )
+                    candidates.append({
+                        "candidate_setting": config_name,
+                        "score": value,
+                        "eligible_queries": eligible,
+                        "k": summary.get("k"),
+                    })
+            if candidates:
+                best_value = (
+                    max(item["score"] for item in candidates)
+                    if direction == "higher"
+                    else min(item["score"] for item in candidates)
+                )
+                best_settings[f"{arm}.{metric}"] = {
+                    "direction": direction,
+                    "best_score": best_value,
+                    "settings": [item for item in candidates if item["score"] == best_value],
+                }
+    report["best_candidate_settings_by_metric"] = best_settings
     args.output.parent.mkdir(parents=True, exist_ok=True)
     report["run_duration_seconds"] = round(time.perf_counter() - run_started, 3)
     report["run_finished_utc"] = datetime.now(timezone.utc).isoformat()

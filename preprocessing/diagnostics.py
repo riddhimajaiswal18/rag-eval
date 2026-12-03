@@ -17,6 +17,11 @@ from statistics import median
 from typing import Any
 from xml.etree import ElementTree as ET
 
+try:  # Support both package imports and ``python preprocessing/diagnostics.py``.
+    from .config import CHUNK_SIZE_TOKENS, MAX_SEQ_LENGTH
+except ImportError:
+    from config import CHUNK_SIZE_TOKENS, MAX_SEQ_LENGTH
+
 ROOT = Path(__file__).resolve().parent.parent
 TEI_DIR = ROOT / "preprocessing" / "data" / "grobid_tei"
 CHUNKS_DIR = ROOT / "preprocessing" / "data" / "chunks"
@@ -25,8 +30,6 @@ MODELS = {
     "E5": "intfloat/e5-mistral-7b-instruct",
     "Qwen": "Qwen/Qwen3-Embedding-8B",
 }
-EFFECTIVE_LIMIT = 2000
-CHUNK_LIMIT = 1900
 NS = {"tei": "http://www.tei-c.org/ns/1.0"}
 
 
@@ -93,17 +96,17 @@ def audit(tokenizers) -> dict[str, Any]:
     for label, values in lengths.items():
         distributions[label] = {
             "checkpoint": MODELS[label],
-            "effective_limit": EFFECTIVE_LIMIT,
+            "effective_limit": MAX_SEQ_LENGTH,
             "chunks": len(values),
             "min": min(values) if values else None,
             "median": median(values) if values else None,
             "p95": quantile(values, .95) if values else None,
             "p99": quantile(values, .99) if values else None,
             "max": max(values) if values else None,
-            ">chunk_limit": sum(n > CHUNK_LIMIT for n in values),
-            ">chunk_limit-32": sum(n > CHUNK_LIMIT - 32 for n in values),
-            ">limit-32": sum(n > EFFECTIVE_LIMIT - 32 for n in values),
-            ">limit": sum(n > EFFECTIVE_LIMIT for n in values),
+            ">chunk_limit": sum(n > CHUNK_SIZE_TOKENS for n in values),
+            ">chunk_limit-32": sum(n > CHUNK_SIZE_TOKENS - 32 for n in values),
+            ">limit-32": sum(n > MAX_SEQ_LENGTH - 32 for n in values),
+            ">limit": sum(n > MAX_SEQ_LENGTH for n in values),
         }
     return {"token_counts_include_special_tokens": True,
             "corpus_prefixes": "none for all three benchmark configurations",
@@ -115,7 +118,10 @@ def main() -> None:
     parser.add_argument("--output", type=Path, help="Also write the complete report as JSON.")
     args = parser.parse_args()
     report = audit(load_tokenizers())
-    print("Benchmark tokenizer audit (counts include special tokens; chunk limit 1900, input limit 2000)")
+    print(
+        "Benchmark tokenizer audit (counts include special tokens; "
+        f"chunk limit {CHUNK_SIZE_TOKENS}, input limit {MAX_SEQ_LENGTH})"
+    )
     for label, stats in report["distributions"].items():
         print(f"\n{label}: {stats['checkpoint']}")
         for key, value in stats.items():

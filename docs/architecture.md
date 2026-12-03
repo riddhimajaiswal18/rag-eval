@@ -32,6 +32,10 @@ flowchart LR
 7. **Fuse and generate:** `scripts/rag_query.py` can select text, visual, or both; the both mode fuses rankings with reciprocal-rank fusion. Answer generation is optional.
 8. **Evaluate:** retrieval evaluators score paper/chunk/visual evidence according to eligible labels. They do not validate generated answer faithfulness.
 
+### Modality selection and routing history
+
+The current query path takes an explicit `text`, `visual`, or `both` selection; it does not run an automatic router. An initial query-only keyword heuristic sent phrases such as “show the diagram,” “display the chart,” or “show the table” to visual retrieval. It was removed because it missed implicit visual questions whose wording does not name a chart or diagram. No learned routing model was used. Qwen3-Embedding-8B, BM25, and BAAI/bge-reranker-v2-m3 are text retrieval components; SauerkrautLM-ColQwen3-1.7b-Turbo is the visual retriever; Qwen3-VL-2B-Instruct is an optional answer model. None of these currently selects the modality. Corpus-aware routing based on available paper evidence is planned, but has not been implemented or evaluated.
+
 ## Main entry points
 
 | Task | Entry point |

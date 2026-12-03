@@ -45,6 +45,7 @@ import gc
 import hashlib
 import json
 import subprocess
+import sys
 import threading
 import time
 from pathlib import Path
@@ -61,6 +62,10 @@ from transformers import AutoModel, BitsAndBytesConfig
 # ----------------------------------------------------------------------------
 EVALS_DIR = Path(__file__).resolve().parent
 PROJECT_DIR = EVALS_DIR.parents[1]
+if str(PROJECT_DIR) not in sys.path:
+    sys.path.insert(0, str(PROJECT_DIR))
+from preprocessing.config import MAX_SEQ_LENGTH
+
 CHUNKS_DIR = PROJECT_DIR / "preprocessing" / "data" / "chunks"
 EVAL_FILE = EVALS_DIR / "evals_v2.jsonl"
 LOGS_DIR = EVALS_DIR / "logs"
@@ -97,7 +102,6 @@ MODELS = [
     },
 ]
 
-MAX_SEQ_LEN = 2000  # chunking.py enforces a 1900-token maximum under all benchmark tokenizers
 KS = (1, 5, 10)
 N_LATENCY_QUERIES = 20  # queries timed one at a time (realistic RAG usage)
 COOLDOWN_S = 45  # laptop GPU thermals under sustained 7-8B loads -- bump this if you see throttling
@@ -309,7 +313,7 @@ def load_st(cfg):
     if "tokenizer_kwargs" in cfg:
         st_kwargs["tokenizer_kwargs"] = cfg["tokenizer_kwargs"]
     model = SentenceTransformer(cfg["name"], model_kwargs=model_kwargs, **st_kwargs)
-    model.max_seq_length = MAX_SEQ_LEN
+    model.max_seq_length = MAX_SEQ_LENGTH
     return model
 
 
