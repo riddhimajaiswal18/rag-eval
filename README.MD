@@ -47,17 +47,6 @@ python evals/evaluate_multimodal_retrieval.py evals/datasets/golden_visual_requi
 
 This set scores ColPali visual-region recall. Its rows have no gold text chunks because the target answers are figure-only; text retrieval can still return the paper's general discussion, but chunk recall is not applicable to these labels.
 
-### Query routing: what was tried and why it changed
-
-An initial query-only keyword heuristic tried to send queries containing phrases such as “show the diagram,” “display the chart,” or “show the table” to visual retrieval, and other queries to text retrieval. It was removed because wording is a weak signal: questions can depend on arrows, spatial relations, or plotted values without naming a visual. No learned routing/classification model was used. The retrieval models are separate: Qwen3-Embedding-8B encodes text queries, BM25 searches indexed text, BAAI/bge-reranker-v2-m3 reranks text candidates, and SauerkrautLM-ColQwen3-1.7b-Turbo retrieves visual regions. Qwen3-VL-2B-Instruct is an optional answer-generation model, not a router. The pivot is to investigate corpus-aware routing that can use the available text and visual evidence for a paper; that is future work and has not been evaluated yet. See [design decisions](docs/design-decisions.md) and [evaluation methodology](docs/evaluation-methodology.md).
-
-## Findings and status
-
-- A historical embedding comparison found higher recall for Qwen3-Embedding-8B and faster encoding/querying for Yuan on that run; it predates current section-qualified chunk IDs. See [experiment 01](docs/experiments/01-embedding-model-comparison.md).
-- Hybrid retrieval, reranking, and visual retrieval need to be compared on the same current evidence labels and settings before drawing general conclusions.
-- Current Qdrant vectors are float32. The optional int8 archive is a cache export diagnostic, not a quantized Qdrant index.
-- The available generation path does not establish answer faithfulness, and visual evidence labels are sparse or unreviewed.
-
 ## Hardware note
 
 The default embedding and local generation paths target CUDA. Model size, VRAM, RAM, disk, and CUDA compatibility affect feasibility; consult [hardware and reproducibility](docs/hardware-and-reproducibility.md) before running large jobs.

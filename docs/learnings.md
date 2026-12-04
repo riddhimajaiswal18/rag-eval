@@ -4,10 +4,20 @@ These notes distinguish observations from conclusions that still need testing.
 
 - **Historical embedding comparison:** Qwen led evidence recall while Yuan was faster in the saved v2 run. Because the run predates current chunk IDs, it needs reproduction before guiding a current model choice.
 - **Text and visual retrieval need separate evidence labels:** multimodal comparisons are only meaningful for queries with known visual evidence; unknown visual labels cannot be counted as text-only cases.
-- **Query-only routing was tried and removed:** a keyword heuristic used phrases such as “show the diagram,” “display the chart,” and “show the table” to select visual retrieval. It missed implicit visual questions, and no routing-accuracy benchmark was run. No learned routing model was used. Qwen3-Embedding-8B and BM25 retrieve text, BAAI/bge-reranker-v2-m3 reranks text candidates, SauerkrautLM-ColQwen3-1.7b-Turbo retrieves visual regions, and Qwen3-VL-2B-Instruct can generate an answer; these are not modality routers. The next direction is corpus-aware routing that can inspect available text and visual evidence before choosing a path.
 - **Model loading affects interactive latency:** a persistent server can reuse model instances across queries; first-use load time and steady-state query time should be reported separately.
 - **Resume behavior is stage-specific:** embedding and retrieval evaluators checkpoint, but interrupted chunking may require rerunning a paper's chunking stage.
 - **Vector quantization has several distinct meanings:** 4-bit model loading, an int8 cache archive, and Qdrant's vector quantization are separate mechanisms. Only the first two are currently present in these paths.
+
+## Query routing: what was tried and why it changed
+
+An initial query-only keyword heuristic tried to send queries containing phrases such as “show the diagram,” “display the chart,” or “show the table” to visual retrieval, and other queries to text retrieval. It was removed because wording is a weak signal: questions can depend on arrows, spatial relations, or plotted values without naming a visual. No learned routing/classification model was used. The retrieval models are separate: Qwen3-Embedding-8B encodes text queries, BM25 searches indexed text, BAAI/bge-reranker-v2-m3 reranks text candidates, and SauerkrautLM-ColQwen3-1.7b-Turbo retrieves visual regions. Qwen3-VL-2B-Instruct is an optional answer-generation model, not a router. The pivot is to investigate corpus-aware routing that can use the available text and visual evidence for a paper; that is future work and has not been evaluated yet. See [design decisions](design-decisions.md) and [evaluation methodology](evaluation-methodology.md).
+
+## Findings and status
+
+- A historical embedding comparison found higher recall for Qwen3-Embedding-8B and faster encoding/querying for Yuan on that run; it predates current section-qualified chunk IDs. See [experiment 01](experiments/01-embedding-model-comparison.md).
+- Hybrid retrieval, reranking, and visual retrieval need to be compared on the same current evidence labels and settings before drawing general conclusions.
+- Current Qdrant vectors are float32. The optional int8 archive is a cache export diagnostic, not a quantized Qdrant index.
+- The available generation path does not establish answer faithfulness, and visual evidence labels are sparse or unreviewed.
 
 ## Reranker input bug and current mitigation
 
