@@ -9,4 +9,10 @@ These notes distinguish observations from conclusions that still need testing.
 - **Resume behavior is stage-specific:** embedding and retrieval evaluators checkpoint, but interrupted chunking may require rerunning a paper's chunking stage.
 - **Vector quantization has several distinct meanings:** 4-bit model loading, an int8 cache archive, and Qdrant's vector quantization are separate mechanisms. Only the first two are currently present in these paths.
 
+## Reranker input bug and current mitigation
+
+The previous default, `cross-encoder/ms-marco-MiniLM-L-6-v2`, supports at most 512 tokens for the combined query and chunk. Since chunks can be as large as 1,900 tokens, the reranker could score a truncated view of a chunk. The current default is `BAAI/bge-reranker-v2-m3`, whose configuration supports up to 8,194 positions; the pipeline currently caps each pair at 2,048 tokens. The pair budget includes the query and special tokens, so unusually long queries or tokenizer differences can still cause truncation. [BGE model card](https://huggingface.co/BAAI/bge-reranker-v2-m3) · [BGE model configuration](https://huggingface.co/BAAI/bge-reranker-v2-m3/blob/main/config.json)
+
+For the 6 GB RTX 3050 target, reranking defaults to float16 and batch size 1 to reduce peak memory. A previous BGE run did not complete in the then-current environment, so this configuration still needs a live retrieval/evaluation run. Keep MiniLM available with `--reranker-model cross-encoder/ms-marco-MiniLM-L-6-v2 --reranker-max-length 512` for a controlled baseline; compare both on the same corpus version, query set, candidate pool, and K. The previous MiniLM report predates the current precision setting, so rerun both models under the current configuration for a direct comparison.
+
 These are practical observations from implementation and recorded runs, not universal RAG rules.

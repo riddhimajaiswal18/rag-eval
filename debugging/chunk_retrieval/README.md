@@ -1,0 +1,148 @@
+# Chunk Retrieval Debugging Log
+
+This folder tracks the query-decomposition and chunk-retrieval experiments, why each was run, what was learned, and which test should follow. The full ranked outputs remain in their established `evals/` paths; links below point to those source artifacts instead of keeping stale copies here.
+
+## Experiment rules
+
+- Keep the original query, decomposed queries, corpus version, retrieval settings, and gold chunk IDs together for each run.
+- Write and freeze decomposed queries before inspecting gold chunk IDs. A gold-informed query can be useful for debugging, but its retrieval score is not an unbiased test of decomposition.
+- Keep retrieval coverage separate from relevance and answer quality. Chunk recall is retrieved gold chunk IDs divided by the total gold chunk IDs.
+- The current comparison uses a fused top-15 list as the chunk budget for a possible generator context. The reason for limiting context is the concern that low-precision chunks can distract generation. No answer generation has been run to measure that effect; it remains the experiment rationale.
+
+## Test 1 — Initial gold-informed decomposition
+
+**Why it was run:** Explore whether breaking a query into evidence-focused subqueries changes retrieval coverage.
+
+**What happened:** The user reports that this initial decomposition was drafted after looking at the gold chunks. That is label leakage: the known evidence influenced the test query. Treat this run as development/debugging evidence, not a fair estimate of whether decomposition helps on unseen queries.
+
+**What it led to:** The next decomposition should be written without looking at gold IDs, frozen, and only then evaluated against the gold set.
+
+**Artifacts:**
+
+- Script: [`cross_013_decomposition.py`](../../evals/experiments/cross_013_decomposition.py)
+- Report: [`cross_013_decomposition_live.json`](../../evals/reports/cross_013_decomposition_live.json)
+
+## Test 2 — Unsupervised versus supervised retriever query
+
+**Why it was run:** Compare an original question about masked-LM versus question–passage-pair training with two decomposed subqueries, retrieving independently with BM25 and dense search.
+
+**Query:** “Unsupervised versus supervised training of dense retrievers: how does learning from a masked-LM signal differ from learning from question-passage pairs?”
+
+**Retrieval setup:** Raw BM25@5 and dense@20 for the original query and each subquery; no reranking or answer generation. The two-stage RRF output was capped at 15 chunks. The seven gold IDs were supplied after the retrieval run, so they did not affect retrieval execution. The subqueries were the follow-up decomposition written without inspecting those IDs.
+
+**Post-run result using the seven supplied gold IDs:**
+
+| Result set | Retrieved gold chunks | Chunk recall |
+| --- | ---: | ---: |
+| Original raw candidate union | 0/7 | 0.0% |
+| Decomposed raw candidate union | 4/7 | 57.1% |
+| Original fused top 15 | 0/7 | 0.0% |
+| Decomposed fused top 15 | 2/7 | 28.6% |
+
+Gold chunk IDs supplied after the run:
+
+- `2002.08909::s001::introduction::c000`
+- `2002.08909::s003::approach::c000`
+- `2002.08909::s009::injecting-inductive-biases-into-pre-training::c000`
+- `2002.08909::s000::abstract::c000`
+- `2004.04906::s005::training::c000`
+- `2004.04906::s000::abstract::c000`
+- `2004.04906::s001::introduction::c000`
+
+The decomposed raw candidate union found `2002.08909::s009::injecting-inductive-biases-into-pre-training::c000`, `2004.04906::s000::abstract::c000`, `2004.04906::s001::introduction::c000`, and `2004.04906::s005::training::c000`. The decomposed fused top 15 retained the REALM `s009` chunk and DPR `s005` chunk. The original query found none of these seven IDs.
+
+**What was learned:** Decomposition recovered more gold chunks in the candidate union, but the top-15 fusion retained only two. Candidate coverage and the final context budget must both be tracked. The concern that extra low-precision context may distract a generator is a motivation for the budget, not a measured generation result.
+
+**Artifacts:**
+
+- Script: [`unsup_vs_sup_retrieval.py`](../../evals/experiments/unsup_vs_sup_retrieval.py)
+- Full ranked retrieval report: [`unsup_vs_sup_retrieval.json`](../../evals/reports/unsup_vs_sup_retrieval.json)
+
+## Test 3 — Recall-band query examples
+
+**Why it was run:** Select benchmark queries across low, moderate, and higher observed chunk recall so future subquery rewrites can be compared at different difficulty levels.
+
+These are existing evaluation queries, not new decomposition runs. The values below come from the same saved hybrid configuration: dense candidates@20, BM25 candidates@5, fused top 15. “About 30%” is 33.3% (one third); exact 30% was not present in this run.
+
+### 0% — `single_033` — 0/3
+
+Query: “How is contrastive pre-training of text and code embeddings set up?”
+
+Gold chunks:
+
+- `2201.10005::s003::approach::c000`
+- `2201.10005::s004::model::c000`
+- `2201.10005::s005::training-objective::c000`
+
+Retrieved gold chunks: none.
+
+### 20% — `single_061` — 1/5
+
+Query: “How is the graph index built and used to answer global questions over a corpus?”
+
+Gold chunks:
+
+- `2404.16130::s009::text-chunks-entities-relationships::c000`
+- `2404.16130::s010::entities-relationships-knowledge-graph::c000`
+- `2404.16130::s011::knowledge-graph-graph-communities::c000`
+- `2404.16130::s012::graph-communities-community-summaries::c000` — retrieved
+- `2404.16130::s013::community-summaries-community-answers-global-answer::c000`
+
+### About 30% — `cross_001` — 2/6 (33.3%)
+
+Query: “Two generative readers for open-domain QA condition on retrieved Wikipedia passages: one marginalizes over documents with a latent-variable formulation, the other fuses all passages in the decoder. How do they differ in combining evidence?”
+
+Gold chunks:
+
+- `2005.11401::s002::rag-sequence-model::c000`
+- `2005.11401::s007::rag-token::c000`
+- `2005.11401::s001::introduction::c000` — retrieved
+- `2005.11401::s000::abstract::c000`
+- `2007.01282::s004::model::c000` — retrieved
+- `2007.01282::s003::method::c000`
+
+### 60% — `cross_009` — 3/5
+
+Query: “What changes when improving a retrieval-augmented LM requires training the model's weights versus when the LM is a black box?”
+
+Gold chunks:
+
+- `2310.11511::s009::training-the-generator-model::c000`
+- `2310.11511::s006::self-rag-training::c000`
+- `2301.12652::s000::abstract::c000` — retrieved
+- `2301.12652::s001::introduction::c000` — retrieved
+- `2301.12652::s003::replug::c000` — retrieved
+
+**Source artifacts:**
+
+- Query sets: [`golden_single_paper_v3.jsonl`](../../evals/datasets/golden_single_paper_v3.jsonl), [`golden_cross_paper_v3.jsonl`](../../evals/datasets/golden_cross_paper_v3.jsonl)
+- Measured retrieval results: [`golden_hybrid_dense20_bm255_k15_v3.json`](../../evals/reports/golden_hybrid_dense20_bm255_k15_v3.json)
+
+## Test 4 — Query decomposition and RRF strategies
+
+**Why it was run:** Compare raw candidate coverage from the original queries and their three supplied subqueries, then compare original-query RRF, hierarchical RRF, and direct RRF under a fixed top-15 chunk budget.
+
+**Retrieval setup:** Raw Qdrant BM25@5 and dense@20; no reranking, answer generation, or LLM. RRF used `k=15`, rank contributions only, deterministic first-seen tie breaking, and 15 unique final chunks. The run used all golden chunk IDs from the exact matching v3 records: 3 for `single_033`, 5 for `single_061`, 6 for `cross_001`, and 5 for `cross_009`.
+
+**Results:**
+
+| Query | Candidate Recall: original → decomposed | Recall@15: original baseline → best decomposition |
+| --- | ---: | ---: |
+| `single_033` — Contrastive pre-training | 0.667 → 1.000 | 0.333 → 0.333 |
+| `single_061` — Graph index | 0.200 → 1.000 | 0.200 → 0.400 |
+| `cross_001` — Generative readers | 0.500 → 0.833 | 0.333 → 0.333 |
+| `cross_009` — Training versus black box | 0.600 → 0.600 | 0.600 → 0.600 |
+
+Subqueries found complementary golden evidence for the first three queries. For training versus black box, all subqueries found the same golden chunks. Hierarchical and direct RRF tied for best Recall@15 on each query; both improved over the original baseline only for the graph-index query.
+
+Precision was not calculated: the evaluation labels golden relevant chunks but does not label all other retrieved chunks as irrelevant. Absence from the golden IDs is not enough to count a result as irrelevant. This run measures retrieval coverage only. The report does not record whether the supplied subqueries were drafted without viewing the gold labels, so it should not be presented as a blind decomposition test.
+
+**Artifacts:**
+
+- Runner: [`query_decomposition_rrf.py`](../../evals/experiments/query_decomposition_rrf.py)
+- Combined results and analysis: [`query_decomposition_rrf.md`](../../evals/reports/query_decomposition_rrf.md)
+- Individual raw-result and fusion reports: [`single_033`](../../evals/reports/query_decomposition_rrf/single_033.json), [`single_061`](../../evals/reports/query_decomposition_rrf/single_061.json), [`cross_001`](../../evals/reports/query_decomposition_rrf/cross_001.json), [`cross_009`](../../evals/reports/query_decomposition_rrf/cross_009.json)
+
+## Next test
+
+Rewrite subqueries for the selected 0%, 20%, about-30%, and 60% queries **without inspecting their gold chunk IDs**. Save the original query, rewritten subqueries, and a note that the gold labels were hidden during writing. Then run the same retrieval configuration and compare original versus decomposed raw candidate coverage and fused top-15 chunk recall for each query. Keep the gold IDs fixed and use them only after query wording is frozen.
