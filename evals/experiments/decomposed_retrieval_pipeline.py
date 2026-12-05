@@ -6,7 +6,9 @@ read after generation and are used only for retrieval metrics.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
+import math
 import os
 import sys
 import time
@@ -35,6 +37,7 @@ DENSE_K = 20
 RRF_K = 15
 FINAL_KS = (15, 30)
 DECOMPOSITION_MAX_NEW_TOKENS = 800
+PIPELINE_VERSION = 1
 
 SYSTEM_PROMPT = """You decompose retrieval questions under strict evidence-neutral rules.
 Return only JSON with the schema {"subqueries":[{"subquery":string,"expand":boolean,"reason":string,"expanded_query":string|null}]}.
@@ -115,7 +118,8 @@ def validate_decomposition(value: dict[str, Any]) -> list[dict[str, Any]]:
     return rows
 
 
-def nvidia_generate(query: str, model: str, timeout: float) -> dict[str, Any]:
+def nvidia_generate(query: str, model: str, timeout: float,
+                    repair_feedback: str | None = None) -> dict[str, Any]:
     key = os.getenv("NVIDIA_API_KEY")
     if not key:
         raise RuntimeError("NVIDIA_API_KEY is not configured")
@@ -127,7 +131,10 @@ def nvidia_generate(query: str, model: str, timeout: float) -> dict[str, Any]:
             "model": model,
             "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
-                {"role": "user", "content": json.dumps({"query": query}, ensure_ascii=False)},
+                {"role": "user", "content": json.dumps(
+                    {"query": query, **({"format_feedback": repair_feedback} if repair_feedback else {})},
+                    ensure_ascii=False,
+                )},
             ],
             "temperature": 0,
             "max_tokens": DECOMPOSITION_MAX_NEW_TOKENS,
@@ -174,7 +181,7 @@ class LocalDecomposer:
         ).eval()
         print("Local decomposition model ready.", flush=True)
 
-    def generate(self, query: str) -> dict[str, Any]:
+    def generate(self, query: str, repair_feedback: str | None = None) -> dict[str, Any]:
         import torch
         import gc
 
@@ -183,7 +190,10 @@ class LocalDecomposer:
             self.model.to("cuda")
         messages = [
             {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": json.dumps({"query": query}, ensure_ascii=False)},
+            {"role": "user", "content": json.dumps(
+                {"query": query, **({"format_feedback": repair_feedback} if repair_feedback else {})},
+                ensure_ascii=False,
+            )},
         ]
         inputs = self.processor.tokenizer.apply_chat_template(
             messages, tokenize=True, add_generation_prompt=True,
@@ -251,21 +261,44 @@ def offload_retriever_encoder(retriever: Retriever) -> None:
         torch.cuda.empty_cache()
 
 
+def generate_validated(generator: Any, query: str, provider_name: str) -> list[dict[str, Any]]:
+    feedback = None
+    for attempt in range(2):
+        try:
+            return validate_decomposition(generator(query, feedback))
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            if attempt:
+                raise ValueError(f"{provider_name} returned invalid decomposition after repair retry: {exc}") from exc
+            feedback = (
+                f"Your previous JSON failed validation: {exc}. Return a corrected JSON object with exactly 2 or 3 "
+                "distinct, non-duplicate, independent subqueries. Follow every required field and set expanded_query "
+                "to null when expand is false. Use only the original query; do not add answer content."
+            )
+            print(f"{provider_name} output failed validation; requesting one format repair.", flush=True)
+    raise AssertionError("unreachable")
+
+
 def decompose(query: str, provider: str, nvidia_model: str, local: LocalDecomposer,
               timeout: float, retriever: Retriever) -> tuple[list[dict[str, Any]], str]:
     if provider == "nvidia":
         try:
-            rows = validate_decomposition(nvidia_generate(query, nvidia_model, timeout))
+            rows = generate_validated(
+                lambda current_query, feedback: nvidia_generate(
+                    current_query, nvidia_model, timeout, feedback,
+                ),
+                query,
+                "NVIDIA",
+            )
             return rows, "nvidia"
         except Exception as exc:
             if local is None:
                 raise
             print(f"NVIDIA failed; switching the rest of this run to local ({type(exc).__name__}).", flush=True)
             offload_retriever_encoder(retriever)
-            rows = validate_decomposition(local.generate(query))
+            rows = generate_validated(local.generate, query, "Local model")
             return rows, "local_after_nvidia_failure"
     offload_retriever_encoder(retriever)
-    rows = validate_decomposition(local.generate(query))
+    rows = generate_validated(local.generate, query, "Local model")
     return rows, "local"
 
 
@@ -283,8 +316,14 @@ def read_dataset(path: Path) -> list[dict[str, Any]]:
             raise ValueError(f"{path.name}:{line_no} has a missing or duplicate query_id")
         if not isinstance(query, str) or not query.strip():
             raise ValueError(f"{path.name}:{line_no} has no query text")
-        if not isinstance(gold, list) or not gold or any(not isinstance(cid, str) or not cid for cid in gold):
-            raise ValueError(f"{path.name}:{line_no} has no valid gold_chunk_ids list")
+        if not isinstance(gold, list) or any(not isinstance(cid, str) or not cid for cid in gold):
+            raise ValueError(f"{path.name}:{line_no} has an invalid gold_chunk_ids list")
+        if not gold and row.get("answerability") != "unanswerable" and row.get(
+            "gold_chunk_annotation_status"
+        ) not in {"not_applicable_unanswerable", "not_applicable_visual_only"}:
+            raise ValueError(
+                f"{path.name}:{line_no} has no chunk labels but is not marked unanswerable or visual-only"
+            )
         seen.add(query_id)
         records.append({**row, "dataset_filename": path.name})
     if not records:
@@ -332,6 +371,121 @@ def rrf(lists: list[tuple[str, list[dict[str, Any]]]], limit: int) -> list[dict[
     return [{**records[cid], "chunk_id": cid, "rrf_score": scores[cid]} for cid in ids]
 
 
+def unique_chunk_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    unique: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for row in rows:
+        chunk_id = str(row.get("chunk_id", ""))
+        if chunk_id and chunk_id not in seen:
+            seen.add(chunk_id)
+            unique.append(row)
+    return unique
+
+
+def chunk_metrics_at_k(rows: list[dict[str, Any]], gold: set[str], k: int) -> dict[str, Any]:
+    if not gold:
+        return {
+            "k": k,
+            "relevant_found": [],
+            "relevant_count": 0,
+            "retrieved_count": 0,
+            "precision": None,
+            "recall": None,
+            "f1": None,
+            "metric_status": "not_applicable_no_golden_chunks",
+        }
+    selected = unique_chunk_rows(rows)[:k]
+    retrieved = {str(row["chunk_id"]) for row in selected}
+    found = retrieved & gold
+    precision = len(found) / len(retrieved) if retrieved else 0.0
+    recall = len(found) / len(gold)
+    f1 = 2 * precision * recall / (precision + recall) if precision + recall else 0.0
+    return {
+        "k": k,
+        "relevant_found": sorted(found),
+        "relevant_count": len(found),
+        "retrieved_count": len(retrieved),
+        "precision": precision,
+        "recall": recall,
+        "f1": f1,
+        "metric_status": "measured_against_available_golden_labels",
+        "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    }
+
+
+def enrich_report_metrics(report: dict[str, Any], gold_ids: list[str]) -> dict[str, Any]:
+    """Compute requested chunk metrics from the already saved raw retrieval lists."""
+    gold = set(gold_ids)
+    modality_union: dict[str, list[dict[str, Any]]] = {"bm25": [], "dense": []}
+    for subquery in report.get("subqueries", []):
+        row_metrics: dict[str, Any] = {}
+        retrieval_lists = subquery.get("retrieval_lists", {})
+        for modality, depth in (("bm25", BM25_K), ("dense", DENSE_K)):
+            raw_rows = retrieval_lists.get(modality, [])
+            if not isinstance(raw_rows, list):
+                raise ValueError(f"Saved {modality} results are not a list")
+            modality_union[modality].extend(raw_rows)
+            row_metrics[f"{modality}_at_{depth}"] = chunk_metrics_at_k(raw_rows, gold, depth)
+        subquery["retrieval_list_metrics"] = row_metrics
+
+    for modality, depth in (("bm25", BM25_K), ("dense", DENSE_K)):
+        combined = unique_chunk_rows(modality_union[modality])
+        metric = chunk_metrics_at_k(combined, gold, len(combined))
+        metric["per_subquery_candidate_depth"] = depth
+        metric["aggregation"] = "unique union across all decomposed subqueries"
+        report.setdefault("candidate_retriever_metrics", {})[f"{modality}_at_{depth}_union"] = metric
+
+    ranking = report.get("rrf_ranking_top30", [])
+    if not isinstance(ranking, list):
+        raise ValueError("Saved RRF ranking is not a list")
+    ranking = unique_chunk_rows(ranking)
+    for rank, item in enumerate(ranking, 1):
+        item["rank"] = rank
+        item["gold_match"] = str(item["chunk_id"]) in gold
+    report["rrf_ranking_top30"] = ranking[:30]
+    at30 = chunk_metrics_at_k(ranking, gold, 30)
+    if gold:
+        hits = [rank for rank, item in enumerate(ranking[:30], 1) if str(item["chunk_id"]) in gold]
+        at30["mrr"] = 1.0 / hits[0] if hits else 0.0
+        at30["dcg"] = sum(1.0 / math.log2(rank + 1) for rank in hits)
+        at30["mrr_definition"] = "reciprocal rank of the first golden chunk within top 30; zero if none"
+        at30["dcg_definition"] = "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks"
+    else:
+        at30["mrr"] = None
+        at30["dcg"] = None
+        at30["mrr_definition"] = "not applicable because the query has no golden chunks"
+        at30["dcg_definition"] = "not applicable because the query has no golden chunks"
+    report["chunk_metrics_at_30"] = at30
+    report["ranking_metrics_at_30"] = {
+        "chunk_precision_at_30": at30["precision"],
+        "chunk_recall_at_30": at30["recall"],
+        "mrr_at_30": at30["mrr"],
+        "dcg_at_30": at30["dcg"],
+        "chunk_f1_at_30": at30["f1"],
+        "metric_status": at30["metric_status"],
+    }
+    # Keep the original recall-only convenience fields while ensuring they
+    # agree with the requested complete metric set.
+    recall30 = report.get("recall_at_30", {})
+    recall30.update({
+        "recall": at30["recall"],
+        "golden_found": at30["relevant_found"],
+        "golden_missed": sorted(gold - set(at30["relevant_found"])),
+        "metric_status": at30["metric_status"],
+    })
+    report["recall_at_30"] = recall30
+    report.setdefault("retrieval", {})["metric_definitions"] = {
+        "chunk_precision_at_30": "golden chunks among distinct returned top-30 chunks; unlabeled results are treated as non-matches",
+        "chunk_recall_at_30": "golden chunks in top 30 divided by the distinct golden chunk count",
+        "chunk_f1_at_30": "harmonic mean of chunk precision@30 and chunk recall@30",
+        "mrr_at_30": at30["mrr_definition"],
+        "dcg_at_30": at30["dcg_definition"],
+        "dcg_relevance": "binary: 1 for a golden chunk, 0 otherwise",
+        "raw_candidate_metrics": "BM25@5 and dense@20 per subquery; union metrics combine unique chunks across subqueries",
+    }
+    return report
+
+
 def run_record(record: dict[str, Any], retriever: Retriever, provider: str,
                nvidia_model: str, local: LocalDecomposer, timeout: float) -> dict[str, Any]:
     query = record["query"]
@@ -365,9 +519,10 @@ def run_record(record: dict[str, Any], retriever: Retriever, provider: str,
             "k": k,
             "golden_found": sorted(retrieved_gold),
             "golden_missed": sorted(gold - retrieved_gold),
-            "recall": len(retrieved_gold) / len(gold),
+            "recall": len(retrieved_gold) / len(gold) if gold else None,
+            "metric_status": "measured" if gold else "not_applicable_no_golden_chunks",
         }
-    return {
+    report = {
         "query_identifier": record["query_id"],
         "dataset_filename": record["dataset_filename"],
         "label_source": f"{record['dataset_filename']} exact query_id={record['query_id']} row, field=gold_chunk_ids",
@@ -381,7 +536,8 @@ def run_record(record: dict[str, Any], retriever: Retriever, provider: str,
             "unique_candidate_count": len(unique_candidates),
             "golden_found": sorted(found),
             "golden_missed": sorted(gold - found),
-            "recall": len(found) / len(gold),
+            "recall": len(found) / len(gold) if gold else None,
+            "metric_status": "measured" if gold else "not_applicable_no_golden_chunks",
         },
         "retrieval": {
             "bm25_depth": BM25_K,
@@ -399,6 +555,81 @@ def run_record(record: dict[str, Any], retriever: Retriever, provider: str,
         "recall_at_15": metrics["15"],
         "recall_at_30": metrics["30"],
     }
+    return enrich_report_metrics(report, record["gold_chunk_ids"])
+
+
+def format_metric(value: float | None) -> str:
+    return f"{value:.3f}" if value is not None else "N/A"
+
+
+def checkpoint_signature(record: dict[str, Any], corpus_version: str, args: argparse.Namespace) -> str:
+    signature_data = {
+        "pipeline_version": PIPELINE_VERSION,
+        "corpus_version": corpus_version,
+        "dataset_filename": record["dataset_filename"],
+        "query_identifier": record["query_id"],
+        "original_query": record["query"],
+        "gold_chunk_ids": record["gold_chunk_ids"],
+        "dataset_version": record.get("dataset_version"),
+        "provider_selection": args.provider,
+        "fallback_provider": args.fallback_provider,
+        "nvidia_model": args.nvidia_model,
+        "local_model": args.local_model,
+        "timeout": args.timeout,
+        "prompt_sha256": hashlib.sha256(SYSTEM_PROMPT.encode("utf-8")).hexdigest(),
+        "output_schema": OUTPUT_SCHEMA,
+        "retrieval": {
+            "bm25_depth": BM25_K,
+            "dense_depth": DENSE_K,
+            "rrf_k": RRF_K,
+            "final_k": list(FINAL_KS),
+            "reranking": False,
+            "answer_generation": False,
+        },
+    }
+    encoded = json.dumps(signature_data, sort_keys=True, ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(encoded.encode("utf-8")).hexdigest()
+
+
+def load_checkpoint(path: Path, record: dict[str, Any], expected_signature: str) -> dict[str, Any] | None:
+    if not path.exists():
+        return None
+    try:
+        report = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        print(f"Checkpoint {path.name} is unreadable ({type(exc).__name__}); recomputing.", flush=True)
+        return None
+    required = ("candidate_summary", "recall_at_15", "recall_at_30", "rrf_ranking_top30", "subqueries")
+    valid = (
+        isinstance(report, dict)
+        and report.get("checkpoint_status") == "complete"
+        and report.get("checkpoint_signature") == expected_signature
+        and report.get("query_identifier") == record["query_id"]
+        and report.get("dataset_filename") == record["dataset_filename"]
+        and report.get("original_query") == record["query"]
+        and report.get("gold_chunk_ids") == record["gold_chunk_ids"]
+        and report.get("golden_chunk_count") == len(set(record["gold_chunk_ids"]))
+        and all(key in report for key in required)
+        and isinstance(report.get("subqueries"), list)
+        and 2 <= len(report["subqueries"]) <= 3
+        and isinstance(report.get("rrf_ranking_top30"), list)
+        and all(
+            isinstance(sub.get("retrieval_lists"), dict)
+            and isinstance(sub["retrieval_lists"].get("bm25"), list)
+            and isinstance(sub["retrieval_lists"].get("dense"), list)
+            for sub in report.get("subqueries", [])
+        )
+    )
+    if valid:
+        return report
+    print(f"Checkpoint {path.name} is stale or incomplete; recomputing.", flush=True)
+    return None
+
+
+def save_checkpoint(path: Path, report: dict[str, Any]) -> None:
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    temporary.replace(path)
 
 
 def main() -> None:
@@ -415,6 +646,8 @@ def main() -> None:
                                                               os.getenv("GENERATION_MODEL", DEFAULT_LOCAL_MODEL)))
     parser.add_argument("--timeout", type=float, default=90.0)
     parser.add_argument("--output-dir", type=Path, default=REPORT_DIR)
+    parser.add_argument("--rerun-completed", action="store_true",
+                        help="Ignore matching completed checkpoints and recompute all selected queries")
     args = parser.parse_args()
     dataset_paths = [path.resolve() for path in args.dataset] if args.dataset else list(DEFAULT_DATASETS)
     datasets: list[tuple[Path, list[dict[str, Any]]]] = []
@@ -441,6 +674,7 @@ def main() -> None:
                 parser.error("NVIDIA is unavailable and --fallback-provider is none")
     else:
         print(f"Selected local model {args.local_model} for the entire run.", flush=True)
+    run_provider = provider
 
     print("Loading validated corpus cache metadata...", flush=True)
     from retrieval import qdrant_setup
@@ -450,41 +684,62 @@ def main() -> None:
     corpus_version = qdrant_setup.corpus_version(chunks, metadata)
     retriever = Retriever(qdrant_setup.collection_name_for(), corpus_version)
     reports: list[dict[str, Any]] = []
+    skipped = 0
     try:
         for _path, rows in datasets:
             for record in rows:
+                output = args.output_dir / f"{record['query_id']}.json"
+                signature = checkpoint_signature(record, corpus_version, args)
+                cached = None if args.rerun_completed else load_checkpoint(output, record, signature)
+                if cached is not None:
+                    enrich_report_metrics(cached, record["gold_chunk_ids"])
+                    save_checkpoint(output, cached)
+                    reports.append(cached)
+                    skipped += 1
+                    if cached.get("decomposition_provider") == "local_after_nvidia_failure" or cached.get("run_provider") == "local":
+                        provider = "local"
+                    print(f"Skipping {record['query_id']}: matching completed checkpoint.", flush=True)
+                    continue
                 print(f"Processing {record['query_id']} ({record['dataset_filename']})", flush=True)
                 report = run_record(record, retriever, provider, args.nvidia_model, local, args.timeout)
+                report["run_provider"] = run_provider
+                report["checkpoint_signature"] = signature
+                report["checkpoint_status"] = "complete"
                 reports.append(report)
                 args.output_dir.mkdir(parents=True, exist_ok=True)
-                output = args.output_dir / f"{report['query_identifier']}.json"
-                output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+                save_checkpoint(output, report)
                 if report["decomposition_provider"] == "local_after_nvidia_failure":
                     provider = "local"
     finally:
         retriever.close()
 
     args.output_dir.mkdir(parents=True, exist_ok=True)
-    for report in reports:
-        output = args.output_dir / f"{report['query_identifier']}.json"
-        output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        json.loads(output.read_text(encoding="utf-8"))
     summary = [
         "# Runtime query decomposition and retrieval", "",
         f"Corpus version: `{corpus_version}`. Provider selection was made once for the run; a mid-run NVIDIA failure switches all remaining decompositions to the local fallback.", "",
-        "Each original query alone was sent to the decomposition model. Gold IDs were loaded from the exact input row after decomposition and used only for retrieval scoring.", "",
-        "| Dataset | Query ID | Gold chunks | Candidate Recall | Recall@15 | Recall@30 | Provider |",
-        "|---|---|---:|---:|---:|---:|---|",
+        "Each original query alone was sent to the decomposition model. Gold IDs were loaded from the exact input row after decomposition and used only for retrieval scoring. Empty gold lists (for example, unanswerable or visual-only questions) remain in the reports; chunk Recall is N/A because its denominator is zero.", "",
+        "| Dataset | Query ID | Gold | BM25@5 union Recall | Dense@20 union Recall | Candidate Recall | Chunk P@30 | Chunk R@30 | MRR@30 | DCG@30 | F1@30 | Provider |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---|",
     ]
     for report in reports:
+        bm25 = report["candidate_retriever_metrics"]["bm25_at_5_union"]
+        dense = report["candidate_retriever_metrics"]["dense_at_20_union"]
+        ranked = report["chunk_metrics_at_30"]
         summary.append(
             f"| `{report['dataset_filename']}` | `{report['query_identifier']}` | {report['golden_chunk_count']} | "
-            f"{report['candidate_summary']['recall']:.3f} | {report['recall_at_15']['recall']:.3f} | "
-            f"{report['recall_at_30']['recall']:.3f} | {report['decomposition_provider']} |"
+            f"{format_metric(bm25['recall'])} | {format_metric(dense['recall'])} | "
+            f"{format_metric(report['candidate_summary']['recall'])} | "
+            f"{format_metric(ranked['precision'])} | {format_metric(ranked['recall'])} | "
+            f"{format_metric(ranked['mrr'])} | {format_metric(ranked['dcg'])} | "
+            f"{format_metric(ranked['f1'])} | {report['decomposition_provider']} |"
         )
-    summary.extend(["", "Precision and answer quality are not measured: non-golden candidates are unjudged, reranking is disabled, and this pipeline does not generate answers.", ""])
+    summary.extend([
+        "",
+        "BM25 and dense union recall combine unique chunks from each decomposed subquery's BM25@5 or dense@20 list. Chunk P@30 uses distinct returned chunks as the denominator; these are label-based precision values, so unlabeled candidates count as non-matches and may be unjudged. MRR@30 uses the first golden chunk's reciprocal rank; DCG@30 uses binary relevance and gain 1/log2(rank+1). Rows with zero golden chunks show N/A for label-dependent metrics. Reranking and answer generation are disabled.",
+        "",
+    ])
     summary_path = args.output_dir / "summary.md"
     summary_path.write_text("\n".join(summary), encoding="utf-8")
-    print(f"Wrote {len(reports)} per-query reports and {summary_path}", flush=True)
+    print(f"Skipped {skipped} completed queries; wrote {len(reports)} total per-query reports and {summary_path}", flush=True)
 if __name__ == "__main__":
     main()

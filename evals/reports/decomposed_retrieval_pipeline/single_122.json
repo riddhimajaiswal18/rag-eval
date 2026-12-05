@@ -1,0 +1,1275 @@
+{
+  "query_identifier": "single_122",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_122 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "What inefficiency in serving motivates this design?",
+  "decomposition_provider": "nvidia",
+  "decomposition": {
+    "subqueries": [
+      {
+        "subquery": "What inefficiency in serving motivates this design?",
+        "expand": false,
+        "reason": "The query is a single, focused question requiring context not provided, so no decomposition is necessary.",
+        "expanded_query": null
+      },
+      {
+        "subquery": "inefficiency in serving",
+        "expand": true,
+        "reason": "Broad term 'inefficiency in serving' can be expanded to include related technical or operational terms.",
+        "expanded_query": "serving inefficiency operational bottleneck"
+      },
+      {
+        "subquery": "motivates this design",
+        "expand": false,
+        "reason": "This phrase is context-dependent and precise; expansion would introduce assumptions.",
+        "expanded_query": null
+      }
+    ]
+  },
+  "gold_chunk_ids": [
+    "2309.06180::s001::introduction::c000",
+    "2309.06180::s007::memory-management-in-existing-systems::c000",
+    "2309.06180::s006::memory-challenges-in-llm-serving::c000"
+  ],
+  "golden_chunk_count": 3,
+  "candidate_summary": {
+    "unique_candidate_count": 46,
+    "golden_found": [
+      "2309.06180::s001::introduction::c000",
+      "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+      "2309.06180::s007::memory-management-in-existing-systems::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured"
+  },
+  "retrieval": {
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false,
+    "metric_definitions": {
+      "chunk_precision_at_30": "golden chunks among distinct returned top-30 chunks; unlabeled results are treated as non-matches",
+      "chunk_recall_at_30": "golden chunks in top 30 divided by the distinct golden chunk count",
+      "chunk_f1_at_30": "harmonic mean of chunk precision@30 and chunk recall@30",
+      "mrr_at_30": "reciprocal rank of the first golden chunk within top 30; zero if none",
+      "dcg_at_30": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks",
+      "dcg_relevance": "binary: 1 for a golden chunk, 0 otherwise",
+      "raw_candidate_metrics": "BM25@5 and dense@20 per subquery; union metrics combine unique chunks across subqueries"
+    }
+  },
+  "subqueries": [
+    {
+      "subquery": "What inefficiency in serving motivates this design?",
+      "expand": false,
+      "reason": "The query is a single, focused question requiring context not provided, so no decomposition is necessary.",
+      "expanded_query": null,
+      "retrieval_query": "What inefficiency in serving motivates this design?",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "6df4fa37-d287-5a06-8f85-0d2ad7880e50",
+            "score": 11.199643,
+            "chunk_id": "2309.06180::s008::method::c000",
+            "document_id": "2309.06180",
+            "section_title": "Method",
+            "section_index": 8,
+            "chunk_index": 0,
+            "token_count": 244,
+            "overlap_prev_tokens": 0,
+            "text": "In this work, we develop a new attention algorithm, Page-dAttention, and build an LLM serving engine, vLLM, to tackle the challenges outlined in §3.The architecture of vLLM is shown in Fig. 4. vLLM adopts a centralized scheduler to coordinate the execution of distributed GPU workers.The KV cache manager effectively manages the KV cache in a paged fashion, enabled by PagedAttention.Specifically, the KV cache manager manages the physical KV cache memory on the GPU workers through the instructions sent by the centralized scheduler. Next, We describe the PagedAttention algorithm in §4.1.With that, we show the design of the KV cache manager in §4.2 and how it facilitates PagedAttention in §4.3, respectively.Then, we show how this design facilitates effective memory management for various decoding methods ( §4.4) and handles the variable length input and output sequences ( §4.5).Finally, we show how the system design of vLLM works in a distributed setting ( §4.6).",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "20eb2563-dc76-5219-94dd-e971b6a8ee59",
+            "score": 10.086243,
+            "chunk_id": "2309.06180::s001::introduction::c000",
+            "document_id": "2309.06180",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1885,
+            "overlap_prev_tokens": 0,
+            "text": "The emergence of large language models (LLMs) like GPT [5,37] and PaLM [9] have enabled new applications such as programming assistants [6,18] and universal chatbots [19,35] that are starting to profoundly impact our work and daily routines.Many cloud companies [34,44] are racing to provide these applications as hosted services.However, running these applications is very expensive, requiring a large number of hardware accelerators such as GPUs.According to recent estimates, processing an LLM request can be 10× more expensive than a traditional keyword query [43].Given these high costs, increasing the throughput-and hence reducing NVIDIA A100 40GB Parameters (26GB, 65%) KV Cache (>30%) Others 20 30 40 Memory usage (GB) Parameter size Existing systems vLLM 0 10 20 30 40 Batch size (# requests) 0 0.4k 0.8k 1.2k Throughput (token/s) Figure 1.Left: Memory layout when serving an LLM with 13B parameters on NVIDIA A100.The parameters (gray) persist in GPU memory throughout serving.The memory for the KV cache (red) is (de)allocated per serving request. A small amount of memory (yellow) is used ephemerally for activation.Right: vLLM smooths out the rapid growth curve of KV cache memory seen in existing systems [31,60], leading to a notable boost in serving throughput. the cost per request-of LLM serving systems is becoming more important.At the core of LLMs lies an autoregressive Transformer model [53].This model generates words (tokens), one at a time, based on the input (prompt) and the previous sequence of the output's tokens it has generated so far.For each request, this expensive process is repeated until the model outputs a termination token.This sequential generation process makes the workload memory-bound, underutilizing the computation power of GPUs and limiting the serving throughput. Improving the throughput is possible by batching multiple requests together.However, to process many requests in a batch, the memory space for each request should be efficiently managed.For example, Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB RAM.Approximately 65% of the memory is allocated for the model weights, which remain static during serving.Close to 30% of the memory is used to store the dynamic states of the requests.For Transformers, these states consist of the key and value tensors associated with the attention mechanism, commonly referred to as KV cache [41], which represent the context from earlier tokens to generate new output tokens in sequence.The remaining small Orca (Max) Orca (Pow2) Orca (Oracle) vLLM 0 20 40 60 80 100 KV cache usage (%) 20.4 13.3 57.3 8.9 26.8 17.9 13.6 41.6 38.2 25.2 36.6 96.3 Token states Reservation Internal frag.External frag.& Others Figure 2. Average percentage of memory wastes in different LLM serving systems during the experiment in §6.2. percentage of memory is used for other data, including activations -the ephemeral tensors created when evaluating the LLM.Since the model weights are constant and the activations only occupy a small fraction of the GPU memory, the way the KV cache is managed is critical in determining the maximum batch size.When managed inefficiently, the KV cache memory can significantly limit the batch size and consequently the throughput of the LLM, as illustrated in Fig. 1 (right). In this paper, we observe that existing LLM serving systems [31,60] fall short of managing the KV cache memory efficiently.This is mainly because they store the KV cache of a request in contiguous memory space, as most deep learning frameworks [33,39] require tensors to be stored in contiguous memory.However, unlike the tensors in the traditional deep learning workloads, the KV cache has unique characteristics: it dynamically grows and shrinks over time as the model generates new tokens, and its lifetime and length are not known a priori.These characteristics make the existing systems' approach significantly inefficient in two ways: First, the existing systems [31,60] suffer from internal and external memory fragmentation.To store the KV cache of a request in contiguous space, they pre-allocate a contiguous chunk of memory with the request's maximum length (e.g., 2048 tokens).This can result in severe internal fragmentation, since the request's actual length can be much shorter than its maximum length (e.g., Fig. 11).Moreover, even if the actual length is known a priori, the pre-allocation is still inefficient: As the entire chunk is reserved during the request's lifetime, other shorter requests cannot utilize any part of the chunk that is currently unused.Besides, external memory fragmentation can also be significant, since the preallocated size can be different for each request.Indeed, our profiling results in Fig. 2 show that only 20.4% -38.2% of the KV cache memory is used to store the actual token states in the existing systems. Second, the existing systems cannot exploit the opportunities for memory sharing.LLM services often use advanced decoding algorithms, such as parallel sampling and beam search, that generate multiple outputs per request.In these scenarios, the request consists of multiple sequences that can partially share their KV cache.However, memory sharing is not possible in the existing systems because the KV cache of the sequences is stored in separate contiguous spaces. To address the above limitations, we propose PagedAttention, an attention algorithm inspired by the operating system's (OS) solution to memory fragmentation and sharing: virtual memory with paging.PagedAttention divides the request's KV cache into blocks, each of which can contain the attention keys and values of a fixed number of tokens.In PagedAttention, the blocks for the KV cache are not necessarily stored in contiguous space.Therefore, we can manage the KV cache in a more flexible way as in OS's virtual memory: one can think of blocks as pages, tokens as bytes, and requests as processes.This design alleviates internal fragmentation by using relatively small blocks and allocating them on demand.Moreover, it eliminates external fragmentation as all blocks have the same size.Finally, it enables memory sharing at the granularity of a block, across the different sequences associated with the same request or even across the different requests. In this work, we build vLLM, a high-throughput distributed LLM serving engine on top of PagedAttention that achieves near-zero waste in KV cache memory.vLLM uses block-level memory management and preemptive request scheduling that are co-designed with PagedAttention.vLLM supports popular LLMs such as GPT [5], OPT [62], and LLaMA [52] with varying sizes, including the ones exceeding the memory capacity of a single GPU.Our evaluations on various models and workloads show that vLLM improves the LLM serving throughput by 2-4× compared to the state-of-the-art systems [31,60], without affecting the model accuracy at all.The improvements are more pronounced with longer sequences, larger models, and more complex decoding algorithms ( §4.3).In summary, we make the following contributions: • We identify the challenges in memory allocation in serving LLMs and quantify their impact on serving performance.• We propose PagedAttention, an attention algorithm that operates on KV cache stored in non-contiguous paged memory, which is inspired by the virtual memory and paging in OS. • We design and implement vLLM, a distributed LLM serving engine built on top of PagedAttention.• We evaluate vLLM on various scenarios and demonstrate that it substantially outperforms the previous state-of-theart solutions such as FasterTransformer [31] and Orca [60].",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "e5d50e20-b843-571f-ac2f-2815cf15120a",
+            "score": 8.655462,
+            "chunk_id": "2309.06180::s029::related-work::c000",
+            "document_id": "2309.06180",
+            "section_title": "Related Work",
+            "section_index": 29,
+            "chunk_index": 0,
+            "token_count": 663,
+            "overlap_prev_tokens": 0,
+            "text": "General model serving systems.Model serving has been an active area of research in recent years, with numerous systems proposed to tackle diverse aspects of deep learning model deployment.Clipper [11], TensorFlow Serving [33], Nexus [45], InferLine [10], and Clockwork [20] are some earlier general model serving systems.They study batching, caching, placement, and scheduling for serving single or multiple models.More recently, DVABatch [12] introduces multi-entry multi-exit batching.REEF [21] and Shepherd [61] propose preemption for serving.AlpaServe [28] utilizes model parallelism for statistical multiplexing.However, these general systems fail to take into account the autoregressive property and token state of LLM inference, resulting in missed opportunities for optimization. Specialized serving systems for transformers.Due to the significance of the transformer architecture, numerous specialized serving systems for it have been developed.These systems utilize GPU kernel optimizations [1,29,31,56], advanced batching mechanisms [14,60], model parallelism [1,41,60], and parameter sharing [64] for efficient serving.Among them, Orca [60] is most relevant to our approach. Comparison to Orca.The iteration-level scheduling in Orca [60] and PagedAttention in vLLM are complementary techniques: While both systems aim to increase the GPU utilization and hence the throughput of LLM serving, Orca achieves it by scheduling and interleaving the requests so that more requests can be processed in parallel, while vLLM is doing so by increasing memory utilization so that the working sets of more requests fit into memory.By reducing memory fragmentation and enabling sharing, vLLM runs more requests in a batch in parallel and achieves a 2-4× speedup compared to Orca.Indeed, the fine-grained scheduling and interleaving of the requests like in Orca makes memory management more challenging, making the techniques proposed in vLLM even more crucial. Memory optimizations.The widening gap between the compute capability and memory capacity of accelerators has caused memory to become a bottleneck for both training and inference.Swapping [23,42,55], recomputation [7,24] and their combination [40] have been utilized to reduce the peak memory of training.Notably, FlexGen [46] studies how to swap weights and token states for LLM inference with limited GPU memory, but it does not target the online serving settings.OLLA [48] optimizes the lifetime and location of tensors to reduce fragmentation, but it does not do finegrained block-level management or online serving.FlashAttention [13] applies tiling and kernel optimizations to reduce the peak memory of attention computation and reduce I/O costs.This paper introduces a new idea of block-level memory management in the context of online serving.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "fc98a56d-944d-5a27-a611-bf239706ebeb",
+            "score": 8.628676,
+            "chunk_id": "2309.06180::s002::background::c000",
+            "document_id": "2309.06180",
+            "section_title": "Background",
+            "section_index": 2,
+            "chunk_index": 0,
+            "token_count": 29,
+            "overlap_prev_tokens": 0,
+            "text": "In this section, we describe the generation and serving procedures of typical LLMs and the iteration-level scheduling used in LLM serving.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "1c2e8e47-4791-52c5-9212-44ef66f399a1",
+            "score": 8.501001,
+            "chunk_id": "1910.10683::s032::wikipedia::c000",
+            "document_id": "1910.10683",
+            "section_title": "Wikipedia",
+            "section_index": 32,
+            "chunk_index": 0,
+            "token_count": 582,
+            "overlap_prev_tokens": 0,
+            "text": "The website Wikipedia consists of millions of encyclopedia articles written collaboratively.The content on the site is subject to strict quality guidelines and therefore has been used as a reliable source of clean and natural text.We use the English Wikipedia text data from TensorFlow Datasets, 13 which omits any markup or reference sections from the articles. Wikipedia + Toronto Books Corpus A drawback of using pre-training data from Wikipedia is that it represents only one possible domain of natural text (encyclopedia articles). To mitigate this, BERT (Devlin et al., 2018) combined data from Wikipedia with the Toronto Books Corpus (TBC) (Zhu et al., 2015).TBC contains text extracted from eBooks, which represents a different domain of natural language.BERT's popularity has led to the Wikipedia + TBC combination being used in many subsequent works. The results achieved after pre-training on each of these data sets is shown in Table 8.A first obvious takeaway is that removing the heuristic filtering from C4 uniformly degrades performance and makes the unfiltered variant perform the worst in every task.Beyond this, we found that in some cases a pre-training data set with a more constrained domain outperformed the diverse C4 data set.For example, using the Wikipedia + TBC corpus The main lesson behind these findings is that pre-training on in-domain unlabeled data can improve performance on downstream tasks.This is unsurprising but also unsatisfying if our goal is to pre-train a model that can rapidly adapt to language tasks from arbitrary domains.Liu et al. (2019c) also observed that pre-training on a more diverse data set yielded improvements on downstream tasks.This observation also motivates the parallel line of research on domain adaptation for natural language processing; for surveys of this field see e.g.Ruder (2019); Li (2012). A drawback to only pre-training on a single domain is that the resulting data sets are often substantially smaller.Similarly, while the WebText-like variant performed as well or better than the C4 data set in our baseline setting, the Reddit-based filtering produced a data set that was about 40× smaller than C4 despite being based on 12× more data from Common Crawl.Note, however, that in our baseline setup we only pre-train on 2 35 ≈ 34B tokens, which is only about 8 times larger than the smallest pre-training data set we consider.We investigate at what point using a smaller pre-training data sets poses an issue in the following section.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2309.06180::s005::batching-techniques-for-llms::c000",
+            "score": 0.44492954,
+            "document_id": "2309.06180",
+            "section_title": "Batching Techniques for LLMs"
+          },
+          {
+            "chunk_id": "2309.06180::s029::related-work::c000",
+            "score": 0.43814468,
+            "document_id": "2309.06180",
+            "section_title": "Related Work"
+          },
+          {
+            "chunk_id": "2309.06180::s007::memory-management-in-existing-systems::c000",
+            "score": 0.43450665,
+            "document_id": "2309.06180",
+            "section_title": "Memory Management in Existing Systems"
+          },
+          {
+            "chunk_id": "2309.06180::s001::introduction::c000",
+            "score": 0.42243552,
+            "document_id": "2309.06180",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2309.06180::s000::abstract::c000",
+            "score": 0.41311628,
+            "document_id": "2309.06180",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2309.06180::s002::background::c000",
+            "score": 0.41063255,
+            "document_id": "2309.06180",
+            "section_title": "Background"
+          },
+          {
+            "chunk_id": "2309.06180::s030::conclusion::c000",
+            "score": 0.409365,
+            "document_id": "2309.06180",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2309.06180::s028::discussion::c000",
+            "score": 0.3999744,
+            "document_id": "2309.06180",
+            "section_title": "Discussion"
+          },
+          {
+            "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+            "score": 0.39987308,
+            "document_id": "2312.10997",
+            "section_title": "V. AUGMENTATION PROCESS IN RAG"
+          },
+          {
+            "chunk_id": "2404.10981::s026::system-efficiency::c000",
+            "score": 0.3982417,
+            "document_id": "2404.10981",
+            "section_title": "System Efficiency"
+          },
+          {
+            "chunk_id": "2309.06180::s008::method::c000",
+            "score": 0.39706486,
+            "document_id": "2309.06180",
+            "section_title": "Method"
+          },
+          {
+            "chunk_id": "2309.06180::s020::basic-sampling::c000",
+            "score": 0.3881457,
+            "document_id": "2309.06180",
+            "section_title": "Basic Sampling"
+          },
+          {
+            "chunk_id": "2309.06180::s015::implementation::c000",
+            "score": 0.38705754,
+            "document_id": "2309.06180",
+            "section_title": "Implementation"
+          },
+          {
+            "chunk_id": "2405.14831::s002::hipporag::c000",
+            "score": 0.38606405,
+            "document_id": "2405.14831",
+            "section_title": "HippoRAG"
+          },
+          {
+            "chunk_id": "2309.06180::s024::ablation-studies::c000",
+            "score": 0.38197905,
+            "document_id": "2309.06180",
+            "section_title": "Ablation Studies"
+          },
+          {
+            "chunk_id": "2309.06180::s019::experimental-setup::c000",
+            "score": 0.38186765,
+            "document_id": "2309.06180",
+            "section_title": "Experimental Setup"
+          },
+          {
+            "chunk_id": "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+            "score": 0.37964207,
+            "document_id": "2309.06180",
+            "section_title": "Memory Challenges in LLM Serving"
+          },
+          {
+            "chunk_id": "2106.09685::s005::aren-t-existing-solutions-good-enough::c000",
+            "score": 0.37884912,
+            "document_id": "2106.09685",
+            "section_title": "AREN'T EXISTING SOLUTIONS GOOD ENOUGH?"
+          },
+          {
+            "chunk_id": "2205.13147::s013::discussion-and-conclusions::c000",
+            "score": 0.3785258,
+            "document_id": "2205.13147",
+            "section_title": "Discussion and Conclusions"
+          },
+          {
+            "chunk_id": "2106.09685::s006::our-method::c000",
+            "score": 0.3746321,
+            "document_id": "2106.09685",
+            "section_title": "OUR METHOD"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [
+            "2309.06180::s001::introduction::c000"
+          ],
+          "relevant_count": 1,
+          "retrieved_count": 5,
+          "precision": 0.2,
+          "recall": 0.3333333333333333,
+          "f1": 0.25,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2309.06180::s001::introduction::c000",
+            "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+            "2309.06180::s007::memory-management-in-existing-systems::c000"
+          ],
+          "relevant_count": 3,
+          "retrieved_count": 20,
+          "precision": 0.15,
+          "recall": 1.0,
+          "f1": 0.2608695652173913,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    },
+    {
+      "subquery": "inefficiency in serving",
+      "expand": true,
+      "reason": "Broad term 'inefficiency in serving' can be expanded to include related technical or operational terms.",
+      "expanded_query": "serving inefficiency operational bottleneck",
+      "retrieval_query": "serving inefficiency operational bottleneck",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "e5d50e20-b843-571f-ac2f-2815cf15120a",
+            "score": 11.611502,
+            "chunk_id": "2309.06180::s029::related-work::c000",
+            "document_id": "2309.06180",
+            "section_title": "Related Work",
+            "section_index": 29,
+            "chunk_index": 0,
+            "token_count": 663,
+            "overlap_prev_tokens": 0,
+            "text": "General model serving systems.Model serving has been an active area of research in recent years, with numerous systems proposed to tackle diverse aspects of deep learning model deployment.Clipper [11], TensorFlow Serving [33], Nexus [45], InferLine [10], and Clockwork [20] are some earlier general model serving systems.They study batching, caching, placement, and scheduling for serving single or multiple models.More recently, DVABatch [12] introduces multi-entry multi-exit batching.REEF [21] and Shepherd [61] propose preemption for serving.AlpaServe [28] utilizes model parallelism for statistical multiplexing.However, these general systems fail to take into account the autoregressive property and token state of LLM inference, resulting in missed opportunities for optimization. Specialized serving systems for transformers.Due to the significance of the transformer architecture, numerous specialized serving systems for it have been developed.These systems utilize GPU kernel optimizations [1,29,31,56], advanced batching mechanisms [14,60], model parallelism [1,41,60], and parameter sharing [64] for efficient serving.Among them, Orca [60] is most relevant to our approach. Comparison to Orca.The iteration-level scheduling in Orca [60] and PagedAttention in vLLM are complementary techniques: While both systems aim to increase the GPU utilization and hence the throughput of LLM serving, Orca achieves it by scheduling and interleaving the requests so that more requests can be processed in parallel, while vLLM is doing so by increasing memory utilization so that the working sets of more requests fit into memory.By reducing memory fragmentation and enabling sharing, vLLM runs more requests in a batch in parallel and achieves a 2-4× speedup compared to Orca.Indeed, the fine-grained scheduling and interleaving of the requests like in Orca makes memory management more challenging, making the techniques proposed in vLLM even more crucial. Memory optimizations.The widening gap between the compute capability and memory capacity of accelerators has caused memory to become a bottleneck for both training and inference.Swapping [23,42,55], recomputation [7,24] and their combination [40] have been utilized to reduce the peak memory of training.Notably, FlexGen [46] studies how to swap weights and token states for LLM inference with limited GPU memory, but it does not target the online serving settings.OLLA [48] optimizes the lifetime and location of tensors to reduce fragmentation, but it does not do finegrained block-level management or online serving.FlashAttention [13] applies tiling and kernel optimizations to reduce the peak memory of attention computation and reduce I/O costs.This paper introduces a new idea of block-level memory management in the context of online serving.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "fc98a56d-944d-5a27-a611-bf239706ebeb",
+            "score": 7.4318247,
+            "chunk_id": "2309.06180::s002::background::c000",
+            "document_id": "2309.06180",
+            "section_title": "Background",
+            "section_index": 2,
+            "chunk_index": 0,
+            "token_count": 29,
+            "overlap_prev_tokens": 0,
+            "text": "In this section, we describe the generation and serving procedures of typical LLMs and the iteration-level scheduling used in LLM serving.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "d290efbd-1a0d-548d-a2c8-3da0b97b9de1",
+            "score": 6.8700376,
+            "chunk_id": "2309.06180::s030::conclusion::c000",
+            "document_id": "2309.06180",
+            "section_title": "Conclusion",
+            "section_index": 30,
+            "chunk_index": 0,
+            "token_count": 131,
+            "overlap_prev_tokens": 0,
+            "text": "This paper proposes PagedAttention, a new attention algorithm that allows attention keys and values to be stored in non-contiguous paged memory, and presents vLLM, a high-throughput LLM serving system with efficient memory management enabled by PagedAttention.Inspired by operating systems, we demonstrate how established techniques, such as virtual memory and copy-on-write, can be adapted to efficiently manage KV cache and handle various decoding algorithms in LLM serving.Our experiments show that vLLM achieves 2-4× throughput improvements over the state-of-the-art systems.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "20eb2563-dc76-5219-94dd-e971b6a8ee59",
+            "score": 6.836961,
+            "chunk_id": "2309.06180::s001::introduction::c000",
+            "document_id": "2309.06180",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1885,
+            "overlap_prev_tokens": 0,
+            "text": "The emergence of large language models (LLMs) like GPT [5,37] and PaLM [9] have enabled new applications such as programming assistants [6,18] and universal chatbots [19,35] that are starting to profoundly impact our work and daily routines.Many cloud companies [34,44] are racing to provide these applications as hosted services.However, running these applications is very expensive, requiring a large number of hardware accelerators such as GPUs.According to recent estimates, processing an LLM request can be 10× more expensive than a traditional keyword query [43].Given these high costs, increasing the throughput-and hence reducing NVIDIA A100 40GB Parameters (26GB, 65%) KV Cache (>30%) Others 20 30 40 Memory usage (GB) Parameter size Existing systems vLLM 0 10 20 30 40 Batch size (# requests) 0 0.4k 0.8k 1.2k Throughput (token/s) Figure 1.Left: Memory layout when serving an LLM with 13B parameters on NVIDIA A100.The parameters (gray) persist in GPU memory throughout serving.The memory for the KV cache (red) is (de)allocated per serving request. A small amount of memory (yellow) is used ephemerally for activation.Right: vLLM smooths out the rapid growth curve of KV cache memory seen in existing systems [31,60], leading to a notable boost in serving throughput. the cost per request-of LLM serving systems is becoming more important.At the core of LLMs lies an autoregressive Transformer model [53].This model generates words (tokens), one at a time, based on the input (prompt) and the previous sequence of the output's tokens it has generated so far.For each request, this expensive process is repeated until the model outputs a termination token.This sequential generation process makes the workload memory-bound, underutilizing the computation power of GPUs and limiting the serving throughput. Improving the throughput is possible by batching multiple requests together.However, to process many requests in a batch, the memory space for each request should be efficiently managed.For example, Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB RAM.Approximately 65% of the memory is allocated for the model weights, which remain static during serving.Close to 30% of the memory is used to store the dynamic states of the requests.For Transformers, these states consist of the key and value tensors associated with the attention mechanism, commonly referred to as KV cache [41], which represent the context from earlier tokens to generate new output tokens in sequence.The remaining small Orca (Max) Orca (Pow2) Orca (Oracle) vLLM 0 20 40 60 80 100 KV cache usage (%) 20.4 13.3 57.3 8.9 26.8 17.9 13.6 41.6 38.2 25.2 36.6 96.3 Token states Reservation Internal frag.External frag.& Others Figure 2. Average percentage of memory wastes in different LLM serving systems during the experiment in §6.2. percentage of memory is used for other data, including activations -the ephemeral tensors created when evaluating the LLM.Since the model weights are constant and the activations only occupy a small fraction of the GPU memory, the way the KV cache is managed is critical in determining the maximum batch size.When managed inefficiently, the KV cache memory can significantly limit the batch size and consequently the throughput of the LLM, as illustrated in Fig. 1 (right). In this paper, we observe that existing LLM serving systems [31,60] fall short of managing the KV cache memory efficiently.This is mainly because they store the KV cache of a request in contiguous memory space, as most deep learning frameworks [33,39] require tensors to be stored in contiguous memory.However, unlike the tensors in the traditional deep learning workloads, the KV cache has unique characteristics: it dynamically grows and shrinks over time as the model generates new tokens, and its lifetime and length are not known a priori.These characteristics make the existing systems' approach significantly inefficient in two ways: First, the existing systems [31,60] suffer from internal and external memory fragmentation.To store the KV cache of a request in contiguous space, they pre-allocate a contiguous chunk of memory with the request's maximum length (e.g., 2048 tokens).This can result in severe internal fragmentation, since the request's actual length can be much shorter than its maximum length (e.g., Fig. 11).Moreover, even if the actual length is known a priori, the pre-allocation is still inefficient: As the entire chunk is reserved during the request's lifetime, other shorter requests cannot utilize any part of the chunk that is currently unused.Besides, external memory fragmentation can also be significant, since the preallocated size can be different for each request.Indeed, our profiling results in Fig. 2 show that only 20.4% -38.2% of the KV cache memory is used to store the actual token states in the existing systems. Second, the existing systems cannot exploit the opportunities for memory sharing.LLM services often use advanced decoding algorithms, such as parallel sampling and beam search, that generate multiple outputs per request.In these scenarios, the request consists of multiple sequences that can partially share their KV cache.However, memory sharing is not possible in the existing systems because the KV cache of the sequences is stored in separate contiguous spaces. To address the above limitations, we propose PagedAttention, an attention algorithm inspired by the operating system's (OS) solution to memory fragmentation and sharing: virtual memory with paging.PagedAttention divides the request's KV cache into blocks, each of which can contain the attention keys and values of a fixed number of tokens.In PagedAttention, the blocks for the KV cache are not necessarily stored in contiguous space.Therefore, we can manage the KV cache in a more flexible way as in OS's virtual memory: one can think of blocks as pages, tokens as bytes, and requests as processes.This design alleviates internal fragmentation by using relatively small blocks and allocating them on demand.Moreover, it eliminates external fragmentation as all blocks have the same size.Finally, it enables memory sharing at the granularity of a block, across the different sequences associated with the same request or even across the different requests. In this work, we build vLLM, a high-throughput distributed LLM serving engine on top of PagedAttention that achieves near-zero waste in KV cache memory.vLLM uses block-level memory management and preemptive request scheduling that are co-designed with PagedAttention.vLLM supports popular LLMs such as GPT [5], OPT [62], and LLaMA [52] with varying sizes, including the ones exceeding the memory capacity of a single GPU.Our evaluations on various models and workloads show that vLLM improves the LLM serving throughput by 2-4× compared to the state-of-the-art systems [31,60], without affecting the model accuracy at all.The improvements are more pronounced with longer sequences, larger models, and more complex decoding algorithms ( §4.3).In summary, we make the following contributions: • We identify the challenges in memory allocation in serving LLMs and quantify their impact on serving performance.• We propose PagedAttention, an attention algorithm that operates on KV cache stored in non-contiguous paged memory, which is inspired by the virtual memory and paging in OS. • We design and implement vLLM, a distributed LLM serving engine built on top of PagedAttention.• We evaluate vLLM on various scenarios and demonstrate that it substantially outperforms the previous state-of-theart solutions such as FasterTransformer [31] and Orca [60].",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "fb074974-0e22-53d8-9f78-98b3d0f0807b",
+            "score": 6.738205,
+            "chunk_id": "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+            "document_id": "2309.06180",
+            "section_title": "Memory Challenges in LLM Serving",
+            "section_index": 6,
+            "chunk_index": 0,
+            "token_count": 672,
+            "overlap_prev_tokens": 0,
+            "text": "Although fine-grained batching reduces the waste of computing and enables requests to be batched in a more flexible way, the number of requests that can be batched together is still constrained by GPU memory capacity, particularly the space allocated to store the KV cache.In other words, the serving system's throughput is memory-bound.Overcoming this memory-bound requires addressing the following challenges in the memory management: Large KV cache.The KV Cache size grows quickly with the number of requests.As an example, for the 13B parameter OPT model [62], the KV cache of a single token demands 800 KB of space, calculated as 2 (key and value vectors) × 5120 (hidden state size) × 40 (number of layers) × 2 (bytes per FP16).Since OPT can generate sequences up to 2048 tokens, the memory required to store the KV cache of one request can be as much as 1.6 GB.Concurrent GPUs have memory capacities in the tens of GBs.Even if all available memory was allocated to KV cache, only a few tens of requests could be accommodated.Moreover, inefficient memory management can further decrease the batch size, as shown in Fig. 2. Additionally, given the current trends, the GPU's computation speed grows faster than the memory capacity [17].For example, from NVIDIA A100 to H100, The FLOPS increases by more than 2x, but the GPU memory stays at 80GB maximum.Therefore, we believe the memory will become an increasingly significant bottleneck. Complex decoding algorithms.LLM services offer a range of decoding algorithms for users to select from, each with varying implications for memory management complexity.For example, when users request multiple random samples from a single input prompt, a typical use case in program suggestion [18], the KV cache of the prompt part, which accounts for 12% of the total KV cache memory in our experiment ( §6.3), can be shared to minimize memory usage.On the other hand, the KV cache during the autoregressive generation phase should remain unshared due to the different sample results and their dependence on context and position.The extent of KV cache sharing depends on the specific decoding algorithm employed.In more sophisticated algorithms like beam search [49], different request beams can share larger portions (up to 55% memory saving, see §6.3) of their KV cache, and the sharing pattern evolves as the decoding process advances. Scheduling for unknown input & output lengths.The requests to an LLM service exhibit variability in their input and output lengths.This requires the memory management system to accommodate a wide range of prompt lengths.In addition, as the output length of a request grows at decoding, the memory required for its KV cache also expands and may exhaust available memory for incoming requests or ongoing generation for existing prompts.The system needs to make scheduling decisions, such as deleting or swapping out the KV cache of some requests from GPU memory.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2309.06180::s005::batching-techniques-for-llms::c000",
+            "score": 0.38416153,
+            "document_id": "2309.06180",
+            "section_title": "Batching Techniques for LLMs"
+          },
+          {
+            "chunk_id": "2309.06180::s029::related-work::c000",
+            "score": 0.36450398,
+            "document_id": "2309.06180",
+            "section_title": "Related Work"
+          },
+          {
+            "chunk_id": "2309.06180::s007::memory-management-in-existing-systems::c000",
+            "score": 0.3507442,
+            "document_id": "2309.06180",
+            "section_title": "Memory Management in Existing Systems"
+          },
+          {
+            "chunk_id": "2309.06180::s002::background::c000",
+            "score": 0.34828517,
+            "document_id": "2309.06180",
+            "section_title": "Background"
+          },
+          {
+            "chunk_id": "2504.14891::s019::efficiency-evaluation::c000",
+            "score": 0.34301502,
+            "document_id": "2504.14891",
+            "section_title": "Efficiency Evaluation"
+          },
+          {
+            "chunk_id": "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+            "score": 0.34287012,
+            "document_id": "2309.06180",
+            "section_title": "Memory Challenges in LLM Serving"
+          },
+          {
+            "chunk_id": "2404.10981::s026::system-efficiency::c000",
+            "score": 0.33995533,
+            "document_id": "2404.10981",
+            "section_title": "System Efficiency"
+          },
+          {
+            "chunk_id": "2309.06180::s001::introduction::c000",
+            "score": 0.3376159,
+            "document_id": "2309.06180",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2303.07678::s011::limitations::c000",
+            "score": 0.33339465,
+            "document_id": "2303.07678",
+            "section_title": "Limitations"
+          },
+          {
+            "chunk_id": "2205.14135::s020::a-related-work::c000",
+            "score": 0.32816526,
+            "document_id": "2205.14135",
+            "section_title": "A Related Work"
+          },
+          {
+            "chunk_id": "2106.09685::s005::aren-t-existing-solutions-good-enough::c000",
+            "score": 0.3248595,
+            "document_id": "2106.09685",
+            "section_title": "AREN'T EXISTING SOLUTIONS GOOD ENOUGH?"
+          },
+          {
+            "chunk_id": "2309.06180::s020::basic-sampling::c000",
+            "score": 0.32480702,
+            "document_id": "2309.06180",
+            "section_title": "Basic Sampling"
+          },
+          {
+            "chunk_id": "2309.06180::s000::abstract::c000",
+            "score": 0.32128042,
+            "document_id": "2309.06180",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2309.06180::s019::experimental-setup::c000",
+            "score": 0.31817377,
+            "document_id": "2309.06180",
+            "section_title": "Experimental Setup"
+          },
+          {
+            "chunk_id": "2309.06180::s030::conclusion::c000",
+            "score": 0.31593192,
+            "document_id": "2309.06180",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2309.06180::s022::shared-prefix::c000",
+            "score": 0.3120795,
+            "document_id": "2309.06180",
+            "section_title": "Shared prefix"
+          },
+          {
+            "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+            "score": 0.30810338,
+            "document_id": "2312.10997",
+            "section_title": "V. AUGMENTATION PROCESS IN RAG"
+          },
+          {
+            "chunk_id": "2309.06180::s025::kernel-microbenchmark::c000",
+            "score": 0.30621913,
+            "document_id": "2309.06180",
+            "section_title": "Kernel Microbenchmark"
+          },
+          {
+            "chunk_id": "2309.06180::s028::discussion::c000",
+            "score": 0.3049333,
+            "document_id": "2309.06180",
+            "section_title": "Discussion"
+          },
+          {
+            "chunk_id": "2106.09685::s019::b-inference-latency-introduced-by-adapter-layers::c000",
+            "score": 0.3010087,
+            "document_id": "2106.09685",
+            "section_title": "B INFERENCE LATENCY INTRODUCED BY ADAPTER LAYERS"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [
+            "2309.06180::s001::introduction::c000",
+            "2309.06180::s006::memory-challenges-in-llm-serving::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 5,
+          "precision": 0.4,
+          "recall": 0.6666666666666666,
+          "f1": 0.5,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2309.06180::s001::introduction::c000",
+            "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+            "2309.06180::s007::memory-management-in-existing-systems::c000"
+          ],
+          "relevant_count": 3,
+          "retrieved_count": 20,
+          "precision": 0.15,
+          "recall": 1.0,
+          "f1": 0.2608695652173913,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    },
+    {
+      "subquery": "motivates this design",
+      "expand": false,
+      "reason": "This phrase is context-dependent and precise; expansion would introduce assumptions.",
+      "expanded_query": null,
+      "retrieval_query": "motivates this design",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "35c9ee08-655f-5162-b414-8db9f7c8a74b",
+            "score": 6.87123,
+            "chunk_id": "1910.10683::s044::data-sets::c000",
+            "document_id": "1910.10683",
+            "section_title": "Data sets",
+            "section_index": 44,
+            "chunk_index": 0,
+            "token_count": 310,
+            "overlap_prev_tokens": 0,
+            "text": "We introduced the \"Colossal Clean Crawled Corpus\" (C4), which comprises heuristically-cleaned text from the Common Crawl web dump.When comparing C4 to data sets that use additional filtering, we found that training on in-domain unlabeled data could boost performance in a few downstream tasks.However, constraining to a single domain typically results in a smaller data set.We separately showed that performance can degrade when an unlabeled data set is small enough that it is repeated many times over the course of pre-training.This motivates the use of a large and diverse data set like C4 for generic language understanding tasks. Training strategies We found that the basic approach of updating all of a pre-trained model's parameters during fine-tuning outperformed methods that are designed to update fewer parameters, although updating all parameters is most expensive.We also experimented with various approaches for training the model on multiple tasks at once, which in our text-to-text setting simply corresponds to mixing examples from different data sets when constructing batches.The primary concern in multi-task learning is setting the proportion of each task to train on.We ultimately did not find a strategy for setting mixing proportions that matched the performance of the basic approach of unsupervised pre-training followed by supervised fine-tuning.However, we found that fine-tuning after pre-training on a mixture of tasks produced comparable performance to unsupervised pre-training.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "a409f350-d406-59b3-b439-56967d63fc6c",
+            "score": 6.2468004,
+            "chunk_id": "2112.04426::s033::d-model-ablations::c000",
+            "document_id": "2112.04426",
+            "section_title": "D. Model ablations",
+            "section_index": 33,
+            "chunk_index": 0,
+            "token_count": 1081,
+            "overlap_prev_tokens": 0,
+            "text": "We validate important design choices by evaluating what happens when we do not include them.We use the 247M parameter model for all experiments and we train on a compressed 157 billion token schedule for all ablation experiments.We describe results relative to the default settings presented in the main text and recalled here.We report C4 evaluation loss at the end of the training process, and also compares how the evaluation loss decrease versus the training time, measured relatively to the baseline training time.Results are reported in Fig. 8 and Table 13. Using relative encodings in cross-attention.Using relative encodings in cross-attention, as described in §B.1.2,provides a pure improvement both in the number of steps to reach a given performance and computational efficiency. Conditioning the encoder on the previous chunk.Conditioning the encoder on the previous chunk's intermediate embeddings, as described in §B.1.1,provides a pure improvement both in term of number of steps and computational efficiency. Sharing embeddings.Sharing embeddings across the encoder and the decoder does not affect performance.This motivates us using separate embeddings, as it allows to have a narrower encoder than decoder as we scale up the decoder size. Attending neighbours and their continuation.Re t ro models are trained by attending, for a given chunk, to both the neighbours of the preceding chunk and their continuation in time.We measure how training and evaluating Re t ro models on neighbours only and their continuation only affects performance.Overall, attending to neighbours only provides 22% of the performance improvement due to retrieval in Retro, while attending the future of the neighbours gives 56% of 0.82 0.84 0.86 0.88 C4 eval bits-per-bytes RETRO No CA positional encodings 0.82 0.84 0.86 0.88 RETRO No query conditioning 0.82 0.84 0.86 0.88 RETRO: distinct embeddings Shared embeddings 0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.82 0.84 0.86 0.88 C4 eval bits-per-bytes RETRO: 2 layer encoder 6 layer encoder 0.82 0.84 0.86 0.88 RETRO: 2 training nei. 1 training nei. 4 training nei.0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.8 0.9 1.0 1.1 1.2 RETRO: retrieve [N,F] Neighbours N Continuations F No retrieval 0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.820 0.825 0.830 0.835 0.840 RETRO: CA every 3 from 6 CA top layer (1/12) CA mid layer (6/12) CA top layer (12/12) CA all layers CA every 3 from 1 the performance.Attending to both neighbours and their continuation is the most efficient choice both in term of final performance and training efficiency. Training a deeper encoder.All models in the text use a relatively small Re t ro encoder.We experimented with a 3× deeper encoder.We found that this resulted in a tiny decrease in loss-0.15%at the cost of a larger training time (+20%).Overall, using a shallow encoder is the best choice in term of training efficiency. Training with multiple neighbours.We measure the effect of training on a single retrieved neighbour, as well as training on 4 neighbours (Re t ro uses 2 neighbours in training).Training on a single neighbour results in a large decrease in performance, while training on 4 neighbours does not give substantial performance improvement at the end of training, but induces a large computational overhead.Overall, we find that using 2 neighbours is the best choice in term of training efficiency.Furthermore, evaluation can be done with additional neighbours. Frequency of cross-attention.We measure how the frequency of cross-attention in the decoder affects performance.Overall, attending only once at the top or the bottom layer is a bad choice, while attending once on a mid-depth layer is relatively sound.We choose to have cross-attention every 3 layer as this provides a good trade-off between performance and run-time.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "1c2e8e47-4791-52c5-9212-44ef66f399a1",
+            "score": 5.882518,
+            "chunk_id": "1910.10683::s032::wikipedia::c000",
+            "document_id": "1910.10683",
+            "section_title": "Wikipedia",
+            "section_index": 32,
+            "chunk_index": 0,
+            "token_count": 582,
+            "overlap_prev_tokens": 0,
+            "text": "The website Wikipedia consists of millions of encyclopedia articles written collaboratively.The content on the site is subject to strict quality guidelines and therefore has been used as a reliable source of clean and natural text.We use the English Wikipedia text data from TensorFlow Datasets, 13 which omits any markup or reference sections from the articles. Wikipedia + Toronto Books Corpus A drawback of using pre-training data from Wikipedia is that it represents only one possible domain of natural text (encyclopedia articles). To mitigate this, BERT (Devlin et al., 2018) combined data from Wikipedia with the Toronto Books Corpus (TBC) (Zhu et al., 2015).TBC contains text extracted from eBooks, which represents a different domain of natural language.BERT's popularity has led to the Wikipedia + TBC combination being used in many subsequent works. The results achieved after pre-training on each of these data sets is shown in Table 8.A first obvious takeaway is that removing the heuristic filtering from C4 uniformly degrades performance and makes the unfiltered variant perform the worst in every task.Beyond this, we found that in some cases a pre-training data set with a more constrained domain outperformed the diverse C4 data set.For example, using the Wikipedia + TBC corpus The main lesson behind these findings is that pre-training on in-domain unlabeled data can improve performance on downstream tasks.This is unsurprising but also unsatisfying if our goal is to pre-train a model that can rapidly adapt to language tasks from arbitrary domains.Liu et al. (2019c) also observed that pre-training on a more diverse data set yielded improvements on downstream tasks.This observation also motivates the parallel line of research on domain adaptation for natural language processing; for surveys of this field see e.g.Ruder (2019); Li (2012). A drawback to only pre-training on a single domain is that the resulting data sets are often substantially smaller.Similarly, while the WebText-like variant performed as well or better than the C4 data set in our baseline setting, the Reddit-based filtering produced a data set that was about 40× smaller than C4 despite being based on 12× more data from Common Crawl.Note, however, that in our baseline setup we only pre-train on 2 35 ≈ 34B tokens, which is only about 8 times larger than the smallest pre-training data set we consider.We investigate at what point using a smaller pre-training data sets poses an issue in the following section.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "6df4fa37-d287-5a06-8f85-0d2ad7880e50",
+            "score": 5.865153,
+            "chunk_id": "2309.06180::s008::method::c000",
+            "document_id": "2309.06180",
+            "section_title": "Method",
+            "section_index": 8,
+            "chunk_index": 0,
+            "token_count": 244,
+            "overlap_prev_tokens": 0,
+            "text": "In this work, we develop a new attention algorithm, Page-dAttention, and build an LLM serving engine, vLLM, to tackle the challenges outlined in §3.The architecture of vLLM is shown in Fig. 4. vLLM adopts a centralized scheduler to coordinate the execution of distributed GPU workers.The KV cache manager effectively manages the KV cache in a paged fashion, enabled by PagedAttention.Specifically, the KV cache manager manages the physical KV cache memory on the GPU workers through the instructions sent by the centralized scheduler. Next, We describe the PagedAttention algorithm in §4.1.With that, we show the design of the KV cache manager in §4.2 and how it facilitates PagedAttention in §4.3, respectively.Then, we show how this design facilitates effective memory management for various decoding methods ( §4.4) and handles the variable length input and output sequences ( §4.5).Finally, we show how the system design of vLLM works in a distributed setting ( §4.6).",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "32bf7785-9758-542e-9f78-a949048e5698",
+            "score": 5.518534,
+            "chunk_id": "2309.06180::s024::ablation-studies::c000",
+            "document_id": "2309.06180",
+            "section_title": "Ablation Studies",
+            "section_index": 24,
+            "chunk_index": 0,
+            "token_count": 25,
+            "overlap_prev_tokens": 0,
+            "text": "In this section, we study various aspects of vLLM and evaluate the design choices we make with ablation experiments.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2106.09685::s006::our-method::c000",
+            "score": 0.387868,
+            "document_id": "2106.09685",
+            "section_title": "OUR METHOD"
+          },
+          {
+            "chunk_id": "2309.06180::s024::ablation-studies::c000",
+            "score": 0.37283283,
+            "document_id": "2309.06180",
+            "section_title": "Ablation Studies"
+          },
+          {
+            "chunk_id": "2201.11903::s014::c-extended-related-work::c000",
+            "score": 0.3549804,
+            "document_id": "2201.11903",
+            "section_title": "C Extended Related Work"
+          },
+          {
+            "chunk_id": "2212.03533::s015::analysis::c000",
+            "score": 0.35278237,
+            "document_id": "2212.03533",
+            "section_title": "Analysis"
+          },
+          {
+            "chunk_id": "2405.14831::s002::hipporag::c000",
+            "score": 0.35189652,
+            "document_id": "2405.14831",
+            "section_title": "HippoRAG"
+          },
+          {
+            "chunk_id": "2404.16130::s007::graphrag-workflow::c000",
+            "score": 0.33864546,
+            "document_id": "2404.16130",
+            "section_title": "GraphRAG Workflow"
+          },
+          {
+            "chunk_id": "2402.07630::s039::g-demonstrations::c000",
+            "score": 0.33092913,
+            "document_id": "2402.07630",
+            "section_title": "G Demonstrations"
+          },
+          {
+            "chunk_id": "2212.10496::s004::methodology::c000",
+            "score": 0.32558125,
+            "document_id": "2212.10496",
+            "section_title": "Methodology"
+          },
+          {
+            "chunk_id": "2402.07630::s004::unified-conversational-interface::c000",
+            "score": 0.32481763,
+            "document_id": "2402.07630",
+            "section_title": "Unified Conversational Interface"
+          },
+          {
+            "chunk_id": "2205.10625::s047::prompt-contexts::c000",
+            "score": 0.3082022,
+            "document_id": "2205.10625",
+            "section_title": "PROMPT CONTEXTS"
+          },
+          {
+            "chunk_id": "2104.08691::s004::design-decisions::c000",
+            "score": 0.30618128,
+            "document_id": "2104.08691",
+            "section_title": "Design Decisions"
+          },
+          {
+            "chunk_id": "2305.10601::s013::a-code-prompts-trajectories::c000",
+            "score": 0.30546176,
+            "document_id": "2305.10601",
+            "section_title": "A Code, Prompts, Trajectories"
+          },
+          {
+            "chunk_id": "2305.06983::s017::experimental-results::c000",
+            "score": 0.3045239,
+            "document_id": "2305.06983",
+            "section_title": "Experimental Results"
+          },
+          {
+            "chunk_id": "2002.08909::s019::scalable-grounded-neural-memory::c000",
+            "score": 0.30006462,
+            "document_id": "2002.08909",
+            "section_title": "Scalable grounded neural memory"
+          },
+          {
+            "chunk_id": "2402.03216::s017::a-2-synthetic-data::c000",
+            "score": 0.29893297,
+            "document_id": "2402.03216",
+            "section_title": "A.2 Synthetic Data"
+          },
+          {
+            "chunk_id": "2212.09146::s006::background::c000",
+            "score": 0.29783216,
+            "document_id": "2212.09146",
+            "section_title": "Background"
+          },
+          {
+            "chunk_id": "2212.08073::s031::c-constitutional-principles-used-for-this-research::c000",
+            "score": 0.2962609,
+            "document_id": "2212.08073",
+            "section_title": "C Constitutional Principles Used for This Research"
+          },
+          {
+            "chunk_id": "2205.10625::s003::results::c000",
+            "score": 0.2960984,
+            "document_id": "2205.10625",
+            "section_title": "RESULTS"
+          },
+          {
+            "chunk_id": "2201.11903::s006::ablation-study::c000",
+            "score": 0.29517245,
+            "document_id": "2201.11903",
+            "section_title": "Ablation Study"
+          },
+          {
+            "chunk_id": "2404.10981::s005::rag-paradigm::c000",
+            "score": 0.29175255,
+            "document_id": "2404.10981",
+            "section_title": "RAG Paradigm"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 20,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    }
+  ],
+  "rrf_ranking_top30": [
+    {
+      "rank": 1,
+      "id": "e5d50e20-b843-571f-ac2f-2815cf15120a",
+      "score": 8.655462,
+      "chunk_id": "2309.06180::s029::related-work::c000",
+      "document_id": "2309.06180",
+      "section_title": "Related Work",
+      "section_index": 29,
+      "chunk_index": 0,
+      "token_count": 663,
+      "overlap_prev_tokens": 0,
+      "text": "General model serving systems.Model serving has been an active area of research in recent years, with numerous systems proposed to tackle diverse aspects of deep learning model deployment.Clipper [11], TensorFlow Serving [33], Nexus [45], InferLine [10], and Clockwork [20] are some earlier general model serving systems.They study batching, caching, placement, and scheduling for serving single or multiple models.More recently, DVABatch [12] introduces multi-entry multi-exit batching.REEF [21] and Shepherd [61] propose preemption for serving.AlpaServe [28] utilizes model parallelism for statistical multiplexing.However, these general systems fail to take into account the autoregressive property and token state of LLM inference, resulting in missed opportunities for optimization. Specialized serving systems for transformers.Due to the significance of the transformer architecture, numerous specialized serving systems for it have been developed.These systems utilize GPU kernel optimizations [1,29,31,56], advanced batching mechanisms [14,60], model parallelism [1,41,60], and parameter sharing [64] for efficient serving.Among them, Orca [60] is most relevant to our approach. Comparison to Orca.The iteration-level scheduling in Orca [60] and PagedAttention in vLLM are complementary techniques: While both systems aim to increase the GPU utilization and hence the throughput of LLM serving, Orca achieves it by scheduling and interleaving the requests so that more requests can be processed in parallel, while vLLM is doing so by increasing memory utilization so that the working sets of more requests fit into memory.By reducing memory fragmentation and enabling sharing, vLLM runs more requests in a batch in parallel and achieves a 2-4× speedup compared to Orca.Indeed, the fine-grained scheduling and interleaving of the requests like in Orca makes memory management more challenging, making the techniques proposed in vLLM even more crucial. Memory optimizations.The widening gap between the compute capability and memory capacity of accelerators has caused memory to become a bottleneck for both training and inference.Swapping [23,42,55], recomputation [7,24] and their combination [40] have been utilized to reduce the peak memory of training.Notably, FlexGen [46] studies how to swap weights and token states for LLM inference with limited GPU memory, but it does not target the online serving settings.OLLA [48] optimizes the lifetime and location of tensors to reduce fragmentation, but it does not do finegrained block-level management or online serving.FlashAttention [13] applies tiling and kernel optimizations to reduce the peak memory of attention computation and reduce I/O costs.This paper introduces a new idea of block-level memory management in the context of online serving.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.23570261437908496,
+      "gold_match": false
+    },
+    {
+      "rank": 2,
+      "id": "fc98a56d-944d-5a27-a611-bf239706ebeb",
+      "score": 8.628676,
+      "chunk_id": "2309.06180::s002::background::c000",
+      "document_id": "2309.06180",
+      "section_title": "Background",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 29,
+      "overlap_prev_tokens": 0,
+      "text": "In this section, we describe the generation and serving procedures of typical LLMs and the iteration-level scheduling used in LLM serving.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.21170573492554917,
+      "gold_match": false
+    },
+    {
+      "rank": 3,
+      "id": "20eb2563-dc76-5219-94dd-e971b6a8ee59",
+      "score": 10.086243,
+      "chunk_id": "2309.06180::s001::introduction::c000",
+      "document_id": "2309.06180",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1885,
+      "overlap_prev_tokens": 0,
+      "text": "The emergence of large language models (LLMs) like GPT [5,37] and PaLM [9] have enabled new applications such as programming assistants [6,18] and universal chatbots [19,35] that are starting to profoundly impact our work and daily routines.Many cloud companies [34,44] are racing to provide these applications as hosted services.However, running these applications is very expensive, requiring a large number of hardware accelerators such as GPUs.According to recent estimates, processing an LLM request can be 10× more expensive than a traditional keyword query [43].Given these high costs, increasing the throughput-and hence reducing NVIDIA A100 40GB Parameters (26GB, 65%) KV Cache (>30%) Others 20 30 40 Memory usage (GB) Parameter size Existing systems vLLM 0 10 20 30 40 Batch size (# requests) 0 0.4k 0.8k 1.2k Throughput (token/s) Figure 1.Left: Memory layout when serving an LLM with 13B parameters on NVIDIA A100.The parameters (gray) persist in GPU memory throughout serving.The memory for the KV cache (red) is (de)allocated per serving request. A small amount of memory (yellow) is used ephemerally for activation.Right: vLLM smooths out the rapid growth curve of KV cache memory seen in existing systems [31,60], leading to a notable boost in serving throughput. the cost per request-of LLM serving systems is becoming more important.At the core of LLMs lies an autoregressive Transformer model [53].This model generates words (tokens), one at a time, based on the input (prompt) and the previous sequence of the output's tokens it has generated so far.For each request, this expensive process is repeated until the model outputs a termination token.This sequential generation process makes the workload memory-bound, underutilizing the computation power of GPUs and limiting the serving throughput. Improving the throughput is possible by batching multiple requests together.However, to process many requests in a batch, the memory space for each request should be efficiently managed.For example, Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB RAM.Approximately 65% of the memory is allocated for the model weights, which remain static during serving.Close to 30% of the memory is used to store the dynamic states of the requests.For Transformers, these states consist of the key and value tensors associated with the attention mechanism, commonly referred to as KV cache [41], which represent the context from earlier tokens to generate new output tokens in sequence.The remaining small Orca (Max) Orca (Pow2) Orca (Oracle) vLLM 0 20 40 60 80 100 KV cache usage (%) 20.4 13.3 57.3 8.9 26.8 17.9 13.6 41.6 38.2 25.2 36.6 96.3 Token states Reservation Internal frag.External frag.& Others Figure 2. Average percentage of memory wastes in different LLM serving systems during the experiment in §6.2. percentage of memory is used for other data, including activations -the ephemeral tensors created when evaluating the LLM.Since the model weights are constant and the activations only occupy a small fraction of the GPU memory, the way the KV cache is managed is critical in determining the maximum batch size.When managed inefficiently, the KV cache memory can significantly limit the batch size and consequently the throughput of the LLM, as illustrated in Fig. 1 (right). In this paper, we observe that existing LLM serving systems [31,60] fall short of managing the KV cache memory efficiently.This is mainly because they store the KV cache of a request in contiguous memory space, as most deep learning frameworks [33,39] require tensors to be stored in contiguous memory.However, unlike the tensors in the traditional deep learning workloads, the KV cache has unique characteristics: it dynamically grows and shrinks over time as the model generates new tokens, and its lifetime and length are not known a priori.These characteristics make the existing systems' approach significantly inefficient in two ways: First, the existing systems [31,60] suffer from internal and external memory fragmentation.To store the KV cache of a request in contiguous space, they pre-allocate a contiguous chunk of memory with the request's maximum length (e.g., 2048 tokens).This can result in severe internal fragmentation, since the request's actual length can be much shorter than its maximum length (e.g., Fig. 11).Moreover, even if the actual length is known a priori, the pre-allocation is still inefficient: As the entire chunk is reserved during the request's lifetime, other shorter requests cannot utilize any part of the chunk that is currently unused.Besides, external memory fragmentation can also be significant, since the preallocated size can be different for each request.Indeed, our profiling results in Fig. 2 show that only 20.4% -38.2% of the KV cache memory is used to store the actual token states in the existing systems. Second, the existing systems cannot exploit the opportunities for memory sharing.LLM services often use advanced decoding algorithms, such as parallel sampling and beam search, that generate multiple outputs per request.In these scenarios, the request consists of multiple sequences that can partially share their KV cache.However, memory sharing is not possible in the existing systems because the KV cache of the sequences is stored in separate contiguous spaces. To address the above limitations, we propose PagedAttention, an attention algorithm inspired by the operating system's (OS) solution to memory fragmentation and sharing: virtual memory with paging.PagedAttention divides the request's KV cache into blocks, each of which can contain the attention keys and values of a fixed number of tokens.In PagedAttention, the blocks for the KV cache are not necessarily stored in contiguous space.Therefore, we can manage the KV cache in a more flexible way as in OS's virtual memory: one can think of blocks as pages, tokens as bytes, and requests as processes.This design alleviates internal fragmentation by using relatively small blocks and allocating them on demand.Moreover, it eliminates external fragmentation as all blocks have the same size.Finally, it enables memory sharing at the granularity of a block, across the different sequences associated with the same request or even across the different requests. In this work, we build vLLM, a high-throughput distributed LLM serving engine on top of PagedAttention that achieves near-zero waste in KV cache memory.vLLM uses block-level memory management and preemptive request scheduling that are co-designed with PagedAttention.vLLM supports popular LLMs such as GPT [5], OPT [62], and LLaMA [52] with varying sizes, including the ones exceeding the memory capacity of a single GPU.Our evaluations on various models and workloads show that vLLM improves the LLM serving throughput by 2-4× compared to the state-of-the-art systems [31,60], without affecting the model accuracy at all.The improvements are more pronounced with longer sequences, larger models, and more complex decoding algorithms ( §4.3).In summary, we make the following contributions: • We identify the challenges in memory allocation in serving LLMs and quantify their impact on serving performance.• We propose PagedAttention, an attention algorithm that operates on KV cache stored in non-contiguous paged memory, which is inspired by the virtual memory and paging in OS. • We design and implement vLLM, a distributed LLM serving engine built on top of PagedAttention.• We evaluate vLLM on various scenarios and demonstrate that it substantially outperforms the previous state-of-theart solutions such as FasterTransformer [31] and Orca [60].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.20756494817606677,
+      "gold_match": true
+    },
+    {
+      "rank": 4,
+      "id": "6df4fa37-d287-5a06-8f85-0d2ad7880e50",
+      "score": 11.199643,
+      "chunk_id": "2309.06180::s008::method::c000",
+      "document_id": "2309.06180",
+      "section_title": "Method",
+      "section_index": 8,
+      "chunk_index": 0,
+      "token_count": 244,
+      "overlap_prev_tokens": 0,
+      "text": "In this work, we develop a new attention algorithm, Page-dAttention, and build an LLM serving engine, vLLM, to tackle the challenges outlined in §3.The architecture of vLLM is shown in Fig. 4. vLLM adopts a centralized scheduler to coordinate the execution of distributed GPU workers.The KV cache manager effectively manages the KV cache in a paged fashion, enabled by PagedAttention.Specifically, the KV cache manager manages the physical KV cache memory on the GPU workers through the instructions sent by the centralized scheduler. Next, We describe the PagedAttention algorithm in §4.1.With that, we show the design of the KV cache manager in §4.2 and how it facilitates PagedAttention in §4.3, respectively.Then, we show how this design facilitates effective memory management for various decoding methods ( §4.4) and handles the variable length input and output sequences ( §4.5).Finally, we show how the system design of vLLM works in a distributed setting ( §4.6).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_3_bm25"
+      ],
+      "rrf_score": 0.15359311740890688,
+      "gold_match": false
+    },
+    {
+      "rank": 5,
+      "chunk_id": "2309.06180::s024::ablation-studies::c000",
+      "score": 0.38197905,
+      "document_id": "2309.06180",
+      "section_title": "Ablation Studies",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_bm25",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.14215686274509803,
+      "gold_match": false
+    },
+    {
+      "rank": 6,
+      "chunk_id": "2309.06180::s030::conclusion::c000",
+      "score": 0.409365,
+      "document_id": "2309.06180",
+      "section_title": "Conclusion",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.13434343434343435,
+      "gold_match": false
+    },
+    {
+      "rank": 7,
+      "chunk_id": "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+      "score": 0.37964207,
+      "document_id": "2309.06180",
+      "section_title": "Memory Challenges in LLM Serving",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.1288690476190476,
+      "gold_match": true
+    },
+    {
+      "rank": 8,
+      "chunk_id": "2309.06180::s005::batching-techniques-for-llms::c000",
+      "score": 0.44492954,
+      "document_id": "2309.06180",
+      "section_title": "Batching Techniques for LLMs",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.125,
+      "gold_match": false
+    },
+    {
+      "rank": 9,
+      "chunk_id": "2309.06180::s007::memory-management-in-existing-systems::c000",
+      "score": 0.43450665,
+      "document_id": "2309.06180",
+      "section_title": "Memory Management in Existing Systems",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.1111111111111111,
+      "gold_match": true
+    },
+    {
+      "rank": 10,
+      "id": "1c2e8e47-4791-52c5-9212-44ef66f399a1",
+      "score": 8.501001,
+      "chunk_id": "1910.10683::s032::wikipedia::c000",
+      "document_id": "1910.10683",
+      "section_title": "Wikipedia",
+      "section_index": 32,
+      "chunk_index": 0,
+      "token_count": 582,
+      "overlap_prev_tokens": 0,
+      "text": "The website Wikipedia consists of millions of encyclopedia articles written collaboratively.The content on the site is subject to strict quality guidelines and therefore has been used as a reliable source of clean and natural text.We use the English Wikipedia text data from TensorFlow Datasets, 13 which omits any markup or reference sections from the articles. Wikipedia + Toronto Books Corpus A drawback of using pre-training data from Wikipedia is that it represents only one possible domain of natural text (encyclopedia articles). To mitigate this, BERT (Devlin et al., 2018) combined data from Wikipedia with the Toronto Books Corpus (TBC) (Zhu et al., 2015).TBC contains text extracted from eBooks, which represents a different domain of natural language.BERT's popularity has led to the Wikipedia + TBC combination being used in many subsequent works. The results achieved after pre-training on each of these data sets is shown in Table 8.A first obvious takeaway is that removing the heuristic filtering from C4 uniformly degrades performance and makes the unfiltered variant perform the worst in every task.Beyond this, we found that in some cases a pre-training data set with a more constrained domain outperformed the diverse C4 data set.For example, using the Wikipedia + TBC corpus The main lesson behind these findings is that pre-training on in-domain unlabeled data can improve performance on downstream tasks.This is unsurprising but also unsatisfying if our goal is to pre-train a model that can rapidly adapt to language tasks from arbitrary domains.Liu et al. (2019c) also observed that pre-training on a more diverse data set yielded improvements on downstream tasks.This observation also motivates the parallel line of research on domain adaptation for natural language processing; for surveys of this field see e.g.Ruder (2019); Li (2012). A drawback to only pre-training on a single domain is that the resulting data sets are often substantially smaller.Similarly, while the WebText-like variant performed as well or better than the C4 data set in our baseline setting, the Reddit-based filtering produced a data set that was about 40× smaller than C4 despite being based on 12× more data from Common Crawl.Note, however, that in our baseline setup we only pre-train on 2 35 ≈ 34B tokens, which is only about 8 times larger than the smallest pre-training data set we consider.We investigate at what point using a smaller pre-training data sets poses an issue in the following section.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_3_bm25"
+      ],
+      "rrf_score": 0.10555555555555556,
+      "gold_match": false
+    },
+    {
+      "rank": 11,
+      "chunk_id": "2106.09685::s006::our-method::c000",
+      "score": 0.3746321,
+      "document_id": "2106.09685",
+      "section_title": "OUR METHOD",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.09107142857142857,
+      "gold_match": false
+    },
+    {
+      "rank": 12,
+      "chunk_id": "2309.06180::s000::abstract::c000",
+      "score": 0.41311628,
+      "document_id": "2309.06180",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.08571428571428572,
+      "gold_match": false
+    },
+    {
+      "rank": 13,
+      "chunk_id": "2404.10981::s026::system-efficiency::c000",
+      "score": 0.3982417,
+      "document_id": "2404.10981",
+      "section_title": "System Efficiency",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.08545454545454545,
+      "gold_match": false
+    },
+    {
+      "rank": 14,
+      "chunk_id": "2405.14831::s002::hipporag::c000",
+      "score": 0.38606405,
+      "document_id": "2405.14831",
+      "section_title": "HippoRAG",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.08448275862068966,
+      "gold_match": false
+    },
+    {
+      "rank": 15,
+      "chunk_id": "2309.06180::s020::basic-sampling::c000",
+      "score": 0.3881457,
+      "document_id": "2309.06180",
+      "section_title": "Basic Sampling",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.07407407407407407,
+      "gold_match": false
+    },
+    {
+      "rank": 16,
+      "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+      "score": 0.39987308,
+      "document_id": "2312.10997",
+      "section_title": "V. AUGMENTATION PROCESS IN RAG",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.07291666666666666,
+      "gold_match": false
+    },
+    {
+      "rank": 17,
+      "chunk_id": "2309.06180::s028::discussion::c000",
+      "score": 0.3999744,
+      "document_id": "2309.06180",
+      "section_title": "Discussion",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.07289002557544758,
+      "gold_match": false
+    },
+    {
+      "rank": 18,
+      "chunk_id": "2106.09685::s005::aren-t-existing-solutions-good-enough::c000",
+      "score": 0.37884912,
+      "document_id": "2106.09685",
+      "section_title": "AREN'T EXISTING SOLUTIONS GOOD ENOUGH?",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.06876456876456877,
+      "gold_match": false
+    },
+    {
+      "rank": 19,
+      "chunk_id": "2309.06180::s019::experimental-setup::c000",
+      "score": 0.38186765,
+      "document_id": "2309.06180",
+      "section_title": "Experimental Setup",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.06674082313681869,
+      "gold_match": false
+    },
+    {
+      "rank": 20,
+      "id": "35c9ee08-655f-5162-b414-8db9f7c8a74b",
+      "score": 6.87123,
+      "chunk_id": "1910.10683::s044::data-sets::c000",
+      "document_id": "1910.10683",
+      "section_title": "Data sets",
+      "section_index": 44,
+      "chunk_index": 0,
+      "token_count": 310,
+      "overlap_prev_tokens": 0,
+      "text": "We introduced the \"Colossal Clean Crawled Corpus\" (C4), which comprises heuristically-cleaned text from the Common Crawl web dump.When comparing C4 to data sets that use additional filtering, we found that training on in-domain unlabeled data could boost performance in a few downstream tasks.However, constraining to a single domain typically results in a smaller data set.We separately showed that performance can degrade when an unlabeled data set is small enough that it is repeated many times over the course of pre-training.This motivates the use of a large and diverse data set like C4 for generic language understanding tasks. Training strategies We found that the basic approach of updating all of a pre-trained model's parameters during fine-tuning outperformed methods that are designed to update fewer parameters, although updating all parameters is most expensive.We also experimented with various approaches for training the model on multiple tasks at once, which in our text-to-text setting simply corresponds to mixing examples from different data sets when constructing batches.The primary concern in multi-task learning is setting the proportion of each task to train on.We ultimately did not find a strategy for setting mixing proportions that matched the performance of the basic approach of unsupervised pre-training followed by supervised fine-tuning.However, we found that fine-tuning after pre-training on a mixture of tasks produced comparable performance to unsupervised pre-training.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_3_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "gold_match": false
+    },
+    {
+      "rank": 21,
+      "id": "a409f350-d406-59b3-b439-56967d63fc6c",
+      "score": 6.2468004,
+      "chunk_id": "2112.04426::s033::d-model-ablations::c000",
+      "document_id": "2112.04426",
+      "section_title": "D. Model ablations",
+      "section_index": 33,
+      "chunk_index": 0,
+      "token_count": 1081,
+      "overlap_prev_tokens": 0,
+      "text": "We validate important design choices by evaluating what happens when we do not include them.We use the 247M parameter model for all experiments and we train on a compressed 157 billion token schedule for all ablation experiments.We describe results relative to the default settings presented in the main text and recalled here.We report C4 evaluation loss at the end of the training process, and also compares how the evaluation loss decrease versus the training time, measured relatively to the baseline training time.Results are reported in Fig. 8 and Table 13. Using relative encodings in cross-attention.Using relative encodings in cross-attention, as described in §B.1.2,provides a pure improvement both in the number of steps to reach a given performance and computational efficiency. Conditioning the encoder on the previous chunk.Conditioning the encoder on the previous chunk's intermediate embeddings, as described in §B.1.1,provides a pure improvement both in term of number of steps and computational efficiency. Sharing embeddings.Sharing embeddings across the encoder and the decoder does not affect performance.This motivates us using separate embeddings, as it allows to have a narrower encoder than decoder as we scale up the decoder size. Attending neighbours and their continuation.Re t ro models are trained by attending, for a given chunk, to both the neighbours of the preceding chunk and their continuation in time.We measure how training and evaluating Re t ro models on neighbours only and their continuation only affects performance.Overall, attending to neighbours only provides 22% of the performance improvement due to retrieval in Retro, while attending the future of the neighbours gives 56% of 0.82 0.84 0.86 0.88 C4 eval bits-per-bytes RETRO No CA positional encodings 0.82 0.84 0.86 0.88 RETRO No query conditioning 0.82 0.84 0.86 0.88 RETRO: distinct embeddings Shared embeddings 0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.82 0.84 0.86 0.88 C4 eval bits-per-bytes RETRO: 2 layer encoder 6 layer encoder 0.82 0.84 0.86 0.88 RETRO: 2 training nei. 1 training nei. 4 training nei.0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.8 0.9 1.0 1.1 1.2 RETRO: retrieve [N,F] Neighbours N Continuations F No retrieval 0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.820 0.825 0.830 0.835 0.840 RETRO: CA every 3 from 6 CA top layer (1/12) CA mid layer (6/12) CA top layer (12/12) CA all layers CA every 3 from 1 the performance.Attending to both neighbours and their continuation is the most efficient choice both in term of final performance and training efficiency. Training a deeper encoder.All models in the text use a relatively small Re t ro encoder.We experimented with a 3× deeper encoder.We found that this resulted in a tiny decrease in loss-0.15%at the cost of a larger training time (+20%).Overall, using a shallow encoder is the best choice in term of training efficiency. Training with multiple neighbours.We measure the effect of training on a single retrieved neighbour, as well as training on 4 neighbours (Re t ro uses 2 neighbours in training).Training on a single neighbour results in a large decrease in performance, while training on 4 neighbours does not give substantial performance improvement at the end of training, but induces a large computational overhead.Overall, we find that using 2 neighbours is the best choice in term of training efficiency.Furthermore, evaluation can be done with additional neighbours. Frequency of cross-attention.We measure how the frequency of cross-attention in the decoder affects performance.Overall, attending only once at the top or the bottom layer is a bad choice, while attending once on a mid-depth layer is relatively sound.We choose to have cross-attention every 3 layer as this provides a good trade-off between performance and run-time.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_3_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "gold_match": false
+    },
+    {
+      "rank": 22,
+      "chunk_id": "2201.11903::s014::c-extended-related-work::c000",
+      "score": 0.3549804,
+      "document_id": "2201.11903",
+      "section_title": "C Extended Related Work",
+      "sources": [
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": false
+    },
+    {
+      "rank": 23,
+      "chunk_id": "2212.03533::s015::analysis::c000",
+      "score": 0.35278237,
+      "document_id": "2212.03533",
+      "section_title": "Analysis",
+      "sources": [
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 24,
+      "chunk_id": "2504.14891::s019::efficiency-evaluation::c000",
+      "score": 0.34301502,
+      "document_id": "2504.14891",
+      "section_title": "Efficiency Evaluation",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 25,
+      "chunk_id": "2404.16130::s007::graphrag-workflow::c000",
+      "score": 0.33864546,
+      "document_id": "2404.16130",
+      "section_title": "GraphRAG Workflow",
+      "sources": [
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "gold_match": false
+    },
+    {
+      "rank": 26,
+      "chunk_id": "2402.07630::s039::g-demonstrations::c000",
+      "score": 0.33092913,
+      "document_id": "2402.07630",
+      "section_title": "G Demonstrations",
+      "sources": [
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "gold_match": false
+    },
+    {
+      "rank": 27,
+      "chunk_id": "2212.10496::s004::methodology::c000",
+      "score": 0.32558125,
+      "document_id": "2212.10496",
+      "section_title": "Methodology",
+      "sources": [
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "gold_match": false
+    },
+    {
+      "rank": 28,
+      "chunk_id": "2303.07678::s011::limitations::c000",
+      "score": 0.33339465,
+      "document_id": "2303.07678",
+      "section_title": "Limitations",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "gold_match": false
+    },
+    {
+      "rank": 29,
+      "chunk_id": "2402.07630::s004::unified-conversational-interface::c000",
+      "score": 0.32481763,
+      "document_id": "2402.07630",
+      "section_title": "Unified Conversational Interface",
+      "sources": [
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "gold_match": false
+    },
+    {
+      "rank": 30,
+      "chunk_id": "2205.14135::s020::a-related-work::c000",
+      "score": 0.32816526,
+      "document_id": "2205.14135",
+      "section_title": "A Related Work",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.04,
+      "gold_match": false
+    }
+  ],
+  "recall_at_15": {
+    "k": 15,
+    "golden_found": [
+      "2309.06180::s001::introduction::c000",
+      "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+      "2309.06180::s007::memory-management-in-existing-systems::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured"
+  },
+  "recall_at_30": {
+    "k": 30,
+    "golden_found": [
+      "2309.06180::s001::introduction::c000",
+      "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+      "2309.06180::s007::memory-management-in-existing-systems::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 10,
+      "relevant_found": [
+        "2309.06180::s001::introduction::c000",
+        "2309.06180::s006::memory-challenges-in-llm-serving::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 10,
+      "precision": 0.2,
+      "recall": 0.6666666666666666,
+      "f1": 0.30769230769230765,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 5,
+      "aggregation": "unique union across all decomposed subqueries"
+    },
+    "dense_at_20_union": {
+      "k": 43,
+      "relevant_found": [
+        "2309.06180::s001::introduction::c000",
+        "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+        "2309.06180::s007::memory-management-in-existing-systems::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 43,
+      "precision": 0.06976744186046512,
+      "recall": 1.0,
+      "f1": 0.13043478260869565,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 20,
+      "aggregation": "unique union across all decomposed subqueries"
+    }
+  },
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2309.06180::s001::introduction::c000",
+      "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+      "2309.06180::s007::memory-management-in-existing-systems::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 30,
+    "precision": 0.1,
+    "recall": 1.0,
+    "f1": 0.18181818181818182,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.3333333333333333,
+    "dcg": 1.1343633289973145,
+    "mrr_definition": "reciprocal rank of the first golden chunk within top 30; zero if none",
+    "dcg_definition": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks"
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.1,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 0.3333333333333333,
+    "dcg_at_30": 1.1343633289973145,
+    "chunk_f1_at_30": 0.18181818181818182,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "run_provider": "nvidia",
+  "checkpoint_signature": "7e07fbed3d778e41294df893f34eb423073f43536f9211b597da6c2db188228a",
+  "checkpoint_status": "complete"
+}

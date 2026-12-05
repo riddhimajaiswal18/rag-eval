@@ -1,0 +1,1022 @@
+{
+  "query_identifier": "single_128",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_128 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "What limitation of standard RAG for integrating knowledge across passages does it address?",
+  "decomposition_provider": "nvidia",
+  "decomposition": {
+    "subqueries": [
+      {
+        "subquery": "What limitation of standard RAG for integrating knowledge across passages does it address?",
+        "expand": false,
+        "reason": "The query is specific and does not contain broad or informal terminology requiring expansion.",
+        "expanded_query": null
+      },
+      {
+        "subquery": "standard RAG",
+        "expand": false,
+        "reason": "RAG is a precise technical term; expansion is unnecessary.",
+        "expanded_query": null
+      }
+    ]
+  },
+  "gold_chunk_ids": [
+    "2405.14831::s001::introduction::c000"
+  ],
+  "golden_chunk_count": 1,
+  "candidate_summary": {
+    "unique_candidate_count": 38,
+    "golden_found": [
+      "2405.14831::s001::introduction::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured"
+  },
+  "retrieval": {
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false,
+    "metric_definitions": {
+      "chunk_precision_at_30": "golden chunks among distinct returned top-30 chunks; unlabeled results are treated as non-matches",
+      "chunk_recall_at_30": "golden chunks in top 30 divided by the distinct golden chunk count",
+      "chunk_f1_at_30": "harmonic mean of chunk precision@30 and chunk recall@30",
+      "mrr_at_30": "reciprocal rank of the first golden chunk within top 30; zero if none",
+      "dcg_at_30": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks",
+      "dcg_relevance": "binary: 1 for a golden chunk, 0 otherwise",
+      "raw_candidate_metrics": "BM25@5 and dense@20 per subquery; union metrics combine unique chunks across subqueries"
+    }
+  },
+  "subqueries": [
+    {
+      "subquery": "What limitation of standard RAG for integrating knowledge across passages does it address?",
+      "expand": false,
+      "reason": "The query is specific and does not contain broad or informal terminology requiring expansion.",
+      "expanded_query": null,
+      "retrieval_query": "What limitation of standard RAG for integrating knowledge across passages does it address?",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "eded9156-8de1-50a0-9bd3-a7b23db18062",
+            "score": 21.52832,
+            "chunk_id": "2405.14831::s001::introduction::c000",
+            "document_id": "2405.14831",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1078,
+            "overlap_prev_tokens": 0,
+            "text": "Millions of years of evolution have led mammalian brains to develop the crucial ability to store large amounts of world knowledge and continuously integrate new experiences without losing previous ones.This exceptional long-term memory system eventually allows us humans to keep vast stores of continuously updating knowledge that forms the basis of our reasoning and decision making [19]. Despite the progress of large language models (LLMs) in recent years, such a continuously updating long-term memory is still conspicuously absent from current AI systems.Due in part to its ease of use and the limitations of other techniques such as model editing [46], retrieval-augmented generation (RAG) has become the de facto solution for long-term memory in LLMs, allowing users to present new knowledge to a static model [36,42,66,87]. However, current RAG methods are still unable to help LLMs perform tasks that require integrating new knowledge across passage boundaries since each new passage is encoded in isolation.Many important real-world tasks, such as scientific literature review, legal case briefing, and medical diagnosis, require knowledge integration across passages or documents.Although less complex, Figure 1: Knowledge Integration & RAG.Tasks that require knowledge integration are particularly challenging for current RAG systems.In the above example, we want to find a Stanford professor that does Alzheimer's research from a pool of passages describing potentially thousands Stanford professors and Alzheimer's researchers.Since current methods encode passages in isolation, they would struggle to identify Prof. Thomas unless a passage mentions both characteristics at once.In contrast, most people familiar with this professor would remember him quickly due to our brain's associative memory capabilities, thought to be driven by the index structure depicted in the C-shaped hippocampus above (in blue).Inspired by this mechanism, HippoRAG allows LLMs to build and leverage a similar graph of associations to tackle knowledge integration tasks.standard multi-hop question answering (QA) also requires integrating information between passages in a retrieval corpus.In order to solve such tasks, current RAG systems resort to using multiple retrieval and LLM generation steps iteratively to join disparate passages [64,78].Nevertheless, even perfectly executed multi-step RAG is still oftentimes insufficient to accomplish many scenarios of knowledge integration, as we illustrate in what we call path-finding multi-hop questions in Figure 1. In contrast, our brains are capable of solving challenging knowledge integration tasks like these with relative ease.The hippocampal memory indexing theory [75], a well-established theory of human long-term memory, offers one plausible explanation for this remarkable ability.Teyler and Discenna [75] propose that our powerful context-based, continually updating memory relies on interactions between the neocortex, which processes and stores actual memory representations, and the C-shaped hippocampus, which holds the hippocampal index, a set of interconnected indices which point to memory units on the neocortex and stores associations between them [19,76]. In this work, we propose HippoRAG, a RAG framework that serves as a long-term memory for LLMs by mimicking this model of human memory.Our novel design first models the neocortex's ability to process perceptual input by using an LLM to transform a corpus into a schemaless knowledge graph (KG) as our artificial hippocampal index.Given a new query, HippoRAG identifies the key concepts in the query and runs the Personalized PageRank (PPR) algorithm [30] on the KG, using the query concepts as the seeds, to integrate information across passages for retrieval.PPR enables HippoRAG to explore KG paths and identify relevant subgraphs, essentially performing multi-hop reasoning in a single retrieval step. This capacity for single-step multi-hop retrieval yields strong performance improvements of around 3 and 20 points over current RAG methods [10,35,53,70,71] on two popular multi-hop QA benchmarks, MuSiQue [77] and 2WikiMultiHopQA [33].Additionally, HippoRAG's online retrieval process is 10 to 30 times cheaper and 6 to 13 times faster than current iterative retrieval methods like IRCoT [78], while still achieving comparable performance.Furthermore, our approach can be combined with IRCoT to provide complementary gains of up to 4% and 20% on the same datasets and even obtain improvements on HotpotQA, a less challenging multi-hop QA dataset.Finally, we provide a case study illustrating the limitations of current methods as well as our method's potential on the previously discussed path-finding multi-hop QA setting.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "04e9ccaf-2565-5750-ae8e-c51246517b17",
+            "score": 18.82109,
+            "chunk_id": "2408.08067::s002::retrieval-augmented-generation::c000",
+            "document_id": "2408.08067",
+            "section_title": "Retrieval Augmented Generation",
+            "section_index": 2,
+            "chunk_index": 0,
+            "token_count": 186,
+            "overlap_prev_tokens": 0,
+            "text": "Large Language Models (LLMs) demonstrate strong capabilities in generating text, but there are also obstacles such as outdated information and the potential to hallucinate [42,46,12].To address these issues, RAG retrieves external knowledge to generate responses with improved accuracy and factuality [7,53,13].Integrating external knowledge is especially crucial in fields like legal, medical and finance, where precision and reliability are essential [24,50,55]. RAG systems have shown impressive performance across a range of tasks, including open-domain question answering [27,10,18], code generation [32,57,38] and dialogue [37,16,41].Additionally, real world products like Bing Search 4 and Langchain [3] have integrated applications based on RAG.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "39b9758d-4398-5e1c-a633-32ee9d3415a2",
+            "score": 17.39868,
+            "chunk_id": "2309.15217::s001::introduction::c000",
+            "document_id": "2309.15217",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 745,
+            "overlap_prev_tokens": 0,
+            "text": "Language Models (LMs) capture a vast amount of knowledge about the world, which allows them to answer questions without accessing any external sources.This idea of LMs as repositories of knowledge emerged shortly after the introduction of BERT (Devlin et al., 2019) and became more firmly established with the introduction of ever larger LMs (Roberts et al., 2020).While the most recent Large Language Models (LLMs) capture enough knowledge to rival human performance across a wide variety of question answering benchmarks (Bubeck et al., 2023), the idea of using LLMs as knowledge bases still has two fundamental limitations.First, LLMs are not able to answer questions about events that have happened after they were trained.Second, even the largest models struggle to memorise knowledge that is only rarely mentioned in the training corpus (Kandpal et al., 2022;Mallen et al., 2023).The standard solution to these issues is to rely on Retrieval Augmented Generation (RAG) (Lee et al., 2019;Lewis et al., 2020;Guu et al., 2020).Answering a question then essentially involves retrieving relevant passages from a corpus and feeding these passages, along with the original question, to the LM.While initial approaches relied on specialised LMs for retrieval-augmented language modelling (Khandelwal et al., 2020;Borgeaud et al., 2022), recent work has suggested that simply adding retrieved documents to the input of a standard LM can also work well (Khattab et al., 2022;Ram et al., 2023;Shi et al., 2023), thus making it possible to use retrievalaugmented strategies in combination with LLMs that are only available through APIs. While the usefulness of retrieval-augmented strategies is clear, their implementation requires a significant amount of tuning, as the overall performance will be affected by the retrieval model, the considered corpus, the LM, or the prompt formulation, among others.Automated evaluation of retrieval-augmented systems is thus paramount.In practice, RAG systems are often evaluated in terms of the language modelling task itself, i.e. by measuring perplexity on some reference corpus.However, such evaluations are not always predictive of downstream performance (Wang et al., 2023c).Moreover, this evaluation strategy relies on the LM probabilities, which are not accessible for some closed models (e.g.ChatGPT and GPT-4).Question answering is another common evaluation task, but usually only datasets with short extractive answers are considered, which may not be representative of how the system will be used. To address these issues, in this paper we present Ragas 1 , a framework for the automated assessment of retrieval augmented generation systems.We focus on settings where reference answers may not be available, and where we want to estimate different proxies for correctness, in addition to the usefulness of the retrieved passages.The Ragas framework provides an integration with both llama-index and Langchain, the most widely used frameworks for building RAG solutions, thus enabling developers to easily integrate Ragas into their standard workflow.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "a7b3e807-d5d2-58ca-9999-68c179674a46",
+            "score": 15.7414875,
+            "chunk_id": "2405.14831::s027::auc-precision-recall-f1::c000",
+            "document_id": "2405.14831",
+            "section_title": "AUC Precision Recall F1",
+            "section_index": 27,
+            "chunk_index": 0,
+            "token_count": 233,
+            "overlap_prev_tokens": 0,
+            "text": "GPT-3.5 Turbo (1106) [55] (Default) 46.5 68.4 55.2 61.1 Llama-3.1-8B-Instruct[1] 40.0 66.4 48.1 55.8 Llama-3.1-70B-Instruct[1] 42.3 66.3 50.9 57.6 REBEL [34] 1.0 8.0 1.8 2.9 E Case Study on Path-Finding Multi-Hop QA As discussed above, path-finding multi-hop questions across passages are exceedingly challenging for single-step and multi-step RAG methods as ColBERTv2 and IRCoT.These questions require integrating information across multiple passages to find relevant entities among many possible candidates, such as finding all Stanford professors who work on the neuroscience of Alzheimer's.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "56ede798-99ac-54a4-86bc-d524ffa44d38",
+            "score": 14.887881,
+            "chunk_id": "2312.10997::s005::c-modular-rag::c000",
+            "document_id": "2312.10997",
+            "section_title": "C. Modular RAG",
+            "section_index": 5,
+            "chunk_index": 0,
+            "token_count": 991,
+            "overlap_prev_tokens": 0,
+            "text": "The modular RAG architecture advances beyond the former two RAG paradigms, offering enhanced adaptability and versatility.It incorporates diverse strategies for improving its components, such as adding a search module for similarity searches and refining the retriever through fine-tuning.Innovations like restructured RAG modules [13] and rearranged RAG pipelines [14] have been introduced to tackle specific challenges.The shift towards a modular RAG approach is becoming prevalent, supporting both sequential processing and integrated end-to-end training across its components.Despite its distinctiveness, Modular RAG builds upon the foundational principles of Advanced and Naive RAG, illustrating a progression and refinement within the RAG family. 1) New Modules: The Modular RAG framework introduces additional specialized components to enhance retrieval and processing capabilities.The Search module adapts to specific scenarios, enabling direct searches across various data sources like search engines, databases, and knowledge graphs, using LLM-generated code and query languages [15].RAG-Fusion addresses traditional search limitations by employing a multi-query strategy that expands user queries into diverse perspectives, utilizing parallel vector searches and intelligent re-ranking to uncover both explicit and transformative knowledge [16].The Memory module leverages the LLM's memory to guide retrieval, creating an unbounded memory pool that aligns the text more closely with data distribution through iterative self-enhancement [17], [18].Routing in the RAG system navigates through diverse data sources, selecting the optimal pathway for a query, whether it involves summarization, specific database searches, or merging different information streams [19].The Predict module aims to reduce redundancy and noise by generating context directly through the LLM, ensuring relevance and accuracy [13].Lastly, the Task Adapter module tailors RAG to various downstream tasks, automating prompt retrieval for zero-shot inputs and creating task-specific retrievers through few-shot query generation [20], [21] .This comprehensive approach not only streamlines the retrieval process but also significantly improves the quality and relevance of the information retrieved, catering to a wide array of tasks and queries with enhanced precision and flexibility. 2) New Patterns: Modular RAG offers remarkable adaptability by allowing module substitution or reconfiguration to address specific challenges.This goes beyond the fixed structures of Naive and Advanced RAG, characterized by a simple \"Retrieve\" and \"Read\" mechanism.Moreover, Modular RAG expands this flexibility by integrating new modules or adjusting interaction flow among existing ones, enhancing its applicability across different tasks. Innovations such as the Rewrite-Retrieve-Read [7]model leverage the LLM's capabilities to refine retrieval queries through a rewriting module and a LM-feedback mechanism to update rewriting model., improving task performance.Similarly, approaches like Generate-Read [13] replace traditional retrieval with LLM-generated content, while Recite-Read [22] emphasizes retrieval from model weights, enhancing the model's ability to handle knowledge-intensive tasks.Hybrid retrieval strategies integrate keyword, semantic, and vector searches to cater to diverse queries.Additionally, employing sub-queries and hypothetical document embeddings (HyDE) [11] seeks to improve retrieval relevance by focusing on embedding similarities between generated answers and real documents. Adjustments in module arrangement and interaction, such as the Demonstrate-Search-Predict (DSP) [23] framework and the iterative Retrieve-Read-Retrieve-Read flow of ITER-RETGEN [14], showcase the dynamic use of module outputs to bolster another module's functionality, illustrating a sophisticated understanding of enhancing module synergy.The flexible orchestration of Modular RAG Flow showcases the benefits of adaptive retrieval through techniques such as FLARE [24] and Self-RAG [25].This approach transcends the fixed RAG retrieval process by evaluating the necessity of retrieval based on different scenarios.Another benefit of a flexible architecture is that the RAG system can more easily integrate with other technologies (such as fine-tuning or reinforcement learning) [26].For example, this can involve fine-tuning the retriever for better retrieval results, fine-tuning the generator for more personalized outputs, or engaging in collaborative fine-tuning [27].",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2312.10997::s002::ii-overview-of-rag::c000",
+            "score": 0.73228,
+            "document_id": "2312.10997",
+            "section_title": "II. OVERVIEW OF RAG"
+          },
+          {
+            "chunk_id": "2404.10981::s002::rag-framework::c000",
+            "score": 0.7319356,
+            "document_id": "2404.10981",
+            "section_title": "RAG Framework"
+          },
+          {
+            "chunk_id": "2504.14891::s003::retrieval-augmented-generation-rag::c000",
+            "score": 0.7290065,
+            "document_id": "2504.14891",
+            "section_title": "Retrieval Augmented Generation (RAG)"
+          },
+          {
+            "chunk_id": "2408.08067::s002::retrieval-augmented-generation::c000",
+            "score": 0.72132576,
+            "document_id": "2408.08067",
+            "section_title": "Retrieval Augmented Generation"
+          },
+          {
+            "chunk_id": "2005.11401::s000::abstract::c000",
+            "score": 0.7169951,
+            "document_id": "2005.11401",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2404.16130::s002::background-2-1-rag-approaches-and-systems::c000",
+            "score": 0.71625334,
+            "document_id": "2404.16130",
+            "section_title": "Background 2.1 RAG Approaches and Systems"
+          },
+          {
+            "chunk_id": "2312.10997::s001::i-introduction::c000",
+            "score": 0.71484977,
+            "document_id": "2312.10997",
+            "section_title": "I. INTRODUCTION"
+          },
+          {
+            "chunk_id": "2310.11511::s002::related-work::c000",
+            "score": 0.7127834,
+            "document_id": "2310.11511",
+            "section_title": "RELATED WORK"
+          },
+          {
+            "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+            "score": 0.71229184,
+            "document_id": "2005.11401",
+            "section_title": "Open-domain Question Answering"
+          },
+          {
+            "chunk_id": "2404.10981::s001::introduction::c000",
+            "score": 0.7120278,
+            "document_id": "2404.10981",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2405.14831::s001::introduction::c000",
+            "score": 0.6975735,
+            "document_id": "2405.14831",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+            "score": 0.6955606,
+            "document_id": "2312.10997",
+            "section_title": "V. AUGMENTATION PROCESS IN RAG"
+          },
+          {
+            "chunk_id": "2312.10997::s021::a-downstream-task::c000",
+            "score": 0.6941577,
+            "document_id": "2312.10997",
+            "section_title": "A. Downstream Task"
+          },
+          {
+            "chunk_id": "2405.07437::s001::introduction::c000",
+            "score": 0.69361985,
+            "document_id": "2405.07437",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2311.09476::s001::introduction::c000",
+            "score": 0.69181156,
+            "document_id": "2311.09476",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2405.14831::s023::conclusions-limitations::c000",
+            "score": 0.68784994,
+            "document_id": "2405.14831",
+            "section_title": "Conclusions & Limitations"
+          },
+          {
+            "chunk_id": "2312.10997::s008::a-retrieval-source::c000",
+            "score": 0.68605775,
+            "document_id": "2312.10997",
+            "section_title": "A. Retrieval Source"
+          },
+          {
+            "chunk_id": "2404.10981::s000::abstract::c000",
+            "score": 0.68580025,
+            "document_id": "2404.10981",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2404.16130::s026::conclusion::c000",
+            "score": 0.6798784,
+            "document_id": "2404.16130",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2404.10981::s005::rag-paradigm::c000",
+            "score": 0.6792325,
+            "document_id": "2404.10981",
+            "section_title": "RAG Paradigm"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [
+            "2405.14831::s001::introduction::c000"
+          ],
+          "relevant_count": 1,
+          "retrieved_count": 5,
+          "precision": 0.2,
+          "recall": 1.0,
+          "f1": 0.33333333333333337,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2405.14831::s001::introduction::c000"
+          ],
+          "relevant_count": 1,
+          "retrieved_count": 20,
+          "precision": 0.05,
+          "recall": 1.0,
+          "f1": 0.09523809523809523,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    },
+    {
+      "subquery": "standard RAG",
+      "expand": false,
+      "reason": "RAG is a precise technical term; expansion is unnecessary.",
+      "expanded_query": null,
+      "retrieval_query": "standard RAG",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "d225f321-b938-5633-abaf-0220543871d4",
+            "score": 7.5881405,
+            "chunk_id": "2401.15884::s012::baselines::c000",
+            "document_id": "2401.15884",
+            "section_title": "Baselines",
+            "section_index": 12,
+            "chunk_index": 0,
+            "token_count": 310,
+            "overlap_prev_tokens": 0,
+            "text": "We primarily compared CRAG with both approaches with and without retrieval, where the latter can be further split into standard RAG and latest advanced RAG, including: Baselines without retrieval.We evaluated some public LLMs, LLaMA2-7B,13B (Touvron et al., 2023b), instruction-tuned models, Alpaca-7B,13B (Dubois et al., 2023), and CoVE 65B (Dhuliawala et al., 2024) to improve the factuality of LLM generations.Propriety LLMs such as LLaMA2-chat 13B and ChatGPT are also included. Standard RAG.We evaluated the standard RAG (Lewis et al., 2020) where an LM generates output given the query prepended with the top retrieved documents using the same retriever as in our system.Here we adopted several public instruction-tuned LLMs, including LLaMA2-7B, 13B (Touvron et al., 2023b), Alpaca-7B,13B (Dubois et al., 2023), as well as LLaMA2-7B instruction-tuned in Self-RAG (Asai et al., 2024).",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "9e401c30-59b9-5306-a0db-fe8bcab2b3cb",
+            "score": 6.393783,
+            "chunk_id": "2401.15884::s014::results::c000",
+            "document_id": "2401.15884",
+            "section_title": "Results",
+            "section_index": 14,
+            "chunk_index": 0,
+            "token_count": 693,
+            "overlap_prev_tokens": 0,
+            "text": "Table 1 presents the results on four datasets.The model coupling the proposed method with standard RAG is named CRAG and that coupling with Self-RAG is named Self-CRAG.Readers can refer to Appendix B.3 for more implementation details of our proposed methods.From these results, we can conclude the following findings: First, the proposed method can significantly improve the performance of RAG and Self-RAG.Specifically, as shown in table 1, CRAG outperformed RAG by margins of 7.0% accuracy on PopQA, 14.9% FactScore on Biography, 36.6% accuracy on PubHealth, and 15.4% accuracy on Arc-Challenge when based on SelfRAG-LLaMA2-7b, as well as by margins of 4.4% accuracy on PopQA, 2.8% FactScore on Biography, and 10.3% on Arc-Challenge when based on LLaMA2hf-7b.Compared with the current state-of-theart Self-RAG, Self-CRAG outperformed it by margins of 20.0% accuracy on PopQA, 36.9%FactScore on Biography, and 4.0% accuracy on Arc-Challenge when based on LLaMA2-hf-7b, as well as by margins of 6.9% accuracy on PopQA, 5.0% FactScore on Biography, and 2.4% accuracy on PubHealth, when based on SelfRAG-LLaMA2-7b.These results demonstrated the adaptability of CRAG which is plug-and-play and can be implemented into RAG-based approaches. Second, the proposed method demonstrated great generalizability across a variety of generation tasks.In particular, these benchmarks reported in Table 1 respectively represent different practical scenarios including short-form entity generation (PopQA), long-form generation (Biography), and closed-set tasks (PubHealth, Arc-Challenge).These results verified the consistent effectiveness of CRAG.Its versatility across a spectrum of tasks underscores its robust capabilities and generalizability across diverse scenarios. Third, the proposed method exhibited greater flexibility in replacing the underlying LLM generator.It can be seen that CRAG still showed competitive performance when the underlying LLMs was changed from SelfRAG-LLaMA2-7b to LLaMA2-hf-7b, while the performance of Self-RAG dropped significantly, even underperforming the standard RAG on several benchmarks.The reason for these results is that Self-RAG needs to be instruction-tuned using human or LLM annotated data to learn to output special critic tokens as needed, while this ability is not learned in common LLMs.CRAG does not have any requirements for this ability.As you can imagine, when more advanced LLMs are available in the future, they can be coupled with CRAG easily, while additional instruction tuning is still necessary for Self-RAG.Table 3: Ablation study for removing each knowledge utilization operation on the PopQA in terms of accuracy.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "ac213d61-0ae9-51a8-8587-bb385f9f723f",
+            "score": 6.299224,
+            "chunk_id": "2005.11401::s007::rag-token::c000",
+            "document_id": "2005.11401",
+            "section_title": "RAG-Token",
+            "section_index": 7,
+            "chunk_index": 0,
+            "token_count": 373,
+            "overlap_prev_tokens": 0,
+            "text": "The RAG-Token model can be seen as a standard, autoregressive seq2seq generator with transition probability: p θ (y i |x, y 1:i-1 ) = z∈top-k(p(•|x)) p η (z i |x)p θ (y i |x, z i , y 1:i-1 ) To decode, we can plug p θ (y i |x, y 1:i-1 ) into a standard beam decoder. RAG-Sequence For RAG-Sequence, the likelihood p(y|x) does not break into a conventional pertoken likelihood, hence we cannot solve it with a single beam search.Instead, we run beam search for each document z, scoring each hypothesis using p θ (y i |x, z, y 1:i-1 ).This yields a set of hypotheses Y , some of which may not have appeared in the beams of all documents.To estimate the probability of an hypothesis y we run an additional forward pass for each document z for which y does not appear in the beam, multiply generator probability with p η (z|x) and then sum the probabilities across beams for the marginals.We refer to this decoding procedure as \"Thorough Decoding.\"For longer output sequences, |Y | can become large, requiring many forward passes.For more efficient decoding, we can make a further approximation that p θ (y|x, z i ) ≈ 0 where y was not generated during beam search from x, z i .This avoids the need to run additional forward passes once the candidate set Y has been generated.We refer to this decoding procedure as \"Fast Decoding.\"",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "c7e32013-f180-5388-b6b2-89ed4e3e5a47",
+            "score": 6.2364435,
+            "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+            "document_id": "2005.11401",
+            "section_title": "Open-domain Question Answering",
+            "section_index": 13,
+            "chunk_index": 0,
+            "token_count": 340,
+            "overlap_prev_tokens": 0,
+            "text": "Table 1 shows results for RAG along with state-of-the-art models.On all four open-domain QA tasks, RAG sets a new state of the art (only on the T5-comparable split for TQA).RAG combines the generation flexibility of the \"closed-book\" (parametric only) approaches and the performance of \"open-book\" retrieval-based approaches.Unlike REALM and T5+SSM, RAG enjoys strong results without expensive, specialized \"salient span masking\" pre-training [20].It is worth noting that RAG's retriever is initialized using DPR's retriever, which uses retrieval supervision on Natural Questions and TriviaQA.RAG compares favourably to the DPR QA system, which uses a BERT-based \"crossencoder\" to re-rank documents, along with an extractive reader.RAG demonstrates that neither a re-ranker nor extractive reader is necessary for state-of-the-art performance. There are several advantages to generating answers even when it is possible to extract them.Documents with clues about the answer but do not contain the answer verbatim can still contribute towards a correct answer being generated, which is not possible with standard extractive approaches, leading to more effective marginalization over documents.Furthermore, RAG can generate correct answers even when the correct answer is not in any retrieved document, achieving 11.8% accuracy in such cases for NQ, where an extractive model would score 0%.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "332531bb-ec62-5b05-961f-be7e56a01277",
+            "score": 6.188479,
+            "chunk_id": "2401.00396::s000::abstract::c000",
+            "document_id": "2401.00396",
+            "section_title": "Abstract",
+            "section_index": 0,
+            "chunk_index": 0,
+            "token_count": 304,
+            "overlap_prev_tokens": 0,
+            "text": "Retrieval-augmented generation (RAG) has become a main technique for alleviating hallucinations in large language models (LLMs).Despite the integration of RAG, LLMs may still present unsupported or contradictory claims to the retrieved contents.In order to develop effective hallucination prevention strategies under RAG, it is important to create benchmark datasets that can measure the extent of hallucination.This paper presents RAGTruth, a corpus tailored for analyzing word-level hallucinations in various domains and tasks within the standard RAG frameworks for LLM applications.RAGTruth comprises nearly 18,000 naturally generated responses from diverse LLMs using RAG.These responses have undergone meticulous manual annotations at both the individual case and word levels, incorporating evaluations of hallucination intensity.We not only benchmark hallucination frequencies across different LLMs, but also critically assess the effectiveness of several existing hallucination detection methodologies.We show that using a high-quality dataset such as RAGTruth, it is possible to finetune a relatively small LLM and achieve a competitive hallucination detection performance when compared to the existing prompt-based approaches using state-of-the-art LLMs such as GPT-4.Furthermore, the finetuned model can effectively mitigate hallucination in LLM responses.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2504.14891::s007::conventional-evaluation-methods::c000",
+            "score": 0.5617014,
+            "document_id": "2504.14891",
+            "section_title": "Conventional Evaluation Methods"
+          },
+          {
+            "chunk_id": "2312.10997::s024::d-evaluation-benchmarks-and-tools::c000",
+            "score": 0.5412705,
+            "document_id": "2312.10997",
+            "section_title": "D. Evaluation Benchmarks and Tools"
+          },
+          {
+            "chunk_id": "2404.16130::s002::background-2-1-rag-approaches-and-systems::c000",
+            "score": 0.52169013,
+            "document_id": "2404.16130",
+            "section_title": "Background 2.1 RAG Approaches and Systems"
+          },
+          {
+            "chunk_id": "2311.09476::s001::introduction::c000",
+            "score": 0.51847243,
+            "document_id": "2311.09476",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2404.10981::s005::rag-paradigm::c000",
+            "score": 0.5074183,
+            "document_id": "2404.10981",
+            "section_title": "RAG Paradigm"
+          },
+          {
+            "chunk_id": "2504.14891::s003::retrieval-augmented-generation-rag::c000",
+            "score": 0.5073916,
+            "document_id": "2504.14891",
+            "section_title": "Retrieval Augmented Generation (RAG)"
+          },
+          {
+            "chunk_id": "2312.10997::s022::b-evaluation-target::c000",
+            "score": 0.50333095,
+            "document_id": "2312.10997",
+            "section_title": "B. Evaluation Target"
+          },
+          {
+            "chunk_id": "2312.10997::s023::c-evaluation-aspects::c000",
+            "score": 0.50165576,
+            "document_id": "2312.10997",
+            "section_title": "C. Evaluation Aspects"
+          },
+          {
+            "chunk_id": "2405.07437::s001::introduction::c000",
+            "score": 0.4996871,
+            "document_id": "2405.07437",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2312.10997::s020::vi-task-and-evaluation::c000",
+            "score": 0.49941665,
+            "document_id": "2312.10997",
+            "section_title": "VI. TASK AND EVALUATION"
+          },
+          {
+            "chunk_id": "2312.10997::s001::i-introduction::c000",
+            "score": 0.49719024,
+            "document_id": "2312.10997",
+            "section_title": "I. INTRODUCTION"
+          },
+          {
+            "chunk_id": "2312.10997::s021::a-downstream-task::c000",
+            "score": 0.496148,
+            "document_id": "2312.10997",
+            "section_title": "A. Downstream Task"
+          },
+          {
+            "chunk_id": "2404.10981::s002::rag-framework::c000",
+            "score": 0.49614316,
+            "document_id": "2404.10981",
+            "section_title": "RAG Framework"
+          },
+          {
+            "chunk_id": "2312.10997::s002::ii-overview-of-rag::c000",
+            "score": 0.49553946,
+            "document_id": "2312.10997",
+            "section_title": "II. OVERVIEW OF RAG"
+          },
+          {
+            "chunk_id": "2408.08067::s004::ragchecker-framework::c000",
+            "score": 0.48797274,
+            "document_id": "2408.08067",
+            "section_title": "RAGCHECKER Framework"
+          },
+          {
+            "chunk_id": "2005.11401::s006::decoding::c000",
+            "score": 0.48718774,
+            "document_id": "2005.11401",
+            "section_title": "Decoding"
+          },
+          {
+            "chunk_id": "2504.14891::s018::safety-evaluation::c000",
+            "score": 0.48495543,
+            "document_id": "2504.14891",
+            "section_title": "Safety Evaluation"
+          },
+          {
+            "chunk_id": "2408.08067::s007::ragchecker-metrics::c000",
+            "score": 0.4812469,
+            "document_id": "2408.08067",
+            "section_title": "RAGCHECKER Metrics"
+          },
+          {
+            "chunk_id": "2504.14891::s006::evaluation-target::c000",
+            "score": 0.47795993,
+            "document_id": "2504.14891",
+            "section_title": "Evaluation Target"
+          },
+          {
+            "chunk_id": "2405.07437::s004::a-unified-evaluation-process-of-rag-auepora::c001",
+            "score": 0.47645298,
+            "document_id": "2405.07437",
+            "section_title": "A Unified Evaluation Process of RAG (Auepora)"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 20,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    }
+  ],
+  "rrf_ranking_top30": [
+    {
+      "rank": 1,
+      "id": "04e9ccaf-2565-5750-ae8e-c51246517b17",
+      "score": 18.82109,
+      "chunk_id": "2408.08067::s002::retrieval-augmented-generation::c000",
+      "document_id": "2408.08067",
+      "section_title": "Retrieval Augmented Generation",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 186,
+      "overlap_prev_tokens": 0,
+      "text": "Large Language Models (LLMs) demonstrate strong capabilities in generating text, but there are also obstacles such as outdated information and the potential to hallucinate [42,46,12].To address these issues, RAG retrieves external knowledge to generate responses with improved accuracy and factuality [7,53,13].Integrating external knowledge is especially crucial in fields like legal, medical and finance, where precision and reliability are essential [24,50,55]. RAG systems have shown impressive performance across a range of tasks, including open-domain question answering [27,10,18], code generation [32,57,38] and dialogue [37,16,41].Additionally, real world products like Bing Search 4 and Langchain [3] have integrated applications based on RAG.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.11145510835913312,
+      "gold_match": false
+    },
+    {
+      "rank": 2,
+      "chunk_id": "2504.14891::s003::retrieval-augmented-generation-rag::c000",
+      "score": 0.7290065,
+      "document_id": "2504.14891",
+      "section_title": "Retrieval Augmented Generation (RAG)",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.10317460317460317,
+      "gold_match": false
+    },
+    {
+      "rank": 3,
+      "chunk_id": "2404.16130::s002::background-2-1-rag-approaches-and-systems::c000",
+      "score": 0.71625334,
+      "document_id": "2404.16130",
+      "section_title": "Background 2.1 RAG Approaches and Systems",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.10317460317460317,
+      "gold_match": false
+    },
+    {
+      "rank": 4,
+      "id": "eded9156-8de1-50a0-9bd3-a7b23db18062",
+      "score": 21.52832,
+      "chunk_id": "2405.14831::s001::introduction::c000",
+      "document_id": "2405.14831",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1078,
+      "overlap_prev_tokens": 0,
+      "text": "Millions of years of evolution have led mammalian brains to develop the crucial ability to store large amounts of world knowledge and continuously integrate new experiences without losing previous ones.This exceptional long-term memory system eventually allows us humans to keep vast stores of continuously updating knowledge that forms the basis of our reasoning and decision making [19]. Despite the progress of large language models (LLMs) in recent years, such a continuously updating long-term memory is still conspicuously absent from current AI systems.Due in part to its ease of use and the limitations of other techniques such as model editing [46], retrieval-augmented generation (RAG) has become the de facto solution for long-term memory in LLMs, allowing users to present new knowledge to a static model [36,42,66,87]. However, current RAG methods are still unable to help LLMs perform tasks that require integrating new knowledge across passage boundaries since each new passage is encoded in isolation.Many important real-world tasks, such as scientific literature review, legal case briefing, and medical diagnosis, require knowledge integration across passages or documents.Although less complex, Figure 1: Knowledge Integration & RAG.Tasks that require knowledge integration are particularly challenging for current RAG systems.In the above example, we want to find a Stanford professor that does Alzheimer's research from a pool of passages describing potentially thousands Stanford professors and Alzheimer's researchers.Since current methods encode passages in isolation, they would struggle to identify Prof. Thomas unless a passage mentions both characteristics at once.In contrast, most people familiar with this professor would remember him quickly due to our brain's associative memory capabilities, thought to be driven by the index structure depicted in the C-shaped hippocampus above (in blue).Inspired by this mechanism, HippoRAG allows LLMs to build and leverage a similar graph of associations to tackle knowledge integration tasks.standard multi-hop question answering (QA) also requires integrating information between passages in a retrieval corpus.In order to solve such tasks, current RAG systems resort to using multiple retrieval and LLM generation steps iteratively to join disparate passages [64,78].Nevertheless, even perfectly executed multi-step RAG is still oftentimes insufficient to accomplish many scenarios of knowledge integration, as we illustrate in what we call path-finding multi-hop questions in Figure 1. In contrast, our brains are capable of solving challenging knowledge integration tasks like these with relative ease.The hippocampal memory indexing theory [75], a well-established theory of human long-term memory, offers one plausible explanation for this remarkable ability.Teyler and Discenna [75] propose that our powerful context-based, continually updating memory relies on interactions between the neocortex, which processes and stores actual memory representations, and the C-shaped hippocampus, which holds the hippocampal index, a set of interconnected indices which point to memory units on the neocortex and stores associations between them [19,76]. In this work, we propose HippoRAG, a RAG framework that serves as a long-term memory for LLMs by mimicking this model of human memory.Our novel design first models the neocortex's ability to process perceptual input by using an LLM to transform a corpus into a schemaless knowledge graph (KG) as our artificial hippocampal index.Given a new query, HippoRAG identifies the key concepts in the query and runs the Personalized PageRank (PPR) algorithm [30] on the KG, using the query concepts as the seeds, to integrate information across passages for retrieval.PPR enables HippoRAG to explore KG paths and identify relevant subgraphs, essentially performing multi-hop reasoning in a single retrieval step. This capacity for single-step multi-hop retrieval yields strong performance improvements of around 3 and 20 points over current RAG methods [10,35,53,70,71] on two popular multi-hop QA benchmarks, MuSiQue [77] and 2WikiMultiHopQA [33].Additionally, HippoRAG's online retrieval process is 10 to 30 times cheaper and 6 to 13 times faster than current iterative retrieval methods like IRCoT [78], while still achieving comparable performance.Furthermore, our approach can be combined with IRCoT to provide complementary gains of up to 4% and 20% on the same datasets and even obtain improvements on HotpotQA, a less challenging multi-hop QA dataset.Finally, we provide a case study illustrating the limitations of current methods as well as our method's potential on the previously discussed path-finding multi-hop QA setting.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.10096153846153846,
+      "gold_match": true
+    },
+    {
+      "rank": 5,
+      "chunk_id": "2312.10997::s002::ii-overview-of-rag::c000",
+      "score": 0.73228,
+      "document_id": "2312.10997",
+      "section_title": "II. OVERVIEW OF RAG",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.09698275862068965,
+      "gold_match": false
+    },
+    {
+      "rank": 6,
+      "chunk_id": "2404.10981::s002::rag-framework::c000",
+      "score": 0.7319356,
+      "document_id": "2404.10981",
+      "section_title": "RAG Framework",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.09453781512605042,
+      "gold_match": false
+    },
+    {
+      "rank": 7,
+      "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+      "score": 0.71229184,
+      "document_id": "2005.11401",
+      "section_title": "Open-domain Question Answering",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.09429824561403508,
+      "gold_match": false
+    },
+    {
+      "rank": 8,
+      "chunk_id": "2311.09476::s001::introduction::c000",
+      "score": 0.69181156,
+      "document_id": "2311.09476",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.08596491228070174,
+      "gold_match": false
+    },
+    {
+      "rank": 9,
+      "chunk_id": "2312.10997::s001::i-introduction::c000",
+      "score": 0.71484977,
+      "document_id": "2312.10997",
+      "section_title": "I. INTRODUCTION",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.08391608391608392,
+      "gold_match": false
+    },
+    {
+      "rank": 10,
+      "chunk_id": "2404.10981::s005::rag-paradigm::c000",
+      "score": 0.6792325,
+      "document_id": "2404.10981",
+      "section_title": "RAG Paradigm",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.07857142857142857,
+      "gold_match": false
+    },
+    {
+      "rank": 11,
+      "chunk_id": "2405.07437::s001::introduction::c000",
+      "score": 0.69361985,
+      "document_id": "2405.07437",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.07614942528735633,
+      "gold_match": false
+    },
+    {
+      "rank": 12,
+      "chunk_id": "2312.10997::s021::a-downstream-task::c000",
+      "score": 0.6941577,
+      "document_id": "2312.10997",
+      "section_title": "A. Downstream Task",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.07275132275132275,
+      "gold_match": false
+    },
+    {
+      "rank": 13,
+      "id": "d225f321-b938-5633-abaf-0220543871d4",
+      "score": 7.5881405,
+      "chunk_id": "2401.15884::s012::baselines::c000",
+      "document_id": "2401.15884",
+      "section_title": "Baselines",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 310,
+      "overlap_prev_tokens": 0,
+      "text": "We primarily compared CRAG with both approaches with and without retrieval, where the latter can be further split into standard RAG and latest advanced RAG, including: Baselines without retrieval.We evaluated some public LLMs, LLaMA2-7B,13B (Touvron et al., 2023b), instruction-tuned models, Alpaca-7B,13B (Dubois et al., 2023), and CoVE 65B (Dhuliawala et al., 2024) to improve the factuality of LLM generations.Propriety LLMs such as LLaMA2-chat 13B and ChatGPT are also included. Standard RAG.We evaluated the standard RAG (Lewis et al., 2020) where an LM generates output given the query prepended with the top retrieved documents using the same retriever as in our system.Here we adopted several public instruction-tuned LLMs, including LLaMA2-7B, 13B (Touvron et al., 2023b), Alpaca-7B,13B (Dubois et al., 2023), as well as LLaMA2-7B instruction-tuned in Self-RAG (Asai et al., 2024).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "gold_match": false
+    },
+    {
+      "rank": 14,
+      "chunk_id": "2504.14891::s007::conventional-evaluation-methods::c000",
+      "score": 0.5617014,
+      "document_id": "2504.14891",
+      "section_title": "Conventional Evaluation Methods",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.0625,
+      "gold_match": false
+    },
+    {
+      "rank": 15,
+      "id": "9e401c30-59b9-5306-a0db-fe8bcab2b3cb",
+      "score": 6.393783,
+      "chunk_id": "2401.15884::s014::results::c000",
+      "document_id": "2401.15884",
+      "section_title": "Results",
+      "section_index": 14,
+      "chunk_index": 0,
+      "token_count": 693,
+      "overlap_prev_tokens": 0,
+      "text": "Table 1 presents the results on four datasets.The model coupling the proposed method with standard RAG is named CRAG and that coupling with Self-RAG is named Self-CRAG.Readers can refer to Appendix B.3 for more implementation details of our proposed methods.From these results, we can conclude the following findings: First, the proposed method can significantly improve the performance of RAG and Self-RAG.Specifically, as shown in table 1, CRAG outperformed RAG by margins of 7.0% accuracy on PopQA, 14.9% FactScore on Biography, 36.6% accuracy on PubHealth, and 15.4% accuracy on Arc-Challenge when based on SelfRAG-LLaMA2-7b, as well as by margins of 4.4% accuracy on PopQA, 2.8% FactScore on Biography, and 10.3% on Arc-Challenge when based on LLaMA2hf-7b.Compared with the current state-of-theart Self-RAG, Self-CRAG outperformed it by margins of 20.0% accuracy on PopQA, 36.9%FactScore on Biography, and 4.0% accuracy on Arc-Challenge when based on LLaMA2-hf-7b, as well as by margins of 6.9% accuracy on PopQA, 5.0% FactScore on Biography, and 2.4% accuracy on PubHealth, when based on SelfRAG-LLaMA2-7b.These results demonstrated the adaptability of CRAG which is plug-and-play and can be implemented into RAG-based approaches. Second, the proposed method demonstrated great generalizability across a variety of generation tasks.In particular, these benchmarks reported in Table 1 respectively represent different practical scenarios including short-form entity generation (PopQA), long-form generation (Biography), and closed-set tasks (PubHealth, Arc-Challenge).These results verified the consistent effectiveness of CRAG.Its versatility across a spectrum of tasks underscores its robust capabilities and generalizability across diverse scenarios. Third, the proposed method exhibited greater flexibility in replacing the underlying LLM generator.It can be seen that CRAG still showed competitive performance when the underlying LLMs was changed from SelfRAG-LLaMA2-7b to LLaMA2-hf-7b, while the performance of Self-RAG dropped significantly, even underperforming the standard RAG on several benchmarks.The reason for these results is that Self-RAG needs to be instruction-tuned using human or LLM annotated data to learn to output special critic tokens as needed, while this ability is not learned in common LLMs.CRAG does not have any requirements for this ability.As you can imagine, when more advanced LLMs are available in the future, they can be coupled with CRAG easily, while additional instruction tuning is still necessary for Self-RAG.Table 3: Ablation study for removing each knowledge utilization operation on the PopQA in terms of accuracy.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "gold_match": false
+    },
+    {
+      "rank": 16,
+      "chunk_id": "2312.10997::s024::d-evaluation-benchmarks-and-tools::c000",
+      "score": 0.5412705,
+      "document_id": "2312.10997",
+      "section_title": "D. Evaluation Benchmarks and Tools",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "gold_match": false
+    },
+    {
+      "rank": 17,
+      "id": "39b9758d-4398-5e1c-a633-32ee9d3415a2",
+      "score": 17.39868,
+      "chunk_id": "2309.15217::s001::introduction::c000",
+      "document_id": "2309.15217",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 745,
+      "overlap_prev_tokens": 0,
+      "text": "Language Models (LMs) capture a vast amount of knowledge about the world, which allows them to answer questions without accessing any external sources.This idea of LMs as repositories of knowledge emerged shortly after the introduction of BERT (Devlin et al., 2019) and became more firmly established with the introduction of ever larger LMs (Roberts et al., 2020).While the most recent Large Language Models (LLMs) capture enough knowledge to rival human performance across a wide variety of question answering benchmarks (Bubeck et al., 2023), the idea of using LLMs as knowledge bases still has two fundamental limitations.First, LLMs are not able to answer questions about events that have happened after they were trained.Second, even the largest models struggle to memorise knowledge that is only rarely mentioned in the training corpus (Kandpal et al., 2022;Mallen et al., 2023).The standard solution to these issues is to rely on Retrieval Augmented Generation (RAG) (Lee et al., 2019;Lewis et al., 2020;Guu et al., 2020).Answering a question then essentially involves retrieving relevant passages from a corpus and feeding these passages, along with the original question, to the LM.While initial approaches relied on specialised LMs for retrieval-augmented language modelling (Khandelwal et al., 2020;Borgeaud et al., 2022), recent work has suggested that simply adding retrieved documents to the input of a standard LM can also work well (Khattab et al., 2022;Ram et al., 2023;Shi et al., 2023), thus making it possible to use retrievalaugmented strategies in combination with LLMs that are only available through APIs. While the usefulness of retrieval-augmented strategies is clear, their implementation requires a significant amount of tuning, as the overall performance will be affected by the retrieval model, the considered corpus, the LM, or the prompt formulation, among others.Automated evaluation of retrieval-augmented systems is thus paramount.In practice, RAG systems are often evaluated in terms of the language modelling task itself, i.e. by measuring perplexity on some reference corpus.However, such evaluations are not always predictive of downstream performance (Wang et al., 2023c).Moreover, this evaluation strategy relies on the LM probabilities, which are not accessible for some closed models (e.g.ChatGPT and GPT-4).Question answering is another common evaluation task, but usually only datasets with short extractive answers are considered, which may not be representative of how the system will be used. To address these issues, in this paper we present Ragas 1 , a framework for the automated assessment of retrieval augmented generation systems.We focus on settings where reference answers may not be available, and where we want to estimate different proxies for correctness, in addition to the usefulness of the retrieved passages.The Ragas framework provides an integration with both llama-index and Langchain, the most widely used frameworks for building RAG solutions, thus enabling developers to easily integrate Ragas into their standard workflow.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": false
+    },
+    {
+      "rank": 18,
+      "id": "ac213d61-0ae9-51a8-8587-bb385f9f723f",
+      "score": 6.299224,
+      "chunk_id": "2005.11401::s007::rag-token::c000",
+      "document_id": "2005.11401",
+      "section_title": "RAG-Token",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 373,
+      "overlap_prev_tokens": 0,
+      "text": "The RAG-Token model can be seen as a standard, autoregressive seq2seq generator with transition probability: p θ (y i |x, y 1:i-1 ) = z∈top-k(p(•|x)) p η (z i |x)p θ (y i |x, z i , y 1:i-1 ) To decode, we can plug p θ (y i |x, y 1:i-1 ) into a standard beam decoder. RAG-Sequence For RAG-Sequence, the likelihood p(y|x) does not break into a conventional pertoken likelihood, hence we cannot solve it with a single beam search.Instead, we run beam search for each document z, scoring each hypothesis using p θ (y i |x, z, y 1:i-1 ).This yields a set of hypotheses Y , some of which may not have appeared in the beams of all documents.To estimate the probability of an hypothesis y we run an additional forward pass for each document z for which y does not appear in the beam, multiply generator probability with p η (z|x) and then sum the probabilities across beams for the marginals.We refer to this decoding procedure as \"Thorough Decoding.\"For longer output sequences, |Y | can become large, requiring many forward passes.For more efficient decoding, we can make a further approximation that p θ (y|x, z i ) ≈ 0 where y was not generated during beam search from x, z i .This avoids the need to run additional forward passes once the candidate set Y has been generated.We refer to this decoding procedure as \"Fast Decoding.\"",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": false
+    },
+    {
+      "rank": 19,
+      "id": "a7b3e807-d5d2-58ca-9999-68c179674a46",
+      "score": 15.7414875,
+      "chunk_id": "2405.14831::s027::auc-precision-recall-f1::c000",
+      "document_id": "2405.14831",
+      "section_title": "AUC Precision Recall F1",
+      "section_index": 27,
+      "chunk_index": 0,
+      "token_count": 233,
+      "overlap_prev_tokens": 0,
+      "text": "GPT-3.5 Turbo (1106) [55] (Default) 46.5 68.4 55.2 61.1 Llama-3.1-8B-Instruct[1] 40.0 66.4 48.1 55.8 Llama-3.1-70B-Instruct[1] 42.3 66.3 50.9 57.6 REBEL [34] 1.0 8.0 1.8 2.9 E Case Study on Path-Finding Multi-Hop QA As discussed above, path-finding multi-hop questions across passages are exceedingly challenging for single-step and multi-step RAG methods as ColBERTv2 and IRCoT.These questions require integrating information across multiple passages to find relevant entities among many possible candidates, such as finding all Stanford professors who work on the neuroscience of Alzheimer's.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 20,
+      "id": "56ede798-99ac-54a4-86bc-d524ffa44d38",
+      "score": 14.887881,
+      "chunk_id": "2312.10997::s005::c-modular-rag::c000",
+      "document_id": "2312.10997",
+      "section_title": "C. Modular RAG",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 991,
+      "overlap_prev_tokens": 0,
+      "text": "The modular RAG architecture advances beyond the former two RAG paradigms, offering enhanced adaptability and versatility.It incorporates diverse strategies for improving its components, such as adding a search module for similarity searches and refining the retriever through fine-tuning.Innovations like restructured RAG modules [13] and rearranged RAG pipelines [14] have been introduced to tackle specific challenges.The shift towards a modular RAG approach is becoming prevalent, supporting both sequential processing and integrated end-to-end training across its components.Despite its distinctiveness, Modular RAG builds upon the foundational principles of Advanced and Naive RAG, illustrating a progression and refinement within the RAG family. 1) New Modules: The Modular RAG framework introduces additional specialized components to enhance retrieval and processing capabilities.The Search module adapts to specific scenarios, enabling direct searches across various data sources like search engines, databases, and knowledge graphs, using LLM-generated code and query languages [15].RAG-Fusion addresses traditional search limitations by employing a multi-query strategy that expands user queries into diverse perspectives, utilizing parallel vector searches and intelligent re-ranking to uncover both explicit and transformative knowledge [16].The Memory module leverages the LLM's memory to guide retrieval, creating an unbounded memory pool that aligns the text more closely with data distribution through iterative self-enhancement [17], [18].Routing in the RAG system navigates through diverse data sources, selecting the optimal pathway for a query, whether it involves summarization, specific database searches, or merging different information streams [19].The Predict module aims to reduce redundancy and noise by generating context directly through the LLM, ensuring relevance and accuracy [13].Lastly, the Task Adapter module tailors RAG to various downstream tasks, automating prompt retrieval for zero-shot inputs and creating task-specific retrievers through few-shot query generation [20], [21] .This comprehensive approach not only streamlines the retrieval process but also significantly improves the quality and relevance of the information retrieved, catering to a wide array of tasks and queries with enhanced precision and flexibility. 2) New Patterns: Modular RAG offers remarkable adaptability by allowing module substitution or reconfiguration to address specific challenges.This goes beyond the fixed structures of Naive and Advanced RAG, characterized by a simple \"Retrieve\" and \"Read\" mechanism.Moreover, Modular RAG expands this flexibility by integrating new modules or adjusting interaction flow among existing ones, enhancing its applicability across different tasks. Innovations such as the Rewrite-Retrieve-Read [7]model leverage the LLM's capabilities to refine retrieval queries through a rewriting module and a LM-feedback mechanism to update rewriting model., improving task performance.Similarly, approaches like Generate-Read [13] replace traditional retrieval with LLM-generated content, while Recite-Read [22] emphasizes retrieval from model weights, enhancing the model's ability to handle knowledge-intensive tasks.Hybrid retrieval strategies integrate keyword, semantic, and vector searches to cater to diverse queries.Additionally, employing sub-queries and hypothetical document embeddings (HyDE) [11] seeks to improve retrieval relevance by focusing on embedding similarities between generated answers and real documents. Adjustments in module arrangement and interaction, such as the Demonstrate-Search-Predict (DSP) [23] framework and the iterative Retrieve-Read-Retrieve-Read flow of ITER-RETGEN [14], showcase the dynamic use of module outputs to bolster another module's functionality, illustrating a sophisticated understanding of enhancing module synergy.The flexible orchestration of Modular RAG Flow showcases the benefits of adaptive retrieval through techniques such as FLARE [24] and Self-RAG [25].This approach transcends the fixed RAG retrieval process by evaluating the necessity of retrieval based on different scenarios.Another benefit of a flexible architecture is that the RAG system can more easily integrate with other technologies (such as fine-tuning or reinforcement learning) [26].For example, this can involve fine-tuning the retriever for better retrieval results, fine-tuning the generator for more personalized outputs, or engaging in collaborative fine-tuning [27].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 21,
+      "chunk_id": "2005.11401::s000::abstract::c000",
+      "score": 0.7169951,
+      "document_id": "2005.11401",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 22,
+      "id": "332531bb-ec62-5b05-961f-be7e56a01277",
+      "score": 6.188479,
+      "chunk_id": "2401.00396::s000::abstract::c000",
+      "document_id": "2401.00396",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 304,
+      "overlap_prev_tokens": 0,
+      "text": "Retrieval-augmented generation (RAG) has become a main technique for alleviating hallucinations in large language models (LLMs).Despite the integration of RAG, LLMs may still present unsupported or contradictory claims to the retrieved contents.In order to develop effective hallucination prevention strategies under RAG, it is important to create benchmark datasets that can measure the extent of hallucination.This paper presents RAGTruth, a corpus tailored for analyzing word-level hallucinations in various domains and tasks within the standard RAG frameworks for LLM applications.RAGTruth comprises nearly 18,000 naturally generated responses from diverse LLMs using RAG.These responses have undergone meticulous manual annotations at both the individual case and word levels, incorporating evaluations of hallucination intensity.We not only benchmark hallucination frequencies across different LLMs, but also critically assess the effectiveness of several existing hallucination detection methodologies.We show that using a high-quality dataset such as RAGTruth, it is possible to finetune a relatively small LLM and achieve a competitive hallucination detection performance when compared to the existing prompt-based approaches using state-of-the-art LLMs such as GPT-4.Furthermore, the finetuned model can effectively mitigate hallucination in LLM responses.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 23,
+      "chunk_id": "2312.10997::s022::b-evaluation-target::c000",
+      "score": 0.50333095,
+      "document_id": "2312.10997",
+      "section_title": "B. Evaluation Target",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "gold_match": false
+    },
+    {
+      "rank": 24,
+      "chunk_id": "2310.11511::s002::related-work::c000",
+      "score": 0.7127834,
+      "document_id": "2310.11511",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "gold_match": false
+    },
+    {
+      "rank": 25,
+      "chunk_id": "2312.10997::s023::c-evaluation-aspects::c000",
+      "score": 0.50165576,
+      "document_id": "2312.10997",
+      "section_title": "C. Evaluation Aspects",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "gold_match": false
+    },
+    {
+      "rank": 26,
+      "chunk_id": "2404.10981::s001::introduction::c000",
+      "score": 0.7120278,
+      "document_id": "2404.10981",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.04,
+      "gold_match": false
+    },
+    {
+      "rank": 27,
+      "chunk_id": "2312.10997::s020::vi-task-and-evaluation::c000",
+      "score": 0.49941665,
+      "document_id": "2312.10997",
+      "section_title": "VI. TASK AND EVALUATION",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.04,
+      "gold_match": false
+    },
+    {
+      "rank": 28,
+      "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+      "score": 0.6955606,
+      "document_id": "2312.10997",
+      "section_title": "V. AUGMENTATION PROCESS IN RAG",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "gold_match": false
+    },
+    {
+      "rank": 29,
+      "chunk_id": "2408.08067::s004::ragchecker-framework::c000",
+      "score": 0.48797274,
+      "document_id": "2408.08067",
+      "section_title": "RAGCHECKER Framework",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "gold_match": false
+    },
+    {
+      "rank": 30,
+      "chunk_id": "2405.14831::s023::conclusions-limitations::c000",
+      "score": 0.68784994,
+      "document_id": "2405.14831",
+      "section_title": "Conclusions & Limitations",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "gold_match": false
+    }
+  ],
+  "recall_at_15": {
+    "k": 15,
+    "golden_found": [
+      "2405.14831::s001::introduction::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured"
+  },
+  "recall_at_30": {
+    "k": 30,
+    "golden_found": [
+      "2405.14831::s001::introduction::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 10,
+      "relevant_found": [
+        "2405.14831::s001::introduction::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 10,
+      "precision": 0.1,
+      "recall": 1.0,
+      "f1": 0.18181818181818182,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 5,
+      "aggregation": "unique union across all decomposed subqueries"
+    },
+    "dense_at_20_union": {
+      "k": 31,
+      "relevant_found": [
+        "2405.14831::s001::introduction::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 31,
+      "precision": 0.03225806451612903,
+      "recall": 1.0,
+      "f1": 0.0625,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 20,
+      "aggregation": "unique union across all decomposed subqueries"
+    }
+  },
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2405.14831::s001::introduction::c000"
+    ],
+    "relevant_count": 1,
+    "retrieved_count": 30,
+    "precision": 0.03333333333333333,
+    "recall": 1.0,
+    "f1": 0.06451612903225806,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.25,
+    "dcg": 0.43067655807339306,
+    "mrr_definition": "reciprocal rank of the first golden chunk within top 30; zero if none",
+    "dcg_definition": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks"
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.03333333333333333,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 0.25,
+    "dcg_at_30": 0.43067655807339306,
+    "chunk_f1_at_30": 0.06451612903225806,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "run_provider": "nvidia",
+  "checkpoint_signature": "54b0e4f1b73f14baa522743a3aa8f23faa7bd5aee1aee0c6c3bbe20632ed0f0c",
+  "checkpoint_status": "complete"
+}

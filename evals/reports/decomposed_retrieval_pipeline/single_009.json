@@ -1,0 +1,1022 @@
+{
+  "query_identifier": "single_009",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_009 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "What training objective and negative-sampling choices does the dense passage retriever's dual encoder use?",
+  "decomposition_provider": "nvidia",
+  "decomposition": {
+    "subqueries": [
+      {
+        "subquery": "What training objective does the dense passage retriever's dual encoder use?",
+        "expand": false,
+        "reason": "The training objective is specific terminology and does not require expansion.",
+        "expanded_query": null
+      },
+      {
+        "subquery": "What negative-sampling choices does the dense passage retriever's dual encoder use?",
+        "expand": false,
+        "reason": "Negative-sampling choices are specific technical details and do not require expansion.",
+        "expanded_query": null
+      }
+    ]
+  },
+  "gold_chunk_ids": [
+    "2004.04906::s005::training::c000",
+    "2004.04906::s004::overview::c000",
+    "2004.04906::s014::in-batch-negative-training::c000"
+  ],
+  "golden_chunk_count": 3,
+  "candidate_summary": {
+    "unique_candidate_count": 30,
+    "golden_found": [
+      "2004.04906::s004::overview::c000",
+      "2004.04906::s005::training::c000"
+    ],
+    "golden_missed": [
+      "2004.04906::s014::in-batch-negative-training::c000"
+    ],
+    "recall": 0.6666666666666666,
+    "metric_status": "measured"
+  },
+  "retrieval": {
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false,
+    "metric_definitions": {
+      "chunk_precision_at_30": "golden chunks among distinct returned top-30 chunks; unlabeled results are treated as non-matches",
+      "chunk_recall_at_30": "golden chunks in top 30 divided by the distinct golden chunk count",
+      "chunk_f1_at_30": "harmonic mean of chunk precision@30 and chunk recall@30",
+      "mrr_at_30": "reciprocal rank of the first golden chunk within top 30; zero if none",
+      "dcg_at_30": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks",
+      "dcg_relevance": "binary: 1 for a golden chunk, 0 otherwise",
+      "raw_candidate_metrics": "BM25@5 and dense@20 per subquery; union metrics combine unique chunks across subqueries"
+    }
+  },
+  "subqueries": [
+    {
+      "subquery": "What training objective does the dense passage retriever's dual encoder use?",
+      "expand": false,
+      "reason": "The training objective is specific terminology and does not require expansion.",
+      "expanded_query": null,
+      "retrieval_query": "What training objective does the dense passage retriever's dual encoder use?",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "4933143e-98c0-5f03-a593-eb0883326c39",
+            "score": 20.86807,
+            "chunk_id": "2004.04906::s020::results::c000",
+            "document_id": "2004.04906",
+            "section_title": "Results",
+            "section_index": 20,
+            "chunk_index": 0,
+            "token_count": 1620,
+            "overlap_prev_tokens": 0,
+            "text": "Table 4 summarizes our final end-to-end QA results, measured by exact match with the reference answer after minor normalization as in (Chen et al., 2017;Lee et al., 2019) ).For WQ and TREC in the Multi setting, we fine-tune the reader trained on NQ. see that higher retriever accuracy typically leads to better final QA results: in all cases except SQuAD, answers extracted from the passages retrieved by DPR are more likely to be correct, compared to those from BM25.For large datasets like NQ and TriviaQA, models trained using multiple datasets (Multi) perform comparably to those trained using the individual training set (Single).Conversely, on smaller datasets like WQ and TREC, the multidataset setting has a clear advantage.Overall, our DPR-based models outperform the previous stateof-the-art results on four out of the five datasets, with 1% to 12% absolute differences in exact match accuracy.It is interesting to contrast our results to those of ORQA (Lee et al., 2019) and also the concurrently developed approach, REALM (Guu et al., 2020).While both methods include additional pretraining tasks and employ an expensive end-to-end training regime, DPR manages to outperform them on both NQ and TriviaQA, simply by focusing on learning a strong passage retrieval model using pairs of questions and answers.The additional pretraining tasks are likely more useful only when the target training sets are small.Although the results of DPR on WQ and TREC in the single-dataset setting are less competitive, adding more question-answer pairs helps boost the performance, achieving the new state of the art. To compare our pipeline training approach with joint learning, we run an ablation on Natural Questions where the retriever and reader are jointly trained, following Lee et al. (2019).This approach obtains a score of 39.8 EM, which suggests that our strategy of training a strong retriever and reader in isolation can leverage effectively available supervision, while outperforming a comparable joint training approach with a simpler design (Appendix D). One thing worth noticing is that our reader does consider more passages compared to ORQA, although it is not completely clear how much more time it takes for inference.While DPR processes up to 100 passages for each question, the reader is able to fit all of them into one batch on a single 32GB GPU, thus the latency remains almost identical to the single passage case (around 20ms).The exact impact on throughput is harder to measure: ORQA uses 2-3x longer passages compared to DPR (288 word pieces compared to our 100 tokens) and the computational complexity is superlinear in passage length.We also note that we found k = 50 to be optimal for NQ, and k = 10 leads to only marginal loss in exact match accuracy (40.8 vs. 41.5 EM on NQ), which should be roughly comparable to ORQA's 5-passage setup. Passage retrieval has been an important component for open-domain QA (Voorhees, 1999).It not only effectively reduces the search space for answer extraction, but also identifies the support context for users to verify the answer.Strong sparse vector space models like TF-IDF or BM25 have been used as the standard method applied broadly to various QA tasks (e.g., Chen et al., 2017;Yang et al., 2019a,b;Nie et al., 2019;Min et al., 2019a;Wolfson et al., 2020).Augmenting text-based retrieval with external structured information, such as knowledge graph and Wikipedia hyperlinks, has also been explored recently (Min et al., 2019b;Asai et al., 2020).The use of dense vector representations for retrieval has a long history since Latent Semantic Analysis (Deerwester et al., 1990).Using labeled pairs of queries and documents, discriminatively trained dense encoders have become popular recently (Yih et al., 2011;Huang et al., 2013;Gillick et al., 2019), with applications to cross-lingual document retrieval, ad relevance prediction, Web search and entity retrieval.Such approaches complement the sparse vector methods as they can potentially give high similarity scores to semantically relevant text pairs, even without exact token matching.The dense representation alone, however, is typically inferior to the sparse one.While not the focus of this work, dense representations from pretrained models, along with cross-attention mechanisms, have also been shown effective in passage or dialogue re-ranking tasks (Nogueira and Cho, 2019;Humeau et al., 2020).Finally, a concurrent work (Khattab and Zaharia, 2020) demonstrates the feasibility of full dense retrieval in IR tasks.Instead of employing the dual-encoder framework, they introduced a late-interaction operator on top of the BERT encoders. Dense retrieval for open-domain QA has been explored by Das et al. (2019), who propose to retrieve relevant passages iteratively using reformulated question vectors.As an alternative approach that skips passage retrieval, Seo et al. (2019) propose to encode candidate answer phrases as vectors and directly retrieve the answers to the input questions efficiently.Using additional pretraining with the objective that matches surrogates of questions and relevant passages, Lee et al. (2019) jointly train the question encoder and reader.Their approach outperforms the BM25 plus reader paradigm on multiple open-domain QA datasets in QA accuracy, and is further extended by REALM (Guu et al., 2020), which includes tuning the passage encoder asynchronously by re-indexing the passages during training.The pretraining objective has also recently been improved by Xiong et al. (2020b).In contrast, our model provides a simple and yet effective solution that shows stronger empirical performance, without relying on additional pretraining or complex joint training schemes. DPR has also been used as an important module in very recent work.For instance, extending the idea of leveraging hard negatives, Xiong et al. (2020a) use the retrieval model trained in the previous iteration to discover new negatives and construct a different set of examples in each training iteration.Starting from our trained DPR model, they show that the retrieval performance can be further improved.Recent work (Izacard and Grave, 2020;Lewis et al., 2020b) have also shown that DPR can be combined with generation models such as BART (Lewis et al., 2020a) and T5 (Raffel et al., 2019), achieving good performance on open-domain QA and other knowledge-intensive tasks.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "03ff1d12-a21b-53eb-9a51-5de3a5ddb13e",
+            "score": 19.928736,
+            "chunk_id": "2004.04906::s001::introduction::c000",
+            "document_id": "2004.04906",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1126,
+            "overlap_prev_tokens": 0,
+            "text": "Open-domain question answering (QA) (Voorhees, 1999) is a task that answers factoid questions using a large collection of documents.While early QA systems are often complicated and consist of multiple components (Ferrucci (2012); Moldovan et al. (2003), inter alia), the advances of reading comprehension models suggest a much simplified two-stage framework: (1) a context retriever first selects a small subset of passages where some of them contain the answer to the question, and then (2) a machine reader can thoroughly examine the retrieved contexts and identify the correct answer (Chen et al., 2017).Although reducing open-domain QA to machine reading is a very reasonable strategy, a huge performance degradation is often observed in practice 2 , indicating the needs of improving retrieval. Retrieval in open-domain QA is usually implemented using TF-IDF or BM25 (Robertson and Zaragoza, 2009), which matches keywords efficiently with an inverted index and can be seen as representing the question and context in highdimensional, sparse vectors (with weighting).Conversely, the dense, latent semantic encoding is complementary to sparse representations by design.For example, synonyms or paraphrases that consist of completely different tokens may still be mapped to vectors close to each other.Consider the question \"Who is the bad guy in lord of the rings?\", which can be answered from the context \"Sala Baker is best known for portraying the villain Sauron in the Lord of the Rings trilogy.\"A term-based system would have difficulty retrieving such a context, while a dense retrieval system would be able to better match \"bad guy\" with \"villain\" and fetch the correct context.Dense encodings are also learnable by adjusting the embedding functions, which provides additional flexibility to have a task-specific representation.With special in-memory data structures and indexing schemes, retrieval can be done efficiently using maximum inner product search (MIPS) algorithms (e.g., Shrivastava and Li (2014); Guo et al. (2016)). However, it is generally believed that learning a good dense vector representation needs a large number of labeled pairs of question and contexts.Dense retrieval methods have thus never be shown to outperform TF-IDF/BM25 for opendomain QA before ORQA (Lee et al., 2019), which proposes a sophisticated inverse cloze task (ICT) objective, predicting the blocks that contain the masked sentence, for additional pretraining.The question encoder and the reader model are then finetuned using pairs of questions and answers jointly.Although ORQA successfully demonstrates that dense retrieval can outperform BM25, setting new state-of-the-art results on multiple open-domain QA datasets, it also suffers from two weaknesses.First, ICT pretraining is computationally intensive and it is not completely clear that regular sentences are good surrogates of questions in the objective function.Second, because the context encoder is not fine-tuned using pairs of questions and answers, the corresponding representations could be suboptimal. In this paper, we address the question: can we train a better dense embedding model using only pairs of questions and passages (or answers), without additional pretraining?By leveraging the now standard BERT pretrained model (Devlin et al., 2019) and a dual-encoder architecture (Bromley et al., 1994), we focus on developing the right training scheme using a relatively small number of question and passage pairs.Through a series of careful ablation studies, our final solution is surprisingly simple: the embedding is optimized for maximizing inner products of the question and relevant passage vectors, with an objective comparing all pairs of questions and passages in a batch.Our Dense Passage Retriever (DPR) is exceptionally strong.It not only outperforms BM25 by a large margin (65.2% vs. 42.9% in Top-5 accuracy), but also results in a substantial improvement on the end-to-end QA accuracy compared to ORQA (41.5% vs. 33.3%) in the open Natural Questions setting (Lee et al., 2019;Kwiatkowski et al., 2019). Our contributions are twofold.First, we demonstrate that with the proper training setup, simply fine-tuning the question and passage encoders on existing question-passage pairs is sufficient to greatly outperform BM25.Our empirical results also suggest that additional pretraining may not be needed.Second, we verify that, in the context of open-domain question answering, a higher retrieval precision indeed translates to a higher end-to-end QA accuracy.By applying a modern reader model to the top retrieved passages, we achieve comparable or better results on multiple QA datasets in the open-retrieval setting, compared to several, much complicated systems.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "dd276d4b-e57f-5e55-8755-9866e1c25207",
+            "score": 19.787971,
+            "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+            "document_id": "2004.04906",
+            "section_title": "End-to-end QA System",
+            "section_index": 19,
+            "chunk_index": 0,
+            "token_count": 692,
+            "overlap_prev_tokens": 0,
+            "text": "We implement an end-to-end question answering system in which we can plug different retriever systems directly.Besides the retriever, our QA system consists of a neural reader that outputs the answer to the question.Given the top k retrieved passages (up to 100 in our experiments), the reader assigns a passage selection score to each passage.In addition, it extracts an answer span from each passage and assigns a span score.The best span from the passage with the highest passage selection score is chosen as the final answer.The passage selection model serves as a reranker through crossattention between the question and the passage.Although cross-attention is not feasible for retrieving relevant passages in a large corpus due to its nondecomposable nature, it has more capacity than the dual-encoder model sim(q, p) as in Eq. ( 1).Applying it to selecting the passage from a small number of retrieved candidates has been shown to work well (Wang et al., 2019(Wang et al., , 2018;;Lin et al., 2018). Specifically, let P i ∈ R L×h (1 ≤ i ≤ k) be a BERT (base, uncased in our experiments) representation for the i-th passage, where L is the maximum length of the passage and h the hidden dimension.The probabilities of a token being the starting/ending positions of an answer span and a passage being selected are defined as: P start,i (s) = softmax P i w start s ,(3) P end,i (t) = softmax P i w end t , (4) P selected (i) = softmax P w selected i ,(5) where P = [P [CLS] 1 , . . . , P [CLS] k ] ∈ R h×k and w start , w end , w selected ∈ R h are learnable vectors.We compute a span score of the s-th to t-th words from the i-th passage as P start,i (s) × P end,i (t), and a passage selection score of the i-th passage as P selected (i). During training, we sample one positive and m -1 negative passages from the top 100 passages returned by the retrieval system (BM25 or DPR) for each question.m is a hyper-parameter and we use m = 24 in all the experiments.The training objective is to maximize the marginal log-likelihood of all the correct answer spans in the positive passage (the answer string may appear multiple times in one passage), combined with the log-likelihood of the positive passage being selected.We use the batch size of 16 for large (NQ, TriviaQA, SQuAD) and 4 for small (TREC, WQ) datasets, and tune k on the development set.For experiments on small datasets under the Multi setting, in which using other datasets is allowed, we fine-tune the reader trained on Natural Questions to the target dataset.All experiments were done on eight 32GB GPUs.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "6afb2a85-f7ba-573b-b64a-dd0b2a6aa5e8",
+            "score": 19.258509,
+            "chunk_id": "2004.04906::s025::d-joint-training-of-retriever-and-reader::c000",
+            "document_id": "2004.04906",
+            "section_title": "D Joint Training of Retriever and Reader",
+            "section_index": 25,
+            "chunk_index": 0,
+            "token_count": 370,
+            "overlap_prev_tokens": 0,
+            "text": "We fix the passage encoder in our joint-training scheme while allowing only the question encoder to receive backpropagation signal from the combined (retriever + reader) loss function.This allows us to leverage the HNSW-based FAISS index for efficient low-latency retrieving, without reindexing the passages during model updates.Our loss function largely follows ORQA's approach, which uses log probabilities of positive passages selected from the retriever model, and correct spans and passages selected from the reader model.Since the passage encoder is fixed, we could use larger amount of retrieved passages when calculating the retriever loss.Specifically, we get top 100 passages for each question in a mini-batch and use the method similar to in-batch negative training: all retrieved passages' vectors participate in the loss calculation for all questions in a batch.Our training batch size is set to 16, which effectively gives 1,600 passages per question to calculate retriever loss.The reader still uses 24 passages per question, which are selected from the top 5 positive and top 30 negative passages (from the set of top 100 passages retrieved from the same question).The question encoder's initial state is taken from a DPR model previously trained on the NQ dataset.The reader's initial state is a BERT-base model.In terms of the end-to-end QA results, our joint-training scheme does not provide better results compared to the usual retriever/reader training pipeline, resulting in the same 39.8 exact match score on NQ dev as in our regular reader model training.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "5986262f-128a-5478-af34-25e29b7e8dbb",
+            "score": 18.999338,
+            "chunk_id": "2112.09118::s002::method::c000",
+            "document_id": "2112.09118",
+            "section_title": "Method",
+            "section_index": 2,
+            "chunk_index": 0,
+            "token_count": 505,
+            "overlap_prev_tokens": 0,
+            "text": "In this section, we describe how to train a dense retriever with no supervision.We review the model architecture and then describe contrastive learning -a key component of its training. The objective of a retriever is to find relevant documents in a large collection for a given query.Thus, the retriever takes as input the set of documents and the query and outputs a relevance score for each document.A standard approach is to encode each query-document pair with a neural network (Nogueira & Cho, 2019).This procedure requires re-encoding every document for any new query and hence does not scale to large collections of documents.Instead, we follow standard approaches (Huang et al., 2013;Karpukhin et al., 2020) in information retrieval and use a bi-encoder architecture where documents and queries are encoded independently.The relevance score between a query and a document is given by the dot product between their representations after applying the encoder.More precisely, given a query q and document d, we encode each of them independently using the same model, f θ , parameterized by θ.The relevance score s(q, d) between a query q and a document d is then the dot product of the resulting representations: s(q, d) = f θ (q), f θ (d) . In practice, we use a transformer network for f θ to embed both queries and documents.Alternatively, two different encoders can be used to encode queries and documents respectively as in DPR (Karpukhin et al., 2020).Empirically, we observed that using the same encoder, such as in Xiong et al. (2020) and Reimers & Gurevych (2019), generally improves robustness in the context of zero-shot transfer or few-shot learning, while having no impact on other settings.Finally, the representation f θ (q) (resp.f θ (d)) for a query (resp.document) is obtained by averaging the hidden representations of the last layer.Following previous work on dense retrieval with neural networks, we use the BERT base uncased architecture and refer the reader to Devlin et al. (2019) for more details.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2301.12652::s004::document-retrieval::c000",
+            "score": 0.73388284,
+            "document_id": "2301.12652",
+            "section_title": "Document Retrieval"
+          },
+          {
+            "chunk_id": "2004.04906::s005::training::c000",
+            "score": 0.718543,
+            "document_id": "2004.04906",
+            "section_title": "Training"
+          },
+          {
+            "chunk_id": "2112.09118::s002::method::c000",
+            "score": 0.7141981,
+            "document_id": "2112.09118",
+            "section_title": "Method"
+          },
+          {
+            "chunk_id": "2004.04906::s004::overview::c000",
+            "score": 0.71050394,
+            "document_id": "2004.04906",
+            "section_title": "Overview"
+          },
+          {
+            "chunk_id": "2004.04906::s000::abstract::c000",
+            "score": 0.6987716,
+            "document_id": "2004.04906",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2004.04906::s021::conclusion::c000",
+            "score": 0.69863075,
+            "document_id": "2004.04906",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2004.04906::s001::introduction::c000",
+            "score": 0.6963482,
+            "document_id": "2004.04906",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+            "score": 0.6870542,
+            "document_id": "2004.04906",
+            "section_title": "Dense Passage Retriever (DPR)"
+          },
+          {
+            "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+            "score": 0.6733587,
+            "document_id": "2004.04906",
+            "section_title": "Experiments: Passage Retrieval"
+          },
+          {
+            "chunk_id": "2212.09146::s011::role-of-retriever::c000",
+            "score": 0.6718168,
+            "document_id": "2212.09146",
+            "section_title": "Role of Retriever"
+          },
+          {
+            "chunk_id": "2005.11401::s003::retriever-dpr::c000",
+            "score": 0.6694749,
+            "document_id": "2005.11401",
+            "section_title": "Retriever: DPR"
+          },
+          {
+            "chunk_id": "2303.07678::s004::llm-output::c000",
+            "score": 0.6683766,
+            "document_id": "2303.07678",
+            "section_title": "LLM Output"
+          },
+          {
+            "chunk_id": "2301.12652::s009::loss-function::c000",
+            "score": 0.66110784,
+            "document_id": "2301.12652",
+            "section_title": "Loss Function"
+          },
+          {
+            "chunk_id": "2005.11401::s005::training::c000",
+            "score": 0.6552582,
+            "document_id": "2005.11401",
+            "section_title": "Training"
+          },
+          {
+            "chunk_id": "2007.00808::s002::preliminaries::c000",
+            "score": 0.6423631,
+            "document_id": "2007.00808",
+            "section_title": "PRELIMINARIES"
+          },
+          {
+            "chunk_id": "2208.03299::s006::architecture::c000",
+            "score": 0.64109457,
+            "document_id": "2208.03299",
+            "section_title": "Architecture"
+          },
+          {
+            "chunk_id": "2004.04906::s020::results::c000",
+            "score": 0.6408092,
+            "document_id": "2004.04906",
+            "section_title": "Results"
+          },
+          {
+            "chunk_id": "2004.04906::s013::sample-efficiency::c000",
+            "score": 0.6407366,
+            "document_id": "2004.04906",
+            "section_title": "Sample efficiency"
+          },
+          {
+            "chunk_id": "2212.10496::s002::related-works::c000",
+            "score": 0.64028823,
+            "document_id": "2212.10496",
+            "section_title": "Related Works"
+          },
+          {
+            "chunk_id": "2112.09118::s001::introduction::c000",
+            "score": 0.63939893,
+            "document_id": "2112.09118",
+            "section_title": "Introduction"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2004.04906::s004::overview::c000",
+            "2004.04906::s005::training::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 20,
+          "precision": 0.1,
+          "recall": 0.6666666666666666,
+          "f1": 0.1739130434782609,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    },
+    {
+      "subquery": "What negative-sampling choices does the dense passage retriever's dual encoder use?",
+      "expand": false,
+      "reason": "Negative-sampling choices are specific technical details and do not require expansion.",
+      "expanded_query": null,
+      "retrieval_query": "What negative-sampling choices does the dense passage retriever's dual encoder use?",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "6afb2a85-f7ba-573b-b64a-dd0b2a6aa5e8",
+            "score": 21.089977,
+            "chunk_id": "2004.04906::s025::d-joint-training-of-retriever-and-reader::c000",
+            "document_id": "2004.04906",
+            "section_title": "D Joint Training of Retriever and Reader",
+            "section_index": 25,
+            "chunk_index": 0,
+            "token_count": 370,
+            "overlap_prev_tokens": 0,
+            "text": "We fix the passage encoder in our joint-training scheme while allowing only the question encoder to receive backpropagation signal from the combined (retriever + reader) loss function.This allows us to leverage the HNSW-based FAISS index for efficient low-latency retrieving, without reindexing the passages during model updates.Our loss function largely follows ORQA's approach, which uses log probabilities of positive passages selected from the retriever model, and correct spans and passages selected from the reader model.Since the passage encoder is fixed, we could use larger amount of retrieved passages when calculating the retriever loss.Specifically, we get top 100 passages for each question in a mini-batch and use the method similar to in-batch negative training: all retrieved passages' vectors participate in the loss calculation for all questions in a batch.Our training batch size is set to 16, which effectively gives 1,600 passages per question to calculate retriever loss.The reader still uses 24 passages per question, which are selected from the top 5 positive and top 30 negative passages (from the set of top 100 passages retrieved from the same question).The question encoder's initial state is taken from a DPR model previously trained on the NQ dataset.The reader's initial state is a BERT-base model.In terms of the end-to-end QA results, our joint-training scheme does not provide better results compared to the usual retriever/reader training pipeline, resulting in the same 39.8 exact match score on NQ dev as in our regular reader model training.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "2b9e8670-1f8b-55f4-8b68-35e69e8b2125",
+            "score": 20.796406,
+            "chunk_id": "2104.08663::s009::experimental-setup::c000",
+            "document_id": "2104.08663",
+            "section_title": "Experimental Setup",
+            "section_index": 9,
+            "chunk_index": 0,
+            "token_count": 1412,
+            "overlap_prev_tokens": 0,
+            "text": "We use BEIR to compare diverse, recent, state-of-the-art retrieval architectures with a focus on transformer-based neural approaches.We evaluate on publicly available pre-trained checkpoints, which we provide in Table 6.Due to the length limitations of transformer-based networks, we use only the first 512 word pieces within all documents in our experiments across all neural architectures. We group the models based on their architecture: (i) lexical, (ii) sparse, (iii) dense, (iv) late-interaction, and (v) re-ranking.Besides the included models, the BEIR benchmark is model agnostic and in future different model configurations can be easily incorporated within the benchmark. (i) Lexical Retrieval: (a) BM25 [55] is a commonly-used bag-of-words retrieval function based on token-matching between two high-dimensional sparse vectors with TF-IDF token weights.We use Anserini [36] with the default Lucene parameters (k=0.9 and b=0.4).We index the title (if available) and passage as separate fields for documents.In our leaderboard, we also tested Elasticsearch BM25 and Anserini + RM3 expansion, but found Anserini BM25 to perform the best. (ii) Sparse Retrieval: (a) DeepCT [11] uses a bert-base-uncased model trained on MS MARCO to learn the term weight frequencies (tf).It generates a pseudo-document with keywords multiplied with the learnt term-frequencies.We use the original setup of Dai and Callan [11] in combination with BM25 with default Anserini parameters which we empirically found to perform better over the tuned MS MARCO parameters.(b) SPARTA [79] computes similarity scores between the non-contextualized query embeddings from BERT with the contextualized document embeddings.These scores can be pre-computed for a given document, which results in a 30k dimensional sparse vector.As the original implementation is not publicly available, we re-implemented the approach.We fine-tune a DistilBERT [56] model on the MS MARCO dataset and use sparse-vectors with 2,000 non-zero entries.(c) DocT5query [47] is a popular document expansion technique using a T5 (base) [52] model trained on MS MARCO to generate synthetic queries and append them to the original document for lexical search.We replicate the setup of Nogueira and Lin [47] and generate 40 queries for each document and use BM25 with default Anserini parameters. (iii) Dense Retrieval: (a) DPR [31] is a two-tower bi-encoder trained with a single BM25 hard negative and in-batch negatives.We found the open-sourced Multi model to perform better over the single NQ model in our setting.The Multi-DPR model is a bert-base-uncased model trained on four QA datasets (including titles): NQ [34], TriviaQA [30], WebQuestions [4] and CuratedTREC [3].(b) ANCE [73] is a bi-encoder constructing hard negatives from an Approximate Nearest Neighbor (ANN) index of the corpus, which in parallel updates to select hard negative training instances during fine-tuning of the model.We use the publicly available RoBERTa [41] model trained on MS MARCO [45] for 600K steps for our experiments.(c) TAS-B [23] is a bi-encoder trained with Balanced Topic Aware Sampling using dual supervision from a cross-encoder and a ColBERT model.The model was trained with a combination of both a pairwise Margin-MSE [24] loss and an in-batch negative loss function.(d) GenQ: is an unsupervised domain-adaption approach for dense retrieval models by training on synthetically generated data.First, we fine-tune a T5 (base) [52] model on MS MARCO for 2 epochs.Then, for a target dataset we generate 5 queries for each document using a combination of top-k and nucleus-sampling (top-k: 25; top-p: 0.95).Due to resource constraints, we cap the maximum number of target documents in each dataset to 100K.For retrieval, we continue to fine-tune the TAS-B model using in-batch negatives on the synthetic queries and document pair data.Note, GenQ creates an independent model for each task. (iv) Late-Interaction: (a) ColBERT [32] encodes and represents the query and passage into a bag of multiple contextualized token embeddings.The late-interactions are aggregated with sum of the max-pooling query term and a dot-product across all passage terms.We use the ColBERT model as a dense-retriever (end-to-end retrieval as defined [32]): first top-k candidates are retrieved using ANN with faiss [29] (faiss depth = 100) and ColBERT re-ranks by computing the late aggregated interactions.We train a bert-base-uncased model, with maximum sequence length of 300 on the MS MARCO dataset for 300K steps. (v) Re-ranking model: (a) BM25 + CE [70] reranks the top-100 retrieved hits from a first-stage BM25 (Anserini) model.We evaluated 14 different cross-attentional re-ranking models that are publicly available on the HuggingFace model hub and found that a 6-layer, 384-h MiniLM [70] cross-encoder model offers the best performance on MS MARCO.The model was trained on MS MARCO using a knowledge distillation setup with an ensemble of three teacher models: BERT-base, BERT-large, and ALBERT-large models following the setup in Hofstätter et al. [24].",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "dd276d4b-e57f-5e55-8755-9866e1c25207",
+            "score": 18.35087,
+            "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+            "document_id": "2004.04906",
+            "section_title": "End-to-end QA System",
+            "section_index": 19,
+            "chunk_index": 0,
+            "token_count": 692,
+            "overlap_prev_tokens": 0,
+            "text": "We implement an end-to-end question answering system in which we can plug different retriever systems directly.Besides the retriever, our QA system consists of a neural reader that outputs the answer to the question.Given the top k retrieved passages (up to 100 in our experiments), the reader assigns a passage selection score to each passage.In addition, it extracts an answer span from each passage and assigns a span score.The best span from the passage with the highest passage selection score is chosen as the final answer.The passage selection model serves as a reranker through crossattention between the question and the passage.Although cross-attention is not feasible for retrieving relevant passages in a large corpus due to its nondecomposable nature, it has more capacity than the dual-encoder model sim(q, p) as in Eq. ( 1).Applying it to selecting the passage from a small number of retrieved candidates has been shown to work well (Wang et al., 2019(Wang et al., , 2018;;Lin et al., 2018). Specifically, let P i ∈ R L×h (1 ≤ i ≤ k) be a BERT (base, uncased in our experiments) representation for the i-th passage, where L is the maximum length of the passage and h the hidden dimension.The probabilities of a token being the starting/ending positions of an answer span and a passage being selected are defined as: P start,i (s) = softmax P i w start s ,(3) P end,i (t) = softmax P i w end t , (4) P selected (i) = softmax P w selected i ,(5) where P = [P [CLS] 1 , . . . , P [CLS] k ] ∈ R h×k and w start , w end , w selected ∈ R h are learnable vectors.We compute a span score of the s-th to t-th words from the i-th passage as P start,i (s) × P end,i (t), and a passage selection score of the i-th passage as P selected (i). During training, we sample one positive and m -1 negative passages from the top 100 passages returned by the retrieval system (BM25 or DPR) for each question.m is a hyper-parameter and we use m = 24 in all the experiments.The training objective is to maximize the marginal log-likelihood of all the correct answer spans in the positive passage (the answer string may appear multiple times in one passage), combined with the log-likelihood of the positive passage being selected.We use the batch size of 16 for large (NQ, TriviaQA, SQuAD) and 4 for small (TREC, WQ) datasets, and tune k on the development set.For experiments on small datasets under the Multi setting, in which using other datasets is allowed, we fine-tune the reader trained on Natural Questions to the target dataset.All experiments were done on eight 32GB GPUs.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "33c70c08-f7f6-5e53-a83e-f67d254fbada",
+            "score": 18.028486,
+            "chunk_id": "2301.12652::s004::document-retrieval::c000",
+            "document_id": "2301.12652",
+            "section_title": "Document Retrieval",
+            "section_index": 4,
+            "chunk_index": 0,
+            "token_count": 280,
+            "overlap_prev_tokens": 0,
+            "text": "Given an input context x, the retriever aims to retrieve a small set of documents from a corpus D = {d 1 ...d m } that are relevant to x.Following prior work (Qu et al., 2021;Izacard & Grave, 2021b;Ni et al., 2021), we use a dense retriever based on the dual encoder architecture, where an encoder is used to encode both the input context x and the document d.Specifically, the encoder maps each document d ∈ D to an embedding E(d) by taking the mean pooling of the last hidden representation over the tokens in d.At query time, the same encoder is applied to the input context x to obtain a query embedding E(x).The similarity between the query embedding and the document embedding is computed by their cosine similarity: s(d, x) = cos(E(d), E(x))(1) The top-k documents that have the highest similarity scores when compared with the input x are retrieved in this step. For efficient retrieval, we precompute the embedding of each document d ∈ D and construct FAISS index (Johnson et al., 2019) over these embeddings.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "63da6469-1cd5-5032-843d-41c9362bc42c",
+            "score": 17.773163,
+            "chunk_id": "2208.03299::s006::architecture::c000",
+            "document_id": "2208.03299",
+            "section_title": "Architecture",
+            "section_index": 6,
+            "chunk_index": 0,
+            "token_count": 540,
+            "overlap_prev_tokens": 0,
+            "text": "Our model is based on two sub-models: the retriever and the language model.When performing a task, from question answering to generating Wikipedia articles, our model starts by retrieving the top-k relevant documents from a large corpus of text with the retriever.Then, these documents are fed to the language model, along with the query, which in turns generates the output.Both the retriever and the language model are based on pre-trained transformer networks, which we describe in more detail below. Retriever.Our retriever module is based on the Contriever (Izacard et al., 2022), an information retrieval technique based on continuous dense embeddings.The Contriever uses a dual-encoder architecture, where the query and documents are embedded independently by a transformer encoder (Huang et al., 2013;Karpukhin et al., 2020).Average pooling is applied over the outputs of the last layer to obtain one vector representation per query or document.A similarity score between the query and each document is then obtained by computing the dot product between their corresponding embeddings.The Contriever model is pre-trained using the MoCo contrastive loss (He et al., 2020), and uses unsupervised data only.As shown in the following section, an advantage of dense retrievers is that both query and document encoders can be trained without document annotation, using standard techniques such as gradient descent and distillation. Language model.For the language model, we rely on the T5 sequence-to-sequence architecture (Raffel et al., 2019).We rely on the Fusion-in-Decoder modification of sequence-to-sequence models, and process each document independently in the encoder (Izacard & Grave, 2020).We then concatenate the outputs of the encoder corresponding to the different documents, and perform cross-attention over this single sequence in the decoder.Following Izacard & Grave (2020), we concatenate the query to each document in the encoder.Another way to process the retrieved documents in the language model would be to concatenate the query and all the documents, and to use this long sequence as input of the model.Unfortunately, this approach does not scale with the number of documents, since the self-attention in the encoder results in a quadratic complexity with respect to the number of documents.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2004.04906::s005::training::c000",
+            "score": 0.74507606,
+            "document_id": "2004.04906",
+            "section_title": "Training"
+          },
+          {
+            "chunk_id": "2007.00808::s002::preliminaries::c000",
+            "score": 0.70507747,
+            "document_id": "2007.00808",
+            "section_title": "PRELIMINARIES"
+          },
+          {
+            "chunk_id": "2301.12652::s004::document-retrieval::c000",
+            "score": 0.6916367,
+            "document_id": "2301.12652",
+            "section_title": "Document Retrieval"
+          },
+          {
+            "chunk_id": "2004.04906::s004::overview::c000",
+            "score": 0.68104756,
+            "document_id": "2004.04906",
+            "section_title": "Overview"
+          },
+          {
+            "chunk_id": "2007.00808::s001::introduction::c000",
+            "score": 0.672452,
+            "document_id": "2007.00808",
+            "section_title": "INTRODUCTION"
+          },
+          {
+            "chunk_id": "2004.04906::s000::abstract::c000",
+            "score": 0.66592836,
+            "document_id": "2004.04906",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2112.09118::s002::method::c000",
+            "score": 0.66492254,
+            "document_id": "2112.09118",
+            "section_title": "Method"
+          },
+          {
+            "chunk_id": "2303.07678::s004::llm-output::c000",
+            "score": 0.6633198,
+            "document_id": "2303.07678",
+            "section_title": "LLM Output"
+          },
+          {
+            "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+            "score": 0.6603043,
+            "document_id": "2007.00808",
+            "section_title": "Inefficacy of Local In-Batch Negatives:"
+          },
+          {
+            "chunk_id": "2212.03533::s005::contrastive-pre-training-with-unlabeled-data::c000",
+            "score": 0.6597288,
+            "document_id": "2212.03533",
+            "section_title": "Contrastive Pre-training with Unlabeled Data"
+          },
+          {
+            "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+            "score": 0.6569271,
+            "document_id": "2004.04906",
+            "section_title": "Experiments: Passage Retrieval"
+          },
+          {
+            "chunk_id": "2212.09146::s011::role-of-retriever::c000",
+            "score": 0.65579367,
+            "document_id": "2212.09146",
+            "section_title": "Role of Retriever"
+          },
+          {
+            "chunk_id": "2007.00808::s000::abstract::c000",
+            "score": 0.65536535,
+            "document_id": "2007.00808",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2004.04906::s021::conclusion::c000",
+            "score": 0.6519614,
+            "document_id": "2004.04906",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2007.00808::s012::related-work::c000",
+            "score": 0.65055245,
+            "document_id": "2007.00808",
+            "section_title": "RELATED WORK"
+          },
+          {
+            "chunk_id": "2004.04906::s001::introduction::c000",
+            "score": 0.6415722,
+            "document_id": "2004.04906",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2004.04906::s015::impact-of-gold-passages::c000",
+            "score": 0.6364753,
+            "document_id": "2004.04906",
+            "section_title": "Impact of gold passages"
+          },
+          {
+            "chunk_id": "2212.10496::s002::related-works::c000",
+            "score": 0.63018686,
+            "document_id": "2212.10496",
+            "section_title": "Related Works"
+          },
+          {
+            "chunk_id": "2007.00808::s013::conclusion::c000",
+            "score": 0.6286932,
+            "document_id": "2007.00808",
+            "section_title": "CONCLUSION"
+          },
+          {
+            "chunk_id": "2005.11401::s003::retriever-dpr::c000",
+            "score": 0.6275227,
+            "document_id": "2005.11401",
+            "section_title": "Retriever: DPR"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2004.04906::s004::overview::c000",
+            "2004.04906::s005::training::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 20,
+          "precision": 0.1,
+          "recall": 0.6666666666666666,
+          "f1": 0.1739130434782609,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    }
+  ],
+  "rrf_ranking_top30": [
+    {
+      "rank": 1,
+      "chunk_id": "2301.12652::s004::document-retrieval::c000",
+      "score": 0.73388284,
+      "document_id": "2301.12652",
+      "section_title": "Document Retrieval",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.17068713450292397,
+      "gold_match": false
+    },
+    {
+      "rank": 2,
+      "id": "5986262f-128a-5478-af34-25e29b7e8dbb",
+      "score": 18.999338,
+      "chunk_id": "2112.09118::s002::method::c000",
+      "document_id": "2112.09118",
+      "section_title": "Method",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 505,
+      "overlap_prev_tokens": 0,
+      "text": "In this section, we describe how to train a dense retriever with no supervision.We review the model architecture and then describe contrastive learning -a key component of its training. The objective of a retriever is to find relevant documents in a large collection for a given query.Thus, the retriever takes as input the set of documents and the query and outputs a relevance score for each document.A standard approach is to encode each query-document pair with a neural network (Nogueira & Cho, 2019).This procedure requires re-encoding every document for any new query and hence does not scale to large collections of documents.Instead, we follow standard approaches (Huang et al., 2013;Karpukhin et al., 2020) in information retrieval and use a bi-encoder architecture where documents and queries are encoded independently.The relevance score between a query and a document is given by the dot product between their representations after applying the encoder.More precisely, given a query q and document d, we encode each of them independently using the same model, f θ , parameterized by θ.The relevance score s(q, d) between a query q and a document d is then the dot product of the resulting representations: s(q, d) = f θ (q), f θ (d) . In practice, we use a transformer network for f θ to embed both queries and documents.Alternatively, two different encoders can be used to encode queries and documents respectively as in DPR (Karpukhin et al., 2020).Empirically, we observed that using the same encoder, such as in Xiong et al. (2020) and Reimers & Gurevych (2019), generally improves robustness in the context of zero-shot transfer or few-shot learning, while having no impact on other settings.Finally, the representation f θ (q) (resp.f θ (d)) for a query (resp.document) is obtained by averaging the hidden representations of the last layer.Following previous work on dense retrieval with neural networks, we use the BERT base uncased architecture and refer the reader to Devlin et al. (2019) for more details.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.151010101010101,
+      "gold_match": false
+    },
+    {
+      "rank": 3,
+      "id": "03ff1d12-a21b-53eb-9a51-5de3a5ddb13e",
+      "score": 19.928736,
+      "chunk_id": "2004.04906::s001::introduction::c000",
+      "document_id": "2004.04906",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1126,
+      "overlap_prev_tokens": 0,
+      "text": "Open-domain question answering (QA) (Voorhees, 1999) is a task that answers factoid questions using a large collection of documents.While early QA systems are often complicated and consist of multiple components (Ferrucci (2012); Moldovan et al. (2003), inter alia), the advances of reading comprehension models suggest a much simplified two-stage framework: (1) a context retriever first selects a small subset of passages where some of them contain the answer to the question, and then (2) a machine reader can thoroughly examine the retrieved contexts and identify the correct answer (Chen et al., 2017).Although reducing open-domain QA to machine reading is a very reasonable strategy, a huge performance degradation is often observed in practice 2 , indicating the needs of improving retrieval. Retrieval in open-domain QA is usually implemented using TF-IDF or BM25 (Robertson and Zaragoza, 2009), which matches keywords efficiently with an inverted index and can be seen as representing the question and context in highdimensional, sparse vectors (with weighting).Conversely, the dense, latent semantic encoding is complementary to sparse representations by design.For example, synonyms or paraphrases that consist of completely different tokens may still be mapped to vectors close to each other.Consider the question \"Who is the bad guy in lord of the rings?\", which can be answered from the context \"Sala Baker is best known for portraying the villain Sauron in the Lord of the Rings trilogy.\"A term-based system would have difficulty retrieving such a context, while a dense retrieval system would be able to better match \"bad guy\" with \"villain\" and fetch the correct context.Dense encodings are also learnable by adjusting the embedding functions, which provides additional flexibility to have a task-specific representation.With special in-memory data structures and indexing schemes, retrieval can be done efficiently using maximum inner product search (MIPS) algorithms (e.g., Shrivastava and Li (2014); Guo et al. (2016)). However, it is generally believed that learning a good dense vector representation needs a large number of labeled pairs of question and contexts.Dense retrieval methods have thus never be shown to outperform TF-IDF/BM25 for opendomain QA before ORQA (Lee et al., 2019), which proposes a sophisticated inverse cloze task (ICT) objective, predicting the blocks that contain the masked sentence, for additional pretraining.The question encoder and the reader model are then finetuned using pairs of questions and answers jointly.Although ORQA successfully demonstrates that dense retrieval can outperform BM25, setting new state-of-the-art results on multiple open-domain QA datasets, it also suffers from two weaknesses.First, ICT pretraining is computationally intensive and it is not completely clear that regular sentences are good surrogates of questions in the objective function.Second, because the context encoder is not fine-tuned using pairs of questions and answers, the corresponding representations could be suboptimal. In this paper, we address the question: can we train a better dense embedding model using only pairs of questions and passages (or answers), without additional pretraining?By leveraging the now standard BERT pretrained model (Devlin et al., 2019) and a dual-encoder architecture (Bromley et al., 1994), we focus on developing the right training scheme using a relatively small number of question and passage pairs.Through a series of careful ablation studies, our final solution is surprisingly simple: the embedding is optimized for maximizing inner products of the question and relevant passage vectors, with an objective comparing all pairs of questions and passages in a batch.Our Dense Passage Retriever (DPR) is exceptionally strong.It not only outperforms BM25 by a large margin (65.2% vs. 42.9% in Top-5 accuracy), but also results in a substantial improvement on the end-to-end QA accuracy compared to ORQA (41.5% vs. 33.3%) in the open Natural Questions setting (Lee et al., 2019;Kwiatkowski et al., 2019). Our contributions are twofold.First, we demonstrate that with the proper training setup, simply fine-tuning the question and passage encoders on existing question-passage pairs is sufficient to greatly outperform BM25.Our empirical results also suggest that additional pretraining may not be needed.Second, we verify that, in the context of open-domain question answering, a higher retrieval precision indeed translates to a higher end-to-end QA accuracy.By applying a modern reader model to the top retrieved passages, we achieve comparable or better results on multiple QA datasets in the open-retrieval setting, compared to several, much complicated systems.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.1365361393824392,
+      "gold_match": false
+    },
+    {
+      "rank": 4,
+      "chunk_id": "2004.04906::s005::training::c000",
+      "score": 0.718543,
+      "document_id": "2004.04906",
+      "section_title": "Training",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "gold_match": true
+    },
+    {
+      "rank": 5,
+      "id": "6afb2a85-f7ba-573b-b64a-dd0b2a6aa5e8",
+      "score": 19.258509,
+      "chunk_id": "2004.04906::s025::d-joint-training-of-retriever-and-reader::c000",
+      "document_id": "2004.04906",
+      "section_title": "D Joint Training of Retriever and Reader",
+      "section_index": 25,
+      "chunk_index": 0,
+      "token_count": 370,
+      "overlap_prev_tokens": 0,
+      "text": "We fix the passage encoder in our joint-training scheme while allowing only the question encoder to receive backpropagation signal from the combined (retriever + reader) loss function.This allows us to leverage the HNSW-based FAISS index for efficient low-latency retrieving, without reindexing the passages during model updates.Our loss function largely follows ORQA's approach, which uses log probabilities of positive passages selected from the retriever model, and correct spans and passages selected from the reader model.Since the passage encoder is fixed, we could use larger amount of retrieved passages when calculating the retriever loss.Specifically, we get top 100 passages for each question in a mini-batch and use the method similar to in-batch negative training: all retrieved passages' vectors participate in the loss calculation for all questions in a batch.Our training batch size is set to 16, which effectively gives 1,600 passages per question to calculate retriever loss.The reader still uses 24 passages per question, which are selected from the top 5 positive and top 30 negative passages (from the set of top 100 passages retrieved from the same question).The question encoder's initial state is taken from a DPR model previously trained on the NQ dataset.The reader's initial state is a BERT-base model.In terms of the end-to-end QA results, our joint-training scheme does not provide better results compared to the usual retriever/reader training pipeline, resulting in the same 39.8 exact match score on NQ dev as in our regular reader model training.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.11513157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 6,
+      "id": "dd276d4b-e57f-5e55-8755-9866e1c25207",
+      "score": 19.787971,
+      "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+      "document_id": "2004.04906",
+      "section_title": "End-to-end QA System",
+      "section_index": 19,
+      "chunk_index": 0,
+      "token_count": 692,
+      "overlap_prev_tokens": 0,
+      "text": "We implement an end-to-end question answering system in which we can plug different retriever systems directly.Besides the retriever, our QA system consists of a neural reader that outputs the answer to the question.Given the top k retrieved passages (up to 100 in our experiments), the reader assigns a passage selection score to each passage.In addition, it extracts an answer span from each passage and assigns a span score.The best span from the passage with the highest passage selection score is chosen as the final answer.The passage selection model serves as a reranker through crossattention between the question and the passage.Although cross-attention is not feasible for retrieving relevant passages in a large corpus due to its nondecomposable nature, it has more capacity than the dual-encoder model sim(q, p) as in Eq. ( 1).Applying it to selecting the passage from a small number of retrieved candidates has been shown to work well (Wang et al., 2019(Wang et al., , 2018;;Lin et al., 2018). Specifically, let P i ∈ R L×h (1 ≤ i ≤ k) be a BERT (base, uncased in our experiments) representation for the i-th passage, where L is the maximum length of the passage and h the hidden dimension.The probabilities of a token being the starting/ending positions of an answer span and a passage being selected are defined as: P start,i (s) = softmax P i w start s ,(3) P end,i (t) = softmax P i w end t , (4) P selected (i) = softmax P w selected i ,(5) where P = [P [CLS] 1 , . . . , P [CLS] k ] ∈ R h×k and w start , w end , w selected ∈ R h are learnable vectors.We compute a span score of the s-th to t-th words from the i-th passage as P start,i (s) × P end,i (t), and a passage selection score of the i-th passage as P selected (i). During training, we sample one positive and m -1 negative passages from the top 100 passages returned by the retrieval system (BM25 or DPR) for each question.m is a hyper-parameter and we use m = 24 in all the experiments.The training objective is to maximize the marginal log-likelihood of all the correct answer spans in the positive passage (the answer string may appear multiple times in one passage), combined with the log-likelihood of the positive passage being selected.We use the batch size of 16 for large (NQ, TriviaQA, SQuAD) and 4 for small (TREC, WQ) datasets, and tune k on the development set.For experiments on small datasets under the Multi setting, in which using other datasets is allowed, we fine-tune the reader trained on Natural Questions to the target dataset.All experiments were done on eight 32GB GPUs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.1111111111111111,
+      "gold_match": false
+    },
+    {
+      "rank": 7,
+      "chunk_id": "2004.04906::s004::overview::c000",
+      "score": 0.71050394,
+      "document_id": "2004.04906",
+      "section_title": "Overview",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.10526315789473684,
+      "gold_match": true
+    },
+    {
+      "rank": 8,
+      "chunk_id": "2004.04906::s000::abstract::c000",
+      "score": 0.6987716,
+      "document_id": "2004.04906",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.09761904761904762,
+      "gold_match": false
+    },
+    {
+      "rank": 9,
+      "id": "4933143e-98c0-5f03-a593-eb0883326c39",
+      "score": 20.86807,
+      "chunk_id": "2004.04906::s020::results::c000",
+      "document_id": "2004.04906",
+      "section_title": "Results",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 1620,
+      "overlap_prev_tokens": 0,
+      "text": "Table 4 summarizes our final end-to-end QA results, measured by exact match with the reference answer after minor normalization as in (Chen et al., 2017;Lee et al., 2019) ).For WQ and TREC in the Multi setting, we fine-tune the reader trained on NQ. see that higher retriever accuracy typically leads to better final QA results: in all cases except SQuAD, answers extracted from the passages retrieved by DPR are more likely to be correct, compared to those from BM25.For large datasets like NQ and TriviaQA, models trained using multiple datasets (Multi) perform comparably to those trained using the individual training set (Single).Conversely, on smaller datasets like WQ and TREC, the multidataset setting has a clear advantage.Overall, our DPR-based models outperform the previous stateof-the-art results on four out of the five datasets, with 1% to 12% absolute differences in exact match accuracy.It is interesting to contrast our results to those of ORQA (Lee et al., 2019) and also the concurrently developed approach, REALM (Guu et al., 2020).While both methods include additional pretraining tasks and employ an expensive end-to-end training regime, DPR manages to outperform them on both NQ and TriviaQA, simply by focusing on learning a strong passage retrieval model using pairs of questions and answers.The additional pretraining tasks are likely more useful only when the target training sets are small.Although the results of DPR on WQ and TREC in the single-dataset setting are less competitive, adding more question-answer pairs helps boost the performance, achieving the new state of the art. To compare our pipeline training approach with joint learning, we run an ablation on Natural Questions where the retriever and reader are jointly trained, following Lee et al. (2019).This approach obtains a score of 39.8 EM, which suggests that our strategy of training a strong retriever and reader in isolation can leverage effectively available supervision, while outperforming a comparable joint training approach with a simpler design (Appendix D). One thing worth noticing is that our reader does consider more passages compared to ORQA, although it is not completely clear how much more time it takes for inference.While DPR processes up to 100 passages for each question, the reader is able to fit all of them into one batch on a single 32GB GPU, thus the latency remains almost identical to the single passage case (around 20ms).The exact impact on throughput is harder to measure: ORQA uses 2-3x longer passages compared to DPR (288 word pieces compared to our 100 tokens) and the computational complexity is superlinear in passage length.We also note that we found k = 50 to be optimal for NQ, and k = 10 leads to only marginal loss in exact match accuracy (40.8 vs. 41.5 EM on NQ), which should be roughly comparable to ORQA's 5-passage setup. Passage retrieval has been an important component for open-domain QA (Voorhees, 1999).It not only effectively reduces the search space for answer extraction, but also identifies the support context for users to verify the answer.Strong sparse vector space models like TF-IDF or BM25 have been used as the standard method applied broadly to various QA tasks (e.g., Chen et al., 2017;Yang et al., 2019a,b;Nie et al., 2019;Min et al., 2019a;Wolfson et al., 2020).Augmenting text-based retrieval with external structured information, such as knowledge graph and Wikipedia hyperlinks, has also been explored recently (Min et al., 2019b;Asai et al., 2020).The use of dense vector representations for retrieval has a long history since Latent Semantic Analysis (Deerwester et al., 1990).Using labeled pairs of queries and documents, discriminatively trained dense encoders have become popular recently (Yih et al., 2011;Huang et al., 2013;Gillick et al., 2019), with applications to cross-lingual document retrieval, ad relevance prediction, Web search and entity retrieval.Such approaches complement the sparse vector methods as they can potentially give high similarity scores to semantically relevant text pairs, even without exact token matching.The dense representation alone, however, is typically inferior to the sparse one.While not the focus of this work, dense representations from pretrained models, along with cross-attention mechanisms, have also been shown effective in passage or dialogue re-ranking tasks (Nogueira and Cho, 2019;Humeau et al., 2020).Finally, a concurrent work (Khattab and Zaharia, 2020) demonstrates the feasibility of full dense retrieval in IR tasks.Instead of employing the dual-encoder framework, they introduced a late-interaction operator on top of the BERT encoders. Dense retrieval for open-domain QA has been explored by Das et al. (2019), who propose to retrieve relevant passages iteratively using reformulated question vectors.As an alternative approach that skips passage retrieval, Seo et al. (2019) propose to encode candidate answer phrases as vectors and directly retrieve the answers to the input questions efficiently.Using additional pretraining with the objective that matches surrogates of questions and relevant passages, Lee et al. (2019) jointly train the question encoder and reader.Their approach outperforms the BM25 plus reader paradigm on multiple open-domain QA datasets in QA accuracy, and is further extended by REALM (Guu et al., 2020), which includes tuning the passage encoder asynchronously by re-indexing the passages during training.The pretraining objective has also recently been improved by Xiong et al. (2020b).In contrast, our model provides a simple and yet effective solution that shows stronger empirical performance, without relying on additional pretraining or complex joint training schemes. DPR has also been used as an important module in very recent work.For instance, extending the idea of leveraging hard negatives, Xiong et al. (2020a) use the retrieval model trained in the previous iteration to discover new negatives and construct a different set of examples in each training iteration.Starting from our trained DPR model, they show that the retrieval performance can be further improved.Recent work (Izacard and Grave, 2020;Lewis et al., 2020b) have also shown that DPR can be combined with generation models such as BART (Lewis et al., 2020a) and T5 (Raffel et al., 2019), achieving good performance on open-domain QA and other knowledge-intensive tasks.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.09375,
+      "gold_match": false
+    },
+    {
+      "rank": 10,
+      "chunk_id": "2007.00808::s002::preliminaries::c000",
+      "score": 0.6423631,
+      "document_id": "2007.00808",
+      "section_title": "PRELIMINARIES",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.09215686274509804,
+      "gold_match": false
+    },
+    {
+      "rank": 11,
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "score": 0.64109457,
+      "document_id": "2208.03299",
+      "section_title": "Architecture",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.08225806451612903,
+      "gold_match": false
+    },
+    {
+      "rank": 12,
+      "chunk_id": "2004.04906::s021::conclusion::c000",
+      "score": 0.69863075,
+      "document_id": "2004.04906",
+      "section_title": "Conclusion",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.08210180623973727,
+      "gold_match": false
+    },
+    {
+      "rank": 13,
+      "chunk_id": "2303.07678::s004::llm-output::c000",
+      "score": 0.6683766,
+      "document_id": "2303.07678",
+      "section_title": "LLM Output",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.08051529790660225,
+      "gold_match": false
+    },
+    {
+      "rank": 14,
+      "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+      "score": 0.6733587,
+      "document_id": "2004.04906",
+      "section_title": "Experiments: Passage Retrieval",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.08012820512820512,
+      "gold_match": false
+    },
+    {
+      "rank": 15,
+      "chunk_id": "2212.09146::s011::role-of-retriever::c000",
+      "score": 0.6718168,
+      "document_id": "2212.09146",
+      "section_title": "Role of Retriever",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.07703703703703704,
+      "gold_match": false
+    },
+    {
+      "rank": 16,
+      "chunk_id": "2005.11401::s003::retriever-dpr::c000",
+      "score": 0.6694749,
+      "document_id": "2005.11401",
+      "section_title": "Retriever: DPR",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.06703296703296703,
+      "gold_match": false
+    },
+    {
+      "rank": 17,
+      "chunk_id": "2212.10496::s002::related-works::c000",
+      "score": 0.64028823,
+      "document_id": "2212.10496",
+      "section_title": "Related Works",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.059714795008912656,
+      "gold_match": false
+    },
+    {
+      "rank": 18,
+      "id": "2b9e8670-1f8b-55f4-8b68-35e69e8b2125",
+      "score": 20.796406,
+      "chunk_id": "2104.08663::s009::experimental-setup::c000",
+      "document_id": "2104.08663",
+      "section_title": "Experimental Setup",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 1412,
+      "overlap_prev_tokens": 0,
+      "text": "We use BEIR to compare diverse, recent, state-of-the-art retrieval architectures with a focus on transformer-based neural approaches.We evaluate on publicly available pre-trained checkpoints, which we provide in Table 6.Due to the length limitations of transformer-based networks, we use only the first 512 word pieces within all documents in our experiments across all neural architectures. We group the models based on their architecture: (i) lexical, (ii) sparse, (iii) dense, (iv) late-interaction, and (v) re-ranking.Besides the included models, the BEIR benchmark is model agnostic and in future different model configurations can be easily incorporated within the benchmark. (i) Lexical Retrieval: (a) BM25 [55] is a commonly-used bag-of-words retrieval function based on token-matching between two high-dimensional sparse vectors with TF-IDF token weights.We use Anserini [36] with the default Lucene parameters (k=0.9 and b=0.4).We index the title (if available) and passage as separate fields for documents.In our leaderboard, we also tested Elasticsearch BM25 and Anserini + RM3 expansion, but found Anserini BM25 to perform the best. (ii) Sparse Retrieval: (a) DeepCT [11] uses a bert-base-uncased model trained on MS MARCO to learn the term weight frequencies (tf).It generates a pseudo-document with keywords multiplied with the learnt term-frequencies.We use the original setup of Dai and Callan [11] in combination with BM25 with default Anserini parameters which we empirically found to perform better over the tuned MS MARCO parameters.(b) SPARTA [79] computes similarity scores between the non-contextualized query embeddings from BERT with the contextualized document embeddings.These scores can be pre-computed for a given document, which results in a 30k dimensional sparse vector.As the original implementation is not publicly available, we re-implemented the approach.We fine-tune a DistilBERT [56] model on the MS MARCO dataset and use sparse-vectors with 2,000 non-zero entries.(c) DocT5query [47] is a popular document expansion technique using a T5 (base) [52] model trained on MS MARCO to generate synthetic queries and append them to the original document for lexical search.We replicate the setup of Nogueira and Lin [47] and generate 40 queries for each document and use BM25 with default Anserini parameters. (iii) Dense Retrieval: (a) DPR [31] is a two-tower bi-encoder trained with a single BM25 hard negative and in-batch negatives.We found the open-sourced Multi model to perform better over the single NQ model in our setting.The Multi-DPR model is a bert-base-uncased model trained on four QA datasets (including titles): NQ [34], TriviaQA [30], WebQuestions [4] and CuratedTREC [3].(b) ANCE [73] is a bi-encoder constructing hard negatives from an Approximate Nearest Neighbor (ANN) index of the corpus, which in parallel updates to select hard negative training instances during fine-tuning of the model.We use the publicly available RoBERTa [41] model trained on MS MARCO [45] for 600K steps for our experiments.(c) TAS-B [23] is a bi-encoder trained with Balanced Topic Aware Sampling using dual supervision from a cross-encoder and a ColBERT model.The model was trained with a combination of both a pairwise Margin-MSE [24] loss and an in-batch negative loss function.(d) GenQ: is an unsupervised domain-adaption approach for dense retrieval models by training on synthetically generated data.First, we fine-tune a T5 (base) [52] model on MS MARCO for 2 epochs.Then, for a target dataset we generate 5 queries for each document using a combination of top-k and nucleus-sampling (top-k: 25; top-p: 0.95).Due to resource constraints, we cap the maximum number of target documents in each dataset to 100K.For retrieval, we continue to fine-tune the TAS-B model using in-batch negatives on the synthetic queries and document pair data.Note, GenQ creates an independent model for each task. (iv) Late-Interaction: (a) ColBERT [32] encodes and represents the query and passage into a bag of multiple contextualized token embeddings.The late-interactions are aggregated with sum of the max-pooling query term and a dot-product across all passage terms.We use the ColBERT model as a dense-retriever (end-to-end retrieval as defined [32]): first top-k candidates are retrieved using ANN with faiss [29] (faiss depth = 100) and ColBERT re-ranks by computing the late aggregated interactions.We train a bert-base-uncased model, with maximum sequence length of 300 on the MS MARCO dataset for 300K steps. (v) Re-ranking model: (a) BM25 + CE [70] reranks the top-100 retrieved hits from a first-stage BM25 (Anserini) model.We evaluated 14 different cross-attentional re-ranking models that are publicly available on the HuggingFace model hub and found that a 6-layer, 384-h MiniLM [70] cross-encoder model offers the best performance on MS MARCO.The model was trained on MS MARCO using a knowledge distillation setup with an ensemble of three teacher models: BERT-base, BERT-large, and ALBERT-large models following the setup in Hofstätter et al. [24].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "gold_match": false
+    },
+    {
+      "rank": 19,
+      "chunk_id": "2007.00808::s001::introduction::c000",
+      "score": 0.672452,
+      "document_id": "2007.00808",
+      "section_title": "INTRODUCTION",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 20,
+      "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "score": 0.6870542,
+      "document_id": "2004.04906",
+      "section_title": "Dense Passage Retriever (DPR)",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "gold_match": false
+    },
+    {
+      "rank": 21,
+      "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+      "score": 0.6603043,
+      "document_id": "2007.00808",
+      "section_title": "Inefficacy of Local In-Batch Negatives:",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "gold_match": false
+    },
+    {
+      "rank": 22,
+      "chunk_id": "2212.03533::s005::contrastive-pre-training-with-unlabeled-data::c000",
+      "score": 0.6597288,
+      "document_id": "2212.03533",
+      "section_title": "Contrastive Pre-training with Unlabeled Data",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.04,
+      "gold_match": false
+    },
+    {
+      "rank": 23,
+      "chunk_id": "2301.12652::s009::loss-function::c000",
+      "score": 0.66110784,
+      "document_id": "2301.12652",
+      "section_title": "Loss Function",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "gold_match": false
+    },
+    {
+      "rank": 24,
+      "chunk_id": "2007.00808::s000::abstract::c000",
+      "score": 0.65536535,
+      "document_id": "2007.00808",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "gold_match": false
+    },
+    {
+      "rank": 25,
+      "chunk_id": "2005.11401::s005::training::c000",
+      "score": 0.6552582,
+      "document_id": "2005.11401",
+      "section_title": "Training",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "gold_match": false
+    },
+    {
+      "rank": 26,
+      "chunk_id": "2007.00808::s012::related-work::c000",
+      "score": 0.65055245,
+      "document_id": "2007.00808",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "gold_match": false
+    },
+    {
+      "rank": 27,
+      "chunk_id": "2004.04906::s015::impact-of-gold-passages::c000",
+      "score": 0.6364753,
+      "document_id": "2004.04906",
+      "section_title": "Impact of gold passages",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.03125,
+      "gold_match": false
+    },
+    {
+      "rank": 28,
+      "chunk_id": "2004.04906::s013::sample-efficiency::c000",
+      "score": 0.6407366,
+      "document_id": "2004.04906",
+      "section_title": "Sample efficiency",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "gold_match": false
+    },
+    {
+      "rank": 29,
+      "chunk_id": "2007.00808::s013::conclusion::c000",
+      "score": 0.6286932,
+      "document_id": "2007.00808",
+      "section_title": "CONCLUSION",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "gold_match": false
+    },
+    {
+      "rank": 30,
+      "chunk_id": "2112.09118::s001::introduction::c000",
+      "score": 0.63939893,
+      "document_id": "2112.09118",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "gold_match": false
+    }
+  ],
+  "recall_at_15": {
+    "k": 15,
+    "golden_found": [
+      "2004.04906::s004::overview::c000",
+      "2004.04906::s005::training::c000"
+    ],
+    "golden_missed": [
+      "2004.04906::s014::in-batch-negative-training::c000"
+    ],
+    "recall": 0.6666666666666666,
+    "metric_status": "measured"
+  },
+  "recall_at_30": {
+    "k": 30,
+    "golden_found": [
+      "2004.04906::s004::overview::c000",
+      "2004.04906::s005::training::c000"
+    ],
+    "golden_missed": [
+      "2004.04906::s014::in-batch-negative-training::c000"
+    ],
+    "recall": 0.6666666666666666,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 8,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 8,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 5,
+      "aggregation": "unique union across all decomposed subqueries"
+    },
+    "dense_at_20_union": {
+      "k": 27,
+      "relevant_found": [
+        "2004.04906::s004::overview::c000",
+        "2004.04906::s005::training::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 27,
+      "precision": 0.07407407407407407,
+      "recall": 0.6666666666666666,
+      "f1": 0.13333333333333333,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 20,
+      "aggregation": "unique union across all decomposed subqueries"
+    }
+  },
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2004.04906::s004::overview::c000",
+      "2004.04906::s005::training::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 30,
+    "precision": 0.06666666666666667,
+    "recall": 0.6666666666666666,
+    "f1": 0.1212121212121212,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.25,
+    "dcg": 0.7640098914067264,
+    "mrr_definition": "reciprocal rank of the first golden chunk within top 30; zero if none",
+    "dcg_definition": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks"
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.06666666666666667,
+    "chunk_recall_at_30": 0.6666666666666666,
+    "mrr_at_30": 0.25,
+    "dcg_at_30": 0.7640098914067264,
+    "chunk_f1_at_30": 0.1212121212121212,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "run_provider": "nvidia",
+  "checkpoint_signature": "6ab31dcfa0a3265f1a8ddef840144931d7664c7fd845b5d92b877d5abd3e3074",
+  "checkpoint_status": "complete"
+}

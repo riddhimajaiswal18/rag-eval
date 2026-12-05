@@ -1,0 +1,1020 @@
+{
+  "query_identifier": "cross_013",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_013 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "To find whether failures of a corrected RAG pipeline come from retriever or generator, which diagnostics apply?",
+  "decomposition_provider": "nvidia",
+  "decomposition": {
+    "subqueries": [
+      {
+        "subquery": "failures of a corrected RAG pipeline come from retriever or generator",
+        "expand": false,
+        "reason": "The core question needs to be preserved as it specifies the context (corrected RAG pipeline) and the comparison (retriever vs generator).",
+        "expanded_query": null
+      },
+      {
+        "subquery": "which diagnostics apply",
+        "expand": true,
+        "reason": "Diagnostics is a general term; expanding it to include specific evaluation or debugging methods will improve vocabulary coverage.",
+        "expanded_query": "which diagnostic methods apply"
+      }
+    ]
+  },
+  "gold_chunk_ids": [
+    "2401.15884::s009::knowledge-refinement::c000",
+    "2401.15884::s010::web-search::c000",
+    "2408.08067::s009::retriever-metrics::c000",
+    "2408.08067::s010::generator-metrics::c000",
+    "2408.08067::s016::suggestions-to-rag-builders::c000"
+  ],
+  "golden_chunk_count": 5,
+  "candidate_summary": {
+    "unique_candidate_count": 46,
+    "golden_found": [],
+    "golden_missed": [
+      "2401.15884::s009::knowledge-refinement::c000",
+      "2401.15884::s010::web-search::c000",
+      "2408.08067::s009::retriever-metrics::c000",
+      "2408.08067::s010::generator-metrics::c000",
+      "2408.08067::s016::suggestions-to-rag-builders::c000"
+    ],
+    "recall": 0.0,
+    "metric_status": "measured"
+  },
+  "retrieval": {
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false,
+    "metric_definitions": {
+      "chunk_precision_at_30": "golden chunks among distinct returned top-30 chunks; unlabeled results are treated as non-matches",
+      "chunk_recall_at_30": "golden chunks in top 30 divided by the distinct golden chunk count",
+      "chunk_f1_at_30": "harmonic mean of chunk precision@30 and chunk recall@30",
+      "mrr_at_30": "reciprocal rank of the first golden chunk within top 30; zero if none",
+      "dcg_at_30": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks",
+      "dcg_relevance": "binary: 1 for a golden chunk, 0 otherwise",
+      "raw_candidate_metrics": "BM25@5 and dense@20 per subquery; union metrics combine unique chunks across subqueries"
+    }
+  },
+  "subqueries": [
+    {
+      "subquery": "failures of a corrected RAG pipeline come from retriever or generator",
+      "expand": false,
+      "reason": "The core question needs to be preserved as it specifies the context (corrected RAG pipeline) and the comparison (retriever vs generator).",
+      "expanded_query": null,
+      "retrieval_query": "failures of a corrected RAG pipeline come from retriever or generator",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "d546d700-4d26-5be4-b014-975316a4b4ac",
+            "score": 14.713343,
+            "chunk_id": "2005.11401::s001::introduction::c000",
+            "document_id": "2005.11401",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1131,
+            "overlap_prev_tokens": 0,
+            "text": "Pre-trained neural language models have been shown to learn a substantial amount of in-depth knowledge from data [47].They can do so without any access to an external memory, as a parameterized implicit knowledge base [51,52].While this development is exciting, such models do have downsides: They cannot easily expand or revise their memory, can't straightforwardly provide insight into their predictions, and may produce \"hallucinations\" [38].Hybrid models that combine parametric memory with non-parametric (i.e., retrieval-based) memories [20,26,48] can address some of these issues because knowledge can be directly revised and expanded, and accessed knowledge can be inspected and interpreted.REALM [20] and ORQA [31], two recently introduced models that combine masked language models [8] with a differentiable retriever, have shown promising results, Figure 1: Overview of our approach.We combine a pre-trained retriever (Query Encoder + Document Index) with a pre-trained seq2seq model (Generator) and fine-tune end-to-end.For query x, we use Maximum Inner Product Search (MIPS) to find the top-K documents z i .For final prediction y, we treat z as a latent variable and marginalize over seq2seq predictions given different documents. but have only explored open-domain extractive question answering.Here, we bring hybrid parametric and non-parametric memory to the \"workhorse of NLP,\" i.e. sequence-to-sequence (seq2seq) models. We endow pre-trained, parametric-memory generation models with a non-parametric memory through a general-purpose fine-tuning approach which we refer to as retrieval-augmented generation (RAG).We build RAG models where the parametric memory is a pre-trained seq2seq transformer, and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever.We combine these components in a probabilistic model trained end-to-end (Fig. 1).The retriever (Dense Passage Retriever [26], henceforth DPR) provides latent documents conditioned on the input, and the seq2seq model (BART [32]) then conditions on these latent documents together with the input to generate the output.We marginalize the latent documents with a top-K approximation, either on a per-output basis (assuming the same document is responsible for all tokens) or a per-token basis (where different documents are responsible for different tokens).Like T5 [51] or BART, RAG can be fine-tuned on any seq2seq task, whereby both the generator and retriever are jointly learned. There has been extensive previous work proposing architectures to enrich systems with non-parametric memory which are trained from scratch for specific tasks, e.g.memory networks [64,55], stackaugmented networks [25] and memory layers [30].In contrast, we explore a setting where both parametric and non-parametric memory components are pre-trained and pre-loaded with extensive knowledge.Crucially, by using pre-trained access mechanisms, the ability to access knowledge is present without additional training. Our results highlight the benefits of combining parametric and non-parametric memory with generation for knowledge-intensive tasks-tasks that humans could not reasonably be expected to perform without access to an external knowledge source.Our RAG models achieve state-of-the-art results on open Natural Questions [29], WebQuestions [3] and CuratedTrec [2] and strongly outperform recent approaches that use specialised pre-training objectives on TriviaQA [24].Despite these being extractive tasks, we find that unconstrained generation outperforms previous extractive approaches.For knowledge-intensive generation, we experiment with MS-MARCO [1] and Jeopardy question generation, and we find that our models generate responses that are more factual, specific, and diverse than a BART baseline.For FEVER [56] fact verification, we achieve results within 4.3% of state-of-the-art pipeline models which use strong retrieval supervision.Finally, we demonstrate that the non-parametric memory can be replaced to update the models' knowledge as the world changes. 1y θ that generates a current token based on a context of the previous i -1 tokens y 1:i-1 , the original input x and a retrieved passage z. To train the retriever and generator end-to-end, we treat the retrieved document as a latent variable.We propose two models that marginalize over the latent documents in different ways to produce a distribution over generated text.In one approach, RAG-Sequence, the model uses the same document to predict each target token.The second approach, RAG-Token, can predict each target token based on a different document.In the following, we formally introduce both models and then describe the p η and p θ components, as well as the training and decoding procedure.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "81f08100-cc79-5dda-a7bc-07643712af4d",
+            "score": 14.650143,
+            "chunk_id": "2408.08067::s004::ragchecker-framework::c000",
+            "document_id": "2408.08067",
+            "section_title": "RAGCHECKER Framework",
+            "section_index": 4,
+            "chunk_index": 0,
+            "token_count": 344,
+            "overlap_prev_tokens": 0,
+            "text": "Formulation Define a modular RAG system as RAG = {R, G}, where R is the retriever and G is the generator.Given a query q and documents D, it first retrieves top-k relevant context {chunk j } = R(q, D, k), and then generates a model response m = G({chunk j }, q).For simplicity, we can also represent the overall RAG generation process as m = RAG(q, D). Design Principle Given the compositional nature of RAG, we observe there are two major personae using a RAG evaluation framework.The first persona is a user that cares about the overall performance of RAGs and might choose a system with the best performance.Such a persona prefers a single value metric to compare and rank among RAG systems against a benchmark.The second persona is a developer that focuses on improving a RAG system with the need to identify causes of mistakes and potential rooms for improvements.Causes of errors in response can be classified into 1) retrieval errors, where the retriever fails to return complete and relevant context, and 2) generator errors, where the generator struggles to identify and leverage relevant information from context. Consequently, metrics that reveal error causes should be different from those for overall performance, in the sense that error causes are module-specific or even reflected only by a certain behavior of a module.To help both personae to assess RAG performance, we design RAGCHECKER , a evaluation framework of RAG systems that consists of a benchmark with rich annotations and a set of diversely-purposed fine-grained metrics.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "d8f66c39-8518-5407-85f5-7eea55044703",
+            "score": 13.961979,
+            "chunk_id": "2408.08067::s014::main-results::c000",
+            "document_id": "2408.08067",
+            "section_title": "Main Results",
+            "section_index": 14,
+            "chunk_index": 0,
+            "token_count": 775,
+            "overlap_prev_tokens": 0,
+            "text": "We present the averaged evaluation results for 8 RAG systems across 10 diverse domain datasets in Tab. 3. Additional results for all datasets are provided in Appendix E. The RAG system that exhibited the best performance in our experiments is E5-Mistral_GPT-4, owing to the strong retrieval capability of E5-Mistral coupled with the adept comprehension abilities of GPT-4.Next, we provide a list of insights induced from Tab. 3, along with their interpretation and possible directions for improvements.Retriever Matters Consistently.The quality of retrieval is crucial, as evidenced by the notable differences in overall Precision, Recall and F1 scores when comparing BM25 with E5-Mistral with the generator fixed.This improvement is agnostic to the specific choice of generator, suggesting a consistent benefit from employing a better retriever. Generator Model Size Brings All-Round Improvement.Paired to the same retriever, Llama3-70B consistently achieves better overall performance than Llama3-8B.More concretely, this superiority is supported by a better performance over every generator metric, such as improved context utilization, reduced noise sensitivity, and less hallucination. Stable and Performant Context Utilization is Key.Among all generator metrics, we observe that context utilization strongly correlates to the overall F1 score, while such correlation is relatively weaker for other generator metrics.Also, generators' context utilization are relatively stable between the two retrievers, meaning their overall recall can be improved with a better retriever.These observations indicate that the capability to fully utilize retrieved context is key, which is intuitive because the generator in a RAG system is expected to leverage context to surpass its self-knowledge. Informative Context Improves Faithfulness and Reduces Hallucination.As E5-Mistral achieves better claim recall, we observe generators paired to it achieves better faithfulness, indicating generators are all capable to identify and leverage information in context.Similarly, hallucination and selfknowledge are both reduced as well. Retriever Recall Trades-off with Generator Noise Sensitivity.Claim recall for a retriever characterizes the coverage of all information necessary to produce ground-truth answer.In practice, however, because of the fixed-size chunking strategy, retrieved relevant chunks may inevitably also carry over noise as part of the context.As retriever claim recall increases, all generators become more sensitive to such noise, which can be explained as their faithfulness to certain context is not discriminative enough.This observation shows that generators' capability to precisely leverage relevant context is still a challenge. Relevant Noise Sensitivity is More Challenging.For every baseline RAG system, there's an apparent gap between its relevant and irrelevant noise sensitivity.In correlation to the last paragraph, it further enhance the point that generators demonstrate a chunk-level faithfulness.It means a relevant chunk is trusted as a whole, while an irrelevant one only has minimal impact.This subtle yet significant distinction supports and explains the importance of the quality and specification of the database for a RAG system. Open-Source Models are Worse at Distinguishing Accurate Information from Noise.GPT-4 has both higher context utilization and lower noise sensitivity than the other three open source models.Open source models are faithful but tend to trust the context blindly especially when retrieval gets better.This observation raises the need for improving open source models' reasoning ability.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "819a4ec4-080e-5fa7-abea-e3d60159fc18",
+            "score": 13.951542,
+            "chunk_id": "2408.08067::s007::ragchecker-metrics::c000",
+            "document_id": "2408.08067",
+            "section_title": "RAGCHECKER Metrics",
+            "section_index": 7,
+            "chunk_index": 0,
+            "token_count": 175,
+            "overlap_prev_tokens": 0,
+            "text": "With the annotation and claim-level entailment functions specified, we next define the metrics.For a RAG user, we design metrics to compare the performance among RAG systems, including a single-value F1 score as an overall metric.For a RAG developer, on the other hand, we propose two sets of modular metrics for the retriever and the generator in a RAG system respectively, that aim to decompose the system and diagnose the source of errors.In the rest of this section, we will first introduce the overall metrics and then go over modular metrics for retriever and generator separately. The formulas for each metric are summarized in Appendix B. Below, we define the overall, retriever, and generator metrics, illustrating how each component of the RAG system is evaluated for its performance.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "59e07391-c263-5ef9-ac70-1ebcef37f9a5",
+            "score": 13.659926,
+            "chunk_id": "2408.08067::s001::introduction::c000",
+            "document_id": "2408.08067",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1063,
+            "overlap_prev_tokens": 0,
+            "text": "Retrieval-Augmented Generation (RAG) systems [18,7] enhance Large Language Models (LLMs) by incorporating external knowledge bases, enabling more precise and contextually relevant responses [7,53,13].As these systems become integral to a variety of applications [54,2,8], it's imperative to develop robust and comprehensive evaluation frameworks to assess their performance and identify areas for improvement.Evaluating RAG systems, however, presents several challenges: (1) modular complexity: The modular nature of RAG systems, comprising both a retriever and a generator, complicates the design of effective evaluation metrics.It is crucial to establish metrics that can holistically assess the entire system as well as evaluate the individual modules and their interplay [53], allowing for fully understanding the sources of the errors and misses and how they are generated.(2) metric limitation: Existing metrics for evaluating RAG systems, which are often rule-based or coarse-grained, fall short in providing accurate and interpretable results.Specifically, traditional metrics like recall@k and MRR [44] for retrievers depend on annotated chunks and a rigid chunking approach, missing out on the full semantic scope of the knowledge base.For generators, typical measures such as n-gram-based (e.g., BLEU [30], ROUGE [19]), embedding-based (e.g., BERTScore [56]), and LLM-based methods [45] perform well with concise answers but fail to detect finer distinctions in longer responses.To bridge these gaps, it is essential to develop detailed, semantic-based evaluation metrics that effectively capture the intricacies and overall quality of both the retrieval and generation components in RAG systems.(3) metric reliability: the reliability of existing metrics for RAG remains under-explored.Effective evaluation metrics must not only accurately reflect system performance but also align with human judgments to ensure their utility in real-world scenarios. To overcome these challenges, we introduce RAGCHECKER, an innovative evaluation framework designed for detailed analysis of both retrieval and generation processes.RAGCHECKER is based on claim-level entailment checking which involves operations of extracting claims from the response and ground truth answer and checking them against other texts.This approach enables fine-grained evaluation instead of response-level assessment.RAGCHECKER processes the user query, retrieved context, response, and ground truth answer, producing a suite of metrics: 1. Overall Metrics to provide a holistic view of the system performance, assessing the overall quality of the generated responses.2. Diagnostic Retriever Metrics to evaluate the effectiveness of the retriever, identifying its strengths and weaknesses in finding relevant information from the knowledge base.3. Diagnostic Generator Metrics to assess the performance of the generator, diagnosing how well the generator utilizes the retrieved context, handles noisy information, and generates accurate and faithful responses. Compared to existing evaluation frameworks, RAGCHECKER provides a more comprehensive assessment of RAG systems.While some frameworks offer fine-grained evaluation only on certain metrics (e.g., RAGAS [5], TruLens [6], ARES [35]) or evaluate specific aspects of RAG (e.g., RGB [4], RECALL [22], NoMIRACL [40]), RAGCHECKER's metrics are all based on fine-grained claim-level checking and are designed to provide actionable insights into the sources of errors. To ensure the reliability of RAGCHECKER, we annotate a human judgment dataset to assess the correlations between the proposed metrics and human judgments.This meta-evaluation validates the effectiveness of RAGCHECKER in capturing the quality and reliability of RAG systems from a human perspective.We demonstrate the effectiveness of RAGCHECKER through comprehensive experiments evaluating 8 state-of-the-art RAG systems on a benchmark repurposed from public datasets across 10 domains.In-depth analysis of the evaluation results reveals that RAGCHECKER provides insightful diagnostic signals (Sec.4.3) pointing the directions for improvements of RAG systems (Sec.4.4). The main contributions of this paper are as follows: • We propose RAGCHECKER, a novel RAG evaluation framework that offers fine-grained evaluation for both the retriever and generator components, introducing new diagnostic metrics to provide actionable insights into the sources of errors.• We conduct meta evaluation and verified RAGCHECKER has significantly better correlations with human judgements than other evaluation metrics.• We perform extensive experiments evaluating 8 RAG systems on our curated benchmark across 10 domains, and uncover valuable insights, such as the trade-off between retrieval improvement and noise introduction, and the tendency of faithful open-source models to blind trust on context. 2 Related Work",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2401.15884::s020::conclusion-limitation::c000",
+            "score": 0.714704,
+            "document_id": "2401.15884",
+            "section_title": "Conclusion & Limitation"
+          },
+          {
+            "chunk_id": "2401.15884::s003::generator::c000",
+            "score": 0.7067286,
+            "document_id": "2401.15884",
+            "section_title": "Generator"
+          },
+          {
+            "chunk_id": "2408.08067::s004::ragchecker-framework::c000",
+            "score": 0.6766677,
+            "document_id": "2408.08067",
+            "section_title": "RAGCHECKER Framework"
+          },
+          {
+            "chunk_id": "2401.15884::s004::related-work::c000",
+            "score": 0.6708847,
+            "document_id": "2401.15884",
+            "section_title": "Related Work"
+          },
+          {
+            "chunk_id": "2401.15884::s000::abstract::c000",
+            "score": 0.66397536,
+            "document_id": "2401.15884",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2212.09146::s041::in-southern-hemisphere::c000",
+            "score": 0.66157025,
+            "document_id": "2212.09146",
+            "section_title": "in southern hemisphere"
+          },
+          {
+            "chunk_id": "2405.07437::s001::introduction::c000",
+            "score": 0.66086066,
+            "document_id": "2405.07437",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2408.08067::s001::introduction::c000",
+            "score": 0.6549276,
+            "document_id": "2408.08067",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2401.15884::s005::task-formulation::c000",
+            "score": 0.6548083,
+            "document_id": "2401.15884",
+            "section_title": "Task Formulation"
+          },
+          {
+            "chunk_id": "2408.08067::s003::evaluation-of-rag::c000",
+            "score": 0.6469383,
+            "document_id": "2408.08067",
+            "section_title": "Evaluation of RAG"
+          },
+          {
+            "chunk_id": "2310.11511::s002::related-work::c000",
+            "score": 0.6460383,
+            "document_id": "2310.11511",
+            "section_title": "RELATED WORK"
+          },
+          {
+            "chunk_id": "2311.09476::s001::introduction::c000",
+            "score": 0.64597005,
+            "document_id": "2311.09476",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2401.15884::s006::overview-of-model-inference::c000",
+            "score": 0.64338124,
+            "document_id": "2401.15884",
+            "section_title": "Overview of Model Inference"
+          },
+          {
+            "chunk_id": "2504.14891::s003::retrieval-augmented-generation-rag::c000",
+            "score": 0.6432836,
+            "document_id": "2504.14891",
+            "section_title": "Retrieval Augmented Generation (RAG)"
+          },
+          {
+            "chunk_id": "2404.10981::s001::introduction::c000",
+            "score": 0.6423998,
+            "document_id": "2404.10981",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+            "score": 0.6410813,
+            "document_id": "2005.11401",
+            "section_title": "Open-domain Question Answering"
+          },
+          {
+            "chunk_id": "2404.10981::s023::retriever-and-generator::c000",
+            "score": 0.63979626,
+            "document_id": "2404.10981",
+            "section_title": "Retriever and Generator"
+          },
+          {
+            "chunk_id": "2408.08067::s007::ragchecker-metrics::c000",
+            "score": 0.6366652,
+            "document_id": "2408.08067",
+            "section_title": "RAGCHECKER Metrics"
+          },
+          {
+            "chunk_id": "2309.15217::s000::abstract::c000",
+            "score": 0.63470185,
+            "document_id": "2309.15217",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+            "score": 0.6345768,
+            "document_id": "2312.10997",
+            "section_title": "V. AUGMENTATION PROCESS IN RAG"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 20,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    },
+    {
+      "subquery": "which diagnostics apply",
+      "expand": true,
+      "reason": "Diagnostics is a general term; expanding it to include specific evaluation or debugging methods will improve vocabulary coverage.",
+      "expanded_query": "which diagnostic methods apply",
+      "retrieval_query": "which diagnostic methods apply",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "59e07391-c263-5ef9-ac70-1ebcef37f9a5",
+            "score": 10.438576,
+            "chunk_id": "2408.08067::s001::introduction::c000",
+            "document_id": "2408.08067",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1063,
+            "overlap_prev_tokens": 0,
+            "text": "Retrieval-Augmented Generation (RAG) systems [18,7] enhance Large Language Models (LLMs) by incorporating external knowledge bases, enabling more precise and contextually relevant responses [7,53,13].As these systems become integral to a variety of applications [54,2,8], it's imperative to develop robust and comprehensive evaluation frameworks to assess their performance and identify areas for improvement.Evaluating RAG systems, however, presents several challenges: (1) modular complexity: The modular nature of RAG systems, comprising both a retriever and a generator, complicates the design of effective evaluation metrics.It is crucial to establish metrics that can holistically assess the entire system as well as evaluate the individual modules and their interplay [53], allowing for fully understanding the sources of the errors and misses and how they are generated.(2) metric limitation: Existing metrics for evaluating RAG systems, which are often rule-based or coarse-grained, fall short in providing accurate and interpretable results.Specifically, traditional metrics like recall@k and MRR [44] for retrievers depend on annotated chunks and a rigid chunking approach, missing out on the full semantic scope of the knowledge base.For generators, typical measures such as n-gram-based (e.g., BLEU [30], ROUGE [19]), embedding-based (e.g., BERTScore [56]), and LLM-based methods [45] perform well with concise answers but fail to detect finer distinctions in longer responses.To bridge these gaps, it is essential to develop detailed, semantic-based evaluation metrics that effectively capture the intricacies and overall quality of both the retrieval and generation components in RAG systems.(3) metric reliability: the reliability of existing metrics for RAG remains under-explored.Effective evaluation metrics must not only accurately reflect system performance but also align with human judgments to ensure their utility in real-world scenarios. To overcome these challenges, we introduce RAGCHECKER, an innovative evaluation framework designed for detailed analysis of both retrieval and generation processes.RAGCHECKER is based on claim-level entailment checking which involves operations of extracting claims from the response and ground truth answer and checking them against other texts.This approach enables fine-grained evaluation instead of response-level assessment.RAGCHECKER processes the user query, retrieved context, response, and ground truth answer, producing a suite of metrics: 1. Overall Metrics to provide a holistic view of the system performance, assessing the overall quality of the generated responses.2. Diagnostic Retriever Metrics to evaluate the effectiveness of the retriever, identifying its strengths and weaknesses in finding relevant information from the knowledge base.3. Diagnostic Generator Metrics to assess the performance of the generator, diagnosing how well the generator utilizes the retrieved context, handles noisy information, and generates accurate and faithful responses. Compared to existing evaluation frameworks, RAGCHECKER provides a more comprehensive assessment of RAG systems.While some frameworks offer fine-grained evaluation only on certain metrics (e.g., RAGAS [5], TruLens [6], ARES [35]) or evaluate specific aspects of RAG (e.g., RGB [4], RECALL [22], NoMIRACL [40]), RAGCHECKER's metrics are all based on fine-grained claim-level checking and are designed to provide actionable insights into the sources of errors. To ensure the reliability of RAGCHECKER, we annotate a human judgment dataset to assess the correlations between the proposed metrics and human judgments.This meta-evaluation validates the effectiveness of RAGCHECKER in capturing the quality and reliability of RAG systems from a human perspective.We demonstrate the effectiveness of RAGCHECKER through comprehensive experiments evaluating 8 state-of-the-art RAG systems on a benchmark repurposed from public datasets across 10 domains.In-depth analysis of the evaluation results reveals that RAGCHECKER provides insightful diagnostic signals (Sec.4.3) pointing the directions for improvements of RAG systems (Sec.4.4). The main contributions of this paper are as follows: • We propose RAGCHECKER, a novel RAG evaluation framework that offers fine-grained evaluation for both the retriever and generator components, introducing new diagnostic metrics to provide actionable insights into the sources of errors.• We conduct meta evaluation and verified RAGCHECKER has significantly better correlations with human judgements than other evaluation metrics.• We perform extensive experiments evaluating 8 RAG systems on our curated benchmark across 10 domains, and uncover valuable insights, such as the trade-off between retrieval improvement and noise introduction, and the tendency of faithful open-source models to blind trust on context. 2 Related Work",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "8619849f-724b-5e34-a504-769bbb6dd08f",
+            "score": 8.436919,
+            "chunk_id": "2408.08067::s038::h-limitations::c000",
+            "document_id": "2408.08067",
+            "section_title": "H Limitations",
+            "section_index": 38,
+            "chunk_index": 0,
+            "token_count": 410,
+            "overlap_prev_tokens": 0,
+            "text": "While RAGCHECKER provides a comprehensive evaluation framework for RAG systems, it has a few limitations that should be acknowledged and addressed in future research. First, the diagnostic metrics for the retriever component are less insightful compared to those for the generator.The retrieval metrics primarily focus on the recall of ground truth claims and precision of retrieved context, but they may not fully capture the nuances and complexities of the retrieval process.Developing more sophisticated metrics that consider factors such as the information density, diversity and coherence of the retrieved context could provide deeper insights into the retriever's performance. Second, the metrics proposed in RAGCHECKER do not differentiate between Neutral and Contradiction checking results from RefChecker when evaluating the generated responses.These two types of results may have different impacts on the final response quality, and treating them equally could lead to an incomplete assessment.Future work should explore ways to incorporate the distinction between neutral and contradiction results into the evaluation metrics, potentially assigning different weights or penalties based on their severity. Finally, the evaluation benchmark used in this study is curated based on existing text-only datasets and is limited to English queries and corpus.While this allows for a focused evaluation of RAG systems, it may not fully represent the diverse range of tasks and languages that RAG systems can be applied to.Expanding the benchmark to include datasets from different modalities (e.g., images, audio) and languages would provide a more comprehensive assessment of RAG systems' capabilities and generalization.Additionally, creating benchmark datasets specifically designed for evaluating RAG systems, rather than repurposing existing ones, could help to better capture the unique challenges and requirements of this task.By refining the diagnostic metrics, incorporating the impact of different checking results, and expanding the evaluation benchmark, researchers can gain an even more comprehensive understanding of RAG systems' performance and identify targeted areas for improvement.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "dcc5fdfd-e52f-5a0b-99e9-b4fc56558cbc",
+            "score": 8.217664,
+            "chunk_id": "2408.08067::s000::abstract::c000",
+            "document_id": "2408.08067",
+            "section_title": "Abstract",
+            "section_index": 0,
+            "chunk_index": 0,
+            "token_count": 179,
+            "overlap_prev_tokens": 0,
+            "text": "Despite Retrieval-Augmented Generation (RAG) showing promising capability in leveraging external knowledge, a comprehensive evaluation of RAG systems is still challenging due to the modular nature of RAG, evaluation of long-form responses and reliability of measurements.In this paper, we propose a fine-grained evaluation framework, RAGCHECKER, that incorporates a suite of diagnostic metrics for both the retrieval and generation modules.Meta evaluation verifies that RAGCHECKER has significantly better correlations with human judgments than other evaluation metrics.Using RAGCHECKER, we evaluate 8 RAG systems and conduct an indepth analysis of their performance, revealing insightful patterns and trade-offs in the design choices of RAG architectures.The metrics of RAGCHECKER can guide researchers and practitioners in developing more effective RAG systems 3 .",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "2c2812fe-4c7d-56f1-853a-f1bb4552f05a",
+            "score": 7.3019123,
+            "chunk_id": "1901.02860::s007::main-results::c000",
+            "document_id": "1901.02860",
+            "section_title": "Main Results",
+            "section_index": 7,
+            "chunk_index": 0,
+            "token_count": 638,
+            "overlap_prev_tokens": 0,
+            "text": "We apply Transformer-XL to a variety of datasets on both word-level and character-level language Model #Param PPL Table 2: Comparison with state-of-the-art results on enwik8. modeling to have a comparison with state-of-theart systems, including WikiText-103 (Merity et al., 2016), enwik8 (LLC, 2009), text8 (LLC, 2009), One Billion Word (Chelba et al., 2013), and Penn Treebank (Mikolov and Zweig, 2012).WikiText-103 is the largest available word-level language modeling benchmark with long-term dependency.It contains 103M training tokens from 28K articles, with an average length of 3.6K tokens per article, which allows testing the ability of long-term dependency modeling.We set the attention length to 384 during training and 1600 during evaluation.We adopted adaptive softmax and input representations (Baevski and Auli, 2018;Grave et al., 2016a).As shown in Table 1, Transformer-XL reduces the previous state-of-theart (SoTA) perplexity from 20.5 to 18.3, which demonstrates the superiority of the Transformer-XL architecture. The dataset enwik8 contains 100M bytes of unprocessed Wikipedia text.We compare our architecture with the previous results in Table 5: Comparison with state-of-the-art results on Penn Treebank.† indicates using two-step finetuning. One Billion Word does not preserve any longterm dependency because sentences have been shuffled.Consequently, this dataset mainly tests the ability of modeling only short-term dependency.The comparison between Transformer-XL and the other methods is shown in Table 4.Although Transformer-XL is mainly designed to better capture longer-term dependency, it dramatically improves the single-model SoTA from 23.7 to 21.8.Specifically, Transformer-XL significantly outperforms a contemporary method using vanilla Transformers (Baevski and Auli, 2018), suggesting the advantage of Transformer-XL is generalizable to modeling short sequences. We also report the results on word-level Penn Treebank in Table 5.Similar to AWD-LSTM (Merity et al., 2017), we apply variational dropout and weight average to Transformer-XL.With proper regularization, Transformer-XL achieves a new SoTA result among models without two-step finetuning.Penn Treebank has only 1M training tokens, which implies that Transformer-XL also generalizes well even on small datasets.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "3a32a26b-c2c9-531b-907c-a910bd091551",
+            "score": 6.531955,
+            "chunk_id": "2106.09685::s018::conclusion-and-future-work::c000",
+            "document_id": "2106.09685",
+            "section_title": "CONCLUSION AND FUTURE WORK",
+            "section_index": 18,
+            "chunk_index": 0,
+            "token_count": 354,
+            "overlap_prev_tokens": 0,
+            "text": "Fine-tuning enormous language models is prohibitively expensive in terms of the hardware required and the storage/switching cost for hosting independent instances for different tasks.We propose LoRA, an efficient adaptation strategy that neither introduces inference latency nor reduces input sequence length while retaining high model quality.Importantly, it allows for quick task-switching when deployed as a service by sharing the vast majority of the model parameters.While we focused on Transformer language models, the proposed principles are generally applicable to any neural networks with dense layers. There are many directions for future works.1) LoRA can be combined with other efficient adaptation methods, potentially providing orthogonal improvement. 2) The mechanism behind fine-tuning or LoRA is far from clear -how are features learned during pre-training transformed to do well on downstream tasks?We believe that LoRA makes it more tractable to answer this than full fine-tuning.3) We mostly depend on heuristics to select the weight matrices to apply LoRA to.Are there more principled ways to do it?4) Finally, the rank-deficiency of ∆W suggests that W could be rank-deficient as well, which can also be a source of inspiration for future works. Method MNLI-m (Val.Acc./%) RTE (Val.Acc./%) GPT-3 Few-Shot 40.6 69.0 GPT-3 Fine-Tuned 89.5 85.4 Table 8: Fine-tuning significantly outperforms few-shot learning on GPT-3 (Brown et al., 2020).",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2504.14891::s004::related-surveys::c000",
+            "score": 0.3381077,
+            "document_id": "2504.14891",
+            "section_title": "Related Surveys"
+          },
+          {
+            "chunk_id": "2401.00396::s012::annotations-for-adaptive-evaluation::c000",
+            "score": 0.3359663,
+            "document_id": "2401.00396",
+            "section_title": "Annotations for Adaptive Evaluation"
+          },
+          {
+            "chunk_id": "2403.14403::s012::experimental-results-and-analyses::c000",
+            "score": 0.33053082,
+            "document_id": "2403.14403",
+            "section_title": "Experimental Results and Analyses"
+          },
+          {
+            "chunk_id": "1702.08734::s012::computation-layout::c000",
+            "score": 0.32818764,
+            "document_id": "1702.08734",
+            "section_title": "COMPUTATION LAYOUT"
+          },
+          {
+            "chunk_id": "2504.14891::s021::statistics-and-analysis-of-rag-evaluation::c000",
+            "score": 0.3210472,
+            "document_id": "2504.14891",
+            "section_title": "Statistics and Analysis of RAG Evaluation"
+          },
+          {
+            "chunk_id": "2401.00396::s021::evaluation-metrics::c000",
+            "score": 0.31856805,
+            "document_id": "2401.00396",
+            "section_title": "Evaluation Metrics"
+          },
+          {
+            "chunk_id": "2401.00396::s001::introduction::c000",
+            "score": 0.3167298,
+            "document_id": "2401.00396",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2403.14403::s008::models::c000",
+            "score": 0.31091258,
+            "document_id": "2403.14403",
+            "section_title": "Models"
+          },
+          {
+            "chunk_id": "2504.14891::s020::resources::c000",
+            "score": 0.31058043,
+            "document_id": "2504.14891",
+            "section_title": "Resources"
+          },
+          {
+            "chunk_id": "2504.14891::s014::evaluation-methods-via-llms::c000",
+            "score": 0.30951023,
+            "document_id": "2504.14891",
+            "section_title": "Evaluation Methods via LLMs"
+          },
+          {
+            "chunk_id": "2401.00396::s004::hallucination-detection-methods::c000",
+            "score": 0.30899492,
+            "document_id": "2401.00396",
+            "section_title": "Hallucination Detection Methods"
+          },
+          {
+            "chunk_id": "2002.08909::s010::experiments::c000",
+            "score": 0.30051255,
+            "document_id": "2002.08909",
+            "section_title": "Experiments"
+          },
+          {
+            "chunk_id": "2504.14891::s023::conclusion::c000",
+            "score": 0.29837698,
+            "document_id": "2504.14891",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2205.10625::s047::prompt-contexts::c000",
+            "score": 0.29676676,
+            "document_id": "2205.10625",
+            "section_title": "PROMPT CONTEXTS"
+          },
+          {
+            "chunk_id": "2504.14891::s008::ir-related-metrics::c000",
+            "score": 0.2957018,
+            "document_id": "2504.14891",
+            "section_title": "IR-related Metrics"
+          },
+          {
+            "chunk_id": "2504.14891::s015::llm-output-based-methods::c000",
+            "score": 0.2943023,
+            "document_id": "2504.14891",
+            "section_title": "LLM Output based Methods"
+          },
+          {
+            "chunk_id": "2404.10981::s017::enhancing::c000",
+            "score": 0.29360923,
+            "document_id": "2404.10981",
+            "section_title": "Enhancing"
+          },
+          {
+            "chunk_id": "2401.00396::s019::hallucination-detection-algorithms::c000",
+            "score": 0.29341567,
+            "document_id": "2401.00396",
+            "section_title": "Hallucination Detection Algorithms"
+          },
+          {
+            "chunk_id": "2401.00396::s020::data-split::c000",
+            "score": 0.29261336,
+            "document_id": "2401.00396",
+            "section_title": "Data Split"
+          },
+          {
+            "chunk_id": "2405.14831::s007::baselines::c000",
+            "score": 0.29141316,
+            "document_id": "2405.14831",
+            "section_title": "Baselines"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 20,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    }
+  ],
+  "rrf_ranking_top30": [
+    {
+      "rank": 1,
+      "id": "59e07391-c263-5ef9-ac70-1ebcef37f9a5",
+      "score": 13.659926,
+      "chunk_id": "2408.08067::s001::introduction::c000",
+      "document_id": "2408.08067",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1063,
+      "overlap_prev_tokens": 0,
+      "text": "Retrieval-Augmented Generation (RAG) systems [18,7] enhance Large Language Models (LLMs) by incorporating external knowledge bases, enabling more precise and contextually relevant responses [7,53,13].As these systems become integral to a variety of applications [54,2,8], it's imperative to develop robust and comprehensive evaluation frameworks to assess their performance and identify areas for improvement.Evaluating RAG systems, however, presents several challenges: (1) modular complexity: The modular nature of RAG systems, comprising both a retriever and a generator, complicates the design of effective evaluation metrics.It is crucial to establish metrics that can holistically assess the entire system as well as evaluate the individual modules and their interplay [53], allowing for fully understanding the sources of the errors and misses and how they are generated.(2) metric limitation: Existing metrics for evaluating RAG systems, which are often rule-based or coarse-grained, fall short in providing accurate and interpretable results.Specifically, traditional metrics like recall@k and MRR [44] for retrievers depend on annotated chunks and a rigid chunking approach, missing out on the full semantic scope of the knowledge base.For generators, typical measures such as n-gram-based (e.g., BLEU [30], ROUGE [19]), embedding-based (e.g., BERTScore [56]), and LLM-based methods [45] perform well with concise answers but fail to detect finer distinctions in longer responses.To bridge these gaps, it is essential to develop detailed, semantic-based evaluation metrics that effectively capture the intricacies and overall quality of both the retrieval and generation components in RAG systems.(3) metric reliability: the reliability of existing metrics for RAG remains under-explored.Effective evaluation metrics must not only accurately reflect system performance but also align with human judgments to ensure their utility in real-world scenarios. To overcome these challenges, we introduce RAGCHECKER, an innovative evaluation framework designed for detailed analysis of both retrieval and generation processes.RAGCHECKER is based on claim-level entailment checking which involves operations of extracting claims from the response and ground truth answer and checking them against other texts.This approach enables fine-grained evaluation instead of response-level assessment.RAGCHECKER processes the user query, retrieved context, response, and ground truth answer, producing a suite of metrics: 1. Overall Metrics to provide a holistic view of the system performance, assessing the overall quality of the generated responses.2. Diagnostic Retriever Metrics to evaluate the effectiveness of the retriever, identifying its strengths and weaknesses in finding relevant information from the knowledge base.3. Diagnostic Generator Metrics to assess the performance of the generator, diagnosing how well the generator utilizes the retrieved context, handles noisy information, and generates accurate and faithful responses. Compared to existing evaluation frameworks, RAGCHECKER provides a more comprehensive assessment of RAG systems.While some frameworks offer fine-grained evaluation only on certain metrics (e.g., RAGAS [5], TruLens [6], ARES [35]) or evaluate specific aspects of RAG (e.g., RGB [4], RECALL [22], NoMIRACL [40]), RAGCHECKER's metrics are all based on fine-grained claim-level checking and are designed to provide actionable insights into the sources of errors. To ensure the reliability of RAGCHECKER, we annotate a human judgment dataset to assess the correlations between the proposed metrics and human judgments.This meta-evaluation validates the effectiveness of RAGCHECKER in capturing the quality and reliability of RAG systems from a human perspective.We demonstrate the effectiveness of RAGCHECKER through comprehensive experiments evaluating 8 state-of-the-art RAG systems on a benchmark repurposed from public datasets across 10 domains.In-depth analysis of the evaluation results reveals that RAGCHECKER provides insightful diagnostic signals (Sec.4.3) pointing the directions for improvements of RAG systems (Sec.4.4). The main contributions of this paper are as follows: • We propose RAGCHECKER, a novel RAG evaluation framework that offers fine-grained evaluation for both the retriever and generator components, introducing new diagnostic metrics to provide actionable insights into the sources of errors.• We conduct meta evaluation and verified RAGCHECKER has significantly better correlations with human judgements than other evaluation metrics.• We perform extensive experiments evaluating 8 RAG systems on our curated benchmark across 10 domains, and uncover valuable insights, such as the trade-off between retrieval improvement and noise introduction, and the tendency of faithful open-source models to blind trust on context. 2 Related Work",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.15597826086956523,
+      "gold_match": false
+    },
+    {
+      "rank": 2,
+      "id": "81f08100-cc79-5dda-a7bc-07643712af4d",
+      "score": 14.650143,
+      "chunk_id": "2408.08067::s004::ragchecker-framework::c000",
+      "document_id": "2408.08067",
+      "section_title": "RAGCHECKER Framework",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 344,
+      "overlap_prev_tokens": 0,
+      "text": "Formulation Define a modular RAG system as RAG = {R, G}, where R is the retriever and G is the generator.Given a query q and documents D, it first retrieves top-k relevant context {chunk j } = R(q, D, k), and then generates a model response m = G({chunk j }, q).For simplicity, we can also represent the overall RAG generation process as m = RAG(q, D). Design Principle Given the compositional nature of RAG, we observe there are two major personae using a RAG evaluation framework.The first persona is a user that cares about the overall performance of RAGs and might choose a system with the best performance.Such a persona prefers a single value metric to compare and rank among RAG systems against a benchmark.The second persona is a developer that focuses on improving a RAG system with the need to identify causes of mistakes and potential rooms for improvements.Causes of errors in response can be classified into 1) retrieval errors, where the retriever fails to return complete and relevant context, and 2) generator errors, where the generator struggles to identify and leverage relevant information from context. Consequently, metrics that reveal error causes should be different from those for overall performance, in the sense that error causes are module-specific or even reflected only by a certain behavior of a module.To help both personae to assess RAG performance, we design RAGCHECKER , a evaluation framework of RAG systems that consists of a benchmark with rich annotations and a set of diversely-purposed fine-grained metrics.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.11437908496732026,
+      "gold_match": false
+    },
+    {
+      "rank": 3,
+      "id": "819a4ec4-080e-5fa7-abea-e3d60159fc18",
+      "score": 13.951542,
+      "chunk_id": "2408.08067::s007::ragchecker-metrics::c000",
+      "document_id": "2408.08067",
+      "section_title": "RAGCHECKER Metrics",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 175,
+      "overlap_prev_tokens": 0,
+      "text": "With the annotation and claim-level entailment functions specified, we next define the metrics.For a RAG user, we design metrics to compare the performance among RAG systems, including a single-value F1 score as an overall metric.For a RAG developer, on the other hand, we propose two sets of modular metrics for the retriever and the generator in a RAG system respectively, that aim to decompose the system and diagnose the source of errors.In the rest of this section, we will first introduce the overall metrics and then go over modular metrics for retriever and generator separately. The formulas for each metric are summarized in Appendix B. Below, we define the overall, retriever, and generator metrics, illustrating how each component of the RAG system is evaluated for its performance.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.08293460925039872,
+      "gold_match": false
+    },
+    {
+      "rank": 4,
+      "id": "d546d700-4d26-5be4-b014-975316a4b4ac",
+      "score": 14.713343,
+      "chunk_id": "2005.11401::s001::introduction::c000",
+      "document_id": "2005.11401",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1131,
+      "overlap_prev_tokens": 0,
+      "text": "Pre-trained neural language models have been shown to learn a substantial amount of in-depth knowledge from data [47].They can do so without any access to an external memory, as a parameterized implicit knowledge base [51,52].While this development is exciting, such models do have downsides: They cannot easily expand or revise their memory, can't straightforwardly provide insight into their predictions, and may produce \"hallucinations\" [38].Hybrid models that combine parametric memory with non-parametric (i.e., retrieval-based) memories [20,26,48] can address some of these issues because knowledge can be directly revised and expanded, and accessed knowledge can be inspected and interpreted.REALM [20] and ORQA [31], two recently introduced models that combine masked language models [8] with a differentiable retriever, have shown promising results, Figure 1: Overview of our approach.We combine a pre-trained retriever (Query Encoder + Document Index) with a pre-trained seq2seq model (Generator) and fine-tune end-to-end.For query x, we use Maximum Inner Product Search (MIPS) to find the top-K documents z i .For final prediction y, we treat z as a latent variable and marginalize over seq2seq predictions given different documents. but have only explored open-domain extractive question answering.Here, we bring hybrid parametric and non-parametric memory to the \"workhorse of NLP,\" i.e. sequence-to-sequence (seq2seq) models. We endow pre-trained, parametric-memory generation models with a non-parametric memory through a general-purpose fine-tuning approach which we refer to as retrieval-augmented generation (RAG).We build RAG models where the parametric memory is a pre-trained seq2seq transformer, and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever.We combine these components in a probabilistic model trained end-to-end (Fig. 1).The retriever (Dense Passage Retriever [26], henceforth DPR) provides latent documents conditioned on the input, and the seq2seq model (BART [32]) then conditions on these latent documents together with the input to generate the output.We marginalize the latent documents with a top-K approximation, either on a per-output basis (assuming the same document is responsible for all tokens) or a per-token basis (where different documents are responsible for different tokens).Like T5 [51] or BART, RAG can be fine-tuned on any seq2seq task, whereby both the generator and retriever are jointly learned. There has been extensive previous work proposing architectures to enrich systems with non-parametric memory which are trained from scratch for specific tasks, e.g.memory networks [64,55], stackaugmented networks [25] and memory layers [30].In contrast, we explore a setting where both parametric and non-parametric memory components are pre-trained and pre-loaded with extensive knowledge.Crucially, by using pre-trained access mechanisms, the ability to access knowledge is present without additional training. Our results highlight the benefits of combining parametric and non-parametric memory with generation for knowledge-intensive tasks-tasks that humans could not reasonably be expected to perform without access to an external knowledge source.Our RAG models achieve state-of-the-art results on open Natural Questions [29], WebQuestions [3] and CuratedTrec [2] and strongly outperform recent approaches that use specialised pre-training objectives on TriviaQA [24].Despite these being extractive tasks, we find that unconstrained generation outperforms previous extractive approaches.For knowledge-intensive generation, we experiment with MS-MARCO [1] and Jeopardy question generation, and we find that our models generate responses that are more factual, specific, and diverse than a BART baseline.For FEVER [56] fact verification, we achieve results within 4.3% of state-of-the-art pipeline models which use strong retrieval supervision.Finally, we demonstrate that the non-parametric memory can be replaced to update the models' knowledge as the world changes. 1y θ that generates a current token based on a context of the previous i -1 tokens y 1:i-1 , the original input x and a retrieved passage z. To train the retriever and generator end-to-end, we treat the retrieved document as a latent variable.We propose two models that marginalize over the latent documents in different ways to produce a distribution over generated text.In one approach, RAG-Sequence, the model uses the same document to predict each target token.The second approach, RAG-Token, can predict each target token based on a different document.In the following, we formally introduce both models and then describe the p η and p θ components, as well as the training and decoding procedure.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "gold_match": false
+    },
+    {
+      "rank": 5,
+      "chunk_id": "2401.15884::s020::conclusion-limitation::c000",
+      "score": 0.714704,
+      "document_id": "2401.15884",
+      "section_title": "Conclusion & Limitation",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.0625,
+      "gold_match": false
+    },
+    {
+      "rank": 6,
+      "chunk_id": "2504.14891::s004::related-surveys::c000",
+      "score": 0.3381077,
+      "document_id": "2504.14891",
+      "section_title": "Related Surveys",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.0625,
+      "gold_match": false
+    },
+    {
+      "rank": 7,
+      "chunk_id": "2401.15884::s003::generator::c000",
+      "score": 0.7067286,
+      "document_id": "2401.15884",
+      "section_title": "Generator",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "gold_match": false
+    },
+    {
+      "rank": 8,
+      "id": "8619849f-724b-5e34-a504-769bbb6dd08f",
+      "score": 8.436919,
+      "chunk_id": "2408.08067::s038::h-limitations::c000",
+      "document_id": "2408.08067",
+      "section_title": "H Limitations",
+      "section_index": 38,
+      "chunk_index": 0,
+      "token_count": 410,
+      "overlap_prev_tokens": 0,
+      "text": "While RAGCHECKER provides a comprehensive evaluation framework for RAG systems, it has a few limitations that should be acknowledged and addressed in future research. First, the diagnostic metrics for the retriever component are less insightful compared to those for the generator.The retrieval metrics primarily focus on the recall of ground truth claims and precision of retrieved context, but they may not fully capture the nuances and complexities of the retrieval process.Developing more sophisticated metrics that consider factors such as the information density, diversity and coherence of the retrieved context could provide deeper insights into the retriever's performance. Second, the metrics proposed in RAGCHECKER do not differentiate between Neutral and Contradiction checking results from RefChecker when evaluating the generated responses.These two types of results may have different impacts on the final response quality, and treating them equally could lead to an incomplete assessment.Future work should explore ways to incorporate the distinction between neutral and contradiction results into the evaluation metrics, potentially assigning different weights or penalties based on their severity. Finally, the evaluation benchmark used in this study is curated based on existing text-only datasets and is limited to English queries and corpus.While this allows for a focused evaluation of RAG systems, it may not fully represent the diverse range of tasks and languages that RAG systems can be applied to.Expanding the benchmark to include datasets from different modalities (e.g., images, audio) and languages would provide a more comprehensive assessment of RAG systems' capabilities and generalization.Additionally, creating benchmark datasets specifically designed for evaluating RAG systems, rather than repurposing existing ones, could help to better capture the unique challenges and requirements of this task.By refining the diagnostic metrics, incorporating the impact of different checking results, and expanding the evaluation benchmark, researchers can gain an even more comprehensive understanding of RAG systems' performance and identify targeted areas for improvement.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "gold_match": false
+    },
+    {
+      "rank": 9,
+      "chunk_id": "2401.00396::s012::annotations-for-adaptive-evaluation::c000",
+      "score": 0.3359663,
+      "document_id": "2401.00396",
+      "section_title": "Annotations for Adaptive Evaluation",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "gold_match": false
+    },
+    {
+      "rank": 10,
+      "id": "d8f66c39-8518-5407-85f5-7eea55044703",
+      "score": 13.961979,
+      "chunk_id": "2408.08067::s014::main-results::c000",
+      "document_id": "2408.08067",
+      "section_title": "Main Results",
+      "section_index": 14,
+      "chunk_index": 0,
+      "token_count": 775,
+      "overlap_prev_tokens": 0,
+      "text": "We present the averaged evaluation results for 8 RAG systems across 10 diverse domain datasets in Tab. 3. Additional results for all datasets are provided in Appendix E. The RAG system that exhibited the best performance in our experiments is E5-Mistral_GPT-4, owing to the strong retrieval capability of E5-Mistral coupled with the adept comprehension abilities of GPT-4.Next, we provide a list of insights induced from Tab. 3, along with their interpretation and possible directions for improvements.Retriever Matters Consistently.The quality of retrieval is crucial, as evidenced by the notable differences in overall Precision, Recall and F1 scores when comparing BM25 with E5-Mistral with the generator fixed.This improvement is agnostic to the specific choice of generator, suggesting a consistent benefit from employing a better retriever. Generator Model Size Brings All-Round Improvement.Paired to the same retriever, Llama3-70B consistently achieves better overall performance than Llama3-8B.More concretely, this superiority is supported by a better performance over every generator metric, such as improved context utilization, reduced noise sensitivity, and less hallucination. Stable and Performant Context Utilization is Key.Among all generator metrics, we observe that context utilization strongly correlates to the overall F1 score, while such correlation is relatively weaker for other generator metrics.Also, generators' context utilization are relatively stable between the two retrievers, meaning their overall recall can be improved with a better retriever.These observations indicate that the capability to fully utilize retrieved context is key, which is intuitive because the generator in a RAG system is expected to leverage context to surpass its self-knowledge. Informative Context Improves Faithfulness and Reduces Hallucination.As E5-Mistral achieves better claim recall, we observe generators paired to it achieves better faithfulness, indicating generators are all capable to identify and leverage information in context.Similarly, hallucination and selfknowledge are both reduced as well. Retriever Recall Trades-off with Generator Noise Sensitivity.Claim recall for a retriever characterizes the coverage of all information necessary to produce ground-truth answer.In practice, however, because of the fixed-size chunking strategy, retrieved relevant chunks may inevitably also carry over noise as part of the context.As retriever claim recall increases, all generators become more sensitive to such noise, which can be explained as their faithfulness to certain context is not discriminative enough.This observation shows that generators' capability to precisely leverage relevant context is still a challenge. Relevant Noise Sensitivity is More Challenging.For every baseline RAG system, there's an apparent gap between its relevant and irrelevant noise sensitivity.In correlation to the last paragraph, it further enhance the point that generators demonstrate a chunk-level faithfulness.It means a relevant chunk is trusted as a whole, while an irrelevant one only has minimal impact.This subtle yet significant distinction supports and explains the importance of the quality and specification of the database for a RAG system. Open-Source Models are Worse at Distinguishing Accurate Information from Noise.GPT-4 has both higher context utilization and lower noise sensitivity than the other three open source models.Open source models are faithful but tend to trust the context blindly especially when retrieval gets better.This observation raises the need for improving open source models' reasoning ability.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": false
+    },
+    {
+      "rank": 11,
+      "id": "dcc5fdfd-e52f-5a0b-99e9-b4fc56558cbc",
+      "score": 8.217664,
+      "chunk_id": "2408.08067::s000::abstract::c000",
+      "document_id": "2408.08067",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 179,
+      "overlap_prev_tokens": 0,
+      "text": "Despite Retrieval-Augmented Generation (RAG) showing promising capability in leveraging external knowledge, a comprehensive evaluation of RAG systems is still challenging due to the modular nature of RAG, evaluation of long-form responses and reliability of measurements.In this paper, we propose a fine-grained evaluation framework, RAGCHECKER, that incorporates a suite of diagnostic metrics for both the retrieval and generation modules.Meta evaluation verifies that RAGCHECKER has significantly better correlations with human judgments than other evaluation metrics.Using RAGCHECKER, we evaluate 8 RAG systems and conduct an indepth analysis of their performance, revealing insightful patterns and trade-offs in the design choices of RAG architectures.The metrics of RAGCHECKER can guide researchers and practitioners in developing more effective RAG systems 3 .",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": false
+    },
+    {
+      "rank": 12,
+      "chunk_id": "2403.14403::s012::experimental-results-and-analyses::c000",
+      "score": 0.33053082,
+      "document_id": "2403.14403",
+      "section_title": "Experimental Results and Analyses",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": false
+    },
+    {
+      "rank": 13,
+      "chunk_id": "2401.15884::s004::related-work::c000",
+      "score": 0.6708847,
+      "document_id": "2401.15884",
+      "section_title": "Related Work",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 14,
+      "id": "2c2812fe-4c7d-56f1-853a-f1bb4552f05a",
+      "score": 7.3019123,
+      "chunk_id": "1901.02860::s007::main-results::c000",
+      "document_id": "1901.02860",
+      "section_title": "Main Results",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 638,
+      "overlap_prev_tokens": 0,
+      "text": "We apply Transformer-XL to a variety of datasets on both word-level and character-level language Model #Param PPL Table 2: Comparison with state-of-the-art results on enwik8. modeling to have a comparison with state-of-theart systems, including WikiText-103 (Merity et al., 2016), enwik8 (LLC, 2009), text8 (LLC, 2009), One Billion Word (Chelba et al., 2013), and Penn Treebank (Mikolov and Zweig, 2012).WikiText-103 is the largest available word-level language modeling benchmark with long-term dependency.It contains 103M training tokens from 28K articles, with an average length of 3.6K tokens per article, which allows testing the ability of long-term dependency modeling.We set the attention length to 384 during training and 1600 during evaluation.We adopted adaptive softmax and input representations (Baevski and Auli, 2018;Grave et al., 2016a).As shown in Table 1, Transformer-XL reduces the previous state-of-theart (SoTA) perplexity from 20.5 to 18.3, which demonstrates the superiority of the Transformer-XL architecture. The dataset enwik8 contains 100M bytes of unprocessed Wikipedia text.We compare our architecture with the previous results in Table 5: Comparison with state-of-the-art results on Penn Treebank.† indicates using two-step finetuning. One Billion Word does not preserve any longterm dependency because sentences have been shuffled.Consequently, this dataset mainly tests the ability of modeling only short-term dependency.The comparison between Transformer-XL and the other methods is shown in Table 4.Although Transformer-XL is mainly designed to better capture longer-term dependency, it dramatically improves the single-model SoTA from 23.7 to 21.8.Specifically, Transformer-XL significantly outperforms a contemporary method using vanilla Transformers (Baevski and Auli, 2018), suggesting the advantage of Transformer-XL is generalizable to modeling short sequences. We also report the results on word-level Penn Treebank in Table 5.Similar to AWD-LSTM (Merity et al., 2017), we apply variational dropout and weight average to Transformer-XL.With proper regularization, Transformer-XL achieves a new SoTA result among models without two-step finetuning.Penn Treebank has only 1M training tokens, which implies that Transformer-XL also generalizes well even on small datasets.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 15,
+      "chunk_id": "1702.08734::s012::computation-layout::c000",
+      "score": 0.32818764,
+      "document_id": "1702.08734",
+      "section_title": "COMPUTATION LAYOUT",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 16,
+      "chunk_id": "2401.15884::s000::abstract::c000",
+      "score": 0.66397536,
+      "document_id": "2401.15884",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 17,
+      "id": "3a32a26b-c2c9-531b-907c-a910bd091551",
+      "score": 6.531955,
+      "chunk_id": "2106.09685::s018::conclusion-and-future-work::c000",
+      "document_id": "2106.09685",
+      "section_title": "CONCLUSION AND FUTURE WORK",
+      "section_index": 18,
+      "chunk_index": 0,
+      "token_count": 354,
+      "overlap_prev_tokens": 0,
+      "text": "Fine-tuning enormous language models is prohibitively expensive in terms of the hardware required and the storage/switching cost for hosting independent instances for different tasks.We propose LoRA, an efficient adaptation strategy that neither introduces inference latency nor reduces input sequence length while retaining high model quality.Importantly, it allows for quick task-switching when deployed as a service by sharing the vast majority of the model parameters.While we focused on Transformer language models, the proposed principles are generally applicable to any neural networks with dense layers. There are many directions for future works.1) LoRA can be combined with other efficient adaptation methods, potentially providing orthogonal improvement. 2) The mechanism behind fine-tuning or LoRA is far from clear -how are features learned during pre-training transformed to do well on downstream tasks?We believe that LoRA makes it more tractable to answer this than full fine-tuning.3) We mostly depend on heuristics to select the weight matrices to apply LoRA to.Are there more principled ways to do it?4) Finally, the rank-deficiency of ∆W suggests that W could be rank-deficient as well, which can also be a source of inspiration for future works. Method MNLI-m (Val.Acc./%) RTE (Val.Acc./%) GPT-3 Few-Shot 40.6 69.0 GPT-3 Fine-Tuned 89.5 85.4 Table 8: Fine-tuning significantly outperforms few-shot learning on GPT-3 (Brown et al., 2020).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 18,
+      "chunk_id": "2504.14891::s021::statistics-and-analysis-of-rag-evaluation::c000",
+      "score": 0.3210472,
+      "document_id": "2504.14891",
+      "section_title": "Statistics and Analysis of RAG Evaluation",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 19,
+      "chunk_id": "2212.09146::s041::in-southern-hemisphere::c000",
+      "score": 0.66157025,
+      "document_id": "2212.09146",
+      "section_title": "in southern hemisphere",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "gold_match": false
+    },
+    {
+      "rank": 20,
+      "chunk_id": "2401.00396::s021::evaluation-metrics::c000",
+      "score": 0.31856805,
+      "document_id": "2401.00396",
+      "section_title": "Evaluation Metrics",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "gold_match": false
+    },
+    {
+      "rank": 21,
+      "chunk_id": "2405.07437::s001::introduction::c000",
+      "score": 0.66086066,
+      "document_id": "2405.07437",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "gold_match": false
+    },
+    {
+      "rank": 22,
+      "chunk_id": "2401.00396::s001::introduction::c000",
+      "score": 0.3167298,
+      "document_id": "2401.00396",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "gold_match": false
+    },
+    {
+      "rank": 23,
+      "chunk_id": "2403.14403::s008::models::c000",
+      "score": 0.31091258,
+      "document_id": "2403.14403",
+      "section_title": "Models",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "gold_match": false
+    },
+    {
+      "rank": 24,
+      "chunk_id": "2401.15884::s005::task-formulation::c000",
+      "score": 0.6548083,
+      "document_id": "2401.15884",
+      "section_title": "Task Formulation",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "gold_match": false
+    },
+    {
+      "rank": 25,
+      "chunk_id": "2504.14891::s020::resources::c000",
+      "score": 0.31058043,
+      "document_id": "2504.14891",
+      "section_title": "Resources",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "gold_match": false
+    },
+    {
+      "rank": 26,
+      "chunk_id": "2408.08067::s003::evaluation-of-rag::c000",
+      "score": 0.6469383,
+      "document_id": "2408.08067",
+      "section_title": "Evaluation of RAG",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.04,
+      "gold_match": false
+    },
+    {
+      "rank": 27,
+      "chunk_id": "2504.14891::s014::evaluation-methods-via-llms::c000",
+      "score": 0.30951023,
+      "document_id": "2504.14891",
+      "section_title": "Evaluation Methods via LLMs",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.04,
+      "gold_match": false
+    },
+    {
+      "rank": 28,
+      "chunk_id": "2310.11511::s002::related-work::c000",
+      "score": 0.6460383,
+      "document_id": "2310.11511",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "gold_match": false
+    },
+    {
+      "rank": 29,
+      "chunk_id": "2401.00396::s004::hallucination-detection-methods::c000",
+      "score": 0.30899492,
+      "document_id": "2401.00396",
+      "section_title": "Hallucination Detection Methods",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "gold_match": false
+    },
+    {
+      "rank": 30,
+      "chunk_id": "2311.09476::s001::introduction::c000",
+      "score": 0.64597005,
+      "document_id": "2311.09476",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "gold_match": false
+    }
+  ],
+  "recall_at_15": {
+    "k": 15,
+    "golden_found": [],
+    "golden_missed": [
+      "2401.15884::s009::knowledge-refinement::c000",
+      "2401.15884::s010::web-search::c000",
+      "2408.08067::s009::retriever-metrics::c000",
+      "2408.08067::s010::generator-metrics::c000",
+      "2408.08067::s016::suggestions-to-rag-builders::c000"
+    ],
+    "recall": 0.0,
+    "metric_status": "measured"
+  },
+  "recall_at_30": {
+    "k": 30,
+    "golden_found": [],
+    "golden_missed": [
+      "2401.15884::s009::knowledge-refinement::c000",
+      "2401.15884::s010::web-search::c000",
+      "2408.08067::s009::retriever-metrics::c000",
+      "2408.08067::s010::generator-metrics::c000",
+      "2408.08067::s016::suggestions-to-rag-builders::c000"
+    ],
+    "recall": 0.0,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 9,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 9,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 5,
+      "aggregation": "unique union across all decomposed subqueries"
+    },
+    "dense_at_20_union": {
+      "k": 40,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 40,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 20,
+      "aggregation": "unique union across all decomposed subqueries"
+    }
+  },
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [],
+    "relevant_count": 0,
+    "retrieved_count": 30,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.0,
+    "dcg": 0,
+    "mrr_definition": "reciprocal rank of the first golden chunk within top 30; zero if none",
+    "dcg_definition": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks"
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.0,
+    "chunk_recall_at_30": 0.0,
+    "mrr_at_30": 0.0,
+    "dcg_at_30": 0,
+    "chunk_f1_at_30": 0.0,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "run_provider": "nvidia",
+  "checkpoint_signature": "04375057af3e59e0e1baef38d5f572e68aefd9574ace0941e59c14678db9604f",
+  "checkpoint_status": "complete"
+}

@@ -1,0 +1,978 @@
+{
+  "query_identifier": "single_123",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_123 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "What techniques does the exact-attention algorithm use to reduce memory traffic?",
+  "decomposition_provider": "nvidia",
+  "decomposition": {
+    "subqueries": [
+      {
+        "subquery": "What techniques does the exact-attention algorithm use to reduce memory traffic?",
+        "expand": false,
+        "reason": "The query is specific and uses precise terminology.",
+        "expanded_query": null
+      },
+      {
+        "subquery": "exact-attention algorithm",
+        "expand": false,
+        "reason": "This is a specific technical term and should not be expanded.",
+        "expanded_query": null
+      }
+    ]
+  },
+  "gold_chunk_ids": [
+    "2205.14135::s001::introduction::c000",
+    "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+    "2205.14135::s005::section::c000"
+  ],
+  "golden_chunk_count": 3,
+  "candidate_summary": {
+    "unique_candidate_count": 26,
+    "golden_found": [
+      "2205.14135::s001::introduction::c000",
+      "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+      "2205.14135::s005::section::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured"
+  },
+  "retrieval": {
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false,
+    "metric_definitions": {
+      "chunk_precision_at_30": "golden chunks among distinct returned top-30 chunks; unlabeled results are treated as non-matches",
+      "chunk_recall_at_30": "golden chunks in top 30 divided by the distinct golden chunk count",
+      "chunk_f1_at_30": "harmonic mean of chunk precision@30 and chunk recall@30",
+      "mrr_at_30": "reciprocal rank of the first golden chunk within top 30; zero if none",
+      "dcg_at_30": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks",
+      "dcg_relevance": "binary: 1 for a golden chunk, 0 otherwise",
+      "raw_candidate_metrics": "BM25@5 and dense@20 per subquery; union metrics combine unique chunks across subqueries"
+    }
+  },
+  "subqueries": [
+    {
+      "subquery": "What techniques does the exact-attention algorithm use to reduce memory traffic?",
+      "expand": false,
+      "reason": "The query is specific and uses precise terminology.",
+      "expanded_query": null,
+      "retrieval_query": "What techniques does the exact-attention algorithm use to reduce memory traffic?",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "238e5597-e35d-5731-b640-2664cfd76b91",
+            "score": 21.204659,
+            "chunk_id": "2205.14135::s001::introduction::c000",
+            "document_id": "2205.14135",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1158,
+            "overlap_prev_tokens": 0,
+            "text": "Transformer models [82] have emerged as the most widely used architecture in applications such as natural language processing and image classification.Transformers have grown larger [5] and deeper [83], but equipping them with longer context remains difficult [80], since the self-attention module at their heart has time and memory complexity quadratic in sequence length.An important question is whether making attention faster and more memory-efficient can help Transformer models address their runtime and memory challenges for long sequences. Many approximate attention methods have aimed to reduce the compute and memory requirements of attention.These methods range from sparse-approximation [51,74] to low-rank approximation [12,50,84], and their combinations [3,9,92].Although these methods reduce the compute requirements to linear or near-linear in sequence length, many of them do not display wall-clock speedup against standard attention and have not gained wide adoption.One main reason is that they focus on FLOP reduction (which may not correlate with wall-clock speed) and tend to ignore overheads from memory access (IO). In this paper, we argue that a missing principle is making attention algorithms IO-aware [1]-that is, carefully accounting for reads and writes to different levels of fast and slow memory (e.g., between fast GPU on-chip SRAM and relatively slow GPU high bandwidth memory, or HBM [45], Figure 1 left).On modern Figure 1: Left: FlashAttention uses tiling to prevent materialization of the large × attention matrix (dotted box) on (relatively) slow GPU HBM.In the outer loop (red arrows), FlashAttention loops through blocks of the K and V matrices and loads them to fast on-chip SRAM.In each block, FlashAttention loops over blocks of Q matrix (blue arrows), loading them to SRAM, and writing the output of the attention computation back to HBM.Right: Speedup over the PyTorch implementation of attention on GPT-2.FlashAttention does not read and write the large × attention matrix to HBM, resulting in an 7.6× speedup on the attention computation. GPUs, compute speed has out-paced memory speed [61,62,63], and most operations in Transformers are bottlenecked by memory accesses [43].IO-aware algorithms have been critical for similar memory-bound operations, when reading and writing data can account for a large portion of the runtime-such as database joins [71], image processing [70], numerical linear algebra [4], and more [40,85].However, common Python interfaces to deep learning such as PyTorch and Tensorflow do not allow fine-grained control of memory access. We propose FlashAttention, a new attention algorithm that computes exact attention with far fewer memory accesses.Our main goal is to avoid reading and writing the attention matrix to and from HBM.This requires (i) computing the softmax reduction without access to the whole input (ii) not storing the large intermediate attention matrix for the backward pass.We apply two well-established techniques to address these challenges.(i) We restructure the attention computation to split the input into blocks and make several passes over input blocks, thus incrementally performing the softmax reduction (also known as tiling).(ii) We store the softmax normalization factor from the forward pass to quickly recompute attention on-chip in the backward pass, which is faster than the standard approach of reading the intermediate attention matrix from HBM.We implement FlashAttention in CUDA to achieve fine-grained control over memory access and fuse all the attention operations into one GPU kernel.Even with the increased FLOPs due to recomputation, our algorithm both runs faster (up to 7.6x on GPT-2 [67], Figure 1 right) and uses less memory-linear in sequence length-than standard attention, thanks to the massively reduced amount of HBM access. We analyze the IO complexity [1] of FlashAttention, proving that it requires ( 2 2 -1 ) HBM accesses where is the head dimension and is the size of SRAM, as compared to Ω( + 2 ) of standard attention.For typical values of and , FlashAttention requires many times fewer HBM accesses compared to standard attention (up to 9× fewer, as shown in Fig. 2).Moreover, we provide a lower bound, showing that no exact attention algorithm can asymptotically improve on the number of HBM accesses over all SRAM sizes. We also show that FlashAttention can serve as a useful primitive for realizing the potential of approximate attention algorithms by overcoming their issues with memory access overhead.As a proof of concept, we implement block-sparse FlashAttention, a sparse attention algorithm that is 2-4× faster than even FlashAttention, scaling up to sequence length of 64k.We prove that block-sparse FlashAttention has better IO complexity than FlashAttention by a factor proportional to the sparsity ratio.We discuss further extensions to other operations (attention on multi-GPU, kernel regression, block-sparse matrix However, in the context of model training, the intermediate values still need to be written to HBM to save for the backward pass, reducing the effectiveness of naive kernel fusion.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "be136e77-a7f0-53eb-a0c5-938926831f8a",
+            "score": 20.306787,
+            "chunk_id": "2205.14135::s000::abstract::c000",
+            "document_id": "2205.14135",
+            "section_title": "Abstract",
+            "section_index": 0,
+            "chunk_index": 0,
+            "token_count": 414,
+            "overlap_prev_tokens": 0,
+            "text": "Transformers are slow and memory-hungry on long sequences, since the time and memory complexity of self-attention are quadratic in sequence length.Approximate attention methods have attempted to address this problem by trading off model quality to reduce the compute complexity, but often do not achieve wall-clock speedup.We argue that a missing principle is making attention algorithms IOaware-accounting for reads and writes between levels of GPU memory.We propose FlashAttention, an IO-aware exact attention algorithm that uses tiling to reduce the number of memory reads/writes between GPU high bandwidth memory (HBM) and GPU on-chip SRAM.We analyze the IO complexity of FlashAttention, showing that it requires fewer HBM accesses than standard attention, and is optimal for a range of SRAM sizes.We also extend FlashAttention to block-sparse attention, yielding an approximate attention algorithm that is faster than any existing approximate attention method.FlashAttention trains Transformers faster than existing baselines: 15% end-to-end wall-clock speedup on BERT-large (seq.length 512) compared to the MLPerf 1.1 training speed record, 3× speedup on GPT-2 (seq.length 1K), and 2.4× speedup on long-range arena (seq.length 1K-4K).FlashAttention and block-sparse FlashAttention enable longer context in Transformers, yielding higher quality models (0.7 better perplexity on GPT-2 and 6.4 points of lift on long-document classification) and entirely new capabilities: the first Transformers to achieve better-than-chance performance on the Path-X challenge (seq.length 16K, 61.4% accuracy) and Path-256 (seq.length 64K, 63.1% accuracy).",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "0c083c16-13ef-57dd-b4aa-4413abac136d",
+            "score": 18.07039,
+            "chunk_id": "2205.14135::s032::b-5-comparison-with-rabe-and-staats-66::c000",
+            "document_id": "2205.14135",
+            "section_title": "B.5 Comparison with Rabe and Staats [66]",
+            "section_index": 32,
+            "chunk_index": 0,
+            "token_count": 501,
+            "overlap_prev_tokens": 0,
+            "text": "We describe here some similarities and differences between our FlashAttention algorithm and the algorithm of Rabe and Staats [66]. Conceptually, both FlashAttention and Rabe and Staats [66] operate on blocks of the attention matrix using the well-established technique of tiling (or softmax scaling) [51,60].To reduce the memory footprint, both methods avoid storing the large attention matrix in the forward pass and recompute it in the backward pass. The first major difference is that Rabe and Staats [66] focuses on the reducing the total memory footprint (maximum amount of GPU memory required) while FlashAttention focuses on reducing memory accesses (the number of memory reads/writes).As mentioned in Section 2, the amount of memory access is the primary determining factor of runtime.Reducing memory accesses also necessarily reduces the total amount of memory required (e.g., if an operation incurs memory accesses, then its total memory requirement is at most ).As a result, FlashAttention is faster than standard attention (2-4×) while Rabe and Staats [66] is around the same speed or slightly slower than standard attention.In terms of total memory required, both methods offer substantial memory saving. The second difference between the two methods is the way information is summarized from each block to pass to the next block.Rabe and Staats [66] summarizes each block with its temporary output along with the softmax normalization statistics.At the end of the forward pass, the temporary outputs of all the blocks are combined using the statistics to produce the final output.FlashAttention instead incrementally updates the output (Algorithm 1 line 12) after processing each block, so only one copy of the output is needed (instead of copies for blocks).This means that FlashAttention has smaller total memory requirement compared to Rabe and Staats [66]. The final major difference is the way the backward pass is computed.Rabe and Staats [66] uses gradient checkpointing to recompute the attention matrix and the temporary output of each block.FlashAttention instead simplifies the backward pass analytically (Appendices B.2 and B.4).It only recomputes the attention matrix and does not recompute the temporary output of each block.This reduces the memory requirement for the backward pass and yields speedup.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "b73927bc-d54d-5ede-973a-8ee2454eafe3",
+            "score": 17.733427,
+            "chunk_id": "2309.06180::s000::abstract::c000",
+            "document_id": "2309.06180",
+            "section_title": "Abstract",
+            "section_index": 0,
+            "chunk_index": 0,
+            "token_count": 258,
+            "overlap_prev_tokens": 0,
+            "text": "High throughput serving of large language models (LLMs) requires batching sufficiently many requests at a time.However, existing systems struggle because the key-value cache (KV cache) memory for each request is huge and grows and shrinks dynamically.When managed inefficiently, this memory can be significantly wasted by fragmentation and redundant duplication, limiting the batch size.To address this problem, we propose PagedAttention, an attention algorithm inspired by the classical virtual memory and paging techniques in operating systems.On top of it, we build vLLM, an LLM serving system that achieves (1) near-zero waste in KV cache memory and (2) flexible sharing of KV cache within and across requests to further reduce memory usage.Our evaluations show that vLLM improves the throughput of popular LLMs by 2-4× with the same level of latency compared to the state-of-the-art systems, such as FasterTransformer and Orca.The improvement is more pronounced with longer sequences, larger models, and more complex decoding algorithms.vLLM's source code is publicly available at https://github.com/vllm-project/vllm.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "e5d50e20-b843-571f-ac2f-2815cf15120a",
+            "score": 17.489683,
+            "chunk_id": "2309.06180::s029::related-work::c000",
+            "document_id": "2309.06180",
+            "section_title": "Related Work",
+            "section_index": 29,
+            "chunk_index": 0,
+            "token_count": 663,
+            "overlap_prev_tokens": 0,
+            "text": "General model serving systems.Model serving has been an active area of research in recent years, with numerous systems proposed to tackle diverse aspects of deep learning model deployment.Clipper [11], TensorFlow Serving [33], Nexus [45], InferLine [10], and Clockwork [20] are some earlier general model serving systems.They study batching, caching, placement, and scheduling for serving single or multiple models.More recently, DVABatch [12] introduces multi-entry multi-exit batching.REEF [21] and Shepherd [61] propose preemption for serving.AlpaServe [28] utilizes model parallelism for statistical multiplexing.However, these general systems fail to take into account the autoregressive property and token state of LLM inference, resulting in missed opportunities for optimization. Specialized serving systems for transformers.Due to the significance of the transformer architecture, numerous specialized serving systems for it have been developed.These systems utilize GPU kernel optimizations [1,29,31,56], advanced batching mechanisms [14,60], model parallelism [1,41,60], and parameter sharing [64] for efficient serving.Among them, Orca [60] is most relevant to our approach. Comparison to Orca.The iteration-level scheduling in Orca [60] and PagedAttention in vLLM are complementary techniques: While both systems aim to increase the GPU utilization and hence the throughput of LLM serving, Orca achieves it by scheduling and interleaving the requests so that more requests can be processed in parallel, while vLLM is doing so by increasing memory utilization so that the working sets of more requests fit into memory.By reducing memory fragmentation and enabling sharing, vLLM runs more requests in a batch in parallel and achieves a 2-4× speedup compared to Orca.Indeed, the fine-grained scheduling and interleaving of the requests like in Orca makes memory management more challenging, making the techniques proposed in vLLM even more crucial. Memory optimizations.The widening gap between the compute capability and memory capacity of accelerators has caused memory to become a bottleneck for both training and inference.Swapping [23,42,55], recomputation [7,24] and their combination [40] have been utilized to reduce the peak memory of training.Notably, FlexGen [46] studies how to swap weights and token states for LLM inference with limited GPU memory, but it does not target the online serving settings.OLLA [48] optimizes the lifetime and location of tensors to reduce fragmentation, but it does not do finegrained block-level management or online serving.FlashAttention [13] applies tiling and kernel optimizations to reduce the peak memory of attention computation and reduce I/O costs.This paper introduces a new idea of block-level memory management in the context of online serving.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2205.14135::s021::b-algorithm-details::c000",
+            "score": 0.71457136,
+            "document_id": "2205.14135",
+            "section_title": "B Algorithm Details"
+          },
+          {
+            "chunk_id": "2205.14135::s001::introduction::c000",
+            "score": 0.69072646,
+            "document_id": "2205.14135",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2205.14135::s003::algorithm-0-standard-attention-implementation::c000",
+            "score": 0.6776006,
+            "document_id": "2205.14135",
+            "section_title": "Algorithm 0 Standard Attention Implementation"
+          },
+          {
+            "chunk_id": "2205.14135::s022::b-1-memory-efficient-forward-pass::c000",
+            "score": 0.66856813,
+            "document_id": "2205.14135",
+            "section_title": "B.1 Memory-efficient forward pass"
+          },
+          {
+            "chunk_id": "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+            "score": 0.6657937,
+            "document_id": "2205.14135",
+            "section_title": "An Efficient Attention Algorithm With Tiling and Recomputation"
+          },
+          {
+            "chunk_id": "2205.14135::s000::abstract::c000",
+            "score": 0.6631305,
+            "document_id": "2205.14135",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2205.14135::s002::standard-attention-implementation::c000",
+            "score": 0.64797205,
+            "document_id": "2205.14135",
+            "section_title": "Standard Attention Implementation"
+          },
+          {
+            "chunk_id": "2205.14135::s032::b-5-comparison-with-rabe-and-staats-66::c000",
+            "score": 0.6478337,
+            "document_id": "2205.14135",
+            "section_title": "B.5 Comparison with Rabe and Staats [66]"
+          },
+          {
+            "chunk_id": "2205.14135::s033::c-proofs::c001",
+            "score": 0.64170337,
+            "document_id": "2205.14135",
+            "section_title": "C Proofs"
+          },
+          {
+            "chunk_id": "2205.14135::s011::analysis-io-complexity-of-flashattention::c000",
+            "score": 0.6411826,
+            "document_id": "2205.14135",
+            "section_title": "Analysis: IO Complexity of FlashAttention"
+          },
+          {
+            "chunk_id": "2205.14135::s031::the-full::c000",
+            "score": 0.6362255,
+            "document_id": "2205.14135",
+            "section_title": "The full"
+          },
+          {
+            "chunk_id": "2205.14135::s018::benchmarking-attention::c000",
+            "score": 0.6354991,
+            "document_id": "2205.14135",
+            "section_title": "Benchmarking Attention"
+          },
+          {
+            "chunk_id": "2205.14135::s010::14::c000",
+            "score": 0.6296803,
+            "document_id": "2205.14135",
+            "section_title": "14:"
+          },
+          {
+            "chunk_id": "2309.06180::s009::pagedattention::c000",
+            "score": 0.619314,
+            "document_id": "2309.06180",
+            "section_title": "PagedAttention"
+          },
+          {
+            "chunk_id": "2205.14135::s044::e-6-full-benchmarking-results::c000",
+            "score": 0.6143383,
+            "document_id": "2205.14135",
+            "section_title": "E.6 Full Benchmarking Results"
+          },
+          {
+            "chunk_id": "2309.06180::s030::conclusion::c000",
+            "score": 0.6099281,
+            "document_id": "2309.06180",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2205.14135::s005::section::c000",
+            "score": 0.60493326,
+            "document_id": "2205.14135",
+            "section_title": "𝑓 (𝑥) ℓ(𝑥)"
+          },
+          {
+            "chunk_id": "2205.14135::s033::c-proofs::c000",
+            "score": 0.60373545,
+            "document_id": "2205.14135",
+            "section_title": "C Proofs"
+          },
+          {
+            "chunk_id": "2205.14135::s024::b-3-flashattention-forward-pass::c000",
+            "score": 0.60273725,
+            "document_id": "2205.14135",
+            "section_title": "B.3 FlashAttention: Forward Pass"
+          },
+          {
+            "chunk_id": "2205.14135::s023::b-2-memory-efficient-backward-pass::c000",
+            "score": 0.5994266,
+            "document_id": "2205.14135",
+            "section_title": "B.2 Memory-efficient backward pass"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [
+            "2205.14135::s001::introduction::c000"
+          ],
+          "relevant_count": 1,
+          "retrieved_count": 5,
+          "precision": 0.2,
+          "recall": 0.3333333333333333,
+          "f1": 0.25,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2205.14135::s001::introduction::c000",
+            "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+            "2205.14135::s005::section::c000"
+          ],
+          "relevant_count": 3,
+          "retrieved_count": 20,
+          "precision": 0.15,
+          "recall": 1.0,
+          "f1": 0.2608695652173913,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    },
+    {
+      "subquery": "exact-attention algorithm",
+      "expand": false,
+      "reason": "This is a specific technical term and should not be expanded.",
+      "expanded_query": null,
+      "retrieval_query": "exact-attention algorithm",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "852bb41f-fc6a-56c7-b8e5-bd6afe4474d9",
+            "score": 12.98856,
+            "chunk_id": "2205.14135::s011::analysis-io-complexity-of-flashattention::c000",
+            "document_id": "2205.14135",
+            "section_title": "Analysis: IO Complexity of FlashAttention",
+            "section_index": 11,
+            "chunk_index": 0,
+            "token_count": 836,
+            "overlap_prev_tokens": 0,
+            "text": "We analyze the IO complexity of FlashAttention, showing significant reduction in HBM accesses compared to standard attention.We also provide a lower bound, proving that no exact attention algorithm can Attention Standard FlashAttention GFLOPs 66.6 75.2 HBM R/W (GB) 40.3 4.4 Runtime (ms) 41.7 7.3 Sparsity Speedup % Non-Zero Blocks 20 60 50 100 150 Fwd + Bwd (ms) Effect of Block Size Block Size 64 128 256 512 Fwd Runtime (ms) asymptotically improve on HBM accesses over all SRAM sizes.Proofs are in Appendix C. Theorem 2. Let be the sequence length, be the head dimension, and be size of SRAM with ≤ ≤ .Standard attention (Algorithm 0) requires Θ( + 2 ) HBM accesses, while FlashAttention (Algorithm 1) requires Θ( 2 2 -1 ) HBM accesses. For typical values of (64-128) and (around 100KB), 2 is many times smaller than , and thus FlashAttention requires many times fewer HBM accesses than standard implementation.This leads to both faster execution and lower memory footprint, which we validate in Section 4.3. The main idea of the proof is that given the SRAM size of , we can load blocks of K, V of size Θ() each (Algorithm 1 line 6).For each block of K and V, we iterate over all blocks of Q (Algorithm 1 line 8) to compute the intermediate values, resulting in Θ( -1 ) passes over Q.Each pass loads Θ( ) elements, which amounts to Θ( 2 2 -1 ) HBM accesses.We similarly prove that the backward pass of standard attention requires Θ( + 2 ) HBM accesses while the backward pass of FlashAttention requires Θ( 2 2 -1 ) HBM accesses (Appendix B). We prove a lower-bound: one cannot asymptotically improve on the number of HBM accesses for all values of (the SRAM size) when computing exact attention.Proposition 3. Let be the sequence length, be the head dimension, and be size of SRAM with ≤ ≤ .There does not exist an algorithm to compute exact attention with ( 2 2 -1 ) HBM accesses for all in the range [, ]. The proof relies on the fact that for = Θ( ) any algorithm must perform Ω( 2 2 -1 ) = Ω( ) HBM accesses.This type of lower bound over a subrange of is common in the streaming algorithms literature [88].We leave proving parameterized complexity [27] lower bounds in terms of as exciting future work. We validate that the number of HBM accesses is the main determining factor of attention run-time.In Fig. 2 (left), we see that even though FlashAttention has higher FLOP count compared to standard attention (due to recomputation in the backward pass), it has much fewer HBM accesses, resulting in much faster runtime.In Fig. 2 (middle), we vary the block size of FlashAttention, which results in different amounts of HBM accesses, and measure the runtime of the forward pass.As block size increases, the number of HBM accesses decreases (as we make fewer passes over the input), and runtime decreases.For large enough block size (beyond 256), the runtime is then bottlenecked by other factors (e.g., arithmetic operations).Moreover, larger block size will not fit into the small SRAM size.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "e0dea8f2-8438-597a-9010-97f44e803201",
+            "score": 12.600444,
+            "chunk_id": "2205.14135::s003::algorithm-0-standard-attention-implementation::c000",
+            "document_id": "2205.14135",
+            "section_title": "Algorithm 0 Standard Attention Implementation",
+            "section_index": 3,
+            "chunk_index": 0,
+            "token_count": 193,
+            "overlap_prev_tokens": 0,
+            "text": "Require: Matrices Q, K, V ∈ R × in HBM. 1: Load Q, K by blocks from HBM, compute S = QK , write S to HBM. 2: Read S from HBM, compute P = softmax(S), write P to HBM. 3 FlashAttention: Algorithm, Analysis, and Extensions We show how to compute exact attention with fewer HBM reads/writes and without storing large intermediate matrices for the backward pass.This yields an attention algorithm that is both memory efficient and faster in wall-clock time.We analyze its IO complexity, showing that our method requires much fewer HBM accesses compared to standard attention.We further show that FlashAttention can serve as a useful primitive by extending it to handle block-sparse attention. We focus here on the forward pass for ease of exposition; Appendix B contains details for the backward.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "be136e77-a7f0-53eb-a0c5-938926831f8a",
+            "score": 11.552784,
+            "chunk_id": "2205.14135::s000::abstract::c000",
+            "document_id": "2205.14135",
+            "section_title": "Abstract",
+            "section_index": 0,
+            "chunk_index": 0,
+            "token_count": 414,
+            "overlap_prev_tokens": 0,
+            "text": "Transformers are slow and memory-hungry on long sequences, since the time and memory complexity of self-attention are quadratic in sequence length.Approximate attention methods have attempted to address this problem by trading off model quality to reduce the compute complexity, but often do not achieve wall-clock speedup.We argue that a missing principle is making attention algorithms IOaware-accounting for reads and writes between levels of GPU memory.We propose FlashAttention, an IO-aware exact attention algorithm that uses tiling to reduce the number of memory reads/writes between GPU high bandwidth memory (HBM) and GPU on-chip SRAM.We analyze the IO complexity of FlashAttention, showing that it requires fewer HBM accesses than standard attention, and is optimal for a range of SRAM sizes.We also extend FlashAttention to block-sparse attention, yielding an approximate attention algorithm that is faster than any existing approximate attention method.FlashAttention trains Transformers faster than existing baselines: 15% end-to-end wall-clock speedup on BERT-large (seq.length 512) compared to the MLPerf 1.1 training speed record, 3× speedup on GPT-2 (seq.length 1K), and 2.4× speedup on long-range arena (seq.length 1K-4K).FlashAttention and block-sparse FlashAttention enable longer context in Transformers, yielding higher quality models (0.7 better perplexity on GPT-2 and 6.4 points of lift on long-document classification) and entirely new capabilities: the first Transformers to achieve better-than-chance performance on the Path-X challenge (seq.length 16K, 61.4% accuracy) and Path-256 (seq.length 64K, 63.1% accuracy).",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "c3767b90-83f3-5fd9-b997-5d5aca4d8f50",
+            "score": 11.375289,
+            "chunk_id": "2205.14135::s033::c-proofs::c001",
+            "document_id": "2205.14135",
+            "section_title": "C Proofs",
+            "section_index": 33,
+            "chunk_index": 1,
+            "token_count": 1859,
+            "overlap_prev_tokens": 62,
+            "text": "In the first step of computing the matrix multiply S = QK , the inputs Q, K are read from HBM and the output S ∈ R × is written to HBM (Algorithm 0 line 1).This incurs Θ( + 2 ) HBM accesses. In the second step of computing P = softmax(S), the input S is read from HBM and the output P is written to HBM (Algorithm 0 line 2).This incurs Θ( 2 ) HBM accesses. In the last step of computing O = PV, the inputs P, V are read from global memory and the output O is written to HBM (Algorithm 0 line 3).This incurs Θ( + 2 ) HBM accesses. Overall, standard attention implementation requires Θ( + 2 ) global memory accesses. We now analyze the IO complexity of streaming attention. Following Algorithm 1, we see that each element of K and V is loaded from HBM once (Algorithm 1 line 6).We make passes over Q and O, each pass loading all of Q and all of O to HBM (Algorithm 1 line 8).Therefore the number of HBM accesses is Θ ( + ) = Θ( ). We derive the conditions on the block sizes and .We need the blocks K and V of size × to fit into on-chip memory, which translates to: 𝐵 𝑐 𝑑 = 𝑂 (𝑀) ⇔ 𝐵 𝑐 = 𝑂 𝑀 𝑑 . Similarly, we need the blocks Q , O of size × to fit into on-chip memory, which translates to: 𝐵 𝑟 𝑑 = 𝑂 (𝑀) ⇔ 𝐵 𝑟 = 𝑂 𝑀 𝑑 . Finally, we need the block S of size × to fit into on-chip memory, which translates to: 𝐵 𝑟 𝐵 𝑐 = 𝑂 (𝑀). We therefore set: 𝐵 𝑐 = Θ 𝑀 𝑑 , 𝐵 𝑟 = Θ min 𝑀 𝑑 , 𝑀 𝐵 𝑐 = Θ min 𝑀 𝑑 , 𝑑 . We then have: 𝑇 𝑐 = 𝑁 𝐵 𝑐 = Θ 𝑁 𝑑 𝑀 . As a result, the number of HBM accesses is: Θ (𝑁 𝑑𝑇 𝑐 ) = Θ 𝑁 2 𝑑 2 𝑀 . Proof of Proposition 3.For contradiction, suppose that there exists an algorithm that computes exact attention where the number for HBM access for all ∈ [, ] is 𝑜 𝑁 2 𝑑 2 𝑀 . In the regime of = Θ( ), this results in the number of HBM accesses: 𝑜 𝑁 2 𝑑 2 𝑁 𝑑 = 𝑜(𝑁 𝑑). However, the input to attention (matrices Q, K, V) and the output O have size and they start out being in HBM, so if the algorithm computes exact attention it must incur at least Ω( ) HBM accesses.This is a contradiction. Proof of Theorem 5.The IO complexity of the attention backward is very similar to the IO complexity of the attention forward (Theorem 2).Here we provide a sketch of the proof. We first analyze the IO complexity of standard attention backward pass.The inputs Q, K, V, dO ∈ R × reside in HBM, and the at the end of the algorithm the outputs dQ, dK, dV ∈ R × are written to HBM. At each step of the standard attention backward pass, one needs to load inputs of size or 2 from HBM, and needs to write the outputs of size 2 or to HBM.This incurs Θ( + 2 ) HBM accesses. We now analyze the IO complexity of FlashAttention backward pass.Similar to Theorem 2, we see that each element of K and V is loaded from HBM once.Each element of dK and dV is only written to HBM once.We make passes over Q, O, dO, each pass loading all of Q, O, dO to HBM.We also make passes over dQ, each pass reading/writing all of dQ from/to HBM.Therefore the number of HBM accesses is Θ ( + ) = Θ( ). As in the proof of Theorem 2, the constraints on the block sizes are that: 𝐵 𝑐 = Θ 𝑀 𝑑 , 𝐵 𝑟 = Θ min 𝑀 𝑑 , 𝑑 . We then have: 𝑇 𝑐 = 𝑁 𝐵 𝑐 = Θ 𝑁 𝑑 𝑀 . As a result, the number of HBM accesses is: Θ (𝑁 𝑑𝑇 𝑐 ) = Θ 𝑁 2 𝑑 2 𝑀 . Algorithm 5 Block-Sparse FlashAttention Forward Pass Require: Matrices Q, K, V ∈ R × in HBM, on-chip SRAM of size , softmax scaling constant ∈ R, masking function mask, dropout probability drop , block sizes = 4 , = min 4 , , block sparsity mask ∈ {0, 1} / × / .. 1: Initialize the pseudo-random number generator state R and save to HBM. 2: Initialize O = (0) 𝑁 ×𝑑 ∈ R 𝑁 ×𝑑 , ℓ = (0) 𝑁 ∈ R 𝑁 , 𝑚 = (-∞) 𝑁 ∈ R 𝑁 in HBM. 3: Divide Q into 𝑇 𝑟 = 𝑁 𝐵 𝑟 blocks Q 1 , . . . , Q 𝑇 𝑟 of size 𝐵 𝑟 × 𝑑 each, and divide K, V in to 𝑇 𝑐 = 𝑁 𝐵 𝑐 blocks K 1 , . . . , K 𝑇 𝑐 and V 1 , . . . , V 𝑇 𝑐 , of size 𝐵 𝑐 × 𝑑 each. 4: Divide O into 𝑇 𝑟 blocks O 𝑖 , . . . , O 𝑇 𝑟 of size 𝐵 𝑟 × 𝑑 each, divide ℓ into 𝑇 𝑟 blocks ℓ 𝑖 , . . . , ℓ 𝑇 𝑟 of size 𝐵 𝑟 each, divide 𝑚 into 𝑇 𝑟 blocks 𝑚 1 , . . . , 𝑚 𝑇 𝑟 of size 𝐵 𝑟 each.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "238e5597-e35d-5731-b640-2664cfd76b91",
+            "score": 10.9670925,
+            "chunk_id": "2205.14135::s001::introduction::c000",
+            "document_id": "2205.14135",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1158,
+            "overlap_prev_tokens": 0,
+            "text": "Transformer models [82] have emerged as the most widely used architecture in applications such as natural language processing and image classification.Transformers have grown larger [5] and deeper [83], but equipping them with longer context remains difficult [80], since the self-attention module at their heart has time and memory complexity quadratic in sequence length.An important question is whether making attention faster and more memory-efficient can help Transformer models address their runtime and memory challenges for long sequences. Many approximate attention methods have aimed to reduce the compute and memory requirements of attention.These methods range from sparse-approximation [51,74] to low-rank approximation [12,50,84], and their combinations [3,9,92].Although these methods reduce the compute requirements to linear or near-linear in sequence length, many of them do not display wall-clock speedup against standard attention and have not gained wide adoption.One main reason is that they focus on FLOP reduction (which may not correlate with wall-clock speed) and tend to ignore overheads from memory access (IO). In this paper, we argue that a missing principle is making attention algorithms IO-aware [1]-that is, carefully accounting for reads and writes to different levels of fast and slow memory (e.g., between fast GPU on-chip SRAM and relatively slow GPU high bandwidth memory, or HBM [45], Figure 1 left).On modern Figure 1: Left: FlashAttention uses tiling to prevent materialization of the large × attention matrix (dotted box) on (relatively) slow GPU HBM.In the outer loop (red arrows), FlashAttention loops through blocks of the K and V matrices and loads them to fast on-chip SRAM.In each block, FlashAttention loops over blocks of Q matrix (blue arrows), loading them to SRAM, and writing the output of the attention computation back to HBM.Right: Speedup over the PyTorch implementation of attention on GPT-2.FlashAttention does not read and write the large × attention matrix to HBM, resulting in an 7.6× speedup on the attention computation. GPUs, compute speed has out-paced memory speed [61,62,63], and most operations in Transformers are bottlenecked by memory accesses [43].IO-aware algorithms have been critical for similar memory-bound operations, when reading and writing data can account for a large portion of the runtime-such as database joins [71], image processing [70], numerical linear algebra [4], and more [40,85].However, common Python interfaces to deep learning such as PyTorch and Tensorflow do not allow fine-grained control of memory access. We propose FlashAttention, a new attention algorithm that computes exact attention with far fewer memory accesses.Our main goal is to avoid reading and writing the attention matrix to and from HBM.This requires (i) computing the softmax reduction without access to the whole input (ii) not storing the large intermediate attention matrix for the backward pass.We apply two well-established techniques to address these challenges.(i) We restructure the attention computation to split the input into blocks and make several passes over input blocks, thus incrementally performing the softmax reduction (also known as tiling).(ii) We store the softmax normalization factor from the forward pass to quickly recompute attention on-chip in the backward pass, which is faster than the standard approach of reading the intermediate attention matrix from HBM.We implement FlashAttention in CUDA to achieve fine-grained control over memory access and fuse all the attention operations into one GPU kernel.Even with the increased FLOPs due to recomputation, our algorithm both runs faster (up to 7.6x on GPT-2 [67], Figure 1 right) and uses less memory-linear in sequence length-than standard attention, thanks to the massively reduced amount of HBM access. We analyze the IO complexity [1] of FlashAttention, proving that it requires ( 2 2 -1 ) HBM accesses where is the head dimension and is the size of SRAM, as compared to Ω( + 2 ) of standard attention.For typical values of and , FlashAttention requires many times fewer HBM accesses compared to standard attention (up to 9× fewer, as shown in Fig. 2).Moreover, we provide a lower bound, showing that no exact attention algorithm can asymptotically improve on the number of HBM accesses over all SRAM sizes. We also show that FlashAttention can serve as a useful primitive for realizing the potential of approximate attention algorithms by overcoming their issues with memory access overhead.As a proof of concept, we implement block-sparse FlashAttention, a sparse attention algorithm that is 2-4× faster than even FlashAttention, scaling up to sequence length of 64k.We prove that block-sparse FlashAttention has better IO complexity than FlashAttention by a factor proportional to the sparsity ratio.We discuss further extensions to other operations (attention on multi-GPU, kernel regression, block-sparse matrix However, in the context of model training, the intermediate values still need to be written to HBM to save for the backward pass, reducing the effectiveness of naive kernel fusion.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2205.14135::s003::algorithm-0-standard-attention-implementation::c000",
+            "score": 0.5956713,
+            "document_id": "2205.14135",
+            "section_title": "Algorithm 0 Standard Attention Implementation"
+          },
+          {
+            "chunk_id": "2205.14135::s021::b-algorithm-details::c000",
+            "score": 0.5949956,
+            "document_id": "2205.14135",
+            "section_title": "B Algorithm Details"
+          },
+          {
+            "chunk_id": "2205.14135::s031::the-full::c000",
+            "score": 0.5843943,
+            "document_id": "2205.14135",
+            "section_title": "The full"
+          },
+          {
+            "chunk_id": "2205.14135::s000::abstract::c000",
+            "score": 0.57460797,
+            "document_id": "2205.14135",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2205.14135::s010::14::c000",
+            "score": 0.5716603,
+            "document_id": "2205.14135",
+            "section_title": "14:"
+          },
+          {
+            "chunk_id": "2205.14135::s024::b-3-flashattention-forward-pass::c000",
+            "score": 0.5671346,
+            "document_id": "2205.14135",
+            "section_title": "B.3 FlashAttention: Forward Pass"
+          },
+          {
+            "chunk_id": "2205.14135::s001::introduction::c000",
+            "score": 0.55990916,
+            "document_id": "2205.14135",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+            "score": 0.54732394,
+            "document_id": "2205.14135",
+            "section_title": "An Efficient Attention Algorithm With Tiling and Recomputation"
+          },
+          {
+            "chunk_id": "2205.14135::s002::standard-attention-implementation::c000",
+            "score": 0.53777534,
+            "document_id": "2205.14135",
+            "section_title": "Standard Attention Implementation"
+          },
+          {
+            "chunk_id": "2205.14135::s022::b-1-memory-efficient-forward-pass::c000",
+            "score": 0.53656286,
+            "document_id": "2205.14135",
+            "section_title": "B.1 Memory-efficient forward pass"
+          },
+          {
+            "chunk_id": "2205.14135::s033::c-proofs::c000",
+            "score": 0.53622437,
+            "document_id": "2205.14135",
+            "section_title": "C Proofs"
+          },
+          {
+            "chunk_id": "1706.03762::s005::attention::c000",
+            "score": 0.53562605,
+            "document_id": "1706.03762",
+            "section_title": "Attention"
+          },
+          {
+            "chunk_id": "1706.03762::s006::scaled-dot-product-attention::c000",
+            "score": 0.5339557,
+            "document_id": "1706.03762",
+            "section_title": "Scaled Dot-Product Attention"
+          },
+          {
+            "chunk_id": "2205.14135::s018::benchmarking-attention::c000",
+            "score": 0.53212774,
+            "document_id": "2205.14135",
+            "section_title": "Benchmarking Attention"
+          },
+          {
+            "chunk_id": "2205.14135::s011::analysis-io-complexity-of-flashattention::c000",
+            "score": 0.529588,
+            "document_id": "2205.14135",
+            "section_title": "Analysis: IO Complexity of FlashAttention"
+          },
+          {
+            "chunk_id": "2205.14135::s032::b-5-comparison-with-rabe-and-staats-66::c000",
+            "score": 0.52748847,
+            "document_id": "2205.14135",
+            "section_title": "B.5 Comparison with Rabe and Staats [66]"
+          },
+          {
+            "chunk_id": "2205.14135::s037::d-1-block-sparse-flashattention::c000",
+            "score": 0.5271491,
+            "document_id": "2205.14135",
+            "section_title": "D.1 Block-sparse FlashAttention"
+          },
+          {
+            "chunk_id": "2205.14135::s029::b-4-flashattention-backward-pass::c000",
+            "score": 0.52076143,
+            "document_id": "2205.14135",
+            "section_title": "B.4 FlashAttention: Backward Pass"
+          },
+          {
+            "chunk_id": "2205.14135::s044::e-6-full-benchmarking-results::c000",
+            "score": 0.5158621,
+            "document_id": "2205.14135",
+            "section_title": "E.6 Full Benchmarking Results"
+          },
+          {
+            "chunk_id": "2205.14135::s033::c-proofs::c001",
+            "score": 0.5155931,
+            "document_id": "2205.14135",
+            "section_title": "C Proofs"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [
+            "2205.14135::s001::introduction::c000"
+          ],
+          "relevant_count": 1,
+          "retrieved_count": 5,
+          "precision": 0.2,
+          "recall": 0.3333333333333333,
+          "f1": 0.25,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2205.14135::s001::introduction::c000",
+            "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 20,
+          "precision": 0.1,
+          "recall": 0.6666666666666666,
+          "f1": 0.1739130434782609,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    }
+  ],
+  "rrf_ranking_top30": [
+    {
+      "rank": 1,
+      "id": "238e5597-e35d-5731-b640-2664cfd76b91",
+      "score": 21.204659,
+      "chunk_id": "2205.14135::s001::introduction::c000",
+      "document_id": "2205.14135",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1158,
+      "overlap_prev_tokens": 0,
+      "text": "Transformer models [82] have emerged as the most widely used architecture in applications such as natural language processing and image classification.Transformers have grown larger [5] and deeper [83], but equipping them with longer context remains difficult [80], since the self-attention module at their heart has time and memory complexity quadratic in sequence length.An important question is whether making attention faster and more memory-efficient can help Transformer models address their runtime and memory challenges for long sequences. Many approximate attention methods have aimed to reduce the compute and memory requirements of attention.These methods range from sparse-approximation [51,74] to low-rank approximation [12,50,84], and their combinations [3,9,92].Although these methods reduce the compute requirements to linear or near-linear in sequence length, many of them do not display wall-clock speedup against standard attention and have not gained wide adoption.One main reason is that they focus on FLOP reduction (which may not correlate with wall-clock speed) and tend to ignore overheads from memory access (IO). In this paper, we argue that a missing principle is making attention algorithms IO-aware [1]-that is, carefully accounting for reads and writes to different levels of fast and slow memory (e.g., between fast GPU on-chip SRAM and relatively slow GPU high bandwidth memory, or HBM [45], Figure 1 left).On modern Figure 1: Left: FlashAttention uses tiling to prevent materialization of the large × attention matrix (dotted box) on (relatively) slow GPU HBM.In the outer loop (red arrows), FlashAttention loops through blocks of the K and V matrices and loads them to fast on-chip SRAM.In each block, FlashAttention loops over blocks of Q matrix (blue arrows), loading them to SRAM, and writing the output of the attention computation back to HBM.Right: Speedup over the PyTorch implementation of attention on GPT-2.FlashAttention does not read and write the large × attention matrix to HBM, resulting in an 7.6× speedup on the attention computation. GPUs, compute speed has out-paced memory speed [61,62,63], and most operations in Transformers are bottlenecked by memory accesses [43].IO-aware algorithms have been critical for similar memory-bound operations, when reading and writing data can account for a large portion of the runtime-such as database joins [71], image processing [70], numerical linear algebra [4], and more [40,85].However, common Python interfaces to deep learning such as PyTorch and Tensorflow do not allow fine-grained control of memory access. We propose FlashAttention, a new attention algorithm that computes exact attention with far fewer memory accesses.Our main goal is to avoid reading and writing the attention matrix to and from HBM.This requires (i) computing the softmax reduction without access to the whole input (ii) not storing the large intermediate attention matrix for the backward pass.We apply two well-established techniques to address these challenges.(i) We restructure the attention computation to split the input into blocks and make several passes over input blocks, thus incrementally performing the softmax reduction (also known as tiling).(ii) We store the softmax normalization factor from the forward pass to quickly recompute attention on-chip in the backward pass, which is faster than the standard approach of reading the intermediate attention matrix from HBM.We implement FlashAttention in CUDA to achieve fine-grained control over memory access and fuse all the attention operations into one GPU kernel.Even with the increased FLOPs due to recomputation, our algorithm both runs faster (up to 7.6x on GPT-2 [67], Figure 1 right) and uses less memory-linear in sequence length-than standard attention, thanks to the massively reduced amount of HBM access. We analyze the IO complexity [1] of FlashAttention, proving that it requires ( 2 2 -1 ) HBM accesses where is the head dimension and is the size of SRAM, as compared to Ω( + 2 ) of standard attention.For typical values of and , FlashAttention requires many times fewer HBM accesses compared to standard attention (up to 9× fewer, as shown in Fig. 2).Moreover, we provide a lower bound, showing that no exact attention algorithm can asymptotically improve on the number of HBM accesses over all SRAM sizes. We also show that FlashAttention can serve as a useful primitive for realizing the potential of approximate attention algorithms by overcoming their issues with memory access overhead.As a proof of concept, we implement block-sparse FlashAttention, a sparse attention algorithm that is 2-4× faster than even FlashAttention, scaling up to sequence length of 64k.We prove that block-sparse FlashAttention has better IO complexity than FlashAttention by a factor proportional to the sparsity ratio.We discuss further extensions to other operations (attention on multi-GPU, kernel regression, block-sparse matrix However, in the context of model training, the intermediate values still need to be written to HBM to save for the backward pass, reducing the effectiveness of naive kernel fusion.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.21677807486631018,
+      "gold_match": true
+    },
+    {
+      "rank": 2,
+      "id": "be136e77-a7f0-53eb-a0c5-938926831f8a",
+      "score": 20.306787,
+      "chunk_id": "2205.14135::s000::abstract::c000",
+      "document_id": "2205.14135",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 414,
+      "overlap_prev_tokens": 0,
+      "text": "Transformers are slow and memory-hungry on long sequences, since the time and memory complexity of self-attention are quadratic in sequence length.Approximate attention methods have attempted to address this problem by trading off model quality to reduce the compute complexity, but often do not achieve wall-clock speedup.We argue that a missing principle is making attention algorithms IOaware-accounting for reads and writes between levels of GPU memory.We propose FlashAttention, an IO-aware exact attention algorithm that uses tiling to reduce the number of memory reads/writes between GPU high bandwidth memory (HBM) and GPU on-chip SRAM.We analyze the IO complexity of FlashAttention, showing that it requires fewer HBM accesses than standard attention, and is optimal for a range of SRAM sizes.We also extend FlashAttention to block-sparse attention, yielding an approximate attention algorithm that is faster than any existing approximate attention method.FlashAttention trains Transformers faster than existing baselines: 15% end-to-end wall-clock speedup on BERT-large (seq.length 512) compared to the MLPerf 1.1 training speed record, 3× speedup on GPT-2 (seq.length 1K), and 2.4× speedup on long-range arena (seq.length 1K-4K).FlashAttention and block-sparse FlashAttention enable longer context in Transformers, yielding higher quality models (0.7 better perplexity on GPT-2 and 6.4 points of lift on long-document classification) and entirely new capabilities: the first Transformers to achieve better-than-chance performance on the Path-X challenge (seq.length 16K, 61.4% accuracy) and Path-256 (seq.length 64K, 63.1% accuracy).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.21462971153373628,
+      "gold_match": false
+    },
+    {
+      "rank": 3,
+      "chunk_id": "2205.14135::s003::algorithm-0-standard-attention-implementation::c000",
+      "score": 0.6776006,
+      "document_id": "2205.14135",
+      "section_title": "Algorithm 0 Standard Attention Implementation",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.17687908496732024,
+      "gold_match": false
+    },
+    {
+      "rank": 4,
+      "chunk_id": "2205.14135::s011::analysis-io-complexity-of-flashattention::c000",
+      "score": 0.6411826,
+      "document_id": "2205.14135",
+      "section_title": "Analysis: IO Complexity of FlashAttention",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.13583333333333333,
+      "gold_match": false
+    },
+    {
+      "rank": 5,
+      "id": "0c083c16-13ef-57dd-b4aa-4413abac136d",
+      "score": 18.07039,
+      "chunk_id": "2205.14135::s032::b-5-comparison-with-rabe-and-staats-66::c000",
+      "document_id": "2205.14135",
+      "section_title": "B.5 Comparison with Rabe and Staats [66]",
+      "section_index": 32,
+      "chunk_index": 0,
+      "token_count": 501,
+      "overlap_prev_tokens": 0,
+      "text": "We describe here some similarities and differences between our FlashAttention algorithm and the algorithm of Rabe and Staats [66]. Conceptually, both FlashAttention and Rabe and Staats [66] operate on blocks of the attention matrix using the well-established technique of tiling (or softmax scaling) [51,60].To reduce the memory footprint, both methods avoid storing the large attention matrix in the forward pass and recompute it in the backward pass. The first major difference is that Rabe and Staats [66] focuses on the reducing the total memory footprint (maximum amount of GPU memory required) while FlashAttention focuses on reducing memory accesses (the number of memory reads/writes).As mentioned in Section 2, the amount of memory access is the primary determining factor of runtime.Reducing memory accesses also necessarily reduces the total amount of memory required (e.g., if an operation incurs memory accesses, then its total memory requirement is at most ).As a result, FlashAttention is faster than standard attention (2-4×) while Rabe and Staats [66] is around the same speed or slightly slower than standard attention.In terms of total memory required, both methods offer substantial memory saving. The second difference between the two methods is the way information is summarized from each block to pass to the next block.Rabe and Staats [66] summarizes each block with its temporary output along with the softmax normalization statistics.At the end of the forward pass, the temporary outputs of all the blocks are combined using the statistics to produce the final output.FlashAttention instead incrementally updates the output (Algorithm 1 line 12) after processing each block, so only one copy of the output is needed (instead of copies for blocks).This means that FlashAttention has smaller total memory requirement compared to Rabe and Staats [66]. The final major difference is the way the backward pass is computed.Rabe and Staats [66] uses gradient checkpointing to recompute the attention matrix and the temporary output of each block.FlashAttention instead simplifies the backward pass analytically (Appendices B.2 and B.4).It only recomputes the attention matrix and does not recompute the temporary output of each block.This reduces the memory requirement for the backward pass and yields speedup.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.1312918809412498,
+      "gold_match": false
+    },
+    {
+      "rank": 6,
+      "chunk_id": "2205.14135::s033::c-proofs::c001",
+      "score": 0.64170337,
+      "document_id": "2205.14135",
+      "section_title": "C Proofs",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.12286967418546364,
+      "gold_match": false
+    },
+    {
+      "rank": 7,
+      "chunk_id": "2205.14135::s021::b-algorithm-details::c000",
+      "score": 0.71457136,
+      "document_id": "2205.14135",
+      "section_title": "B Algorithm Details",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "gold_match": false
+    },
+    {
+      "rank": 8,
+      "chunk_id": "2205.14135::s031::the-full::c000",
+      "score": 0.6362255,
+      "document_id": "2205.14135",
+      "section_title": "The full",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.09401709401709402,
+      "gold_match": false
+    },
+    {
+      "rank": 9,
+      "chunk_id": "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+      "score": 0.6657937,
+      "document_id": "2205.14135",
+      "section_title": "An Efficient Attention Algorithm With Tiling and Recomputation",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.09347826086956522,
+      "gold_match": true
+    },
+    {
+      "rank": 10,
+      "chunk_id": "2205.14135::s022::b-1-memory-efficient-forward-pass::c000",
+      "score": 0.66856813,
+      "document_id": "2205.14135",
+      "section_title": "B.1 Memory-efficient forward pass",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.09263157894736843,
+      "gold_match": false
+    },
+    {
+      "rank": 11,
+      "chunk_id": "2205.14135::s002::standard-attention-implementation::c000",
+      "score": 0.64797205,
+      "document_id": "2205.14135",
+      "section_title": "Standard Attention Implementation",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.08712121212121213,
+      "gold_match": false
+    },
+    {
+      "rank": 12,
+      "chunk_id": "2205.14135::s010::14::c000",
+      "score": 0.6296803,
+      "document_id": "2205.14135",
+      "section_title": "14:",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.08571428571428572,
+      "gold_match": false
+    },
+    {
+      "rank": 13,
+      "chunk_id": "2205.14135::s024::b-3-flashattention-forward-pass::c000",
+      "score": 0.60273725,
+      "document_id": "2205.14135",
+      "section_title": "B.3 FlashAttention: Forward Pass",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.07703081232492998,
+      "gold_match": false
+    },
+    {
+      "rank": 14,
+      "chunk_id": "2205.14135::s018::benchmarking-attention::c000",
+      "score": 0.6354991,
+      "document_id": "2205.14135",
+      "section_title": "Benchmarking Attention",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.07151979565772669,
+      "gold_match": false
+    },
+    {
+      "rank": 15,
+      "chunk_id": "2205.14135::s033::c-proofs::c000",
+      "score": 0.60373545,
+      "document_id": "2205.14135",
+      "section_title": "C Proofs",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.06876456876456877,
+      "gold_match": false
+    },
+    {
+      "rank": 16,
+      "chunk_id": "2205.14135::s044::e-6-full-benchmarking-results::c000",
+      "score": 0.6143383,
+      "document_id": "2205.14135",
+      "section_title": "E.6 Full Benchmarking Results",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.06274509803921569,
+      "gold_match": false
+    },
+    {
+      "rank": 17,
+      "id": "b73927bc-d54d-5ede-973a-8ee2454eafe3",
+      "score": 17.733427,
+      "chunk_id": "2309.06180::s000::abstract::c000",
+      "document_id": "2309.06180",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 258,
+      "overlap_prev_tokens": 0,
+      "text": "High throughput serving of large language models (LLMs) requires batching sufficiently many requests at a time.However, existing systems struggle because the key-value cache (KV cache) memory for each request is huge and grows and shrinks dynamically.When managed inefficiently, this memory can be significantly wasted by fragmentation and redundant duplication, limiting the batch size.To address this problem, we propose PagedAttention, an attention algorithm inspired by the classical virtual memory and paging techniques in operating systems.On top of it, we build vLLM, an LLM serving system that achieves (1) near-zero waste in KV cache memory and (2) flexible sharing of KV cache within and across requests to further reduce memory usage.Our evaluations show that vLLM improves the throughput of popular LLMs by 2-4× with the same level of latency compared to the state-of-the-art systems, such as FasterTransformer and Orca.The improvement is more pronounced with longer sequences, larger models, and more complex decoding algorithms.vLLM's source code is publicly available at https://github.com/vllm-project/vllm.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 18,
+      "id": "e5d50e20-b843-571f-ac2f-2815cf15120a",
+      "score": 17.489683,
+      "chunk_id": "2309.06180::s029::related-work::c000",
+      "document_id": "2309.06180",
+      "section_title": "Related Work",
+      "section_index": 29,
+      "chunk_index": 0,
+      "token_count": 663,
+      "overlap_prev_tokens": 0,
+      "text": "General model serving systems.Model serving has been an active area of research in recent years, with numerous systems proposed to tackle diverse aspects of deep learning model deployment.Clipper [11], TensorFlow Serving [33], Nexus [45], InferLine [10], and Clockwork [20] are some earlier general model serving systems.They study batching, caching, placement, and scheduling for serving single or multiple models.More recently, DVABatch [12] introduces multi-entry multi-exit batching.REEF [21] and Shepherd [61] propose preemption for serving.AlpaServe [28] utilizes model parallelism for statistical multiplexing.However, these general systems fail to take into account the autoregressive property and token state of LLM inference, resulting in missed opportunities for optimization. Specialized serving systems for transformers.Due to the significance of the transformer architecture, numerous specialized serving systems for it have been developed.These systems utilize GPU kernel optimizations [1,29,31,56], advanced batching mechanisms [14,60], model parallelism [1,41,60], and parameter sharing [64] for efficient serving.Among them, Orca [60] is most relevant to our approach. Comparison to Orca.The iteration-level scheduling in Orca [60] and PagedAttention in vLLM are complementary techniques: While both systems aim to increase the GPU utilization and hence the throughput of LLM serving, Orca achieves it by scheduling and interleaving the requests so that more requests can be processed in parallel, while vLLM is doing so by increasing memory utilization so that the working sets of more requests fit into memory.By reducing memory fragmentation and enabling sharing, vLLM runs more requests in a batch in parallel and achieves a 2-4× speedup compared to Orca.Indeed, the fine-grained scheduling and interleaving of the requests like in Orca makes memory management more challenging, making the techniques proposed in vLLM even more crucial. Memory optimizations.The widening gap between the compute capability and memory capacity of accelerators has caused memory to become a bottleneck for both training and inference.Swapping [23,42,55], recomputation [7,24] and their combination [40] have been utilized to reduce the peak memory of training.Notably, FlexGen [46] studies how to swap weights and token states for LLM inference with limited GPU memory, but it does not target the online serving settings.OLLA [48] optimizes the lifetime and location of tensors to reduce fragmentation, but it does not do finegrained block-level management or online serving.FlashAttention [13] applies tiling and kernel optimizations to reduce the peak memory of attention computation and reduce I/O costs.This paper introduces a new idea of block-level memory management in the context of online serving.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 19,
+      "chunk_id": "1706.03762::s005::attention::c000",
+      "score": 0.53562605,
+      "document_id": "1706.03762",
+      "section_title": "Attention",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "gold_match": false
+    },
+    {
+      "rank": 20,
+      "chunk_id": "1706.03762::s006::scaled-dot-product-attention::c000",
+      "score": 0.5339557,
+      "document_id": "1706.03762",
+      "section_title": "Scaled Dot-Product Attention",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "gold_match": false
+    },
+    {
+      "rank": 21,
+      "chunk_id": "2309.06180::s009::pagedattention::c000",
+      "score": 0.619314,
+      "document_id": "2309.06180",
+      "section_title": "PagedAttention",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "gold_match": false
+    },
+    {
+      "rank": 22,
+      "chunk_id": "2309.06180::s030::conclusion::c000",
+      "score": 0.6099281,
+      "document_id": "2309.06180",
+      "section_title": "Conclusion",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "gold_match": false
+    },
+    {
+      "rank": 23,
+      "chunk_id": "2205.14135::s005::section::c000",
+      "score": 0.60493326,
+      "document_id": "2205.14135",
+      "section_title": "𝑓 (𝑥) ℓ(𝑥)",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.03125,
+      "gold_match": true
+    },
+    {
+      "rank": 24,
+      "chunk_id": "2205.14135::s037::d-1-block-sparse-flashattention::c000",
+      "score": 0.5271491,
+      "document_id": "2205.14135",
+      "section_title": "D.1 Block-sparse FlashAttention",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.03125,
+      "gold_match": false
+    },
+    {
+      "rank": 25,
+      "chunk_id": "2205.14135::s029::b-4-flashattention-backward-pass::c000",
+      "score": 0.52076143,
+      "document_id": "2205.14135",
+      "section_title": "B.4 FlashAttention: Backward Pass",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "gold_match": false
+    },
+    {
+      "rank": 26,
+      "chunk_id": "2205.14135::s023::b-2-memory-efficient-backward-pass::c000",
+      "score": 0.5994266,
+      "document_id": "2205.14135",
+      "section_title": "B.2 Memory-efficient backward pass",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "gold_match": false
+    }
+  ],
+  "recall_at_15": {
+    "k": 15,
+    "golden_found": [
+      "2205.14135::s001::introduction::c000",
+      "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000"
+    ],
+    "golden_missed": [
+      "2205.14135::s005::section::c000"
+    ],
+    "recall": 0.6666666666666666,
+    "metric_status": "measured"
+  },
+  "recall_at_30": {
+    "k": 30,
+    "golden_found": [
+      "2205.14135::s001::introduction::c000",
+      "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+      "2205.14135::s005::section::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 8,
+      "relevant_found": [
+        "2205.14135::s001::introduction::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 8,
+      "precision": 0.125,
+      "recall": 0.3333333333333333,
+      "f1": 0.18181818181818182,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 5,
+      "aggregation": "unique union across all decomposed subqueries"
+    },
+    "dense_at_20_union": {
+      "k": 24,
+      "relevant_found": [
+        "2205.14135::s001::introduction::c000",
+        "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+        "2205.14135::s005::section::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 24,
+      "precision": 0.125,
+      "recall": 1.0,
+      "f1": 0.2222222222222222,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 20,
+      "aggregation": "unique union across all decomposed subqueries"
+    }
+  },
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2205.14135::s001::introduction::c000",
+      "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+      "2205.14135::s005::section::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 26,
+    "precision": 0.11538461538461539,
+    "recall": 1.0,
+    "f1": 0.20689655172413793,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.5191342876495129,
+    "mrr_definition": "reciprocal rank of the first golden chunk within top 30; zero if none",
+    "dcg_definition": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks"
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.11538461538461539,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.5191342876495129,
+    "chunk_f1_at_30": 0.20689655172413793,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "run_provider": "nvidia",
+  "checkpoint_signature": "909604db4ea4516c7550e5c4ac5f08369c64ceb7c8c865388a61cc373a8b3b5c",
+  "checkpoint_status": "complete"
+}

@@ -1,0 +1,1054 @@
+{
+  "query_identifier": "cross_165",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_165 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Retrieving passages of text versus retrieving a connected subgraph: what changes in what the generator receives?",
+  "decomposition_provider": "nvidia",
+  "decomposition": {
+    "subqueries": [
+      {
+        "subquery": "Retrieving passages of text versus retrieving a connected subgraph",
+        "expand": false,
+        "reason": "The comparison itself is precise and does not require expansion.",
+        "expanded_query": null
+      },
+      {
+        "subquery": "what changes in what the generator receives",
+        "expand": false,
+        "reason": "This asks about the specific input modification to the generator, which is precise.",
+        "expanded_query": null
+      }
+    ]
+  },
+  "gold_chunk_ids": [
+    "2402.07630::s016::answer-generation::c000",
+    "2402.07630::s015::subgraph-construction::c000",
+    "2005.11401::s000::abstract::c000",
+    "2005.11401::s001::introduction::c000",
+    "2005.11401::s003::retriever-dpr::c000",
+    "2005.11401::s004::generator-bart::c000"
+  ],
+  "golden_chunk_count": 6,
+  "candidate_summary": {
+    "unique_candidate_count": 45,
+    "golden_found": [
+      "2005.11401::s004::generator-bart::c000",
+      "2402.07630::s015::subgraph-construction::c000",
+      "2402.07630::s016::answer-generation::c000"
+    ],
+    "golden_missed": [
+      "2005.11401::s000::abstract::c000",
+      "2005.11401::s001::introduction::c000",
+      "2005.11401::s003::retriever-dpr::c000"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured"
+  },
+  "retrieval": {
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false,
+    "metric_definitions": {
+      "chunk_precision_at_30": "golden chunks among distinct returned top-30 chunks; unlabeled results are treated as non-matches",
+      "chunk_recall_at_30": "golden chunks in top 30 divided by the distinct golden chunk count",
+      "chunk_f1_at_30": "harmonic mean of chunk precision@30 and chunk recall@30",
+      "mrr_at_30": "reciprocal rank of the first golden chunk within top 30; zero if none",
+      "dcg_at_30": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks",
+      "dcg_relevance": "binary: 1 for a golden chunk, 0 otherwise",
+      "raw_candidate_metrics": "BM25@5 and dense@20 per subquery; union metrics combine unique chunks across subqueries"
+    }
+  },
+  "subqueries": [
+    {
+      "subquery": "Retrieving passages of text versus retrieving a connected subgraph",
+      "expand": false,
+      "reason": "The comparison itself is precise and does not require expansion.",
+      "expanded_query": null,
+      "retrieval_query": "Retrieving passages of text versus retrieving a connected subgraph",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "d351c5c2-43ff-5bb9-8651-e1a7b06e3bf5",
+            "score": 15.530775,
+            "chunk_id": "2402.07630::s011::storage::c000",
+            "document_id": "2402.07630",
+            "section_title": "Storage",
+            "section_index": 11,
+            "chunk_index": 0,
+            "token_count": 112,
+            "overlap_prev_tokens": 0,
+            "text": "Step The most semantically relevant nodes and edges are retrieved, conditioned on the query; 3) Subgraph Construction: A connected subgraph is extracted, covering as many relevant nodes and edges as possible while maintaining a manageable graph size; 4) Generation: An answer is generated using a 'graph prompt', a textualized graph, and the query.require multi-hop reasoning.Given the possibility of multiple answers for the same question, the hit@1 metric is used to assess the precision of the top returned answer.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "c76ecbb6-24e7-5a50-b29a-a8040082d57d",
+            "score": 15.085134,
+            "chunk_id": "2402.07630::s015::subgraph-construction::c000",
+            "document_id": "2402.07630",
+            "section_title": "Subgraph Construction",
+            "section_index": 15,
+            "chunk_index": 0,
+            "token_count": 628,
+            "overlap_prev_tokens": 0,
+            "text": "This step aims to construct a subgraph that encompasses as many relevant nodes and edges as possible, while keeping the graph size manageable.This approach offers two key benefits: Firstly, it helps to filter out nodes and edges that are not pertinent to the query.This is crucial because irrelevant information can overshadow the useful data, potentially diverting the focus of the subsequent LLM from the information of interest.Secondly, it enhances efficiency; by keeping the graph size manageable, it becomes feasible to translate the graph into natural language and then input it into the LLM for processing.The Prize-Collecting Steiner Tree algorithm [2] serves as our primary method for identifying such optimally sized and relevant subgraphs.See Step 3 in Figure 3. Prize-Collecting Steiner Tree (PCST).The PCST problem aims to find a connected subgraph that maximizes the total prize values of its nodes while minimizing the total costs of its edges.Our approach assigns higher prize values to nodes and edges more relevant to the query, as measured by cosine similarity.Specifically, the top k nodes/edges are assigned descending prize values from k down to 1, with the rest assigned zero.The node prize assignment is as follows: prize(n) = k -i, if n ∈ V k and n is the top i node, 0, otherwise.(6) Edge prizes are assigned similarly.The objective is to identify a subgraph, S * = (V * , E * ), that optimizes the total prize of nodes and edges, minus the costs associated with the size of the subgraph: S * = argmax S⊆G, S is connected n∈V S prize(n) + e∈E S prize(e) -cost(S),(7) where cost(S) = |E S | × C e ,(8) and C e denotes a predefined cost per edge, which is adjustable to control the subgraph size. The original PCST algorithm is designed for node prizes only.However, given the significance of edge semantics in certain scenarios, we adapt the algorithm to accommodate edge prizes as follows: Consider an edge e with a cost C e and a prize P e .If C e > P e , it can be treated as a reduced edge cost of C e -P e .However, if P e > C e , negative edge costs are not allowed in the original algorithm.Our solution involves replacing edge e with a 'virtual node' v e , connected to both endpoints of e.This virtual node is assigned a prize of P e -C e , and the cost of the two new edges leading to the virtual node is set to zero.This modification effectively mirrors the original problem, as including edge e in the original graph is analogous to including the virtual node in the modified graph.Finally, we optimize the PCST problem using a near-linear time approach [9].",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "27fc182a-4158-5d4c-b078-662378f9e85a",
+            "score": 12.080627,
+            "chunk_id": "2402.07630::s036::d-4-the-quality-of-retrieval::c000",
+            "document_id": "2402.07630",
+            "section_title": "D.4 The Quality of Retrieval",
+            "section_index": 36,
+            "chunk_index": 0,
+            "token_count": 409,
+            "overlap_prev_tokens": 0,
+            "text": "We quantify the quality of our retrieval method as follows: We examine the retrieval subgraph, and if the label is contained within it, we consider it a successful retrieval.We calculate the retrieval success rate of our method and the retrieval method proposed in KAPING [1] on the WebQSP dataset.As shown in Table 11, these results validate the effectiveness of our retrieval method.In contrast to the triple-based retrieval in KAPING, which relies on the similarity between triples and the query, our PCST-based subgraph retrieval is more accurate as it takes the graph structure into account.By design, it retrieves connected subgraphs, capturing not just nodes or edges with high relevance scores, but also those that act as \"bridges\" connecting other highly relevant nodes and edges. E Discussion on the Complexity E.1 The integration of GNNs, LLMs and GraphRAG G-Retriever is framework integrate the strengths of GNNs, LLMs and GraphRAG.The LLM+X framework, which involves enriching LLMs with capabilities by integrating an LLM with an encoder from another modality, is a widely adopted approach.Notable examples include Llava, MiniGPT-4, and Flamingo, among others.They are not complex in terms of understanding or implementation.Regarding the integration of GraphRAG, it does not require training and can be implemented during the preprocessing stage or on the fly.This approach does not significantly increase time complexity or computational complexity.On the contrary, it can substantially reduce the size of the graph (e.g., eliminating 99% of nodes in the WebQSP dataset), which in turn speeds up the overall running time (e.g., reducing it from 18.7 min/epoch to 6.2 min/epoch on the WebQSP dataset).",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "d16ac80a-f45f-541b-8f05-7235f64d1ea5",
+            "score": 10.769301,
+            "chunk_id": "2007.01282::s000::abstract::c000",
+            "document_id": "2007.01282",
+            "section_title": "Abstract",
+            "section_index": 0,
+            "chunk_index": 0,
+            "token_count": 142,
+            "overlap_prev_tokens": 0,
+            "text": "Generative models for open domain question answering have proven to be competitive, without resorting to external knowledge.While promising, this approach requires to use models with billions of parameters, which are expensive to train and query.In this paper, we investigate how much these models can benefit from retrieving text passages, potentially containing evidence.We obtain state-of-theart results on the Natural Questions and Triv-iaQA open benchmarks.Interestingly, we observe that the performance of this method significantly improves when increasing the number of retrieved passages.This is evidence that sequence-to-sequence models offers a flexible framework to efficiently aggregate and combine evidence from multiple passages.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "da52d7ef-3d7f-596a-8877-af9a8805400a",
+            "score": 10.4972515,
+            "chunk_id": "2402.07630::s016::answer-generation::c000",
+            "document_id": "2402.07630",
+            "section_title": "Answer Generation",
+            "section_index": 16,
+            "chunk_index": 0,
+            "token_count": 595,
+            "overlap_prev_tokens": 0,
+            "text": "Graph Encoder.Let S * = (V * , E * ) represent the retrieved subgraph.We use a graph encoder to model the structure of this graph, specifically using a standard Graph Attention Network (GAT) [43].Our approach for encoding the retrieved subgraph is defined as follows: h g = POOL(GNN ϕ1 (S * )) ∈ R dg ,(9) Here, POOL denotes the mean pooling operation, and d g is the dimension of the graph encoder. Projection Layer.We incorporate a multilayer perceptron (MLP) to align the graph token with the vector space of the LLM: ĥg = MLP ϕ2 (h g ) ∈ R d l ,(10) where d l is the dimension of the LLM's hidden embedding. Text Embedder.To leverage the text-reasoning capabilities of LLMs, we transform the retrieved subgraph S * into a textual format.This transformation involves flattening the textual attributes of the nodes and edges, as illustrated in the green box in Figure 2. We refer to this operation as textualize(•).Subsequently, we combine the textualized graph with the query to generate a response.Let x q denote the query; we concatenate it with the textualized graph textualize(S * ).We then map the result to an embedding h t using a text embedder, which is the first layer of a pretrained and frozen LLM: h t = TextEmbedder([textualize(S * ); x q ]) ∈ R L×d l ,(11) where [; ] represents the concatenation operation, and L is the number of tokens. LLM Generation with Graph Prompt Tuning.The final stage involves generating the answer Y given the graph token ĥg , acting as a soft prompt, and the text embedder output h t .These inputs are fed through the self-attention layers of a pretrained frozen LLM, with parameter θ.The generation process is represented as follows: p θ,ϕ1,ϕ2 (Y |S * , x q ) = r i=1 p θ,ϕ1,ϕ2 (y i |y <i , [ ĥg ; h t ]),(12) where [ ĥg ; h t ] concatenates the graph token ĥg and the text embedder output h t .While θ is frozen, the graph token ĥg receives gradients, enabling the optimization of the parameters of the graph encoder ϕ 1 and the projection layer ϕ 2 through standard backpropagation. 6 Experiments",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2402.07630::s033::d-graph-retrieval-augmented-generation-graphrag-d-1-comparison-with-existing-gra::c000",
+            "score": 0.7304481,
+            "document_id": "2402.07630",
+            "section_title": "D Graph Retrieval-Augmented Generation (GraphRAG) D.1 Comparison with Existing GraphRAG Methods"
+          },
+          {
+            "chunk_id": "2402.07630::s011::storage::c000",
+            "score": 0.64169157,
+            "document_id": "2402.07630",
+            "section_title": "Storage"
+          },
+          {
+            "chunk_id": "2402.07630::s036::d-4-the-quality-of-retrieval::c000",
+            "score": 0.63228893,
+            "document_id": "2402.07630",
+            "section_title": "D.4 The Quality of Retrieval"
+          },
+          {
+            "chunk_id": "2404.16130::s003::using-knowledge-graphs-with-llms-and-rag::c000",
+            "score": 0.609319,
+            "document_id": "2404.16130",
+            "section_title": "Using Knowledge Graphs with LLMs and RAG"
+          },
+          {
+            "chunk_id": "2402.07630::s022::conclusion::c000",
+            "score": 0.5997418,
+            "document_id": "2402.07630",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2402.07630::s015::subgraph-construction::c000",
+            "score": 0.59823936,
+            "document_id": "2402.07630",
+            "section_title": "Subgraph Construction"
+          },
+          {
+            "chunk_id": "2402.07630::s012::g-retriever::c000",
+            "score": 0.59544873,
+            "document_id": "2402.07630",
+            "section_title": "G-Retriever"
+          },
+          {
+            "chunk_id": "2402.07630::s000::abstract::c000",
+            "score": 0.58948773,
+            "document_id": "2402.07630",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2402.07630::s014::retrieval::c000",
+            "score": 0.5800911,
+            "document_id": "2402.07630",
+            "section_title": "Retrieval"
+          },
+          {
+            "chunk_id": "2402.07630::s008::data-format::c000",
+            "score": 0.5767566,
+            "document_id": "2402.07630",
+            "section_title": "Data Format"
+          },
+          {
+            "chunk_id": "2402.07630::s016::answer-generation::c000",
+            "score": 0.57240057,
+            "document_id": "2402.07630",
+            "section_title": "Answer Generation"
+          },
+          {
+            "chunk_id": "2312.10997::s008::a-retrieval-source::c001",
+            "score": 0.5623245,
+            "document_id": "2312.10997",
+            "section_title": "A. Retrieval Source"
+          },
+          {
+            "chunk_id": "2404.16130::s019::conditions::c000",
+            "score": 0.55241483,
+            "document_id": "2404.16130",
+            "section_title": "Conditions"
+          },
+          {
+            "chunk_id": "2404.16130::s026::conclusion::c000",
+            "score": 0.5522586,
+            "document_id": "2404.16130",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2404.16130::s001::introduction::c000",
+            "score": 0.55019766,
+            "document_id": "2404.16130",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2402.07630::s020::mitigation-of-hallucination::c000",
+            "score": 0.54973376,
+            "document_id": "2402.07630",
+            "section_title": "Mitigation of Hallucination"
+          },
+          {
+            "chunk_id": "2401.18059::s003::methods::c001",
+            "score": 0.54936373,
+            "document_id": "2401.18059",
+            "section_title": "METHODS"
+          },
+          {
+            "chunk_id": "2402.07630::s019::efficiency-evaluation::c000",
+            "score": 0.54930234,
+            "document_id": "2402.07630",
+            "section_title": "Efficiency Evaluation"
+          },
+          {
+            "chunk_id": "2402.07630::s007::proposed-graphqa-benchmark::c000",
+            "score": 0.54866445,
+            "document_id": "2402.07630",
+            "section_title": "Proposed GraphQA Benchmark"
+          },
+          {
+            "chunk_id": "2404.16130::s002::background-2-1-rag-approaches-and-systems::c000",
+            "score": 0.5485704,
+            "document_id": "2404.16130",
+            "section_title": "Background 2.1 RAG Approaches and Systems"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [
+            "2402.07630::s015::subgraph-construction::c000",
+            "2402.07630::s016::answer-generation::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 5,
+          "precision": 0.4,
+          "recall": 0.3333333333333333,
+          "f1": 0.3636363636363636,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2402.07630::s015::subgraph-construction::c000",
+            "2402.07630::s016::answer-generation::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 20,
+          "precision": 0.1,
+          "recall": 0.3333333333333333,
+          "f1": 0.15384615384615383,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    },
+    {
+      "subquery": "what changes in what the generator receives",
+      "expand": false,
+      "reason": "This asks about the specific input modification to the generator, which is precise.",
+      "expanded_query": null,
+      "retrieval_query": "what changes in what the generator receives",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "e430d078-ff34-5848-b21b-aae519ad4f03",
+            "score": 9.248311,
+            "chunk_id": "2005.11401::s005::training::c000",
+            "document_id": "2005.11401",
+            "section_title": "Training",
+            "section_index": 5,
+            "chunk_index": 0,
+            "token_count": 162,
+            "overlap_prev_tokens": 0,
+            "text": "We jointly train the retriever and generator components without any direct supervision on what document should be retrieved.Given a fine-tuning training corpus of input/output pairs (x j , y j ), we minimize the negative marginal log-likelihood of each target, j -log p(y j |x j ) using stochastic gradient descent with Adam [28].Updating the document encoder BERT d during training is costly as it requires the document index to be periodically updated as REALM does during pre-training [20]. We do not find this step necessary for strong performance, and keep the document encoder (and index) fixed, only fine-tuning the query encoder BERT q and the BART generator.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "c62bfa54-7523-5d17-a4ab-b838cebe9e54",
+            "score": 8.320937,
+            "chunk_id": "2402.01613::s015::training-modifications::c000",
+            "document_id": "2402.01613",
+            "section_title": "Training Modifications",
+            "section_index": 15,
+            "chunk_index": 0,
+            "token_count": 552,
+            "overlap_prev_tokens": 0,
+            "text": "We initialize the model for weakly-supervised contrastive training with the weights of nomic-bert-2048.We use a global batch size of 16,384.We use AdamW with a learning rate of 2e-4, β 1 = 0.9, β 2 = 0.999, and weight decay of 0.01.Gradient clipping is set to 1.0.We use a linear warmup schedule of 700 steps and an inverse square root decay schedule. We sample one data source and fill each batch with only data from that source to discourage the model learning source-specific shortcuts.We train with a max sequence length of 2048 for 1 full epoch over the weakly-supervised contrastive data.Full details on data composition can be found in Appendix B. Due to GPU memory constraints, we employ GradCache (Luyu Gao & Callan, 2021) as well as mixed precision training (Micikevicius et al., 2018). Finally, we use task specific prefixes to break the symmetry of the biencoder as in Wang et al. (2022). Without prefixes, the model receives conflicting reward signal.Consider the case of determining which document is closest to the query \"What is the capital of France?\": 1. \"What is the name of the capital city of France? 2. \"Paris is the capital of France.\" A semantic similarity task would consider the first closest, while a question answering task would consider the second closest.Prefixes enable the model to distinguish between the behaviors specified by each of these tasks. We use the following task-specific prefixes: • search_query Reimers et al. (2023).We first break prefixes into two categories: symmetric, where the query and document have a similar structure, and asymmetric, where the query is usually a single sentence and the document can be many sentences (Su et al., 2023a).The first two prefixes are used for retrieval tasks: where search_query is used for the question and search_document is used for the response.classification is used for STS-related tasks like rephrasals.clustering is used for tasks where the objective is to group semantically similar texts close together, like Arxiv title-abstract pairs.For symmetric tasks, the same prefix is appended to both the query and document. • search_document • classification • clustering inspired by",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "58deffae-3830-5590-ba6a-f9880565afa5",
+            "score": 7.9682226,
+            "chunk_id": "2404.16130::s016::dataset-example-activity-framing-and-generation-of-global-sensemaking-questions-::c000",
+            "document_id": "2404.16130",
+            "section_title": "Dataset Example activity framing and generation of global sensemaking questions Podcast transcripts",
+            "section_index": 16,
+            "chunk_index": 0,
+            "token_count": 455,
+            "overlap_prev_tokens": 0,
+            "text": "User: A tech journalist looking for insights and trends in the tech industry Task: Understanding how tech leaders view the role of policy and regulation Questions: 1. Which episodes deal primarily with tech policy and government regulation?2. How do guests perceive the impact of privacy laws on technology development?3. Do any guests discuss the balance between innovation and ethical considerations?4. What are the suggested changes to current policies mentioned by the guests? 5. Are collaborations between tech companies and governments discussed and how?News articles User: Educator incorporating current affairs into curricula Task: Teaching about health and wellness Questions: 1. What current topics in health can be integrated into health education curricula?2. How do news articles address the concepts of preventive medicine and wellness?3. Are there examples of health articles that contradict each other, and if so, why? 4. What insights can be gleaned about public health priorities based on news coverage?5. How can educators use the dataset to highlight the importance of health literacy?Furthermore, we use a \"control criterion\" called Directness that answers \"How specifically and clearly does the answer address the question?\".In plain terms, directness evaluates the concision of an answer in a generic sense that applies to any generated LLM summarization.We include it to behave as a reference against which we can judge the soundness of results for the other criteria.Since directness is effectively in opposition to comprehensiveness and diversity, we would not expect any method to win across all four criteria. In our evaluations, the LLM is provided with the question, the generated answers from two competing systems, and prompted to compare the two answers according to the criterion before giving a final judgment of which answer is preferred.The LLM either indicates a winner; or, it returns a tie if they are fundamentally similar.To account for the inherent stochasticity of LLM generation, we run each comparison with multiple replicates and average the results across replicates and questions.An illustration of LLM assessment for answers to a sample question can be found in Appendix D.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "53ad5e5f-2406-5e07-b82f-9c9cdd467b4b",
+            "score": 7.540278,
+            "chunk_id": "2404.10981::s017::enhancing::c000",
+            "document_id": "2404.10981",
+            "section_title": "Enhancing",
+            "section_index": 17,
+            "chunk_index": 0,
+            "token_count": 1088,
+            "overlap_prev_tokens": 0,
+            "text": "Enhancing methods are strategies aimed at improving the quality and relevance of generated outputs by integrating retrieved content in various ways.These methods differ in how they combine, aggregate, or refine retrieved information, offering multiple approaches to enrich the final output.Broadly, these techniques can be grouped into three categories: enhancing with queries, enhancing with ensemble approaches, and enhancing with feedback loops. Enhance with Query.This approach integrates the retrieved documents with the original query, enabling the generator to leverage both sources in producing the final output.By combining the query with the retrieved content, the generation process ensures that the response remains closely aligned with the user's intent while being enriched by relevant information.The focus here is on the seamless fusion of the query and context, allowing the generated output to maintain both relevance and completeness.For instance, the RETRO [9] model enhances generation by integrating retrieved text chunks with the user's query using a chunked cross-attention mechanism, where relevant information from the retrieved neighbors is directly injected into the generation process.This method involves first retrieving similar document chunks based on the query and then using a crossattention module to align and combine these chunks with the input sequence during generation.In-Context RALM [112] takes a comparable approach, directly prepending the retrieved documents to the input query.In this way, the language model can generate responses conditioned on both the query and the retrieved content without requiring changes to the model's architecture.Both examples illustrate a straightforward yet effective method: concatenating the query and retrieved documents into a single input sequence that the LLMs process together, yielding outputs that are contextually enhanced. Enhance with Ensemble.When multiple sources are synthesized, the generation process can achieve a more coherent and well-rounded response.Rather than relying solely on a single source, this approach aggregates information from various documents, allowing the generator to reconcile conflicting details, blend diverse perspectives, and select the most reliable or comprehensive output.The ensemble process can manifest in different ways: it may involve combining insights from several sources into a unified narrative, or generating multiple candidate outputs and choosing the best one based on criteria like consistency, relevance, or factual accuracy.An instance of this strategy is seen in FiD [58], which encodes multiple retrieved passages independently before fusing them in the decoder to create a coherent answer.By treating each passage separately during encoding and then merging them during decoding, the model effectively combines evidence from multiple sources.Meanwhile, in REPLUG [122], an ensemble approach is adopted where each retrieved document is independently prepended to the query and processed separately.The outputs are then aggregated, with relevance scores guiding the weighting of each document's contribution.Through this process, the model capitalizes on diverse information across several sources, leading to improvements in answer accuracy, coverage, and scalability as more data becomes available. Enhance with Feedback.In contrast to approaches that process retrieved information in a single pass, this method introduces iterative refinement into the generation process by incorporating feedback loops.Initially, the generator produces a draft response, which is then evaluated and adjusted based on feedback mechanisms, such as self-reflection or predefined criteria focused on factual accuracy and fluency.This iterative approach aims to incrementally improve the output by identifying and correcting errors or fine-tuning content to better align with quality standards, ultimately producing a polished and reliable response.PRCA [151] offers an example by positioning itself between the retriever and generator, distilling retrieved information based on feedback from the generator.This distilled information serves as a reward model to guide context optimization, leveraging reinforcement learning and metrics like ROUGE-L scores to iteratively refine which details should be emphasized or downplayed.DSP [73], on the other hand, refines both queries and retrieved passages through a multi-hop retrieval process that incorporates programmatically bootstrapped feedback.Here, the language model generates intermediate queries, retrieves relevant passages, and updates the context in subsequent steps-each stage building on the last to refine the final output.Feedback-driven enhancements are also evident in models like Selfmem [21], which focus on generating self-memory.The model first produces an unbounded pool of outputs and then selects the most relevant one as memory for the next generation, guided by metrics like BLEU or ROUGE.Finally, RECITE [122] integrates feedback by generating multiple recitations from the model's internal knowledge and using self-consistency techniques to aggregate the outputs.By introducing diversity in the recitations and leveraging passage hints during generation, this approach selects the best content through majority voting.Together, these methods demonstrate how feedback loops and iterative refinements can lead to outputs that are not only more accurate but also increasingly coherent and contextually grounded as they evolve.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "339886a7-9924-5a11-987d-c95e4704e140",
+            "score": 7.3575983,
+            "chunk_id": "2002.08909::s008::implementing-asynchronous-mips-refreshes::c000",
+            "document_id": "2002.08909",
+            "section_title": "Implementing asynchronous MIPS refreshes",
+            "section_index": 8,
+            "chunk_index": 0,
+            "token_count": 538,
+            "overlap_prev_tokens": 0,
+            "text": "We asynchronously refresh the MIPS index by running two jobs in parallel: a primary trainer job, which performs gradient updates on the parameters, and a secondary index builder job, which embeds and indexes the documents.As shown below, the trainer sends the index builder a snapshot of its parameters, θ ′ .The trainer then continues to train while the index builder uses θ ′ to construct a new index in the background.As soon as the index builder is done, it sends the new index back to the trainer, and the process repeats. While asynchronous refreshes can be used for both pretraining and fine-tuning, in our experiments we only use it for pre-training.For fine-tuning, we just build the MIPS index once (using the pre-trained θ) for simplicity and do not update Embed doc .foot_2Note that we still fine-tune Embed input , so the retrieval function is still updated from the query side. What does the retriever learn?Since the knowledge retrieval of REALM is latent, it is not obvious how the training objective encourages meaningful retrievals.Here, we show how it rewards retrievals that improve prediction accuracy. For a given query x and document z, recall that f (x, z) is the \"relevance score\" that the knowledge retriever assigns to document z.We can see how a single step of gradient descent during REALM pre-training alters this score by analyzing the gradient with respect to the parameters of the knowledge retriever, θ: ∇ log p(y | x) = z∈Z r(z)∇f (x, z) r(z) = p(y | z, x) p(y | x) -1 p(z | x). For each document z, the gradient encourages the retriever to change the score f (x, z) by r(z) -increasing if r(z) is positive, and decreasing if negative.The multiplier r(z) is positive if and only if p(y | z, x) > p(y | x).The term p(y | z, x) is the probability of predicting the correct output y when using document z.The term p(y | x) is the expected value of p(y | x, z) when randomly sampling a document from p(z | x).Hence, document z receives a positive update whenever it performs better than expected.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2401.15884::s005::task-formulation::c000",
+            "score": 0.39931652,
+            "document_id": "2401.15884",
+            "section_title": "Task Formulation"
+          },
+          {
+            "chunk_id": "2408.08067::s016::suggestions-to-rag-builders::c000",
+            "score": 0.36138314,
+            "document_id": "2408.08067",
+            "section_title": "Suggestions to RAG Builders"
+          },
+          {
+            "chunk_id": "2404.10981::s009::generation::c000",
+            "score": 0.3603049,
+            "document_id": "2404.10981",
+            "section_title": "Generation."
+          },
+          {
+            "chunk_id": "2310.11511::s009::training-the-generator-model::c000",
+            "score": 0.35996532,
+            "document_id": "2310.11511",
+            "section_title": "TRAINING THE GENERATOR MODEL"
+          },
+          {
+            "chunk_id": "2401.15884::s017::robustness-to-retrieval-performance::c000",
+            "score": 0.35695428,
+            "document_id": "2401.15884",
+            "section_title": "Robustness to Retrieval Performance"
+          },
+          {
+            "chunk_id": "2404.10981::s004::generation::c000",
+            "score": 0.35669342,
+            "document_id": "2404.10981",
+            "section_title": "Generation."
+          },
+          {
+            "chunk_id": "2005.11401::s004::generator-bart::c000",
+            "score": 0.35288203,
+            "document_id": "2005.11401",
+            "section_title": "Generator: BART"
+          },
+          {
+            "chunk_id": "2310.11511::s006::self-rag-training::c000",
+            "score": 0.34873566,
+            "document_id": "2310.11511",
+            "section_title": "SELF-RAG TRAINING"
+          },
+          {
+            "chunk_id": "2408.08067::s010::generator-metrics::c000",
+            "score": 0.34648883,
+            "document_id": "2408.08067",
+            "section_title": "Generator Metrics"
+          },
+          {
+            "chunk_id": "2408.08067::s015::diagnosis-on-rag-settings-for-improvements::c000",
+            "score": 0.33817273,
+            "document_id": "2408.08067",
+            "section_title": "Diagnosis on RAG Settings for Improvements"
+          },
+          {
+            "chunk_id": "2401.00396::s008::subtle-introduction-of-baseless-information::c000",
+            "score": 0.3375043,
+            "document_id": "2401.00396",
+            "section_title": "Subtle Introduction of Baseless Information:"
+          },
+          {
+            "chunk_id": "2404.10981::s017::enhancing::c000",
+            "score": 0.33220395,
+            "document_id": "2404.10981",
+            "section_title": "Enhancing"
+          },
+          {
+            "chunk_id": "2408.08067::s036::explicit-requirements-in-prompts-affect-generation-preferences::c000",
+            "score": 0.3303171,
+            "document_id": "2408.08067",
+            "section_title": "Explicit Requirements in Prompts Affect Generation Preferences"
+          },
+          {
+            "chunk_id": "2404.10981::s023::retriever-and-generator::c000",
+            "score": 0.3220055,
+            "document_id": "2404.10981",
+            "section_title": "Retriever and Generator"
+          },
+          {
+            "chunk_id": "2112.04426::s007::sampling::c000",
+            "score": 0.31870526,
+            "document_id": "2112.04426",
+            "section_title": "Sampling."
+          },
+          {
+            "chunk_id": "2408.08067::s007::ragchecker-metrics::c000",
+            "score": 0.31819642,
+            "document_id": "2408.08067",
+            "section_title": "RAGCHECKER Metrics"
+          },
+          {
+            "chunk_id": "2309.06180::s004::llm-service-autoregressive-generation::c000",
+            "score": 0.31545192,
+            "document_id": "2309.06180",
+            "section_title": "LLM Service & Autoregressive Generation"
+          },
+          {
+            "chunk_id": "2309.06180::s002::background::c000",
+            "score": 0.31530255,
+            "document_id": "2309.06180",
+            "section_title": "Background"
+          },
+          {
+            "chunk_id": "2312.10997::s013::iv-generation::c000",
+            "score": 0.31361672,
+            "document_id": "2312.10997",
+            "section_title": "IV. GENERATION"
+          },
+          {
+            "chunk_id": "2401.15884::s006::overview-of-model-inference::c000",
+            "score": 0.31296766,
+            "document_id": "2401.15884",
+            "section_title": "Overview of Model Inference"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2005.11401::s004::generator-bart::c000"
+          ],
+          "relevant_count": 1,
+          "retrieved_count": 20,
+          "precision": 0.05,
+          "recall": 0.16666666666666666,
+          "f1": 0.07692307692307691,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    }
+  ],
+  "rrf_ranking_top30": [
+    {
+      "rank": 1,
+      "id": "d351c5c2-43ff-5bb9-8651-e1a7b06e3bf5",
+      "score": 15.530775,
+      "chunk_id": "2402.07630::s011::storage::c000",
+      "document_id": "2402.07630",
+      "section_title": "Storage",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 112,
+      "overlap_prev_tokens": 0,
+      "text": "Step The most semantically relevant nodes and edges are retrieved, conditioned on the query; 3) Subgraph Construction: A connected subgraph is extracted, covering as many relevant nodes and edges as possible while maintaining a manageable graph size; 4) Generation: An answer is generated using a 'graph prompt', a textualized graph, and the query.require multi-hop reasoning.Given the possibility of multiple answers for the same question, the hit@1 metric is used to assess the precision of the top returned answer.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "gold_match": false
+    },
+    {
+      "rank": 2,
+      "id": "27fc182a-4158-5d4c-b078-662378f9e85a",
+      "score": 12.080627,
+      "chunk_id": "2402.07630::s036::d-4-the-quality-of-retrieval::c000",
+      "document_id": "2402.07630",
+      "section_title": "D.4 The Quality of Retrieval",
+      "section_index": 36,
+      "chunk_index": 0,
+      "token_count": 409,
+      "overlap_prev_tokens": 0,
+      "text": "We quantify the quality of our retrieval method as follows: We examine the retrieval subgraph, and if the label is contained within it, we consider it a successful retrieval.We calculate the retrieval success rate of our method and the retrieval method proposed in KAPING [1] on the WebQSP dataset.As shown in Table 11, these results validate the effectiveness of our retrieval method.In contrast to the triple-based retrieval in KAPING, which relies on the similarity between triples and the query, our PCST-based subgraph retrieval is more accurate as it takes the graph structure into account.By design, it retrieves connected subgraphs, capturing not just nodes or edges with high relevance scores, but also those that act as \"bridges\" connecting other highly relevant nodes and edges. E Discussion on the Complexity E.1 The integration of GNNs, LLMs and GraphRAG G-Retriever is framework integrate the strengths of GNNs, LLMs and GraphRAG.The LLM+X framework, which involves enriching LLMs with capabilities by integrating an LLM with an encoder from another modality, is a widely adopted approach.Notable examples include Llava, MiniGPT-4, and Flamingo, among others.They are not complex in terms of understanding or implementation.Regarding the integration of GraphRAG, it does not require training and can be implemented during the preprocessing stage or on the fly.This approach does not significantly increase time complexity or computational complexity.On the contrary, it can substantially reduce the size of the graph (e.g., eliminating 99% of nodes in the WebQSP dataset), which in turn speeds up the overall running time (e.g., reducing it from 18.7 min/epoch to 6.2 min/epoch on the WebQSP dataset).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.1111111111111111,
+      "gold_match": false
+    },
+    {
+      "rank": 3,
+      "id": "c76ecbb6-24e7-5a50-b29a-a8040082d57d",
+      "score": 15.085134,
+      "chunk_id": "2402.07630::s015::subgraph-construction::c000",
+      "document_id": "2402.07630",
+      "section_title": "Subgraph Construction",
+      "section_index": 15,
+      "chunk_index": 0,
+      "token_count": 628,
+      "overlap_prev_tokens": 0,
+      "text": "This step aims to construct a subgraph that encompasses as many relevant nodes and edges as possible, while keeping the graph size manageable.This approach offers two key benefits: Firstly, it helps to filter out nodes and edges that are not pertinent to the query.This is crucial because irrelevant information can overshadow the useful data, potentially diverting the focus of the subsequent LLM from the information of interest.Secondly, it enhances efficiency; by keeping the graph size manageable, it becomes feasible to translate the graph into natural language and then input it into the LLM for processing.The Prize-Collecting Steiner Tree algorithm [2] serves as our primary method for identifying such optimally sized and relevant subgraphs.See Step 3 in Figure 3. Prize-Collecting Steiner Tree (PCST).The PCST problem aims to find a connected subgraph that maximizes the total prize values of its nodes while minimizing the total costs of its edges.Our approach assigns higher prize values to nodes and edges more relevant to the query, as measured by cosine similarity.Specifically, the top k nodes/edges are assigned descending prize values from k down to 1, with the rest assigned zero.The node prize assignment is as follows: prize(n) = k -i, if n ∈ V k and n is the top i node, 0, otherwise.(6) Edge prizes are assigned similarly.The objective is to identify a subgraph, S * = (V * , E * ), that optimizes the total prize of nodes and edges, minus the costs associated with the size of the subgraph: S * = argmax S⊆G, S is connected n∈V S prize(n) + e∈E S prize(e) -cost(S),(7) where cost(S) = |E S | × C e ,(8) and C e denotes a predefined cost per edge, which is adjustable to control the subgraph size. The original PCST algorithm is designed for node prizes only.However, given the significance of edge semantics in certain scenarios, we adapt the algorithm to accommodate edge prizes as follows: Consider an edge e with a cost C e and a prize P e .If C e > P e , it can be treated as a reduced edge cost of C e -P e .However, if P e > C e , negative edge costs are not allowed in the original algorithm.Our solution involves replacing edge e with a 'virtual node' v e , connected to both endpoints of e.This virtual node is assigned a prize of P e -C e , and the cost of the two new edges leading to the virtual node is set to zero.This modification effectively mirrors the original problem, as including edge e in the original graph is analogous to including the virtual node in the modified graph.Finally, we optimize the PCST problem using a near-linear time approach [9].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.10644257703081232,
+      "gold_match": true
+    },
+    {
+      "rank": 4,
+      "id": "53ad5e5f-2406-5e07-b82f-9c9cdd467b4b",
+      "score": 7.540278,
+      "chunk_id": "2404.10981::s017::enhancing::c000",
+      "document_id": "2404.10981",
+      "section_title": "Enhancing",
+      "section_index": 17,
+      "chunk_index": 0,
+      "token_count": 1088,
+      "overlap_prev_tokens": 0,
+      "text": "Enhancing methods are strategies aimed at improving the quality and relevance of generated outputs by integrating retrieved content in various ways.These methods differ in how they combine, aggregate, or refine retrieved information, offering multiple approaches to enrich the final output.Broadly, these techniques can be grouped into three categories: enhancing with queries, enhancing with ensemble approaches, and enhancing with feedback loops. Enhance with Query.This approach integrates the retrieved documents with the original query, enabling the generator to leverage both sources in producing the final output.By combining the query with the retrieved content, the generation process ensures that the response remains closely aligned with the user's intent while being enriched by relevant information.The focus here is on the seamless fusion of the query and context, allowing the generated output to maintain both relevance and completeness.For instance, the RETRO [9] model enhances generation by integrating retrieved text chunks with the user's query using a chunked cross-attention mechanism, where relevant information from the retrieved neighbors is directly injected into the generation process.This method involves first retrieving similar document chunks based on the query and then using a crossattention module to align and combine these chunks with the input sequence during generation.In-Context RALM [112] takes a comparable approach, directly prepending the retrieved documents to the input query.In this way, the language model can generate responses conditioned on both the query and the retrieved content without requiring changes to the model's architecture.Both examples illustrate a straightforward yet effective method: concatenating the query and retrieved documents into a single input sequence that the LLMs process together, yielding outputs that are contextually enhanced. Enhance with Ensemble.When multiple sources are synthesized, the generation process can achieve a more coherent and well-rounded response.Rather than relying solely on a single source, this approach aggregates information from various documents, allowing the generator to reconcile conflicting details, blend diverse perspectives, and select the most reliable or comprehensive output.The ensemble process can manifest in different ways: it may involve combining insights from several sources into a unified narrative, or generating multiple candidate outputs and choosing the best one based on criteria like consistency, relevance, or factual accuracy.An instance of this strategy is seen in FiD [58], which encodes multiple retrieved passages independently before fusing them in the decoder to create a coherent answer.By treating each passage separately during encoding and then merging them during decoding, the model effectively combines evidence from multiple sources.Meanwhile, in REPLUG [122], an ensemble approach is adopted where each retrieved document is independently prepended to the query and processed separately.The outputs are then aggregated, with relevance scores guiding the weighting of each document's contribution.Through this process, the model capitalizes on diverse information across several sources, leading to improvements in answer accuracy, coverage, and scalability as more data becomes available. Enhance with Feedback.In contrast to approaches that process retrieved information in a single pass, this method introduces iterative refinement into the generation process by incorporating feedback loops.Initially, the generator produces a draft response, which is then evaluated and adjusted based on feedback mechanisms, such as self-reflection or predefined criteria focused on factual accuracy and fluency.This iterative approach aims to incrementally improve the output by identifying and correcting errors or fine-tuning content to better align with quality standards, ultimately producing a polished and reliable response.PRCA [151] offers an example by positioning itself between the retriever and generator, distilling retrieved information based on feedback from the generator.This distilled information serves as a reward model to guide context optimization, leveraging reinforcement learning and metrics like ROUGE-L scores to iteratively refine which details should be emphasized or downplayed.DSP [73], on the other hand, refines both queries and retrieved passages through a multi-hop retrieval process that incorporates programmatically bootstrapped feedback.Here, the language model generates intermediate queries, retrieves relevant passages, and updates the context in subsequent steps-each stage building on the last to refine the final output.Feedback-driven enhancements are also evident in models like Selfmem [21], which focus on generating self-memory.The model first produces an unbounded pool of outputs and then selects the most relevant one as memory for the next generation, guided by metrics like BLEU or ROUGE.Finally, RECITE [122] integrates feedback by generating multiple recitations from the model's internal knowledge and using self-consistency techniques to aggregate the outputs.By introducing diversity in the recitations and leveraging passage hints during generation, this approach selects the best content through majority voting.Together, these methods demonstrate how feedback loops and iterative refinements can lead to outputs that are not only more accurate but also increasingly coherent and contextually grounded as they evolve.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.08966861598440545,
+      "gold_match": false
+    },
+    {
+      "rank": 5,
+      "id": "da52d7ef-3d7f-596a-8877-af9a8805400a",
+      "score": 10.4972515,
+      "chunk_id": "2402.07630::s016::answer-generation::c000",
+      "document_id": "2402.07630",
+      "section_title": "Answer Generation",
+      "section_index": 16,
+      "chunk_index": 0,
+      "token_count": 595,
+      "overlap_prev_tokens": 0,
+      "text": "Graph Encoder.Let S * = (V * , E * ) represent the retrieved subgraph.We use a graph encoder to model the structure of this graph, specifically using a standard Graph Attention Network (GAT) [43].Our approach for encoding the retrieved subgraph is defined as follows: h g = POOL(GNN ϕ1 (S * )) ∈ R dg ,(9) Here, POOL denotes the mean pooling operation, and d g is the dimension of the graph encoder. Projection Layer.We incorporate a multilayer perceptron (MLP) to align the graph token with the vector space of the LLM: ĥg = MLP ϕ2 (h g ) ∈ R d l ,(10) where d l is the dimension of the LLM's hidden embedding. Text Embedder.To leverage the text-reasoning capabilities of LLMs, we transform the retrieved subgraph S * into a textual format.This transformation involves flattening the textual attributes of the nodes and edges, as illustrated in the green box in Figure 2. We refer to this operation as textualize(•).Subsequently, we combine the textualized graph with the query to generate a response.Let x q denote the query; we concatenate it with the textualized graph textualize(S * ).We then map the result to an embedding h t using a text embedder, which is the first layer of a pretrained and frozen LLM: h t = TextEmbedder([textualize(S * ); x q ]) ∈ R L×d l ,(11) where [; ] represents the concatenation operation, and L is the number of tokens. LLM Generation with Graph Prompt Tuning.The final stage involves generating the answer Y given the graph token ĥg , acting as a soft prompt, and the text embedder output h t .These inputs are fed through the self-attention layers of a pretrained frozen LLM, with parameter θ.The generation process is represented as follows: p θ,ϕ1,ϕ2 (Y |S * , x q ) = r i=1 p θ,ϕ1,ϕ2 (y i |y <i , [ ĥg ; h t ]),(12) where [ ĥg ; h t ] concatenates the graph token ĥg and the text embedder output h t .While θ is frozen, the graph token ĥg receives gradients, enabling the optimization of the parameters of the graph encoder ϕ 1 and the projection layer ϕ 2 through standard backpropagation. 6 Experiments",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.08846153846153847,
+      "gold_match": true
+    },
+    {
+      "rank": 6,
+      "chunk_id": "2402.07630::s033::d-graph-retrieval-augmented-generation-graphrag-d-1-comparison-with-existing-gra::c000",
+      "score": 0.7304481,
+      "document_id": "2402.07630",
+      "section_title": "D Graph Retrieval-Augmented Generation (GraphRAG) D.1 Comparison with Existing GraphRAG Methods",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.0625,
+      "gold_match": false
+    },
+    {
+      "rank": 7,
+      "id": "e430d078-ff34-5848-b21b-aae519ad4f03",
+      "score": 9.248311,
+      "chunk_id": "2005.11401::s005::training::c000",
+      "document_id": "2005.11401",
+      "section_title": "Training",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 162,
+      "overlap_prev_tokens": 0,
+      "text": "We jointly train the retriever and generator components without any direct supervision on what document should be retrieved.Given a fine-tuning training corpus of input/output pairs (x j , y j ), we minimize the negative marginal log-likelihood of each target, j -log p(y j |x j ) using stochastic gradient descent with Adam [28].Updating the document encoder BERT d during training is costly as it requires the document index to be periodically updated as REALM does during pre-training [20]. We do not find this step necessary for strong performance, and keep the document encoder (and index) fixed, only fine-tuning the query encoder BERT q and the BART generator.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "gold_match": false
+    },
+    {
+      "rank": 8,
+      "chunk_id": "2401.15884::s005::task-formulation::c000",
+      "score": 0.39931652,
+      "document_id": "2401.15884",
+      "section_title": "Task Formulation",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.0625,
+      "gold_match": false
+    },
+    {
+      "rank": 9,
+      "id": "c62bfa54-7523-5d17-a4ab-b838cebe9e54",
+      "score": 8.320937,
+      "chunk_id": "2402.01613::s015::training-modifications::c000",
+      "document_id": "2402.01613",
+      "section_title": "Training Modifications",
+      "section_index": 15,
+      "chunk_index": 0,
+      "token_count": 552,
+      "overlap_prev_tokens": 0,
+      "text": "We initialize the model for weakly-supervised contrastive training with the weights of nomic-bert-2048.We use a global batch size of 16,384.We use AdamW with a learning rate of 2e-4, β 1 = 0.9, β 2 = 0.999, and weight decay of 0.01.Gradient clipping is set to 1.0.We use a linear warmup schedule of 700 steps and an inverse square root decay schedule. We sample one data source and fill each batch with only data from that source to discourage the model learning source-specific shortcuts.We train with a max sequence length of 2048 for 1 full epoch over the weakly-supervised contrastive data.Full details on data composition can be found in Appendix B. Due to GPU memory constraints, we employ GradCache (Luyu Gao & Callan, 2021) as well as mixed precision training (Micikevicius et al., 2018). Finally, we use task specific prefixes to break the symmetry of the biencoder as in Wang et al. (2022). Without prefixes, the model receives conflicting reward signal.Consider the case of determining which document is closest to the query \"What is the capital of France?\": 1. \"What is the name of the capital city of France? 2. \"Paris is the capital of France.\" A semantic similarity task would consider the first closest, while a question answering task would consider the second closest.Prefixes enable the model to distinguish between the behaviors specified by each of these tasks. We use the following task-specific prefixes: • search_query Reimers et al. (2023).We first break prefixes into two categories: symmetric, where the query and document have a similar structure, and asymmetric, where the query is usually a single sentence and the document can be many sentences (Su et al., 2023a).The first two prefixes are used for retrieval tasks: where search_query is used for the question and search_document is used for the response.classification is used for STS-related tasks like rephrasals.clustering is used for tasks where the objective is to group semantically similar texts close together, like Arxiv title-abstract pairs.For symmetric tasks, the same prefix is appended to both the query and document. • search_document • classification • clustering inspired by",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "gold_match": false
+    },
+    {
+      "rank": 10,
+      "chunk_id": "2408.08067::s016::suggestions-to-rag-builders::c000",
+      "score": 0.36138314,
+      "document_id": "2408.08067",
+      "section_title": "Suggestions to RAG Builders",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "gold_match": false
+    },
+    {
+      "rank": 11,
+      "id": "58deffae-3830-5590-ba6a-f9880565afa5",
+      "score": 7.9682226,
+      "chunk_id": "2404.16130::s016::dataset-example-activity-framing-and-generation-of-global-sensemaking-questions-::c000",
+      "document_id": "2404.16130",
+      "section_title": "Dataset Example activity framing and generation of global sensemaking questions Podcast transcripts",
+      "section_index": 16,
+      "chunk_index": 0,
+      "token_count": 455,
+      "overlap_prev_tokens": 0,
+      "text": "User: A tech journalist looking for insights and trends in the tech industry Task: Understanding how tech leaders view the role of policy and regulation Questions: 1. Which episodes deal primarily with tech policy and government regulation?2. How do guests perceive the impact of privacy laws on technology development?3. Do any guests discuss the balance between innovation and ethical considerations?4. What are the suggested changes to current policies mentioned by the guests? 5. Are collaborations between tech companies and governments discussed and how?News articles User: Educator incorporating current affairs into curricula Task: Teaching about health and wellness Questions: 1. What current topics in health can be integrated into health education curricula?2. How do news articles address the concepts of preventive medicine and wellness?3. Are there examples of health articles that contradict each other, and if so, why? 4. What insights can be gleaned about public health priorities based on news coverage?5. How can educators use the dataset to highlight the importance of health literacy?Furthermore, we use a \"control criterion\" called Directness that answers \"How specifically and clearly does the answer address the question?\".In plain terms, directness evaluates the concision of an answer in a generic sense that applies to any generated LLM summarization.We include it to behave as a reference against which we can judge the soundness of results for the other criteria.Since directness is effectively in opposition to comprehensiveness and diversity, we would not expect any method to win across all four criteria. In our evaluations, the LLM is provided with the question, the generated answers from two competing systems, and prompted to compare the two answers according to the criterion before giving a final judgment of which answer is preferred.The LLM either indicates a winner; or, it returns a tie if they are fundamentally similar.To account for the inherent stochasticity of LLM generation, we run each comparison with multiple replicates and average the results across replicates and questions.An illustration of LLM assessment for answers to a sample question can be found in Appendix D.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": false
+    },
+    {
+      "rank": 12,
+      "chunk_id": "2404.10981::s009::generation::c000",
+      "score": 0.3603049,
+      "document_id": "2404.10981",
+      "section_title": "Generation.",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": false
+    },
+    {
+      "rank": 13,
+      "id": "d16ac80a-f45f-541b-8f05-7235f64d1ea5",
+      "score": 10.769301,
+      "chunk_id": "2007.01282::s000::abstract::c000",
+      "document_id": "2007.01282",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 142,
+      "overlap_prev_tokens": 0,
+      "text": "Generative models for open domain question answering have proven to be competitive, without resorting to external knowledge.While promising, this approach requires to use models with billions of parameters, which are expensive to train and query.In this paper, we investigate how much these models can benefit from retrieving text passages, potentially containing evidence.We obtain state-of-theart results on the Natural Questions and Triv-iaQA open benchmarks.Interestingly, we observe that the performance of this method significantly improves when increasing the number of retrieved passages.This is evidence that sequence-to-sequence models offers a flexible framework to efficiently aggregate and combine evidence from multiple passages.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 14,
+      "chunk_id": "2404.16130::s003::using-knowledge-graphs-with-llms-and-rag::c000",
+      "score": 0.609319,
+      "document_id": "2404.16130",
+      "section_title": "Using Knowledge Graphs with LLMs and RAG",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 15,
+      "chunk_id": "2310.11511::s009::training-the-generator-model::c000",
+      "score": 0.35996532,
+      "document_id": "2310.11511",
+      "section_title": "TRAINING THE GENERATOR MODEL",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 16,
+      "chunk_id": "2402.07630::s022::conclusion::c000",
+      "score": 0.5997418,
+      "document_id": "2402.07630",
+      "section_title": "Conclusion",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 17,
+      "id": "339886a7-9924-5a11-987d-c95e4704e140",
+      "score": 7.3575983,
+      "chunk_id": "2002.08909::s008::implementing-asynchronous-mips-refreshes::c000",
+      "document_id": "2002.08909",
+      "section_title": "Implementing asynchronous MIPS refreshes",
+      "section_index": 8,
+      "chunk_index": 0,
+      "token_count": 538,
+      "overlap_prev_tokens": 0,
+      "text": "We asynchronously refresh the MIPS index by running two jobs in parallel: a primary trainer job, which performs gradient updates on the parameters, and a secondary index builder job, which embeds and indexes the documents.As shown below, the trainer sends the index builder a snapshot of its parameters, θ ′ .The trainer then continues to train while the index builder uses θ ′ to construct a new index in the background.As soon as the index builder is done, it sends the new index back to the trainer, and the process repeats. While asynchronous refreshes can be used for both pretraining and fine-tuning, in our experiments we only use it for pre-training.For fine-tuning, we just build the MIPS index once (using the pre-trained θ) for simplicity and do not update Embed doc .foot_2Note that we still fine-tune Embed input , so the retrieval function is still updated from the query side. What does the retriever learn?Since the knowledge retrieval of REALM is latent, it is not obvious how the training objective encourages meaningful retrievals.Here, we show how it rewards retrievals that improve prediction accuracy. For a given query x and document z, recall that f (x, z) is the \"relevance score\" that the knowledge retriever assigns to document z.We can see how a single step of gradient descent during REALM pre-training alters this score by analyzing the gradient with respect to the parameters of the knowledge retriever, θ: ∇ log p(y | x) = z∈Z r(z)∇f (x, z) r(z) = p(y | z, x) p(y | x) -1 p(z | x). For each document z, the gradient encourages the retriever to change the score f (x, z) by r(z) -increasing if r(z) is positive, and decreasing if negative.The multiplier r(z) is positive if and only if p(y | z, x) > p(y | x).The term p(y | z, x) is the probability of predicting the correct output y when using document z.The term p(y | x) is the expected value of p(y | x, z) when randomly sampling a document from p(z | x).Hence, document z receives a positive update whenever it performs better than expected.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 18,
+      "chunk_id": "2401.15884::s017::robustness-to-retrieval-performance::c000",
+      "score": 0.35695428,
+      "document_id": "2401.15884",
+      "section_title": "Robustness to Retrieval Performance",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 19,
+      "chunk_id": "2404.10981::s004::generation::c000",
+      "score": 0.35669342,
+      "document_id": "2404.10981",
+      "section_title": "Generation.",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "gold_match": false
+    },
+    {
+      "rank": 20,
+      "chunk_id": "2402.07630::s012::g-retriever::c000",
+      "score": 0.59544873,
+      "document_id": "2402.07630",
+      "section_title": "G-Retriever",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "gold_match": false
+    },
+    {
+      "rank": 21,
+      "chunk_id": "2005.11401::s004::generator-bart::c000",
+      "score": 0.35288203,
+      "document_id": "2005.11401",
+      "section_title": "Generator: BART",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "gold_match": true
+    },
+    {
+      "rank": 22,
+      "chunk_id": "2402.07630::s000::abstract::c000",
+      "score": 0.58948773,
+      "document_id": "2402.07630",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "gold_match": false
+    },
+    {
+      "rank": 23,
+      "chunk_id": "2310.11511::s006::self-rag-training::c000",
+      "score": 0.34873566,
+      "document_id": "2310.11511",
+      "section_title": "SELF-RAG TRAINING",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "gold_match": false
+    },
+    {
+      "rank": 24,
+      "chunk_id": "2402.07630::s014::retrieval::c000",
+      "score": 0.5800911,
+      "document_id": "2402.07630",
+      "section_title": "Retrieval",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "gold_match": false
+    },
+    {
+      "rank": 25,
+      "chunk_id": "2408.08067::s010::generator-metrics::c000",
+      "score": 0.34648883,
+      "document_id": "2408.08067",
+      "section_title": "Generator Metrics",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "gold_match": false
+    },
+    {
+      "rank": 26,
+      "chunk_id": "2402.07630::s008::data-format::c000",
+      "score": 0.5767566,
+      "document_id": "2402.07630",
+      "section_title": "Data Format",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.04,
+      "gold_match": false
+    },
+    {
+      "rank": 27,
+      "chunk_id": "2408.08067::s015::diagnosis-on-rag-settings-for-improvements::c000",
+      "score": 0.33817273,
+      "document_id": "2408.08067",
+      "section_title": "Diagnosis on RAG Settings for Improvements",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.04,
+      "gold_match": false
+    },
+    {
+      "rank": 28,
+      "chunk_id": "2401.00396::s008::subtle-introduction-of-baseless-information::c000",
+      "score": 0.3375043,
+      "document_id": "2401.00396",
+      "section_title": "Subtle Introduction of Baseless Information:",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "gold_match": false
+    },
+    {
+      "rank": 29,
+      "chunk_id": "2312.10997::s008::a-retrieval-source::c001",
+      "score": 0.5623245,
+      "document_id": "2312.10997",
+      "section_title": "A. Retrieval Source",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "gold_match": false
+    },
+    {
+      "rank": 30,
+      "chunk_id": "2404.16130::s019::conditions::c000",
+      "score": 0.55241483,
+      "document_id": "2404.16130",
+      "section_title": "Conditions",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "gold_match": false
+    }
+  ],
+  "recall_at_15": {
+    "k": 15,
+    "golden_found": [
+      "2402.07630::s015::subgraph-construction::c000",
+      "2402.07630::s016::answer-generation::c000"
+    ],
+    "golden_missed": [
+      "2005.11401::s000::abstract::c000",
+      "2005.11401::s001::introduction::c000",
+      "2005.11401::s003::retriever-dpr::c000",
+      "2005.11401::s004::generator-bart::c000"
+    ],
+    "recall": 0.3333333333333333,
+    "metric_status": "measured"
+  },
+  "recall_at_30": {
+    "k": 30,
+    "golden_found": [
+      "2005.11401::s004::generator-bart::c000",
+      "2402.07630::s015::subgraph-construction::c000",
+      "2402.07630::s016::answer-generation::c000"
+    ],
+    "golden_missed": [
+      "2005.11401::s000::abstract::c000",
+      "2005.11401::s001::introduction::c000",
+      "2005.11401::s003::retriever-dpr::c000"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 10,
+      "relevant_found": [
+        "2402.07630::s015::subgraph-construction::c000",
+        "2402.07630::s016::answer-generation::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 10,
+      "precision": 0.2,
+      "recall": 0.3333333333333333,
+      "f1": 0.25,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 5,
+      "aggregation": "unique union across all decomposed subqueries"
+    },
+    "dense_at_20_union": {
+      "k": 40,
+      "relevant_found": [
+        "2005.11401::s004::generator-bart::c000",
+        "2402.07630::s015::subgraph-construction::c000",
+        "2402.07630::s016::answer-generation::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 40,
+      "precision": 0.075,
+      "recall": 0.5,
+      "f1": 0.13043478260869565,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 20,
+      "aggregation": "unique union across all decomposed subqueries"
+    }
+  },
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2005.11401::s004::generator-bart::c000",
+      "2402.07630::s015::subgraph-construction::c000",
+      "2402.07630::s016::answer-generation::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 30,
+    "precision": 0.1,
+    "recall": 0.5,
+    "f1": 0.16666666666666669,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.3333333333333333,
+    "dcg": 1.1110966314521171,
+    "mrr_definition": "reciprocal rank of the first golden chunk within top 30; zero if none",
+    "dcg_definition": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks"
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.1,
+    "chunk_recall_at_30": 0.5,
+    "mrr_at_30": 0.3333333333333333,
+    "dcg_at_30": 1.1110966314521171,
+    "chunk_f1_at_30": 0.16666666666666669,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "run_provider": "nvidia",
+  "checkpoint_signature": "3cb695300255a19900271091f1833bd7f2cad3fc142013862a4ab5bd1de8a5d6",
+  "checkpoint_status": "complete"
+}

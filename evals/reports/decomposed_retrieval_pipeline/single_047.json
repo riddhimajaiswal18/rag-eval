@@ -1,0 +1,1041 @@
+{
+  "query_identifier": "single_047",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_047 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How does the dense retrieval training method construct negatives?",
+  "decomposition_provider": "nvidia",
+  "decomposition": {
+    "subqueries": [
+      {
+        "subquery": "How does the dense retrieval training method construct negatives?",
+        "expand": false,
+        "reason": "The query is specific and does not contain broad or informal terminology requiring expansion.",
+        "expanded_query": null
+      },
+      {
+        "subquery": "dense retrieval training method",
+        "expand": false,
+        "reason": "This is precise technical terminology.",
+        "expanded_query": null
+      }
+    ]
+  },
+  "gold_chunk_ids": [
+    "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+    "2007.00808::s000::abstract::c000"
+  ],
+  "golden_chunk_count": 2,
+  "candidate_summary": {
+    "unique_candidate_count": 35,
+    "golden_found": [
+      "2007.00808::s000::abstract::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured"
+  },
+  "retrieval": {
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false,
+    "metric_definitions": {
+      "chunk_precision_at_30": "golden chunks among distinct returned top-30 chunks; unlabeled results are treated as non-matches",
+      "chunk_recall_at_30": "golden chunks in top 30 divided by the distinct golden chunk count",
+      "chunk_f1_at_30": "harmonic mean of chunk precision@30 and chunk recall@30",
+      "mrr_at_30": "reciprocal rank of the first golden chunk within top 30; zero if none",
+      "dcg_at_30": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks",
+      "dcg_relevance": "binary: 1 for a golden chunk, 0 otherwise",
+      "raw_candidate_metrics": "BM25@5 and dense@20 per subquery; union metrics combine unique chunks across subqueries"
+    }
+  },
+  "subqueries": [
+    {
+      "subquery": "How does the dense retrieval training method construct negatives?",
+      "expand": false,
+      "reason": "The query is specific and does not contain broad or informal terminology requiring expansion.",
+      "expanded_query": null,
+      "retrieval_query": "How does the dense retrieval training method construct negatives?",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "3e49fc9d-6bff-5338-b548-a66e0433fa87",
+            "score": 18.358799,
+            "chunk_id": "2007.00808::s001::introduction::c000",
+            "document_id": "2007.00808",
+            "section_title": "INTRODUCTION",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1140,
+            "overlap_prev_tokens": 0,
+            "text": "Many language systems rely on text retrieval as their first step to find relevant information.For example, search ranking (Nogueira & Cho, 2019), open domain question answering (OpenQA) (Chen et al., 2017), and fact verification (Thorne et al., 2018) all first retrieve relevant documents for their later stage reranking, machine reading, and reasoning models.All these later-stage models enjoy the advancements of deep learning techniques (Rajpurkar et al., 2016;Wang et al., 2018), while, the first stage retrieval still mainly relies on matching discrete bag-of-words, e.g., BM25, which has become the bottleneck of many systems (Nogueira & Cho, 2019;Luan et al., 2020;Zhao et al., 2020). Dense Retrieval (DR) aims to overcome the sparse retrieval bottleneck by matching texts in a continuous representation space learned via deep neural networks (Lee et al., 2019;Karpukhin et al., 2020;Luan et al., 2020).It has many desired properties: fully learnable representation, easy integration with pretraining, and efficiency support from approximate nearest neighbor (ANN) search (Johnson et al., 2019).These make dense retrieval an intriguing potential choice to fundamentally overcome some intrinsic limitations of sparse retrieval, for example, vocabulary mismatch (Croft et al., 2010). A key challenge in DR is to construct proper negative instances during its representation learning (Karpukhin et al., 2020).Unlike in reranking where negatives are naturally the irrelevant documents from previous retrieval stages, in first stage retrieval, DR models have to distinguish relevant documents from all irrelevant ones in the entire corpus.As illustrated in Fig. 1, these global negatives are quite different from negatives retrieved by sparse models. Recent research explored various ways to construct negative training instances for dense retrieval (Huang et al., 2020;Karpukhin et al., 2020)., e.g., using contrastive learning (Faghri et al., 2017;Oord et al., 2018;He et al., 2019;Chen et al., 2020a) to select hard negatives in current or recent mini-batches.However, as observed in recent research (Karpukhin et al., 2020), the in-batch local negatives, though effective in learning word or visual representations, are not significantly better than spare-retrieved negatives in representation learning for dense retrieval.In addition, the accuracy of dense retrieval models often underperform BM25, especially on documents (Lee et al., 2019;Gao et al., 2020b;Luan et al., 2020).In this paper, we first theoretically analyze the convergence of dense retrieval training with negative sampling.Using the variance reduction framework (Alain et al., 2015;Katharopoulos & Fleuret, 2018), we show that, under conditions commonly met in dense retrieval, local in-batch negatives lead to diminishing gradient norms, resulted in high stochastic gradient variances and slow training convergence -the local negative sampling is the bottleneck of dense retrieval's effectiveness. Based on our analysis, we propose Approximate nearest neighbor Negative Contrastive Estimation (ANCE), a new contrastive representation learning mechanism for dense retrieval.Instead of random or in-batch local negatives, ANCE constructs global negatives using the beingoptimized DR model to retrieve from the entire corpus.This fundamentally aligns the distribution of negative samples in training and of irrelevant documents to separate in testing.From the variance reduction point of view, these ANCE negatives lift the upper bound of per instance gradient norm, reduce the variance of the stochastic gradient estimation, and lead to faster learning convergence. We implement ANCE using an asynchronously updated ANN index of the corpus representation.Similar to Guu et al. (2020), we maintain an Inferencer that parallelly computes the document encodings with a recent checkpoint from the being optimized DR model, and refresh the ANN index used for negative sampling once it finishes, to keep up with the model training.Our experiments demonstrate the advantage of ANCE in three text retrieval scenarios: standard web search (Craswell et al., 2020), OpenQA (Rajpurkar et al., 2016;Kwiatkowski et al., 2019), and in a commercial search engine's retrieval system.We also empirically validate our theory that the gradient norms on ANCE sampled negatives are much bigger than local negatives and thus improve the convergence of dense retrieval models.Our code and trained models are available at https://aka.ms/ance.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "4933143e-98c0-5f03-a593-eb0883326c39",
+            "score": 14.79495,
+            "chunk_id": "2004.04906::s020::results::c000",
+            "document_id": "2004.04906",
+            "section_title": "Results",
+            "section_index": 20,
+            "chunk_index": 0,
+            "token_count": 1620,
+            "overlap_prev_tokens": 0,
+            "text": "Table 4 summarizes our final end-to-end QA results, measured by exact match with the reference answer after minor normalization as in (Chen et al., 2017;Lee et al., 2019) ).For WQ and TREC in the Multi setting, we fine-tune the reader trained on NQ. see that higher retriever accuracy typically leads to better final QA results: in all cases except SQuAD, answers extracted from the passages retrieved by DPR are more likely to be correct, compared to those from BM25.For large datasets like NQ and TriviaQA, models trained using multiple datasets (Multi) perform comparably to those trained using the individual training set (Single).Conversely, on smaller datasets like WQ and TREC, the multidataset setting has a clear advantage.Overall, our DPR-based models outperform the previous stateof-the-art results on four out of the five datasets, with 1% to 12% absolute differences in exact match accuracy.It is interesting to contrast our results to those of ORQA (Lee et al., 2019) and also the concurrently developed approach, REALM (Guu et al., 2020).While both methods include additional pretraining tasks and employ an expensive end-to-end training regime, DPR manages to outperform them on both NQ and TriviaQA, simply by focusing on learning a strong passage retrieval model using pairs of questions and answers.The additional pretraining tasks are likely more useful only when the target training sets are small.Although the results of DPR on WQ and TREC in the single-dataset setting are less competitive, adding more question-answer pairs helps boost the performance, achieving the new state of the art. To compare our pipeline training approach with joint learning, we run an ablation on Natural Questions where the retriever and reader are jointly trained, following Lee et al. (2019).This approach obtains a score of 39.8 EM, which suggests that our strategy of training a strong retriever and reader in isolation can leverage effectively available supervision, while outperforming a comparable joint training approach with a simpler design (Appendix D). One thing worth noticing is that our reader does consider more passages compared to ORQA, although it is not completely clear how much more time it takes for inference.While DPR processes up to 100 passages for each question, the reader is able to fit all of them into one batch on a single 32GB GPU, thus the latency remains almost identical to the single passage case (around 20ms).The exact impact on throughput is harder to measure: ORQA uses 2-3x longer passages compared to DPR (288 word pieces compared to our 100 tokens) and the computational complexity is superlinear in passage length.We also note that we found k = 50 to be optimal for NQ, and k = 10 leads to only marginal loss in exact match accuracy (40.8 vs. 41.5 EM on NQ), which should be roughly comparable to ORQA's 5-passage setup. Passage retrieval has been an important component for open-domain QA (Voorhees, 1999).It not only effectively reduces the search space for answer extraction, but also identifies the support context for users to verify the answer.Strong sparse vector space models like TF-IDF or BM25 have been used as the standard method applied broadly to various QA tasks (e.g., Chen et al., 2017;Yang et al., 2019a,b;Nie et al., 2019;Min et al., 2019a;Wolfson et al., 2020).Augmenting text-based retrieval with external structured information, such as knowledge graph and Wikipedia hyperlinks, has also been explored recently (Min et al., 2019b;Asai et al., 2020).The use of dense vector representations for retrieval has a long history since Latent Semantic Analysis (Deerwester et al., 1990).Using labeled pairs of queries and documents, discriminatively trained dense encoders have become popular recently (Yih et al., 2011;Huang et al., 2013;Gillick et al., 2019), with applications to cross-lingual document retrieval, ad relevance prediction, Web search and entity retrieval.Such approaches complement the sparse vector methods as they can potentially give high similarity scores to semantically relevant text pairs, even without exact token matching.The dense representation alone, however, is typically inferior to the sparse one.While not the focus of this work, dense representations from pretrained models, along with cross-attention mechanisms, have also been shown effective in passage or dialogue re-ranking tasks (Nogueira and Cho, 2019;Humeau et al., 2020).Finally, a concurrent work (Khattab and Zaharia, 2020) demonstrates the feasibility of full dense retrieval in IR tasks.Instead of employing the dual-encoder framework, they introduced a late-interaction operator on top of the BERT encoders. Dense retrieval for open-domain QA has been explored by Das et al. (2019), who propose to retrieve relevant passages iteratively using reformulated question vectors.As an alternative approach that skips passage retrieval, Seo et al. (2019) propose to encode candidate answer phrases as vectors and directly retrieve the answers to the input questions efficiently.Using additional pretraining with the objective that matches surrogates of questions and relevant passages, Lee et al. (2019) jointly train the question encoder and reader.Their approach outperforms the BM25 plus reader paradigm on multiple open-domain QA datasets in QA accuracy, and is further extended by REALM (Guu et al., 2020), which includes tuning the passage encoder asynchronously by re-indexing the passages during training.The pretraining objective has also recently been improved by Xiong et al. (2020b).In contrast, our model provides a simple and yet effective solution that shows stronger empirical performance, without relying on additional pretraining or complex joint training schemes. DPR has also been used as an important module in very recent work.For instance, extending the idea of leveraging hard negatives, Xiong et al. (2020a) use the retrieval model trained in the previous iteration to discover new negatives and construct a different set of examples in each training iteration.Starting from our trained DPR model, they show that the retrieval performance can be further improved.Recent work (Izacard and Grave, 2020;Lewis et al., 2020b) have also shown that DPR can be combined with generation models such as BART (Lewis et al., 2020a) and T5 (Raffel et al., 2019), achieving good performance on open-domain QA and other knowledge-intensive tasks.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "c23961f8-9035-59f4-a960-d2173843d262",
+            "score": 14.577387,
+            "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+            "document_id": "2007.00808",
+            "section_title": "Inefficacy of Local In-Batch Negatives:",
+            "section_index": 4,
+            "chunk_index": 0,
+            "token_count": 182,
+            "overlap_prev_tokens": 0,
+            "text": "We argue that the in-batch local negatives are unlikely to provide informative samples due to two common properties of text retrieval. Let D - * be the set of informative negatives that are hard to distinguish from D + , and b be the batch size, we have (1) b |C|, the batch size is far smaller than the corpus size; (2) |D - * | |C|, that only a few negatives are informative and the majority of corpus is trivially unrelated. Both conditions are easy to verify empirically in dense retrieval benchmarks.The two together make the probability that a random mini-batch includes meaningful negatives p = b|D - * | |C| 2 close to zero.Selecting negatives from local training batches is unlikely to provide optimal training signals for dense retrieval.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "70f55cb6-332e-5b89-80f7-228d122739fc",
+            "score": 14.422734,
+            "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+            "document_id": "2007.00808",
+            "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION",
+            "section_index": 5,
+            "chunk_index": 0,
+            "token_count": 666,
+            "overlap_prev_tokens": 0,
+            "text": "Our analyses show the importance, if not necessity, to construct negatives globally from the corpus.In this section, we propose Approximate nearest neighbor Negative Contrastive Estimation, (ANCE), which selects negatives from the entire corpus using an asynchronously updated ANN index. ANCE samples negatives from the top retrieved documents via the DR model from the ANN index: θ * = argmin θ q d + ∈D + d -∈D - ANCE l(f (q, d + ), f (q, d -)),(13) with D - ANCE = ANN f (q,d) \\ D + and ANN f (q,d) the top retrieved documents by f () from the ANN index.By definition, D - ANCE are the hardest negatives for the current DR model: D - ANCE ≈ D - * .In theory, these more informative negatives have higher training loss, higher upper bound on the gradient norms, and will improve training convergence. ANCE can be used to train any dense retrieval model.For simplicity, we use a simple set up in recent research (Luan et al., 2020) with BERT Siamese/Dual Encoder (shared between q and d), dot product similarity, and negative log likelihood (NLL) loss. Asynchronous Index Refresh: During stochastic training, the DR model f () is updated each minibatch.Maintaining an update-to-date ANN index to select fresh ANCE negatives is challenging, as the index update requires two operations: 1) Inference: refresh the representations of all documents in the corpus with an updated DR model; 2) Index: rebuild the ANN index using updated representations.Although Index is efficient (Johnson et al., 2019), Inference is too expensive to compute per batch as it requires a forward pass on the entire corpus which is much bigger than the training batch. Thus we implement an asynchronous index refresh similar to Guu et al. (2020), and update the ANN index once every m batches, i.e., with checkpoint f k .As illustrated in Fig. 2, besides the Trainer, we run an Inferencer that takes the latest checkpoint (e.g., f k ) and recomputes the encodings of the entire corpus.In parallel, the Trainer continues its stochastic learning using D - f k-1 from ANN f k-1 . Once the corpus is re-encoded, Inferencer updates the ANN index (ANN f k ) and feed it to the Trainer. In this process, the ANCE negatives (D - ANCE ) are asynchronously updated to \"catch up\" with the stochastic training.The gap between the ANN index and the DR model optimization depends on the allocation of computing resources between Trainer and Inferencer.Appendix A.3 shows an 1:1 GPU split is sufficient to minimize the influence of this gap.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "647098d0-bc26-58d8-9e3c-81579491e745",
+            "score": 14.1315365,
+            "chunk_id": "2303.07678::s004::llm-output::c000",
+            "document_id": "2303.07678",
+            "section_title": "LLM Output",
+            "section_index": 4,
+            "chunk_index": 0,
+            "token_count": 414,
+            "overlap_prev_tokens": 0,
+            "text": "q + = concat({q} × n, d ′ ) (1) Here, \"concat\" denotes the string concatenation function.q + is used as the new query for BM25 retrieval.We find that n = 5 is a generally good value and do not tune it on a dataset basis.Dense Retrieval The new query q + is a simple concatenation of the original query q and the pseudo-document d ′ separated by [SEP]: q + = concat(q, [SEP], d ′ ) (2) For training dense retrievers, several factors can influence the final performance, such as hard negative mining (Xiong et al., 2021), intermediate pretraining (Gao and Callan, 2021), and knowledge distillation from a cross-encoder based re-ranker (Qu et al., 2021).In this paper, we investigate two settings to gain a more comprehensive understanding of our method.The first setting is training DPR (Karpukhin et al., 2020) models initialized from BERT base with BM25 hard negatives only.The optimization objective is a standard contrastive loss: L cont = -log e hq•h d e hq•h d + d i ∈N e hq•h d i(3) where h q and h d represent the embeddings for the query and document, respectively.N denotes the set of hard negatives. The second setting is to build upon state-of-theart dense retrievers and use KL divergence to distill from a cross-encoder teacher model. min D KL (p ce , p stu ) + αL cont (4) p ce and p stu are the probabilities from the crossencoder and our student model, respectively.α is a coefficient to balance the distillation loss and contrastive loss.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2007.00808::s002::preliminaries::c000",
+            "score": 0.7726101,
+            "document_id": "2007.00808",
+            "section_title": "PRELIMINARIES"
+          },
+          {
+            "chunk_id": "2007.00808::s001::introduction::c000",
+            "score": 0.760983,
+            "document_id": "2007.00808",
+            "section_title": "INTRODUCTION"
+          },
+          {
+            "chunk_id": "2303.07678::s004::llm-output::c000",
+            "score": 0.7562252,
+            "document_id": "2303.07678",
+            "section_title": "LLM Output"
+          },
+          {
+            "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+            "score": 0.7538222,
+            "document_id": "2007.00808",
+            "section_title": "Inefficacy of Local In-Batch Negatives:"
+          },
+          {
+            "chunk_id": "2007.00808::s000::abstract::c000",
+            "score": 0.7448617,
+            "document_id": "2007.00808",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2007.00808::s012::related-work::c000",
+            "score": 0.71163636,
+            "document_id": "2007.00808",
+            "section_title": "RELATED WORK"
+          },
+          {
+            "chunk_id": "2007.00808::s013::conclusion::c000",
+            "score": 0.7115212,
+            "document_id": "2007.00808",
+            "section_title": "CONCLUSION"
+          },
+          {
+            "chunk_id": "2212.10496::s002::related-works::c000",
+            "score": 0.708421,
+            "document_id": "2212.10496",
+            "section_title": "Related Works"
+          },
+          {
+            "chunk_id": "2004.04906::s005::training::c000",
+            "score": 0.70827174,
+            "document_id": "2004.04906",
+            "section_title": "Training"
+          },
+          {
+            "chunk_id": "2112.09118::s002::method::c000",
+            "score": 0.69499904,
+            "document_id": "2112.09118",
+            "section_title": "Method"
+          },
+          {
+            "chunk_id": "2301.12652::s009::loss-function::c000",
+            "score": 0.6856962,
+            "document_id": "2301.12652",
+            "section_title": "Loss Function"
+          },
+          {
+            "chunk_id": "2007.00808::s010::empirical-analyses-on-training-convergence::c000",
+            "score": 0.68484163,
+            "document_id": "2007.00808",
+            "section_title": "EMPIRICAL ANALYSES ON TRAINING CONVERGENCE"
+          },
+          {
+            "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+            "score": 0.68461823,
+            "document_id": "2007.00808",
+            "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION"
+          },
+          {
+            "chunk_id": "2112.01488::s008::supervision::c000",
+            "score": 0.67999625,
+            "document_id": "2112.01488",
+            "section_title": "Supervision"
+          },
+          {
+            "chunk_id": "2004.04906::s021::conclusion::c000",
+            "score": 0.6755148,
+            "document_id": "2004.04906",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2007.00808::s014::bert-siamese-configurations::c000",
+            "score": 0.67520285,
+            "document_id": "2007.00808",
+            "section_title": "BERT-Siamese Configurations:"
+          },
+          {
+            "chunk_id": "2007.00808::s003::analyses-on-the-convergence-of-dense-retrieval-training::c000",
+            "score": 0.6731397,
+            "document_id": "2007.00808",
+            "section_title": "ANALYSES ON THE CONVERGENCE OF DENSE RETRIEVAL TRAINING"
+          },
+          {
+            "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+            "score": 0.6711839,
+            "document_id": "2004.04906",
+            "section_title": "Experiments: Passage Retrieval"
+          },
+          {
+            "chunk_id": "2007.00808::s011::discussions::c000",
+            "score": 0.66522837,
+            "document_id": "2007.00808",
+            "section_title": "DISCUSSIONS"
+          },
+          {
+            "chunk_id": "2004.04906::s015::impact-of-gold-passages::c000",
+            "score": 0.6651738,
+            "document_id": "2004.04906",
+            "section_title": "Impact of gold passages"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [
+            "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+          ],
+          "relevant_count": 1,
+          "retrieved_count": 5,
+          "precision": 0.2,
+          "recall": 0.5,
+          "f1": 0.28571428571428575,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2007.00808::s000::abstract::c000",
+            "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 20,
+          "precision": 0.1,
+          "recall": 1.0,
+          "f1": 0.18181818181818182,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    },
+    {
+      "subquery": "dense retrieval training method",
+      "expand": false,
+      "reason": "This is precise technical terminology.",
+      "expanded_query": null,
+      "retrieval_query": "dense retrieval training method",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "13ba8b8f-a394-5c56-8926-62ad1efe23dd",
+            "score": 10.944053,
+            "chunk_id": "2402.03216::s011::multilingual-long-doc-retrieval::c000",
+            "document_id": "2402.03216",
+            "section_title": "Multilingual Long-Doc Retrieval",
+            "section_index": 11,
+            "chunk_index": 0,
+            "token_count": 829,
+            "overlap_prev_tokens": 0,
+            "text": "We evaluate the retrieval performance with longer sequences with two benchmarks: MLDR (Multilingual Long-Doc Retrieval), which is curated by Table 3: Evaluation of multilingual long-doc retrieval on the MLDR test set (measured by nDCG@10). the multilingual articles from Wikipedia, Wudao and mC4 (see Table 7), and NarrativeQA (Kočiský et al., 2018;Günther et al., 2024), which is only for English.In addition to the previous baselines, we further introduce JinaEmbed-dingv2 (Günther et al., 2024), text-embeddingada-002 and text-embedding-3-large from OpenAI given their outstanding long-doc retrieval capability.For Dense+Sparse method, we set w 1 = 0.2, w 2 = 0.8 and w 3 = 0 in equation( 1).For All method, we set w 1 = 0.15, w 2 = 0.5 and w 3 = 0.35 in equation( 1). The evaluation result on MLDR is presented in Table 3.Interestingly, M3 (Sparse) turns out to be a more effective method for long document retrieval, which achieves another about 10 points improvement over the dense method.Besides, the multivector retrieval is also impressive, which brings 5.1+ points improvement over M3 (Dense).Finally, the combination of different retrieval methods leads to a remarkable average performance of 65.0. To explore the reason for M3-Embedding's competitiveness in long-document retrieval, we perform the ablation study by removing the long document data from the fine-tuning stage (denoted as w.o.long).After this modification, the dense method, i.e.Dense-w.o.long, can still outperform the majority of baselines, which indicates that its empirical advantage has been well established during the pre-training stage.We also propose a simple strategy, MCLS, to address this situation (no data or no GPU resource for document-retrieval fine-tuning). Experimental results indicate that MCLS can significantly improve the performance of document retrieval without training (41.2 → 45.0). We make further analysis with NarrativeQA (Ta- Model Max Length nDCG@10 Baselines (Prior Work) mDPR 512 16.3 mContriever 512 23.3 mE5large 512 24.2 E5mistral-7b 8192 49.9 text-embedding-ada-002 8191 41.1 text-embedding-3-large 8191 51.6 jina-embeddings-v2-base-en 8192 39.4 M3-Embedding (Our Work) Dense 8192 48.7 Sparse 8192 57.5 Multi-vec 8192 55.4 Dense+Sparse 8192 60.1 All 8192 61.7 Table 4: Evaluation on NarrativeQA (nDCG@10). ble 4), where we can make a similar observation as MLDR.Besides, with the growth of sequence length, our method gradually expands its advantage over baseline methods (Figure 5), which reflects its proficiency in handling long inputs.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "55976315-981c-59cf-956e-5513b1c666d0",
+            "score": 10.53053,
+            "chunk_id": "2402.03216::s012::ablation-study::c000",
+            "document_id": "2402.03216",
+            "section_title": "Ablation study",
+            "section_index": 12,
+            "chunk_index": 0,
+            "token_count": 402,
+            "overlap_prev_tokens": 0,
+            "text": "Self-knowledge distillation.The ablation study is performed to analyze the impact of self-knowledge distillation (skd).Particularly, we disable the distillation processing and have each retrieval method trained independently (denoted as M3-w.o.skd).According to our evaluation on MIRACL (Table 5), the original method, i.e.M3-w.skd, is able to achieve better performances than the ablation method in all settings, i.e., Dense, Sparse, Multivec.Notably, the impact is more pronounced for sparse retrieval.Such a result also reflects the incompatibility between dense and sparse retrieval methods.With skd, the incompatibility can be largely overcome.(More detailed results are available in Appendix C.1.)Table 6: Ablation study of multi-stage training on the MIRACL dev set (nDCG@10). Impact of multi-stage training.We also make explorations for the impacts from different training stages.Fine-tuning indicates the direct fine-tuning from XLM-RoBERTA (Conneau et al., 2020b); RetroMAE+Fine-tuning refers to the fine-tuning on the pre-trained model from RetroMAE (Xiao et al., 2022).Meanwhile, RetroMAE+Unsup+Finetuning involves fine-tuning on a model that is trained with RetroMAE and then pre-trained on unsupervised data.The results are presented in Table 6.We can observe that RetroMAE can significantly improve the retrieval performance, and pre-training on unsupervised data can further enhance the retrieval quality of the embedding model.(More detailed results are available in Appendix C.1.)",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "bea70f82-34e4-527a-a1a4-957a3b61a886",
+            "score": 10.486765,
+            "chunk_id": "2402.03216::s006::self-knowledge-distillation::c000",
+            "document_id": "2402.03216",
+            "section_title": "Self-Knowledge Distillation",
+            "section_index": 6,
+            "chunk_index": 0,
+            "token_count": 887,
+            "overlap_prev_tokens": 0,
+            "text": "The embedding model is trained to discriminate the positive samples from the negative ones.For each of the retrieval methods, it is expected to assign a higher score for the query's positive samples compared with the negative ones.Therefore, the training process is conducted to minimize the In-foNCE loss, whose general form is presented by the following loss function: L s(•) = -log exp(s(q, p * )/τ ) p∈{p * ,P ′ } exp(s(q, p)/τ ) .(2) Here, p * and P ′ stand for the positive and negative samples to the query q; s(•) is any of the functions within {s dense (•), s lex (•), s mul (•)}. The training objectives of different retrieval methods can be mutually conflicting with each their.Therefore, the native multi-objective training can be unfavorable to the embedding's quality.To facilitate the optimization of multiple retrieval functions, we propose to unify the training process on top of self-knowledge distillation.Particularly, based on the principle of ensemble learning (Bühlmann, 2012), the predictions from different retrieval methods can be integrated as a more accurate relevance score given their heterogeneous nature.In the simplest form, the integration can just be the weighted sum of different prediction scores: s inter ← w 1 • s dense + w 2 • s lex + w 3 • s mul . (3) Then we compute the weighted sum of L dense , L lex , L mul and L inter as the loss without selfknowledge distillation: L ← λ 1 •L dense +λ 2 •L lex +λ 3 •L mul +L inter /4. (4) In previous studies, the training quality of embedding model can benefit from knowledge distillation, which takes advantage of fine-grained soft labels from another ranking model (Hofstätter et al., 2021).In this place, we simply employ the integration score s inter as the teacher, where the loss function of each retrieval method is modified as: L ′ * ← -p(s inter ) * log p(s * ).(5) Here, p(•) is the softmax activation; s * is any of the members within s dense , s lex , and s mul .We further integrate and normalize the modified loss function: L ′ ← λ 1 • L ′ dense + λ 2 • L ′ lex + λ 3 • L ′ mul /3. (6) Finally, we derive the final loss function for selfknowledge distillation with the linear combination of L and L ′ : L f inal ← L + L ′ /2. The training process constitutes a multi-stage workflow (Figure 2).In the first place, the text encoder (an XLM-RoBERTa (Conneau et al., 2020a) model adapted by RetroMAE (Xiao et al., 2022) method) is pre-trained with the massive unsupervised data, where only the dense retrieval is trained in the basic form of contrastive learning.The self-knowledge distillation is applied to the second stage, where the embedding model is fine-tuned to establish the three retrieval functionalities.The random initialization of W lex led to poor s lex accuracy and high L lex at the beginning of the training.In order to reduce the impact of this, we set w 1 = 1, w 2 = 0.3, w 3 = 1, λ 1 = 1, λ 2 = 0.1 and λ 3 = 1 during the training process.Both labeled and synthetic data are used in this stage, where hard negative samples are introduced for each query following the ANCE method (Xiong et al., 2020).(See Appendix B.1 for more details.)",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "521821f4-4311-5d72-9f33-1f5a4a1f2a8a",
+            "score": 10.055282,
+            "chunk_id": "2402.03216::s009::multi-lingual-retrieval::c000",
+            "document_id": "2402.03216",
+            "section_title": "Multi-Lingual Retrieval",
+            "section_index": 9,
+            "chunk_index": 0,
+            "token_count": 915,
+            "overlap_prev_tokens": 0,
+            "text": "We evaluate the multi-lingual retrieval performance with MIRACL (Zhang et al., 2023c), which consists of ad-hoc retrieval tasks in 18 languages.Each task is made up of query and passage presented in the same language.Following the official benchmark, we evaluate our method using Pyserini (Lin et al., 2021), and use nDCG@10 as the primary evaluation metric (Recall@100 is also measured and reported in Appendix C.1).Specifically, for the dense method (denoted as Dense), we first use it to generate the embeddings of the corpus and then build the dense index for searching top-1000 candidates with Faiss.For the sparse method (denoted as Sparse), we first use it to generate the weights of the corpus and then build the sparse index for searching top-1000 candidates with Lucene.For the multi-vector method (denoted as Multi-vec), considering its heavy cost, we use it as reranker to re-rank the top-200 candidates from dense method.For the hybrid retrieval of dense method and sparse method (denoted as Dense+Sparse), we set w 1 = 1, w 2 = 0.3 and w 3 = 0 in equation( 1) to re-rank the union set of top-1000 candidates from Dense and top-1000 candidate from Sparse.For the hybrid retrieval of all three methods (denoted as All), we set w 1 = 1, w 2 = 0.3 and w 3 = 1 in equation( 1) to re-rank the top-200 candidates from Dense.We incorporate the following baselines in our experiment: the lexical retrieval method: BM25 (Robertson and Zaragoza, 2009); the dense retrieval methods: mDPR 3 (Zhang et al., 2023b), mContriever 4 (Izacard et al., 2022), mE5 large (Wang et al., 2022) and E5 mistral-7b (Wang et al., 2023).To make the BM25 and M3 more comparable, in the experiment, we use the same tokenizer as M3 (i.e., the tokenizer of XLM-Roberta) for BM25.Using the same vocabulary from XLM-Roberta can also ensure that both approaches have the same retrieval latency.The results of BM25 with different tokenizers are shown in Appendix C.2.We also make a comparison with Text-Embedding-3-Large(abbreviated as OpenAI-3), which was recently released by OpenAI 5 . We can make the following observations according to the experiment result in Table 1.Firstly, M3-Embedding already achieves a superior retrieval performance with only its dense retrieval functionality (Dense).It not only outperforms other baseline methods in the average performance, but also maintains a consistent empirical advantage in most of individual languages.Even compared with E5 mistral-7b , which leverages a much larger Mistral-7B model as the text encoder and specifically trained with English data, our method is able to produce a similar result in English and notably higher results in the other languages.Besides, the sparse retrieval functionality (Sparse) is also effectively trained by M3-Embedding, as it outper- Table 2: Cross-lingual retrieval performance on MKQA (measured by Recall@100). forms the typical BM25 methods in all languages.We can also observe the additional improvement from multi-vector retrieval, which relies on finegrained interactions between query and passage's embeddings to compute the relevance score.Finally, the collaboration of dense and sparse method (Dense+Sparse) leads to a further improvement over each individual method, and the collaboration of all three methods (All) brings forth the best performance.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "de0c3230-d8bf-5113-a107-9cd434396f3b",
+            "score": 9.582233,
+            "chunk_id": "2212.10496::s003::instructions-following-language-models::c000",
+            "document_id": "2212.10496",
+            "section_title": "Instructions-Following Language Models",
+            "section_index": 3,
+            "chunk_index": 0,
+            "token_count": 709,
+            "overlap_prev_tokens": 0,
+            "text": "Soon after the emergence of LLMs, several groups of researchers discover that LLMs trained on data consisting of instructions and their execution can zero-shot generalize to perform new tasks with new instructions (Ouyang et al., 2022;Sanh et al., 2022;Min et al., 2022;Wei et al., 2022).This can be done by standard supervised sequence-to-sequence learning or more effectively with reinforcement learning (Ouyang et al., 2022). Concurrent to us, Asai et al. (2022) studied \"Task-aware Retrieval with Instructions\".They fine-tuned dense encoders that can also encode task-specific instruction prepended to query.In comparison, we use an unsupervised encoder and handle different tasks and their instruction with an instruction following generative LLM, as described above. Zero-Shot Dense Retrieval The tasks of zeroshot (dense) retrieval are arguably empirically defined by Thakur et al. (2021) for the neural retrieval community.Their BEIR benchmark consists of diverse retrieval tasks.The paper and many follow-up research generally consider the Transfer Learning setup where the dense retriever is first learned using a diverse and richly supervised corpus and query collection, namely MS-MARCO (Thakur et al., 2021;Wang et al., 2022;Yu et al., 2022). However, as stated by Izacard et al. (2021), such a large collection can rarely be assumed.In this paper, therefore, we study the problem of building effective dense retrieval systems without relevance labels.Similar to Izacard et al. (2021), we also do not assume access to the test time corpora for training.This is a more realistic setup and prevents over-engineering on the test corpora. By the definition in Sachan et al. ( 2022), our setup can be roughly considered as \"unsupervised\".Strictly, as with Sachan et al. ( 2022), the only supervision resides in the LLM, in the processing of learning to follow instructions. Generative Retrieval Generative search is a new class of retrieval methods that use neural generative models as search indices (Metzler et al., 2021;Tay et al., 2022;Bevilacqua et al., 2022;Lee et al., 2022).These models use (constrained) decoding to generate document identifiers, such as id and sub-string, which map directly to real documents.They have to go through special training procedures over relevance data; effective search may also need to use novel forms of search indices (Bevilacqua et al., 2022;Lee et al., 2022).In comparison, our method uses the standard MIPS index and requires no training or training data.Our generative model produces an intermediate hypothetical document to be fed into a dense encoder, instead of a real document.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2212.10496::s002::related-works::c000",
+            "score": 0.7222439,
+            "document_id": "2212.10496",
+            "section_title": "Related Works"
+          },
+          {
+            "chunk_id": "2004.04906::s021::conclusion::c000",
+            "score": 0.7039331,
+            "document_id": "2004.04906",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2301.12652::s009::loss-function::c000",
+            "score": 0.69773763,
+            "document_id": "2301.12652",
+            "section_title": "Loss Function"
+          },
+          {
+            "chunk_id": "2007.00808::s002::preliminaries::c000",
+            "score": 0.694064,
+            "document_id": "2007.00808",
+            "section_title": "PRELIMINARIES"
+          },
+          {
+            "chunk_id": "2303.07678::s004::llm-output::c000",
+            "score": 0.69206214,
+            "document_id": "2303.07678",
+            "section_title": "LLM Output"
+          },
+          {
+            "chunk_id": "2007.00808::s001::introduction::c000",
+            "score": 0.67687577,
+            "document_id": "2007.00808",
+            "section_title": "INTRODUCTION"
+          },
+          {
+            "chunk_id": "2004.04906::s013::sample-efficiency::c000",
+            "score": 0.6677135,
+            "document_id": "2004.04906",
+            "section_title": "Sample efficiency"
+          },
+          {
+            "chunk_id": "2112.09118::s002::method::c000",
+            "score": 0.66700685,
+            "document_id": "2112.09118",
+            "section_title": "Method"
+          },
+          {
+            "chunk_id": "2007.00808::s000::abstract::c000",
+            "score": 0.66346014,
+            "document_id": "2007.00808",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2007.00808::s014::bert-siamese-configurations::c000",
+            "score": 0.6570497,
+            "document_id": "2007.00808",
+            "section_title": "BERT-Siamese Configurations:"
+          },
+          {
+            "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+            "score": 0.65433836,
+            "document_id": "2208.03299",
+            "section_title": "Retrieval in natural language processing"
+          },
+          {
+            "chunk_id": "2212.10496::s005::preliminaries::c000",
+            "score": 0.6518719,
+            "document_id": "2212.10496",
+            "section_title": "Preliminaries"
+          },
+          {
+            "chunk_id": "2004.04906::s001::introduction::c000",
+            "score": 0.6516905,
+            "document_id": "2004.04906",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2112.09118::s000::abstract::c000",
+            "score": 0.65166533,
+            "document_id": "2112.09118",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2212.10496::s001::introduction::c000",
+            "score": 0.64631367,
+            "document_id": "2212.10496",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2004.04906::s000::abstract::c000",
+            "score": 0.6427282,
+            "document_id": "2004.04906",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2007.00808::s012::related-work::c000",
+            "score": 0.6409812,
+            "document_id": "2007.00808",
+            "section_title": "RELATED WORK"
+          },
+          {
+            "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+            "score": 0.63731843,
+            "document_id": "2004.04906",
+            "section_title": "Experiments: Passage Retrieval"
+          },
+          {
+            "chunk_id": "2104.08663::s003::neural-retrieval::c000",
+            "score": 0.632903,
+            "document_id": "2104.08663",
+            "section_title": "Neural Retrieval"
+          },
+          {
+            "chunk_id": "2301.12652::s004::document-retrieval::c000",
+            "score": 0.62988937,
+            "document_id": "2301.12652",
+            "section_title": "Document Retrieval"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2007.00808::s000::abstract::c000"
+          ],
+          "relevant_count": 1,
+          "retrieved_count": 20,
+          "precision": 0.05,
+          "recall": 0.5,
+          "f1": 0.09090909090909091,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    }
+  ],
+  "rrf_ranking_top30": [
+    {
+      "rank": 1,
+      "id": "3e49fc9d-6bff-5338-b548-a66e0433fa87",
+      "score": 18.358799,
+      "chunk_id": "2007.00808::s001::introduction::c000",
+      "document_id": "2007.00808",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1140,
+      "overlap_prev_tokens": 0,
+      "text": "Many language systems rely on text retrieval as their first step to find relevant information.For example, search ranking (Nogueira & Cho, 2019), open domain question answering (OpenQA) (Chen et al., 2017), and fact verification (Thorne et al., 2018) all first retrieve relevant documents for their later stage reranking, machine reading, and reasoning models.All these later-stage models enjoy the advancements of deep learning techniques (Rajpurkar et al., 2016;Wang et al., 2018), while, the first stage retrieval still mainly relies on matching discrete bag-of-words, e.g., BM25, which has become the bottleneck of many systems (Nogueira & Cho, 2019;Luan et al., 2020;Zhao et al., 2020). Dense Retrieval (DR) aims to overcome the sparse retrieval bottleneck by matching texts in a continuous representation space learned via deep neural networks (Lee et al., 2019;Karpukhin et al., 2020;Luan et al., 2020).It has many desired properties: fully learnable representation, easy integration with pretraining, and efficiency support from approximate nearest neighbor (ANN) search (Johnson et al., 2019).These make dense retrieval an intriguing potential choice to fundamentally overcome some intrinsic limitations of sparse retrieval, for example, vocabulary mismatch (Croft et al., 2010). A key challenge in DR is to construct proper negative instances during its representation learning (Karpukhin et al., 2020).Unlike in reranking where negatives are naturally the irrelevant documents from previous retrieval stages, in first stage retrieval, DR models have to distinguish relevant documents from all irrelevant ones in the entire corpus.As illustrated in Fig. 1, these global negatives are quite different from negatives retrieved by sparse models. Recent research explored various ways to construct negative training instances for dense retrieval (Huang et al., 2020;Karpukhin et al., 2020)., e.g., using contrastive learning (Faghri et al., 2017;Oord et al., 2018;He et al., 2019;Chen et al., 2020a) to select hard negatives in current or recent mini-batches.However, as observed in recent research (Karpukhin et al., 2020), the in-batch local negatives, though effective in learning word or visual representations, are not significantly better than spare-retrieved negatives in representation learning for dense retrieval.In addition, the accuracy of dense retrieval models often underperform BM25, especially on documents (Lee et al., 2019;Gao et al., 2020b;Luan et al., 2020).In this paper, we first theoretically analyze the convergence of dense retrieval training with negative sampling.Using the variance reduction framework (Alain et al., 2015;Katharopoulos & Fleuret, 2018), we show that, under conditions commonly met in dense retrieval, local in-batch negatives lead to diminishing gradient norms, resulted in high stochastic gradient variances and slow training convergence -the local negative sampling is the bottleneck of dense retrieval's effectiveness. Based on our analysis, we propose Approximate nearest neighbor Negative Contrastive Estimation (ANCE), a new contrastive representation learning mechanism for dense retrieval.Instead of random or in-batch local negatives, ANCE constructs global negatives using the beingoptimized DR model to retrieve from the entire corpus.This fundamentally aligns the distribution of negative samples in training and of irrelevant documents to separate in testing.From the variance reduction point of view, these ANCE negatives lift the upper bound of per instance gradient norm, reduce the variance of the stochastic gradient estimation, and lead to faster learning convergence. We implement ANCE using an asynchronously updated ANN index of the corpus representation.Similar to Guu et al. (2020), we maintain an Inferencer that parallelly computes the document encodings with a recent checkpoint from the being optimized DR model, and refresh the ANN index used for negative sampling once it finishes, to keep up with the model training.Our experiments demonstrate the advantage of ANCE in three text retrieval scenarios: standard web search (Craswell et al., 2020), OpenQA (Rajpurkar et al., 2016;Kwiatkowski et al., 2019), and in a commercial search engine's retrieval system.We also empirically validate our theory that the gradient norms on ANCE sampled negatives are much bigger than local negatives and thus improve the convergence of dense retrieval models.Our code and trained models are available at https://aka.ms/ance.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.16894257703081234,
+      "gold_match": false
+    },
+    {
+      "rank": 2,
+      "id": "647098d0-bc26-58d8-9e3c-81579491e745",
+      "score": 14.1315365,
+      "chunk_id": "2303.07678::s004::llm-output::c000",
+      "document_id": "2303.07678",
+      "section_title": "LLM Output",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 414,
+      "overlap_prev_tokens": 0,
+      "text": "q + = concat({q} × n, d ′ ) (1) Here, \"concat\" denotes the string concatenation function.q + is used as the new query for BM25 retrieval.We find that n = 5 is a generally good value and do not tune it on a dataset basis.Dense Retrieval The new query q + is a simple concatenation of the original query q and the pseudo-document d ′ separated by [SEP]: q + = concat(q, [SEP], d ′ ) (2) For training dense retrievers, several factors can influence the final performance, such as hard negative mining (Xiong et al., 2021), intermediate pretraining (Gao and Callan, 2021), and knowledge distillation from a cross-encoder based re-ranker (Qu et al., 2021).In this paper, we investigate two settings to gain a more comprehensive understanding of our method.The first setting is training DPR (Karpukhin et al., 2020) models initialized from BERT base with BM25 hard negatives only.The optimization objective is a standard contrastive loss: L cont = -log e hq•h d e hq•h d + d i ∈N e hq•h d i(3) where h q and h d represent the embeddings for the query and document, respectively.N denotes the set of hard negatives. The second setting is to build upon state-of-theart dense retrievers and use KL divergence to distill from a cross-encoder teacher model. min D KL (p ce , p stu ) + αL cont (4) p ce and p stu are the probabilities from the crossencoder and our student model, respectively.α is a coefficient to balance the distillation loss and contrastive loss.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.15555555555555556,
+      "gold_match": false
+    },
+    {
+      "rank": 3,
+      "chunk_id": "2007.00808::s002::preliminaries::c000",
+      "score": 0.7726101,
+      "document_id": "2007.00808",
+      "section_title": "PRELIMINARIES",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.11513157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 4,
+      "id": "c23961f8-9035-59f4-a960-d2173843d262",
+      "score": 14.577387,
+      "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+      "document_id": "2007.00808",
+      "section_title": "Inefficacy of Local In-Batch Negatives:",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 182,
+      "overlap_prev_tokens": 0,
+      "text": "We argue that the in-batch local negatives are unlikely to provide informative samples due to two common properties of text retrieval. Let D - * be the set of informative negatives that are hard to distinguish from D + , and b be the batch size, we have (1) b |C|, the batch size is far smaller than the corpus size; (2) |D - * | |C|, that only a few negatives are informative and the majority of corpus is trivially unrelated. Both conditions are easy to verify empirically in dense retrieval benchmarks.The two together make the probability that a random mini-batch includes meaningful negatives p = b|D - * | |C| 2 close to zero.Selecting negatives from local training batches is unlikely to provide optimal training signals for dense retrieval.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.10818713450292397,
+      "gold_match": false
+    },
+    {
+      "rank": 5,
+      "chunk_id": "2212.10496::s002::related-works::c000",
+      "score": 0.708421,
+      "document_id": "2212.10496",
+      "section_title": "Related Works",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.10597826086956522,
+      "gold_match": false
+    },
+    {
+      "rank": 6,
+      "chunk_id": "2301.12652::s009::loss-function::c000",
+      "score": 0.6856962,
+      "document_id": "2301.12652",
+      "section_title": "Loss Function",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.09401709401709402,
+      "gold_match": false
+    },
+    {
+      "rank": 7,
+      "chunk_id": "2004.04906::s021::conclusion::c000",
+      "score": 0.6755148,
+      "document_id": "2004.04906",
+      "section_title": "Conclusion",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.09215686274509804,
+      "gold_match": false
+    },
+    {
+      "rank": 8,
+      "chunk_id": "2007.00808::s000::abstract::c000",
+      "score": 0.7448617,
+      "document_id": "2007.00808",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.09166666666666667,
+      "gold_match": true
+    },
+    {
+      "rank": 9,
+      "id": "70f55cb6-332e-5b89-80f7-228d122739fc",
+      "score": 14.422734,
+      "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+      "document_id": "2007.00808",
+      "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 666,
+      "overlap_prev_tokens": 0,
+      "text": "Our analyses show the importance, if not necessity, to construct negatives globally from the corpus.In this section, we propose Approximate nearest neighbor Negative Contrastive Estimation, (ANCE), which selects negatives from the entire corpus using an asynchronously updated ANN index. ANCE samples negatives from the top retrieved documents via the DR model from the ANN index: θ * = argmin θ q d + ∈D + d -∈D - ANCE l(f (q, d + ), f (q, d -)),(13) with D - ANCE = ANN f (q,d) \\ D + and ANN f (q,d) the top retrieved documents by f () from the ANN index.By definition, D - ANCE are the hardest negatives for the current DR model: D - ANCE ≈ D - * .In theory, these more informative negatives have higher training loss, higher upper bound on the gradient norms, and will improve training convergence. ANCE can be used to train any dense retrieval model.For simplicity, we use a simple set up in recent research (Luan et al., 2020) with BERT Siamese/Dual Encoder (shared between q and d), dot product similarity, and negative log likelihood (NLL) loss. Asynchronous Index Refresh: During stochastic training, the DR model f () is updated each minibatch.Maintaining an update-to-date ANN index to select fresh ANCE negatives is challenging, as the index update requires two operations: 1) Inference: refresh the representations of all documents in the corpus with an updated DR model; 2) Index: rebuild the ANN index using updated representations.Although Index is efficient (Johnson et al., 2019), Inference is too expensive to compute per batch as it requires a forward pass on the entire corpus which is much bigger than the training batch. Thus we implement an asynchronous index refresh similar to Guu et al. (2020), and update the ANN index once every m batches, i.e., with checkpoint f k .As illustrated in Fig. 2, besides the Trainer, we run an Inferencer that takes the latest checkpoint (e.g., f k ) and recomputes the encodings of the entire corpus.In parallel, the Trainer continues its stochastic learning using D - f k-1 from ANN f k-1 . Once the corpus is re-encoded, Inferencer updates the ANN index (ANN f k ) and feed it to the Trainer. In this process, the ANCE negatives (D - ANCE ) are asynchronously updated to \"catch up\" with the stochastic training.The gap between the ANN index and the DR model optimization depends on the allocation of computing resources between Trainer and Inferencer.Appendix A.3 shows an 1:1 GPU split is sufficient to minimize the influence of this gap.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.08834586466165413,
+      "gold_match": true
+    },
+    {
+      "rank": 10,
+      "chunk_id": "2112.09118::s002::method::c000",
+      "score": 0.69499904,
+      "document_id": "2112.09118",
+      "section_title": "Method",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.08347826086956522,
+      "gold_match": false
+    },
+    {
+      "rank": 11,
+      "chunk_id": "2007.00808::s012::related-work::c000",
+      "score": 0.71163636,
+      "document_id": "2007.00808",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.07886904761904762,
+      "gold_match": false
+    },
+    {
+      "rank": 12,
+      "chunk_id": "2007.00808::s014::bert-siamese-configurations::c000",
+      "score": 0.67520285,
+      "document_id": "2007.00808",
+      "section_title": "BERT-Siamese Configurations:",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.07225806451612904,
+      "gold_match": false
+    },
+    {
+      "rank": 13,
+      "id": "13ba8b8f-a394-5c56-8926-62ad1efe23dd",
+      "score": 10.944053,
+      "chunk_id": "2402.03216::s011::multilingual-long-doc-retrieval::c000",
+      "document_id": "2402.03216",
+      "section_title": "Multilingual Long-Doc Retrieval",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 829,
+      "overlap_prev_tokens": 0,
+      "text": "We evaluate the retrieval performance with longer sequences with two benchmarks: MLDR (Multilingual Long-Doc Retrieval), which is curated by Table 3: Evaluation of multilingual long-doc retrieval on the MLDR test set (measured by nDCG@10). the multilingual articles from Wikipedia, Wudao and mC4 (see Table 7), and NarrativeQA (Kočiský et al., 2018;Günther et al., 2024), which is only for English.In addition to the previous baselines, we further introduce JinaEmbed-dingv2 (Günther et al., 2024), text-embeddingada-002 and text-embedding-3-large from OpenAI given their outstanding long-doc retrieval capability.For Dense+Sparse method, we set w 1 = 0.2, w 2 = 0.8 and w 3 = 0 in equation( 1).For All method, we set w 1 = 0.15, w 2 = 0.5 and w 3 = 0.35 in equation( 1). The evaluation result on MLDR is presented in Table 3.Interestingly, M3 (Sparse) turns out to be a more effective method for long document retrieval, which achieves another about 10 points improvement over the dense method.Besides, the multivector retrieval is also impressive, which brings 5.1+ points improvement over M3 (Dense).Finally, the combination of different retrieval methods leads to a remarkable average performance of 65.0. To explore the reason for M3-Embedding's competitiveness in long-document retrieval, we perform the ablation study by removing the long document data from the fine-tuning stage (denoted as w.o.long).After this modification, the dense method, i.e.Dense-w.o.long, can still outperform the majority of baselines, which indicates that its empirical advantage has been well established during the pre-training stage.We also propose a simple strategy, MCLS, to address this situation (no data or no GPU resource for document-retrieval fine-tuning). Experimental results indicate that MCLS can significantly improve the performance of document retrieval without training (41.2 → 45.0). We make further analysis with NarrativeQA (Ta- Model Max Length nDCG@10 Baselines (Prior Work) mDPR 512 16.3 mContriever 512 23.3 mE5large 512 24.2 E5mistral-7b 8192 49.9 text-embedding-ada-002 8191 41.1 text-embedding-3-large 8191 51.6 jina-embeddings-v2-base-en 8192 39.4 M3-Embedding (Our Work) Dense 8192 48.7 Sparse 8192 57.5 Multi-vec 8192 55.4 Dense+Sparse 8192 60.1 All 8192 61.7 Table 4: Evaluation on NarrativeQA (nDCG@10). ble 4), where we can make a similar observation as MLDR.Besides, with the growth of sequence length, our method gradually expands its advantage over baseline methods (Figure 5), which reflects its proficiency in handling long inputs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "gold_match": false
+    },
+    {
+      "rank": 14,
+      "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+      "score": 0.6711839,
+      "document_id": "2004.04906",
+      "section_title": "Experiments: Passage Retrieval",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.06060606060606061,
+      "gold_match": false
+    },
+    {
+      "rank": 15,
+      "id": "4933143e-98c0-5f03-a593-eb0883326c39",
+      "score": 14.79495,
+      "chunk_id": "2004.04906::s020::results::c000",
+      "document_id": "2004.04906",
+      "section_title": "Results",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 1620,
+      "overlap_prev_tokens": 0,
+      "text": "Table 4 summarizes our final end-to-end QA results, measured by exact match with the reference answer after minor normalization as in (Chen et al., 2017;Lee et al., 2019) ).For WQ and TREC in the Multi setting, we fine-tune the reader trained on NQ. see that higher retriever accuracy typically leads to better final QA results: in all cases except SQuAD, answers extracted from the passages retrieved by DPR are more likely to be correct, compared to those from BM25.For large datasets like NQ and TriviaQA, models trained using multiple datasets (Multi) perform comparably to those trained using the individual training set (Single).Conversely, on smaller datasets like WQ and TREC, the multidataset setting has a clear advantage.Overall, our DPR-based models outperform the previous stateof-the-art results on four out of the five datasets, with 1% to 12% absolute differences in exact match accuracy.It is interesting to contrast our results to those of ORQA (Lee et al., 2019) and also the concurrently developed approach, REALM (Guu et al., 2020).While both methods include additional pretraining tasks and employ an expensive end-to-end training regime, DPR manages to outperform them on both NQ and TriviaQA, simply by focusing on learning a strong passage retrieval model using pairs of questions and answers.The additional pretraining tasks are likely more useful only when the target training sets are small.Although the results of DPR on WQ and TREC in the single-dataset setting are less competitive, adding more question-answer pairs helps boost the performance, achieving the new state of the art. To compare our pipeline training approach with joint learning, we run an ablation on Natural Questions where the retriever and reader are jointly trained, following Lee et al. (2019).This approach obtains a score of 39.8 EM, which suggests that our strategy of training a strong retriever and reader in isolation can leverage effectively available supervision, while outperforming a comparable joint training approach with a simpler design (Appendix D). One thing worth noticing is that our reader does consider more passages compared to ORQA, although it is not completely clear how much more time it takes for inference.While DPR processes up to 100 passages for each question, the reader is able to fit all of them into one batch on a single 32GB GPU, thus the latency remains almost identical to the single passage case (around 20ms).The exact impact on throughput is harder to measure: ORQA uses 2-3x longer passages compared to DPR (288 word pieces compared to our 100 tokens) and the computational complexity is superlinear in passage length.We also note that we found k = 50 to be optimal for NQ, and k = 10 leads to only marginal loss in exact match accuracy (40.8 vs. 41.5 EM on NQ), which should be roughly comparable to ORQA's 5-passage setup. Passage retrieval has been an important component for open-domain QA (Voorhees, 1999).It not only effectively reduces the search space for answer extraction, but also identifies the support context for users to verify the answer.Strong sparse vector space models like TF-IDF or BM25 have been used as the standard method applied broadly to various QA tasks (e.g., Chen et al., 2017;Yang et al., 2019a,b;Nie et al., 2019;Min et al., 2019a;Wolfson et al., 2020).Augmenting text-based retrieval with external structured information, such as knowledge graph and Wikipedia hyperlinks, has also been explored recently (Min et al., 2019b;Asai et al., 2020).The use of dense vector representations for retrieval has a long history since Latent Semantic Analysis (Deerwester et al., 1990).Using labeled pairs of queries and documents, discriminatively trained dense encoders have become popular recently (Yih et al., 2011;Huang et al., 2013;Gillick et al., 2019), with applications to cross-lingual document retrieval, ad relevance prediction, Web search and entity retrieval.Such approaches complement the sparse vector methods as they can potentially give high similarity scores to semantically relevant text pairs, even without exact token matching.The dense representation alone, however, is typically inferior to the sparse one.While not the focus of this work, dense representations from pretrained models, along with cross-attention mechanisms, have also been shown effective in passage or dialogue re-ranking tasks (Nogueira and Cho, 2019;Humeau et al., 2020).Finally, a concurrent work (Khattab and Zaharia, 2020) demonstrates the feasibility of full dense retrieval in IR tasks.Instead of employing the dual-encoder framework, they introduced a late-interaction operator on top of the BERT encoders. Dense retrieval for open-domain QA has been explored by Das et al. (2019), who propose to retrieve relevant passages iteratively using reformulated question vectors.As an alternative approach that skips passage retrieval, Seo et al. (2019) propose to encode candidate answer phrases as vectors and directly retrieve the answers to the input questions efficiently.Using additional pretraining with the objective that matches surrogates of questions and relevant passages, Lee et al. (2019) jointly train the question encoder and reader.Their approach outperforms the BM25 plus reader paradigm on multiple open-domain QA datasets in QA accuracy, and is further extended by REALM (Guu et al., 2020), which includes tuning the passage encoder asynchronously by re-indexing the passages during training.The pretraining objective has also recently been improved by Xiong et al. (2020b).In contrast, our model provides a simple and yet effective solution that shows stronger empirical performance, without relying on additional pretraining or complex joint training schemes. DPR has also been used as an important module in very recent work.For instance, extending the idea of leveraging hard negatives, Xiong et al. (2020a) use the retrieval model trained in the previous iteration to discover new negatives and construct a different set of examples in each training iteration.Starting from our trained DPR model, they show that the retrieval performance can be further improved.Recent work (Izacard and Grave, 2020;Lewis et al., 2020b) have also shown that DPR can be combined with generation models such as BART (Lewis et al., 2020a) and T5 (Raffel et al., 2019), achieving good performance on open-domain QA and other knowledge-intensive tasks.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "gold_match": false
+    },
+    {
+      "rank": 16,
+      "id": "55976315-981c-59cf-956e-5513b1c666d0",
+      "score": 10.53053,
+      "chunk_id": "2402.03216::s012::ablation-study::c000",
+      "document_id": "2402.03216",
+      "section_title": "Ablation study",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 402,
+      "overlap_prev_tokens": 0,
+      "text": "Self-knowledge distillation.The ablation study is performed to analyze the impact of self-knowledge distillation (skd).Particularly, we disable the distillation processing and have each retrieval method trained independently (denoted as M3-w.o.skd).According to our evaluation on MIRACL (Table 5), the original method, i.e.M3-w.skd, is able to achieve better performances than the ablation method in all settings, i.e., Dense, Sparse, Multivec.Notably, the impact is more pronounced for sparse retrieval.Such a result also reflects the incompatibility between dense and sparse retrieval methods.With skd, the incompatibility can be largely overcome.(More detailed results are available in Appendix C.1.)Table 6: Ablation study of multi-stage training on the MIRACL dev set (nDCG@10). Impact of multi-stage training.We also make explorations for the impacts from different training stages.Fine-tuning indicates the direct fine-tuning from XLM-RoBERTA (Conneau et al., 2020b); RetroMAE+Fine-tuning refers to the fine-tuning on the pre-trained model from RetroMAE (Xiao et al., 2022).Meanwhile, RetroMAE+Unsup+Finetuning involves fine-tuning on a model that is trained with RetroMAE and then pre-trained on unsupervised data.The results are presented in Table 6.We can observe that RetroMAE can significantly improve the retrieval performance, and pre-training on unsupervised data can further enhance the retrieval quality of the embedding model.(More detailed results are available in Appendix C.1.)",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "gold_match": false
+    },
+    {
+      "rank": 17,
+      "id": "bea70f82-34e4-527a-a1a4-957a3b61a886",
+      "score": 10.486765,
+      "chunk_id": "2402.03216::s006::self-knowledge-distillation::c000",
+      "document_id": "2402.03216",
+      "section_title": "Self-Knowledge Distillation",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 887,
+      "overlap_prev_tokens": 0,
+      "text": "The embedding model is trained to discriminate the positive samples from the negative ones.For each of the retrieval methods, it is expected to assign a higher score for the query's positive samples compared with the negative ones.Therefore, the training process is conducted to minimize the In-foNCE loss, whose general form is presented by the following loss function: L s(•) = -log exp(s(q, p * )/τ ) p∈{p * ,P ′ } exp(s(q, p)/τ ) .(2) Here, p * and P ′ stand for the positive and negative samples to the query q; s(•) is any of the functions within {s dense (•), s lex (•), s mul (•)}. The training objectives of different retrieval methods can be mutually conflicting with each their.Therefore, the native multi-objective training can be unfavorable to the embedding's quality.To facilitate the optimization of multiple retrieval functions, we propose to unify the training process on top of self-knowledge distillation.Particularly, based on the principle of ensemble learning (Bühlmann, 2012), the predictions from different retrieval methods can be integrated as a more accurate relevance score given their heterogeneous nature.In the simplest form, the integration can just be the weighted sum of different prediction scores: s inter ← w 1 • s dense + w 2 • s lex + w 3 • s mul . (3) Then we compute the weighted sum of L dense , L lex , L mul and L inter as the loss without selfknowledge distillation: L ← λ 1 •L dense +λ 2 •L lex +λ 3 •L mul +L inter /4. (4) In previous studies, the training quality of embedding model can benefit from knowledge distillation, which takes advantage of fine-grained soft labels from another ranking model (Hofstätter et al., 2021).In this place, we simply employ the integration score s inter as the teacher, where the loss function of each retrieval method is modified as: L ′ * ← -p(s inter ) * log p(s * ).(5) Here, p(•) is the softmax activation; s * is any of the members within s dense , s lex , and s mul .We further integrate and normalize the modified loss function: L ′ ← λ 1 • L ′ dense + λ 2 • L ′ lex + λ 3 • L ′ mul /3. (6) Finally, we derive the final loss function for selfknowledge distillation with the linear combination of L and L ′ : L f inal ← L + L ′ /2. The training process constitutes a multi-stage workflow (Figure 2).In the first place, the text encoder (an XLM-RoBERTa (Conneau et al., 2020a) model adapted by RetroMAE (Xiao et al., 2022) method) is pre-trained with the massive unsupervised data, where only the dense retrieval is trained in the basic form of contrastive learning.The self-knowledge distillation is applied to the second stage, where the embedding model is fine-tuned to establish the three retrieval functionalities.The random initialization of W lex led to poor s lex accuracy and high L lex at the beginning of the training.In order to reduce the impact of this, we set w 1 = 1, w 2 = 0.3, w 3 = 1, λ 1 = 1, λ 2 = 0.1 and λ 3 = 1 during the training process.Both labeled and synthetic data are used in this stage, where hard negative samples are introduced for each query following the ANCE method (Xiong et al., 2020).(See Appendix B.1 for more details.)",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": false
+    },
+    {
+      "rank": 18,
+      "id": "521821f4-4311-5d72-9f33-1f5a4a1f2a8a",
+      "score": 10.055282,
+      "chunk_id": "2402.03216::s009::multi-lingual-retrieval::c000",
+      "document_id": "2402.03216",
+      "section_title": "Multi-Lingual Retrieval",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 915,
+      "overlap_prev_tokens": 0,
+      "text": "We evaluate the multi-lingual retrieval performance with MIRACL (Zhang et al., 2023c), which consists of ad-hoc retrieval tasks in 18 languages.Each task is made up of query and passage presented in the same language.Following the official benchmark, we evaluate our method using Pyserini (Lin et al., 2021), and use nDCG@10 as the primary evaluation metric (Recall@100 is also measured and reported in Appendix C.1).Specifically, for the dense method (denoted as Dense), we first use it to generate the embeddings of the corpus and then build the dense index for searching top-1000 candidates with Faiss.For the sparse method (denoted as Sparse), we first use it to generate the weights of the corpus and then build the sparse index for searching top-1000 candidates with Lucene.For the multi-vector method (denoted as Multi-vec), considering its heavy cost, we use it as reranker to re-rank the top-200 candidates from dense method.For the hybrid retrieval of dense method and sparse method (denoted as Dense+Sparse), we set w 1 = 1, w 2 = 0.3 and w 3 = 0 in equation( 1) to re-rank the union set of top-1000 candidates from Dense and top-1000 candidate from Sparse.For the hybrid retrieval of all three methods (denoted as All), we set w 1 = 1, w 2 = 0.3 and w 3 = 1 in equation( 1) to re-rank the top-200 candidates from Dense.We incorporate the following baselines in our experiment: the lexical retrieval method: BM25 (Robertson and Zaragoza, 2009); the dense retrieval methods: mDPR 3 (Zhang et al., 2023b), mContriever 4 (Izacard et al., 2022), mE5 large (Wang et al., 2022) and E5 mistral-7b (Wang et al., 2023).To make the BM25 and M3 more comparable, in the experiment, we use the same tokenizer as M3 (i.e., the tokenizer of XLM-Roberta) for BM25.Using the same vocabulary from XLM-Roberta can also ensure that both approaches have the same retrieval latency.The results of BM25 with different tokenizers are shown in Appendix C.2.We also make a comparison with Text-Embedding-3-Large(abbreviated as OpenAI-3), which was recently released by OpenAI 5 . We can make the following observations according to the experiment result in Table 1.Firstly, M3-Embedding already achieves a superior retrieval performance with only its dense retrieval functionality (Dense).It not only outperforms other baseline methods in the average performance, but also maintains a consistent empirical advantage in most of individual languages.Even compared with E5 mistral-7b , which leverages a much larger Mistral-7B model as the text encoder and specifically trained with English data, our method is able to produce a similar result in English and notably higher results in the other languages.Besides, the sparse retrieval functionality (Sparse) is also effectively trained by M3-Embedding, as it outper- Table 2: Cross-lingual retrieval performance on MKQA (measured by Recall@100). forms the typical BM25 methods in all languages.We can also observe the additional improvement from multi-vector retrieval, which relies on finegrained interactions between query and passage's embeddings to compute the relevance score.Finally, the collaboration of dense and sparse method (Dense+Sparse) leads to a further improvement over each individual method, and the collaboration of all three methods (All) brings forth the best performance.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 19,
+      "id": "de0c3230-d8bf-5113-a107-9cd434396f3b",
+      "score": 9.582233,
+      "chunk_id": "2212.10496::s003::instructions-following-language-models::c000",
+      "document_id": "2212.10496",
+      "section_title": "Instructions-Following Language Models",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 709,
+      "overlap_prev_tokens": 0,
+      "text": "Soon after the emergence of LLMs, several groups of researchers discover that LLMs trained on data consisting of instructions and their execution can zero-shot generalize to perform new tasks with new instructions (Ouyang et al., 2022;Sanh et al., 2022;Min et al., 2022;Wei et al., 2022).This can be done by standard supervised sequence-to-sequence learning or more effectively with reinforcement learning (Ouyang et al., 2022). Concurrent to us, Asai et al. (2022) studied \"Task-aware Retrieval with Instructions\".They fine-tuned dense encoders that can also encode task-specific instruction prepended to query.In comparison, we use an unsupervised encoder and handle different tasks and their instruction with an instruction following generative LLM, as described above. Zero-Shot Dense Retrieval The tasks of zeroshot (dense) retrieval are arguably empirically defined by Thakur et al. (2021) for the neural retrieval community.Their BEIR benchmark consists of diverse retrieval tasks.The paper and many follow-up research generally consider the Transfer Learning setup where the dense retriever is first learned using a diverse and richly supervised corpus and query collection, namely MS-MARCO (Thakur et al., 2021;Wang et al., 2022;Yu et al., 2022). However, as stated by Izacard et al. (2021), such a large collection can rarely be assumed.In this paper, therefore, we study the problem of building effective dense retrieval systems without relevance labels.Similar to Izacard et al. (2021), we also do not assume access to the test time corpora for training.This is a more realistic setup and prevents over-engineering on the test corpora. By the definition in Sachan et al. ( 2022), our setup can be roughly considered as \"unsupervised\".Strictly, as with Sachan et al. ( 2022), the only supervision resides in the LLM, in the processing of learning to follow instructions. Generative Retrieval Generative search is a new class of retrieval methods that use neural generative models as search indices (Metzler et al., 2021;Tay et al., 2022;Bevilacqua et al., 2022;Lee et al., 2022).These models use (constrained) decoding to generate document identifiers, such as id and sub-string, which map directly to real documents.They have to go through special training procedures over relevance data; effective search may also need to use novel forms of search indices (Bevilacqua et al., 2022;Lee et al., 2022).In comparison, our method uses the standard MIPS index and requires no training or training data.Our generative model produces an intermediate hypothetical document to be fed into a dense encoder, instead of a real document.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 20,
+      "chunk_id": "2007.00808::s013::conclusion::c000",
+      "score": 0.7115212,
+      "document_id": "2007.00808",
+      "section_title": "CONCLUSION",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "gold_match": false
+    },
+    {
+      "rank": 21,
+      "chunk_id": "2004.04906::s013::sample-efficiency::c000",
+      "score": 0.6677135,
+      "document_id": "2004.04906",
+      "section_title": "Sample efficiency",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "gold_match": false
+    },
+    {
+      "rank": 22,
+      "chunk_id": "2004.04906::s005::training::c000",
+      "score": 0.70827174,
+      "document_id": "2004.04906",
+      "section_title": "Training",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "gold_match": false
+    },
+    {
+      "rank": 23,
+      "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+      "score": 0.65433836,
+      "document_id": "2208.03299",
+      "section_title": "Retrieval in natural language processing",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "gold_match": false
+    },
+    {
+      "rank": 24,
+      "chunk_id": "2007.00808::s010::empirical-analyses-on-training-convergence::c000",
+      "score": 0.68484163,
+      "document_id": "2007.00808",
+      "section_title": "EMPIRICAL ANALYSES ON TRAINING CONVERGENCE",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "gold_match": false
+    },
+    {
+      "rank": 25,
+      "chunk_id": "2212.10496::s005::preliminaries::c000",
+      "score": 0.6518719,
+      "document_id": "2212.10496",
+      "section_title": "Preliminaries",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "gold_match": false
+    },
+    {
+      "rank": 26,
+      "chunk_id": "2004.04906::s001::introduction::c000",
+      "score": 0.6516905,
+      "document_id": "2004.04906",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "gold_match": false
+    },
+    {
+      "rank": 27,
+      "chunk_id": "2112.01488::s008::supervision::c000",
+      "score": 0.67999625,
+      "document_id": "2112.01488",
+      "section_title": "Supervision",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "gold_match": false
+    },
+    {
+      "rank": 28,
+      "chunk_id": "2112.09118::s000::abstract::c000",
+      "score": 0.65166533,
+      "document_id": "2112.09118",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "gold_match": false
+    },
+    {
+      "rank": 29,
+      "chunk_id": "2212.10496::s001::introduction::c000",
+      "score": 0.64631367,
+      "document_id": "2212.10496",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "gold_match": false
+    },
+    {
+      "rank": 30,
+      "chunk_id": "2004.04906::s000::abstract::c000",
+      "score": 0.6427282,
+      "document_id": "2004.04906",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "gold_match": false
+    }
+  ],
+  "recall_at_15": {
+    "k": 15,
+    "golden_found": [
+      "2007.00808::s000::abstract::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured"
+  },
+  "recall_at_30": {
+    "k": 30,
+    "golden_found": [
+      "2007.00808::s000::abstract::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 10,
+      "relevant_found": [
+        "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 10,
+      "precision": 0.1,
+      "recall": 0.5,
+      "f1": 0.16666666666666669,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 5,
+      "aggregation": "unique union across all decomposed subqueries"
+    },
+    "dense_at_20_union": {
+      "k": 29,
+      "relevant_found": [
+        "2007.00808::s000::abstract::c000",
+        "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 29,
+      "precision": 0.06896551724137931,
+      "recall": 1.0,
+      "f1": 0.12903225806451613,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 20,
+      "aggregation": "unique union across all decomposed subqueries"
+    }
+  },
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2007.00808::s000::abstract::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 30,
+    "precision": 0.06666666666666667,
+    "recall": 1.0,
+    "f1": 0.125,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.125,
+    "dcg": 0.6164948724497099,
+    "mrr_definition": "reciprocal rank of the first golden chunk within top 30; zero if none",
+    "dcg_definition": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks"
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.06666666666666667,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 0.125,
+    "dcg_at_30": 0.6164948724497099,
+    "chunk_f1_at_30": 0.125,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "run_provider": "nvidia",
+  "checkpoint_signature": "819e607af685102b535c44f70e421084dfa9ba61beb57a09c8249036eb20fce3",
+  "checkpoint_status": "complete"
+}

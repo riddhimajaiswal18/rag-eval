@@ -1,0 +1,1299 @@
+{
+  "query_identifier": "cross_139",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_139 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Interleaved retrieval each step versus knowledge-graph single-step multi-hop retrieval: cost and effectiveness.",
+  "decomposition_provider": "nvidia",
+  "decomposition": {
+    "subqueries": [
+      {
+        "subquery": "Interleaved retrieval each step versus knowledge-graph single-step multi-hop retrieval",
+        "expand": false,
+        "reason": "The comparison is specific and technical; no expansion needed.",
+        "expanded_query": null
+      },
+      {
+        "subquery": "cost of interleaved retrieval each step",
+        "expand": false,
+        "reason": "Cost is a direct metric; no expansion needed.",
+        "expanded_query": null
+      },
+      {
+        "subquery": "effectiveness of interleaved retrieval each step versus knowledge-graph single-step multi-hop retrieval",
+        "expand": false,
+        "reason": "Effectiveness is a direct evaluation metric; no expansion needed.",
+        "expanded_query": null
+      }
+    ]
+  },
+  "gold_chunk_ids": [
+    "2212.10509::s000::abstract::c000",
+    "2212.10509::s003::interleaving-retrieval-with::c000",
+    "2212.10509::s002::related-work::c000",
+    "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000",
+    "2405.14831::s014::multi::c000"
+  ],
+  "golden_chunk_count": 5,
+  "candidate_summary": {
+    "unique_candidate_count": 41,
+    "golden_found": [
+      "2212.10509::s000::abstract::c000",
+      "2212.10509::s002::related-work::c000",
+      "2212.10509::s003::interleaving-retrieval-with::c000",
+      "2405.14831::s014::multi::c000",
+      "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured"
+  },
+  "retrieval": {
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false,
+    "metric_definitions": {
+      "chunk_precision_at_30": "golden chunks among distinct returned top-30 chunks; unlabeled results are treated as non-matches",
+      "chunk_recall_at_30": "golden chunks in top 30 divided by the distinct golden chunk count",
+      "chunk_f1_at_30": "harmonic mean of chunk precision@30 and chunk recall@30",
+      "mrr_at_30": "reciprocal rank of the first golden chunk within top 30; zero if none",
+      "dcg_at_30": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks",
+      "dcg_relevance": "binary: 1 for a golden chunk, 0 otherwise",
+      "raw_candidate_metrics": "BM25@5 and dense@20 per subquery; union metrics combine unique chunks across subqueries"
+    }
+  },
+  "subqueries": [
+    {
+      "subquery": "Interleaved retrieval each step versus knowledge-graph single-step multi-hop retrieval",
+      "expand": false,
+      "reason": "The comparison is specific and technical; no expansion needed.",
+      "expanded_query": null,
+      "retrieval_query": "Interleaved retrieval each step versus knowledge-graph single-step multi-hop retrieval",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "eded9156-8de1-50a0-9bd3-a7b23db18062",
+            "score": 21.159958,
+            "chunk_id": "2405.14831::s001::introduction::c000",
+            "document_id": "2405.14831",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1078,
+            "overlap_prev_tokens": 0,
+            "text": "Millions of years of evolution have led mammalian brains to develop the crucial ability to store large amounts of world knowledge and continuously integrate new experiences without losing previous ones.This exceptional long-term memory system eventually allows us humans to keep vast stores of continuously updating knowledge that forms the basis of our reasoning and decision making [19]. Despite the progress of large language models (LLMs) in recent years, such a continuously updating long-term memory is still conspicuously absent from current AI systems.Due in part to its ease of use and the limitations of other techniques such as model editing [46], retrieval-augmented generation (RAG) has become the de facto solution for long-term memory in LLMs, allowing users to present new knowledge to a static model [36,42,66,87]. However, current RAG methods are still unable to help LLMs perform tasks that require integrating new knowledge across passage boundaries since each new passage is encoded in isolation.Many important real-world tasks, such as scientific literature review, legal case briefing, and medical diagnosis, require knowledge integration across passages or documents.Although less complex, Figure 1: Knowledge Integration & RAG.Tasks that require knowledge integration are particularly challenging for current RAG systems.In the above example, we want to find a Stanford professor that does Alzheimer's research from a pool of passages describing potentially thousands Stanford professors and Alzheimer's researchers.Since current methods encode passages in isolation, they would struggle to identify Prof. Thomas unless a passage mentions both characteristics at once.In contrast, most people familiar with this professor would remember him quickly due to our brain's associative memory capabilities, thought to be driven by the index structure depicted in the C-shaped hippocampus above (in blue).Inspired by this mechanism, HippoRAG allows LLMs to build and leverage a similar graph of associations to tackle knowledge integration tasks.standard multi-hop question answering (QA) also requires integrating information between passages in a retrieval corpus.In order to solve such tasks, current RAG systems resort to using multiple retrieval and LLM generation steps iteratively to join disparate passages [64,78].Nevertheless, even perfectly executed multi-step RAG is still oftentimes insufficient to accomplish many scenarios of knowledge integration, as we illustrate in what we call path-finding multi-hop questions in Figure 1. In contrast, our brains are capable of solving challenging knowledge integration tasks like these with relative ease.The hippocampal memory indexing theory [75], a well-established theory of human long-term memory, offers one plausible explanation for this remarkable ability.Teyler and Discenna [75] propose that our powerful context-based, continually updating memory relies on interactions between the neocortex, which processes and stores actual memory representations, and the C-shaped hippocampus, which holds the hippocampal index, a set of interconnected indices which point to memory units on the neocortex and stores associations between them [19,76]. In this work, we propose HippoRAG, a RAG framework that serves as a long-term memory for LLMs by mimicking this model of human memory.Our novel design first models the neocortex's ability to process perceptual input by using an LLM to transform a corpus into a schemaless knowledge graph (KG) as our artificial hippocampal index.Given a new query, HippoRAG identifies the key concepts in the query and runs the Personalized PageRank (PPR) algorithm [30] on the KG, using the query concepts as the seeds, to integrate information across passages for retrieval.PPR enables HippoRAG to explore KG paths and identify relevant subgraphs, essentially performing multi-hop reasoning in a single retrieval step. This capacity for single-step multi-hop retrieval yields strong performance improvements of around 3 and 20 points over current RAG methods [10,35,53,70,71] on two popular multi-hop QA benchmarks, MuSiQue [77] and 2WikiMultiHopQA [33].Additionally, HippoRAG's online retrieval process is 10 to 30 times cheaper and 6 to 13 times faster than current iterative retrieval methods like IRCoT [78], while still achieving comparable performance.Furthermore, our approach can be combined with IRCoT to provide complementary gains of up to 4% and 20% on the same datasets and even obtain improvements on HotpotQA, a less challenging multi-hop QA dataset.Finally, we provide a case study illustrating the limitations of current methods as well as our method's potential on the previously discussed path-finding multi-hop QA setting.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "91207e9a-c948-5816-b55b-e9f46ca1b2f3",
+            "score": 19.833529,
+            "chunk_id": "2403.14403::s019::a-2-models::c000",
+            "document_id": "2403.14403",
+            "section_title": "A.2 Models",
+            "section_index": 19,
+            "chunk_index": 0,
+            "token_count": 458,
+            "overlap_prev_tokens": 0,
+            "text": "We describe the details of models as follows: 1) No Retrieval.This approach uses only the LLM itself, to generate the answer to the given query. 2) Single-step Approach.This approach first retrieves the relevant knowledge with the given query from the external knowledge sources and then augments the LLM with this retrieved knowledge to generate the answer, which iterates only once. 3) Adaptive Retrieval.This baseline (Mallen et al., 2023) adaptively augments the LLM with the retrieval module, only when the entities appearing in queries are less popular.To extract entities, we use the available entity-linking method (Li et al., 2020), namely BLINK, for questions.4) Self-RAG.This baseline (Asai et al., 2024) 0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 Time per Query trains the LLM to adaptively perform retrieval and generation, where the retrieval is conducted once it predicts the special retrieval token above a certain threshold, and the answer generation follows.5) Adaptive-RAG.This is our model that adaptively selects the retrieval-augmented generation strategy, smoothly oscillating between the nonretrieval, single-step approach, and multi-step approachesfoot_4 without architectural changes, based on the query complexity assessed by the classifier.6) Multi-step Approach.This approach (Trivedi et al., 2023) is the multi-step retrieval-augmented LLM, which iteratively accesses both the retriever and LLM with interleaved Chain-of-Thought reasoning (Wei et al., 2022b) repeatedly until it derives the solution or reaches the maximum step number.7) Adaptive-RAG w/ Oracle This is an ideal scenario of our Adaptive-RAG equipped with an oracle classifier that perfectly categorizes the query complexity.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "0c862ffa-db3d-537e-ab53-b1d9fdffde40",
+            "score": 18.569536,
+            "chunk_id": "2403.14403::s001::introduction::c000",
+            "document_id": "2403.14403",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1664,
+            "overlap_prev_tokens": 0,
+            "text": "Recent Large Language Models (LLMs) (Brown et al., 2020;OpenAI, 2023;Touvron et al., 2023;Anil et al., 2023) Performance vs Time with GPT-3.5 Figure 1: QA performance (F1) and efficiency (Time/Query) for different retrieval-augmented generation approaches.We use the GPT-3.5-Turbo-Instructas the base LLM. answering (QA) (Yang et al., 2018;Kwiatkowski et al., 2019).However, they still generate factually incorrect answers since their knowledge solely relies on their parametric memory (Kasai et al., 2022;Mallen et al., 2023).Meanwhile, memorizing all the (ever-changing) world knowledge may not be possible.To address this problem, retrievalaugmented LLMs (Borgeaud et al., 2022;Izacard et al., 2023;Shi et al., 2023), which incorporate non-parametric knowledge into LLMs with additional retrieval modules, have gained much increasing attention.Specifically, these models access a knowledge base, which serves as an extensive repository of information across various subjects and disciplines, to retrieve information relevant to the given input, and then incorporate the retrieved information into LLMs, which enables them to stay accurate and current with the world knowledge. A particularly salient application of retrievalaugmented LLMs is to handling QA tasks, whose goal is to provide correct answers in response to user queries, especially those of high complexity.Early work on retrieval-augmented LLMs focuses primarily on single-hop queries (Lazaridou et al., 2022;Ram et al., 2023), whose answers are typically found within a single document; therefore, this approach involves retrieving a relevant document based on the query and subsequently integrating this information into QA models to formulate a response.However, unlike this single-hop QA, some queries require connecting and aggregating multiple documents, which are, furthermore, In response to a query, this single-step approach retrieves relevant documents and then generates an answer.However, it may not be sufficient for complex queries that require multi-step reasoning.(B) This multi-step approach iteratively retrieves documents and generates intermediate answers, which is powerful yet largely inefficient for the simple query since it requires multiple accesses to both LLMs and retrievers.(C) Our adaptive approach can select the most suitable strategy for retrieval-augmented LLMs, ranging from iterative, to single, to even no retrieval approaches, based on the complexity of given queries determined by our classifier. often not answerable through a single-step process of retrieval-and-response.An example query is 'When did the people who captured Malakoff come to the region where Philipsburg is located?', which requires four reasoning steps to solve.Therefore, to effectively handle such complex queries, recent studies have concentrated largely on multistep and multi-reasoning QA, which requires iterative accesses to both LLMs and retrievers multiple times (Press et al., 2023;Trivedi et al., 2023), at the cost of heavy computational overheads. Yet, we should rethink: In a real-world scenario, are all the requests from users complex?Instead, users might often ask simple and straightforward questions, while only occasionally asking complex ones.Specifically, a query such as 'Paris is the capital of what?' is likely to be asked more frequently, compared to the aforementioned multistep query, and this simpler query might also be easily answered by the LLMs themselves, without accessing external knowledge.In other words, a multi-step QA approach could give rise to unnecessary computational overhead for simple queries, even though it would be vital for complex queries (see Figure 2 (A)).On the other hand, handling complex queries with single-step-retrieval or even non-retrieval strategies would be largely insufficient (Figure 2 (B)).This suggests the need for an adaptive QA system, which can dynamically adjust the operational strategies of retrieval-augmented LLMs based on the query complexity.While some recent approaches are capable of doing this based on the frequency of entities in queries (Mallen et al., 2023) or on the generated outputs from models for multi-step QA (Trivedi et al., 2023), they are still suboptimal: the former methods are overly simplistic, failing to consider multi-hop queries; meanwhile, the latter are excessively complex, terminating answer solving steps after several rounds of module access. In this work, considering diverse complexity levels of real-world queries, we argue that previous one-size-fits-all approaches might be inadequate to cover all of them.Instead, we propose to select the most suitable strategy from a range of (retrievalaugmented) LLMs, each of which is tailored to the specific complexity of the input query.Notably, a critical step in this process is pre-defining the query complexity, which is instrumental in determining the most fitting model to it.In this work, we operationalize this process with a novel classifier, which is a smaller model trained to predict the complexity level of incoming queries (see Figure 2 (c)).Moreover, we automatically collect its training datasets without human labeling, by leveraging the predicted outcomes (i.e., which models accurately respond to which queries) as well as by capitalizing on the inherent biases in existing datasets (i.e., samples in the datasets are designed either for singlestep or for multi-step QA scenarios).This proposed method can offer a robust middle ground among the iterative LLM augmentation methods for complex queries, single-step methods for simpler queries, and even no-retrieval-augmented methods for the most straightforward queries (answerable by LLMs themselves), thus significantly enhancing the overall efficiency and accuracy, as shown in Figure 1.We refer to our framework as Adaptive Retrieval-Augmented Generation (Adaptive-RAG). We validate Adaptive-RAG using benchmark open-domain QA datasets, covering a wide range of query complexity from single-hop (Rajpurkar et al., 2016;Joshi et al., 2017;Kwiatkowski et al., 2019) to multi-hop (Yang et al., 2018;Ho et al., 2020;Trivedi et al., 2022b) queries.The experimental results show that ours significantly improves the overall accuracy and efficiency, compared to the prior adaptive strategies, on multiple LLMs, such as GPT-3.5 (Brown et al., 2020) and FLAN-T5 series (Chung et al., 2022). Our contributions and findings are threefold: • We point out the realistic scenario of queries of varying complexities, and find out that existing retrieval-augmented generation approaches tend to be overly simple or complex.• We adapt retrieval-augmented LLMs to the query complexity assessed by the classifier, which enables the utilization of the most suitable approach tailored to each query.• We show that our Adaptive-RAG is highly effective and efficient, balancing between the complexity and the simplicity for diverse queries.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "3aae3c55-13c3-5378-8125-522c5967ff44",
+            "score": 18.505276,
+            "chunk_id": "2405.14831::s021::multi-hop-qa-graphs::c000",
+            "document_id": "2405.14831",
+            "section_title": "Multi-Hop QA & Graphs",
+            "section_index": 21,
+            "chunk_index": 0,
+            "token_count": 310,
+            "overlap_prev_tokens": 0,
+            "text": "Many previous works have also tackled multi-hop QA using graph structures.These efforts can be broadly divided in two major categories: 1) graph-augmented reading comprehension, where a graph is extracted from retrieved documents and used to improve a model's reasoning process and 2) graph-augmented retrieval, where models find relevant documents by traversing a graph structure. Graph-Augmented Reading Comprehension.Earlier works in this category are mainly supervised methods which mix signal from a hyperlink or co-occurrence graph with a language model through a graph neural network (GNN) [20,67,65].More recent works use LLMs and introduce knowledge graph triples directly into the LLM prompt [57,43,47].Although these works share HippoRAG's use of graphs for multi-hop QA, their generation-based improvements are fully complementary to HippoRAG's, which are solely based on improved retrieval. Graph-Augmented Retrieval.In this second category, previous work trains a re-ranking module which can traverse a graph made using Wikipedia hyperlinks [16,100,54,14,4,44].HippoRAG, in contrast, builds a KG from scratch using LLMs and performs multi-hop retrieval without any supervision, making it much more adaptable.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "fbb819ec-edea-5f98-9045-30db842c96bd",
+            "score": 17.07707,
+            "chunk_id": "2403.14403::s018::a-additional-experimental-setups::c000",
+            "document_id": "2403.14403",
+            "section_title": "A Additional Experimental Setups",
+            "section_index": 18,
+            "chunk_index": 0,
+            "token_count": 284,
+            "overlap_prev_tokens": 0,
+            "text": "A.1 Datasets We use publicly open datasets for both singlehop and multi-hop QA datasets, referring to as Karpukhin et al. (2020) andTrivedi et al. (2023), respectively.We describe the characteristics of each dataset: 1) SQuAD v1.1 (Rajpurkar et al., 2016) is created through a process where annotators write questions based on the documents they read. 2) Natural Questions (Kwiatkowski et al., 2019) is constructed by real user queries on Google Search. 3) TriviaQA (Joshi et al., 2017) comprises trivia questions sourced from various quiz websites.4) MuSiQue (Trivedi et al., 2022a) is collected by compositing multiple single-hop queries, to form queries spanning 2-4 hops.5) HotpotQA (Yang et al., 2018) is constructed by having annotators create questions that link multiple Wikipedia articles.6) 2WikiMultiHopQA (Ho et al., 2020) is derived from Wikipedia and its associated knowledge graph path, needing 2-hops.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2402.07630::s011::storage::c000",
+            "score": 0.6811868,
+            "document_id": "2402.07630",
+            "section_title": "Storage"
+          },
+          {
+            "chunk_id": "2405.14831::s021::multi-hop-qa-graphs::c000",
+            "score": 0.65279645,
+            "document_id": "2405.14831",
+            "section_title": "Multi-Hop QA & Graphs"
+          },
+          {
+            "chunk_id": "2212.10509::s000::abstract::c000",
+            "score": 0.65136665,
+            "document_id": "2212.10509",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000",
+            "score": 0.64303803,
+            "document_id": "2405.14831",
+            "section_title": "HippoRAG's Advantage: Single-Step Multi-Hop Retrieval"
+          },
+          {
+            "chunk_id": "2405.14831::s019::hipporag-s-potential-path-finding-multi-hop-retrieval::c000",
+            "score": 0.6367097,
+            "document_id": "2405.14831",
+            "section_title": "HippoRAG's Potential: Path-Finding Multi-Hop Retrieval"
+          },
+          {
+            "chunk_id": "2403.14403::s003::preliminaries::c000",
+            "score": 0.63624126,
+            "document_id": "2403.14403",
+            "section_title": "Preliminaries"
+          },
+          {
+            "chunk_id": "2212.09146::s013::multihop-retrieve-and-read::c000",
+            "score": 0.62450975,
+            "document_id": "2212.09146",
+            "section_title": "Multihop Retrieve-and-Read"
+          },
+          {
+            "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+            "score": 0.62368417,
+            "document_id": "2312.10997",
+            "section_title": "V. AUGMENTATION PROCESS IN RAG"
+          },
+          {
+            "chunk_id": "2402.07630::s033::d-graph-retrieval-augmented-generation-graphrag-d-1-comparison-with-existing-gra::c000",
+            "score": 0.62242424,
+            "document_id": "2402.07630",
+            "section_title": "D Graph Retrieval-Augmented Generation (GraphRAG) D.1 Comparison with Existing GraphRAG Methods"
+          },
+          {
+            "chunk_id": "2212.10509::s010::conclusions::c000",
+            "score": 0.6213105,
+            "document_id": "2212.10509",
+            "section_title": "Conclusions"
+          },
+          {
+            "chunk_id": "2212.10509::s001::introduction::c000",
+            "score": 0.61773753,
+            "document_id": "2212.10509",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2405.14831::s014::multi::c000",
+            "score": 0.61485314,
+            "document_id": "2405.14831",
+            "section_title": "Multi-"
+          },
+          {
+            "chunk_id": "2403.14403::s002::related-work::c000",
+            "score": 0.61015946,
+            "document_id": "2403.14403",
+            "section_title": "Related Work"
+          },
+          {
+            "chunk_id": "2402.07630::s022::conclusion::c000",
+            "score": 0.60889184,
+            "document_id": "2402.07630",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2402.07630::s012::g-retriever::c000",
+            "score": 0.6039454,
+            "document_id": "2402.07630",
+            "section_title": "G-Retriever"
+          },
+          {
+            "chunk_id": "2212.10509::s002::related-work::c000",
+            "score": 0.6006847,
+            "document_id": "2212.10509",
+            "section_title": "Related Work"
+          },
+          {
+            "chunk_id": "2402.07630::s036::d-4-the-quality-of-retrieval::c000",
+            "score": 0.59639597,
+            "document_id": "2402.07630",
+            "section_title": "D.4 The Quality of Retrieval"
+          },
+          {
+            "chunk_id": "2312.10997::s017::a-iterative-retrieval::c000",
+            "score": 0.59561694,
+            "document_id": "2312.10997",
+            "section_title": "A. Iterative Retrieval"
+          },
+          {
+            "chunk_id": "2403.14403::s007::flan-t5-xl-3b::c000",
+            "score": 0.59369814,
+            "document_id": "2403.14403",
+            "section_title": "FLAN-T5-XL (3B)"
+          },
+          {
+            "chunk_id": "2405.14831::s018::musique-2wiki::c000",
+            "score": 0.5931496,
+            "document_id": "2405.14831",
+            "section_title": "MuSiQue 2Wiki"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2212.10509::s000::abstract::c000",
+            "2212.10509::s002::related-work::c000",
+            "2405.14831::s014::multi::c000",
+            "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+          ],
+          "relevant_count": 4,
+          "retrieved_count": 20,
+          "precision": 0.2,
+          "recall": 0.8,
+          "f1": 0.32000000000000006,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    },
+    {
+      "subquery": "cost of interleaved retrieval each step",
+      "expand": false,
+      "reason": "Cost is a direct metric; no expansion needed.",
+      "expanded_query": null,
+      "retrieval_query": "cost of interleaved retrieval each step",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "91207e9a-c948-5816-b55b-e9f46ca1b2f3",
+            "score": 11.51259,
+            "chunk_id": "2403.14403::s019::a-2-models::c000",
+            "document_id": "2403.14403",
+            "section_title": "A.2 Models",
+            "section_index": 19,
+            "chunk_index": 0,
+            "token_count": 458,
+            "overlap_prev_tokens": 0,
+            "text": "We describe the details of models as follows: 1) No Retrieval.This approach uses only the LLM itself, to generate the answer to the given query. 2) Single-step Approach.This approach first retrieves the relevant knowledge with the given query from the external knowledge sources and then augments the LLM with this retrieved knowledge to generate the answer, which iterates only once. 3) Adaptive Retrieval.This baseline (Mallen et al., 2023) adaptively augments the LLM with the retrieval module, only when the entities appearing in queries are less popular.To extract entities, we use the available entity-linking method (Li et al., 2020), namely BLINK, for questions.4) Self-RAG.This baseline (Asai et al., 2024) 0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 Time per Query trains the LLM to adaptively perform retrieval and generation, where the retrieval is conducted once it predicts the special retrieval token above a certain threshold, and the answer generation follows.5) Adaptive-RAG.This is our model that adaptively selects the retrieval-augmented generation strategy, smoothly oscillating between the nonretrieval, single-step approach, and multi-step approachesfoot_4 without architectural changes, based on the query complexity assessed by the classifier.6) Multi-step Approach.This approach (Trivedi et al., 2023) is the multi-step retrieval-augmented LLM, which iteratively accesses both the retriever and LLM with interleaved Chain-of-Thought reasoning (Wei et al., 2022b) repeatedly until it derives the solution or reaches the maximum step number.7) Adaptive-RAG w/ Oracle This is an ideal scenario of our Adaptive-RAG equipped with an oracle classifier that perfectly categorizes the query complexity.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "1ebb7c69-aa32-5da9-9d36-cab2bcf14394",
+            "score": 10.512728,
+            "chunk_id": "2212.10509::s010::conclusions::c000",
+            "document_id": "2212.10509",
+            "section_title": "Conclusions",
+            "section_index": 10,
+            "chunk_index": 0,
+            "token_count": 1038,
+            "overlap_prev_tokens": 0,
+            "text": "Chain-of-thought prompting has significantly improved LLMs' ability to perform multi-step reason- Question Gold Facts NoR QA OneR QA IRCoT QA HotpotQA The tap dancing soloist in My Feet Keep Dancing also starred in what 1935 MGM musical?⇒ The tap dancing soloist in My Feet Keep Dancing is Fayard Nicholas.⇒ Fayard Nicholas starred in the 1935 MGM musical An All-Colored Vaudeville Show.The tap dancing soloist in My Feet Keep Dancing is Eleanor Powell.Eleanor Powell also starred in the 1935 MGM musical Broadway Melody of 1936.So the answer is: Broadway Melody of 1936.The tap dancing soloist in My Feet Keep Dancing is Fayard Nicholas.Fayard Nicholas also starred in the 1935 MGM musical Top Hat.So the answer is: Top Hat.The tap dancing soloist in My Feet Keep Dancing is Fayard Nicholas.Fayard Nicholas starred in the 1935 MGM musical An All-Colored Vaudeville Show.So the answer is: An All-Colored Vaudeville Show.2WikiMQA Who is the father-in-law of Queen Hyojeong?⇒ Queen Hyojeong is the wife of King Heonjong of Joseon.⇒ King Heonjong of Joseon is the son of Crown Prince Hyomyeong.Queen Hyojeong has a husband named King Gojong.King Gojong has a father named Heungseon Daewongun.Thus, Queen Hyojeong has a father-in-law named Heungseon Daewongun.So the answer is: Heungseon Daewongun.Queen Hyojeong is the wife of King Heonjong of Joseon.King Heonjong of Joseon is the son of King Sejo of Joseon.Thus, King Sejo of Joseon is the fatherin-law of Queen Hyojeong.So the answer is: King Sejo of Joseon.Queen Hyojeong is the wife of King Heonjong of Joseon.King Heonjong of Joseon is the son of Crown Prince Hyomyeong.Thus, Crown Prince Hyomyeong is the father-in-law of Queen Hyojeong.So the answer is: Crown Prince Hyomyeong.MuSiQue What is the name of the castle in the city where the performer of A Collection 1984-1989 was born?⇒ A Collection 1984-1989 was performed by Jane Siberry.⇒ Jane Siberry was born in Toronto.⇒ The castle in Toronto is the Casa Loma.The performer of A Collection 1984-1989 is The The.The The was born in London.The name of the castle in London is the Tower of London.So the answer is: the Tower of London.A Collection 1984-1989 was performed by Jane Siberry.Jane Siberry was born in Toronto.The castle in Toronto is Peqin Castle.So the answer is: Peqin Castle.A Collection 1984-1989 was performed by Jane Siberry.Jane Siberry was born in Toronto.The castle in Toronto is the Casa Loma.So the answer is: Casa Loma. Table 2: Example CoTs generated by GPT3 with different methods.Since NoR relies on parametric knowledge, it often makes a factual error in the first sentence derailing the full CoT.OneR can retrieve relevant information closest to the question and is less likely to make such errors early on, but it still makes errors later in the CoT.As IRCoT performs retrieval after each step, it is often able to prevent such errors in each step.More examples are in App.D. ing.We leveraged this ability to improve retrieval, and in turn, improve QA performance for complex knowledge-intensive open-domain tasks in a few-shot setting.We argued that one-step questionbased retrieval is insufficient for such tasks, and introduced IRCoT, which uses interleaved CoT reasoning and retrieval steps that guide each other step-by-step.On four datasets, IRCoT significantly improves both retrieval and QA performance when compared to one-step retrieval, for both large and relatively smaller-scale LMs.Additionally, CoTs generated by IRCoT contain fewer factual errors.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "ad0ce0f9-892d-5d1b-be20-64afec5eea72",
+            "score": 9.627077,
+            "chunk_id": "2212.10509::s003::interleaving-retrieval-with::c000",
+            "document_id": "2212.10509",
+            "section_title": "Interleaving Retrieval with",
+            "section_index": 3,
+            "chunk_index": 0,
+            "token_count": 728,
+            "overlap_prev_tokens": 0,
+            "text": "Chain-of-Thought Reasoning Our proposed retriever method, IRCoT, can be instantiated from the following three ingredients: (i) a base retriever that can take a query and return a given number of paragraphs from a corpus or knowledge source; (ii) a language model with zero/few-shot Chain-of-Thought (CoT) generation capabilities; and (iii) a small number of annotated questions with reasoning steps explaining how to arrive at the answer in natural language (chain of thoughts) and a set of paragraphs from the knowledge source that collectively support the reasoning chain and the answer.The overview of IRCoT is given in Fig. 2. We first gather a base set of paragraphs by retrieving K paragraphs using the question Q as the query.Then, we interleave two steps (reason and retrieve) iteratively until the termination criterion is met. The retrieval-guided reasoning step (\"Reason\") generates the next CoT sentence using the question, the paragraphs collected thus far, and the CoT sentences generated thus far.The prompt template for the task looks as follows: For in-context demonstrations, we use the complete CoT in the above format.For a test instance, Who wrote the 1970 international hit song that Murray Head is most recognized for? The 1970 international hit song that Murray Head is most recognized for is \"Super Star\" \"Super Star\" was written by Andrew Lloyd Webber and Tim Rice. So the answer is: Andrew Lloyd Webber and Tim Rice.IRCoT Interleaved Retrieval guided by Chain-of-Thought Reasoning Retrieve( ) Wikipedia Title: Mack Rides Mack Rides GmbH & Co KG, also ... Q: In what country was Lost Gravity manufactured?A: The Lost Gravity was manufactured by Mack Rides.Mack Rides is a company from Germany.The answer is Germany.... Wikipedia Title: Murray Head Murray Seafield St George Head .. ... Wikipedia Title: Most Beautifullest Hits The Most Beautifullest Hits is ... Q: Who wrote the 1970 international hit .. A: The 1970 international hit song that Murray Head is most recognized for is \"Super Star\".\"Super Star\" was written by.Andrew Lloyd Webber and Tim Rice.we show the model only the CoT sentences generated thus far and let it complete the rest.Even though the model may output multiple sentences, for each reason-step, we only take the first generated sentence and discard the rest. For the paragraphs in the in-context demonstrations, we use ground-truth supporting paragraphs and M randomly sampled paragraphs shuffled and concatenated together in the above format.For a test instance, we show all the paragraphs collected thus far across all the previous retrieve-steps. If the generated CoT sentence has the \"answer is:\" string or the maximum number of stepsfoot_1 has been reached, we terminate the process and return all collected paragraphs as the retrieval result. The CoT-guided retrieval step (\"Retrieve\") uses the last generated CoT sentence as a query to retrieve more paragraphs and adds them to the collected paragraphs.We cap the total number of collected paragraphsfoot_2 so as to fit in at least a few demonstrations in the model's context limit.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "7f4bde5b-d0a9-573f-a64b-22210536ff33",
+            "score": 9.294115,
+            "chunk_id": "2004.12832::s000::abstract::c000",
+            "document_id": "2004.12832",
+            "section_title": "Abstract",
+            "section_index": 0,
+            "chunk_index": 0,
+            "token_count": 346,
+            "overlap_prev_tokens": 0,
+            "text": "Recent progress in Natural Language Understanding (NLU) is driving fast-paced advances in Information Retrieval (IR), largely owed to fine-tuning deep language models (LMs) for document ranking.While remarkably effective, the ranking models based on these LMs increase computational cost by orders of magnitude over prior approaches, particularly as they must feed each query-document pair through a massive neural network to compute a single relevance score.To tackle this, we present ColBERT, a novel ranking model that adapts deep LMs (in particular, BERT) for efficient retrieval.ColBERT introduces a late interaction architecture that independently encodes the query and the document using BERT and then employs a cheap yet powerful interaction step that models their fine-grained similarity.By delaying and yet retaining this finegranular interaction, ColBERT can leverage the expressiveness of deep LMs while simultaneously gaining the ability to pre-compute document representations o ine, considerably speeding up query processing.Beyond reducing the cost of re-ranking the documents retrieved by a traditional model, ColBERT's pruning-friendly interaction mechanism enables leveraging vector-similarity indexes for end-to-end retrieval directly from a large document collection.We extensively evaluate ColBERT using two recent passage search datasets.Results show that ColBERT's effectiveness is competitive with existing BERT-based models (and outperforms every non-BERT baseline), while executing two orders-of-magnitude faster and requiring four orders-of-magnitude fewer FLOPs per query.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "ec19debc-1bc9-5c49-b9c6-bf42883170a9",
+            "score": 9.051776,
+            "chunk_id": "2310.11511::s001::introduction::c000",
+            "document_id": "2310.11511",
+            "section_title": "INTRODUCTION",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1103,
+            "overlap_prev_tokens": 0,
+            "text": "State-of-the-art LLMs continue to struggle with factual errors (Mallen et al., 2023;Min et al., 2023) despite their increased model and data scale (Ouyang et al., 2022).Retrieval-Augmented Generation (RAG) methods (Figure 1 left; Lewis et al. 2020;Guu et al. 2020) augment the input of LLMs with relevant retrieved passages, reducing factual errors in knowledge-intensive tasks (Ram et al., 2023;Asai et al., 2023a).However, these methods may hinder the versatility of LLMs or introduce unnecessary or off-topic passages that lead to low-quality generations (Shi et al., 2023) since they retrieve passages indiscriminately regardless of whether the factual grounding is helpful.Moreover, the output is not guaranteed to be consistent with retrieved relevant passages (Gao et al., 2023) since the models are not explicitly trained to leverage and follow facts from provided passages.This work introduces Self-Reflective Retrieval-augmented Generation (SELF-RAG) to improve an LLM's generation quality, including its factual accuracy without hurting its versatility, via on-demand retrieval and self-reflection.We train an arbitrary LM in an end-to-end manner to learn to reflect on its own generation process given a task input by generating both task output and intermittent special tokens (i.e., reflection tokens).Reflection tokens are categorized into retrieval and critique tokens to indicate the need for retrieval and its generation quality respectively (Figure 1 right).In particular, given an input prompt and preceding generations, SELF-RAG first determines if augmenting the continued generation with retrieved passages would be helpful.If so, it outputs a retrieval token that calls a retriever model on demand (Step 1).Subsequently, SELF-RAG concurrently processes multiple retrieved passages, evaluating their relevance and then generating corresponding task outputs (Step 2).It then generates critique tokens to criticize its own output and choose best one (Step 3) in terms of factuality and overall quality.This process differs from conventional RAG (Figure 1 left), which consistently retrieves a fixed number of documents for generation regardless of the retrieval necessity (e.g., the bottom figure example does not require factual knowledge) and never second visits the generation quality.Moreover, SELF-RAG provides citations for each segment with its self-assessment of whether the output is supported by the passage, leading to easier fact verification.SELF-RAG trains an arbitrary LM to generate text with reflection tokens by unifying them as the next token prediction from the expanded model vocabulary.We train our generator LM on a diverse collection of text interleaved with reflection tokens and retrieved passages.Reflection tokens, inspired by reward models used in reinforcement learning (Ziegler et al., 2019;Ouyang et al., 2022), are inserted offline into the original corpus by a trained critic model.This eliminates the need to host a critic model during training, reducing overhead.The critic model, in part, is supervised on a dataset of input, output, and corresponding reflection tokens collected by prompting a propriety LM (i.e., GPT-4;OpenAI 2023).While we draw inspiration from studies that use control tokens to start and guide text generation (Lu et al., 2022;Keskar et al., 2019), our trained LM uses critique tokens to assess its own predictions after each generated segment as an integral part of the generation output.SELF-RAG further enables a customizable decoding algorithm to satisfy hard or soft constraints, which are defined by reflection token predictions.In particular, our inference-time algorithm enables us to (1) flexibly adjust retrieval frequency for different downstream applications and (2) customize models' behaviors to user preferences by leveraging reflection tokens through segment-level beam search using the weighted linear sum of the reflection token probabilities as segment score. Empirical results on six tasks, including reasoning and long-form generation, demonstrate that SELF-RAG significantly outperforms pre-trained and instruction-tuned LLMs that have more parameters and widely adopted RAG approaches with higher citation accuracy.In particular, SELF-RAG outperforms retrieval-augmented ChatGPT on four tasks, Llama2-chat (Touvron et al., 2023) and Alpaca (Dubois et al., 2023) on all tasks.Our analysis demonstrates the effectiveness of training and inference with reflection tokens for overall performance improvements as well as test-time model customizations (e.g., balancing the trade-off between citation previsions and completeness).",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2312.10997::s017::a-iterative-retrieval::c000",
+            "score": 0.5102385,
+            "document_id": "2312.10997",
+            "section_title": "A. Iterative Retrieval"
+          },
+          {
+            "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+            "score": 0.50463533,
+            "document_id": "2312.10997",
+            "section_title": "V. AUGMENTATION PROCESS IN RAG"
+          },
+          {
+            "chunk_id": "2405.14831::s014::multi::c000",
+            "score": 0.49628222,
+            "document_id": "2405.14831",
+            "section_title": "Multi-"
+          },
+          {
+            "chunk_id": "2404.10981::s014::retrieval-strategy::c000",
+            "score": 0.4830696,
+            "document_id": "2404.10981",
+            "section_title": "Retrieval Strategy"
+          },
+          {
+            "chunk_id": "2404.10981::s006::2-2::c000",
+            "score": 0.47611168,
+            "document_id": "2404.10981",
+            "section_title": "2.2."
+          },
+          {
+            "chunk_id": "2404.10981::s014::retrieval-strategy::c001",
+            "score": 0.47122502,
+            "document_id": "2404.10981",
+            "section_title": "Retrieval Strategy"
+          },
+          {
+            "chunk_id": "2305.06983::s019::ablation-study::c000",
+            "score": 0.47030473,
+            "document_id": "2305.06983",
+            "section_title": "Ablation Study"
+          },
+          {
+            "chunk_id": "2305.06983::s023::limitations::c000",
+            "score": 0.4685312,
+            "document_id": "2305.06983",
+            "section_title": "Limitations"
+          },
+          {
+            "chunk_id": "2404.10981::s007::retrieval::c000",
+            "score": 0.46319252,
+            "document_id": "2404.10981",
+            "section_title": "Retrieval."
+          },
+          {
+            "chunk_id": "2212.10509::s000::abstract::c000",
+            "score": 0.46097773,
+            "document_id": "2212.10509",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2212.10509::s010::conclusions::c000",
+            "score": 0.45802373,
+            "document_id": "2212.10509",
+            "section_title": "Conclusions"
+          },
+          {
+            "chunk_id": "2212.10509::s001::introduction::c000",
+            "score": 0.45626527,
+            "document_id": "2212.10509",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2403.14403::s003::preliminaries::c000",
+            "score": 0.45511734,
+            "document_id": "2403.14403",
+            "section_title": "Preliminaries"
+          },
+          {
+            "chunk_id": "2301.12652::s010::asynchronous-update-of-the-datastore-index::c000",
+            "score": 0.4500444,
+            "document_id": "2301.12652",
+            "section_title": "Asynchronous Update of the Datastore Index"
+          },
+          {
+            "chunk_id": "2205.13147::s010::adaptive-retrieval::c000",
+            "score": 0.44982383,
+            "document_id": "2205.13147",
+            "section_title": "Adaptive Retrieval"
+          },
+          {
+            "chunk_id": "2112.04426::s007::sampling::c000",
+            "score": 0.44845325,
+            "document_id": "2112.04426",
+            "section_title": "Sampling."
+          },
+          {
+            "chunk_id": "2205.13147::s020::f-adaptive-retrieval::c000",
+            "score": 0.44741303,
+            "document_id": "2205.13147",
+            "section_title": "F Adaptive Retrieval"
+          },
+          {
+            "chunk_id": "2405.14831::s012::results::c000",
+            "score": 0.44464517,
+            "document_id": "2405.14831",
+            "section_title": "Results"
+          },
+          {
+            "chunk_id": "2212.10509::s007::results::c000",
+            "score": 0.44296974,
+            "document_id": "2212.10509",
+            "section_title": "Results"
+          },
+          {
+            "chunk_id": "2004.13969::s006::retrieval-with-clear::c000",
+            "score": 0.44231385,
+            "document_id": "2004.13969",
+            "section_title": "Retrieval with CLEAR"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [
+            "2212.10509::s003::interleaving-retrieval-with::c000"
+          ],
+          "relevant_count": 1,
+          "retrieved_count": 5,
+          "precision": 0.2,
+          "recall": 0.2,
+          "f1": 0.20000000000000004,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2212.10509::s000::abstract::c000",
+            "2405.14831::s014::multi::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 20,
+          "precision": 0.1,
+          "recall": 0.4,
+          "f1": 0.16000000000000003,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    },
+    {
+      "subquery": "effectiveness of interleaved retrieval each step versus knowledge-graph single-step multi-hop retrieval",
+      "expand": false,
+      "reason": "Effectiveness is a direct evaluation metric; no expansion needed.",
+      "expanded_query": null,
+      "retrieval_query": "effectiveness of interleaved retrieval each step versus knowledge-graph single-step multi-hop retrieval",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "eded9156-8de1-50a0-9bd3-a7b23db18062",
+            "score": 21.376102,
+            "chunk_id": "2405.14831::s001::introduction::c000",
+            "document_id": "2405.14831",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1078,
+            "overlap_prev_tokens": 0,
+            "text": "Millions of years of evolution have led mammalian brains to develop the crucial ability to store large amounts of world knowledge and continuously integrate new experiences without losing previous ones.This exceptional long-term memory system eventually allows us humans to keep vast stores of continuously updating knowledge that forms the basis of our reasoning and decision making [19]. Despite the progress of large language models (LLMs) in recent years, such a continuously updating long-term memory is still conspicuously absent from current AI systems.Due in part to its ease of use and the limitations of other techniques such as model editing [46], retrieval-augmented generation (RAG) has become the de facto solution for long-term memory in LLMs, allowing users to present new knowledge to a static model [36,42,66,87]. However, current RAG methods are still unable to help LLMs perform tasks that require integrating new knowledge across passage boundaries since each new passage is encoded in isolation.Many important real-world tasks, such as scientific literature review, legal case briefing, and medical diagnosis, require knowledge integration across passages or documents.Although less complex, Figure 1: Knowledge Integration & RAG.Tasks that require knowledge integration are particularly challenging for current RAG systems.In the above example, we want to find a Stanford professor that does Alzheimer's research from a pool of passages describing potentially thousands Stanford professors and Alzheimer's researchers.Since current methods encode passages in isolation, they would struggle to identify Prof. Thomas unless a passage mentions both characteristics at once.In contrast, most people familiar with this professor would remember him quickly due to our brain's associative memory capabilities, thought to be driven by the index structure depicted in the C-shaped hippocampus above (in blue).Inspired by this mechanism, HippoRAG allows LLMs to build and leverage a similar graph of associations to tackle knowledge integration tasks.standard multi-hop question answering (QA) also requires integrating information between passages in a retrieval corpus.In order to solve such tasks, current RAG systems resort to using multiple retrieval and LLM generation steps iteratively to join disparate passages [64,78].Nevertheless, even perfectly executed multi-step RAG is still oftentimes insufficient to accomplish many scenarios of knowledge integration, as we illustrate in what we call path-finding multi-hop questions in Figure 1. In contrast, our brains are capable of solving challenging knowledge integration tasks like these with relative ease.The hippocampal memory indexing theory [75], a well-established theory of human long-term memory, offers one plausible explanation for this remarkable ability.Teyler and Discenna [75] propose that our powerful context-based, continually updating memory relies on interactions between the neocortex, which processes and stores actual memory representations, and the C-shaped hippocampus, which holds the hippocampal index, a set of interconnected indices which point to memory units on the neocortex and stores associations between them [19,76]. In this work, we propose HippoRAG, a RAG framework that serves as a long-term memory for LLMs by mimicking this model of human memory.Our novel design first models the neocortex's ability to process perceptual input by using an LLM to transform a corpus into a schemaless knowledge graph (KG) as our artificial hippocampal index.Given a new query, HippoRAG identifies the key concepts in the query and runs the Personalized PageRank (PPR) algorithm [30] on the KG, using the query concepts as the seeds, to integrate information across passages for retrieval.PPR enables HippoRAG to explore KG paths and identify relevant subgraphs, essentially performing multi-hop reasoning in a single retrieval step. This capacity for single-step multi-hop retrieval yields strong performance improvements of around 3 and 20 points over current RAG methods [10,35,53,70,71] on two popular multi-hop QA benchmarks, MuSiQue [77] and 2WikiMultiHopQA [33].Additionally, HippoRAG's online retrieval process is 10 to 30 times cheaper and 6 to 13 times faster than current iterative retrieval methods like IRCoT [78], while still achieving comparable performance.Furthermore, our approach can be combined with IRCoT to provide complementary gains of up to 4% and 20% on the same datasets and even obtain improvements on HotpotQA, a less challenging multi-hop QA dataset.Finally, we provide a case study illustrating the limitations of current methods as well as our method's potential on the previously discussed path-finding multi-hop QA setting.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "91207e9a-c948-5816-b55b-e9f46ca1b2f3",
+            "score": 20.012327,
+            "chunk_id": "2403.14403::s019::a-2-models::c000",
+            "document_id": "2403.14403",
+            "section_title": "A.2 Models",
+            "section_index": 19,
+            "chunk_index": 0,
+            "token_count": 458,
+            "overlap_prev_tokens": 0,
+            "text": "We describe the details of models as follows: 1) No Retrieval.This approach uses only the LLM itself, to generate the answer to the given query. 2) Single-step Approach.This approach first retrieves the relevant knowledge with the given query from the external knowledge sources and then augments the LLM with this retrieved knowledge to generate the answer, which iterates only once. 3) Adaptive Retrieval.This baseline (Mallen et al., 2023) adaptively augments the LLM with the retrieval module, only when the entities appearing in queries are less popular.To extract entities, we use the available entity-linking method (Li et al., 2020), namely BLINK, for questions.4) Self-RAG.This baseline (Asai et al., 2024) 0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 Time per Query trains the LLM to adaptively perform retrieval and generation, where the retrieval is conducted once it predicts the special retrieval token above a certain threshold, and the answer generation follows.5) Adaptive-RAG.This is our model that adaptively selects the retrieval-augmented generation strategy, smoothly oscillating between the nonretrieval, single-step approach, and multi-step approachesfoot_4 without architectural changes, based on the query complexity assessed by the classifier.6) Multi-step Approach.This approach (Trivedi et al., 2023) is the multi-step retrieval-augmented LLM, which iteratively accesses both the retriever and LLM with interleaved Chain-of-Thought reasoning (Wei et al., 2022b) repeatedly until it derives the solution or reaches the maximum step number.7) Adaptive-RAG w/ Oracle This is an ideal scenario of our Adaptive-RAG equipped with an oracle classifier that perfectly categorizes the query complexity.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "0c862ffa-db3d-537e-ab53-b1d9fdffde40",
+            "score": 18.780561,
+            "chunk_id": "2403.14403::s001::introduction::c000",
+            "document_id": "2403.14403",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1664,
+            "overlap_prev_tokens": 0,
+            "text": "Recent Large Language Models (LLMs) (Brown et al., 2020;OpenAI, 2023;Touvron et al., 2023;Anil et al., 2023) Performance vs Time with GPT-3.5 Figure 1: QA performance (F1) and efficiency (Time/Query) for different retrieval-augmented generation approaches.We use the GPT-3.5-Turbo-Instructas the base LLM. answering (QA) (Yang et al., 2018;Kwiatkowski et al., 2019).However, they still generate factually incorrect answers since their knowledge solely relies on their parametric memory (Kasai et al., 2022;Mallen et al., 2023).Meanwhile, memorizing all the (ever-changing) world knowledge may not be possible.To address this problem, retrievalaugmented LLMs (Borgeaud et al., 2022;Izacard et al., 2023;Shi et al., 2023), which incorporate non-parametric knowledge into LLMs with additional retrieval modules, have gained much increasing attention.Specifically, these models access a knowledge base, which serves as an extensive repository of information across various subjects and disciplines, to retrieve information relevant to the given input, and then incorporate the retrieved information into LLMs, which enables them to stay accurate and current with the world knowledge. A particularly salient application of retrievalaugmented LLMs is to handling QA tasks, whose goal is to provide correct answers in response to user queries, especially those of high complexity.Early work on retrieval-augmented LLMs focuses primarily on single-hop queries (Lazaridou et al., 2022;Ram et al., 2023), whose answers are typically found within a single document; therefore, this approach involves retrieving a relevant document based on the query and subsequently integrating this information into QA models to formulate a response.However, unlike this single-hop QA, some queries require connecting and aggregating multiple documents, which are, furthermore, In response to a query, this single-step approach retrieves relevant documents and then generates an answer.However, it may not be sufficient for complex queries that require multi-step reasoning.(B) This multi-step approach iteratively retrieves documents and generates intermediate answers, which is powerful yet largely inefficient for the simple query since it requires multiple accesses to both LLMs and retrievers.(C) Our adaptive approach can select the most suitable strategy for retrieval-augmented LLMs, ranging from iterative, to single, to even no retrieval approaches, based on the complexity of given queries determined by our classifier. often not answerable through a single-step process of retrieval-and-response.An example query is 'When did the people who captured Malakoff come to the region where Philipsburg is located?', which requires four reasoning steps to solve.Therefore, to effectively handle such complex queries, recent studies have concentrated largely on multistep and multi-reasoning QA, which requires iterative accesses to both LLMs and retrievers multiple times (Press et al., 2023;Trivedi et al., 2023), at the cost of heavy computational overheads. Yet, we should rethink: In a real-world scenario, are all the requests from users complex?Instead, users might often ask simple and straightforward questions, while only occasionally asking complex ones.Specifically, a query such as 'Paris is the capital of what?' is likely to be asked more frequently, compared to the aforementioned multistep query, and this simpler query might also be easily answered by the LLMs themselves, without accessing external knowledge.In other words, a multi-step QA approach could give rise to unnecessary computational overhead for simple queries, even though it would be vital for complex queries (see Figure 2 (A)).On the other hand, handling complex queries with single-step-retrieval or even non-retrieval strategies would be largely insufficient (Figure 2 (B)).This suggests the need for an adaptive QA system, which can dynamically adjust the operational strategies of retrieval-augmented LLMs based on the query complexity.While some recent approaches are capable of doing this based on the frequency of entities in queries (Mallen et al., 2023) or on the generated outputs from models for multi-step QA (Trivedi et al., 2023), they are still suboptimal: the former methods are overly simplistic, failing to consider multi-hop queries; meanwhile, the latter are excessively complex, terminating answer solving steps after several rounds of module access. In this work, considering diverse complexity levels of real-world queries, we argue that previous one-size-fits-all approaches might be inadequate to cover all of them.Instead, we propose to select the most suitable strategy from a range of (retrievalaugmented) LLMs, each of which is tailored to the specific complexity of the input query.Notably, a critical step in this process is pre-defining the query complexity, which is instrumental in determining the most fitting model to it.In this work, we operationalize this process with a novel classifier, which is a smaller model trained to predict the complexity level of incoming queries (see Figure 2 (c)).Moreover, we automatically collect its training datasets without human labeling, by leveraging the predicted outcomes (i.e., which models accurately respond to which queries) as well as by capitalizing on the inherent biases in existing datasets (i.e., samples in the datasets are designed either for singlestep or for multi-step QA scenarios).This proposed method can offer a robust middle ground among the iterative LLM augmentation methods for complex queries, single-step methods for simpler queries, and even no-retrieval-augmented methods for the most straightforward queries (answerable by LLMs themselves), thus significantly enhancing the overall efficiency and accuracy, as shown in Figure 1.We refer to our framework as Adaptive Retrieval-Augmented Generation (Adaptive-RAG). We validate Adaptive-RAG using benchmark open-domain QA datasets, covering a wide range of query complexity from single-hop (Rajpurkar et al., 2016;Joshi et al., 2017;Kwiatkowski et al., 2019) to multi-hop (Yang et al., 2018;Ho et al., 2020;Trivedi et al., 2022b) queries.The experimental results show that ours significantly improves the overall accuracy and efficiency, compared to the prior adaptive strategies, on multiple LLMs, such as GPT-3.5 (Brown et al., 2020) and FLAN-T5 series (Chung et al., 2022). Our contributions and findings are threefold: • We point out the realistic scenario of queries of varying complexities, and find out that existing retrieval-augmented generation approaches tend to be overly simple or complex.• We adapt retrieval-augmented LLMs to the query complexity assessed by the classifier, which enables the utilization of the most suitable approach tailored to each query.• We show that our Adaptive-RAG is highly effective and efficient, balancing between the complexity and the simplicity for diverse queries.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "3aae3c55-13c3-5378-8125-522c5967ff44",
+            "score": 18.636507,
+            "chunk_id": "2405.14831::s021::multi-hop-qa-graphs::c000",
+            "document_id": "2405.14831",
+            "section_title": "Multi-Hop QA & Graphs",
+            "section_index": 21,
+            "chunk_index": 0,
+            "token_count": 310,
+            "overlap_prev_tokens": 0,
+            "text": "Many previous works have also tackled multi-hop QA using graph structures.These efforts can be broadly divided in two major categories: 1) graph-augmented reading comprehension, where a graph is extracted from retrieved documents and used to improve a model's reasoning process and 2) graph-augmented retrieval, where models find relevant documents by traversing a graph structure. Graph-Augmented Reading Comprehension.Earlier works in this category are mainly supervised methods which mix signal from a hyperlink or co-occurrence graph with a language model through a graph neural network (GNN) [20,67,65].More recent works use LLMs and introduce knowledge graph triples directly into the LLM prompt [57,43,47].Although these works share HippoRAG's use of graphs for multi-hop QA, their generation-based improvements are fully complementary to HippoRAG's, which are solely based on improved retrieval. Graph-Augmented Retrieval.In this second category, previous work trains a re-ranking module which can traverse a graph made using Wikipedia hyperlinks [16,100,54,14,4,44].HippoRAG, in contrast, builds a KG from scratch using LLMs and performs multi-hop retrieval without any supervision, making it much more adaptable.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "fbb819ec-edea-5f98-9045-30db842c96bd",
+            "score": 17.219204,
+            "chunk_id": "2403.14403::s018::a-additional-experimental-setups::c000",
+            "document_id": "2403.14403",
+            "section_title": "A Additional Experimental Setups",
+            "section_index": 18,
+            "chunk_index": 0,
+            "token_count": 284,
+            "overlap_prev_tokens": 0,
+            "text": "A.1 Datasets We use publicly open datasets for both singlehop and multi-hop QA datasets, referring to as Karpukhin et al. (2020) andTrivedi et al. (2023), respectively.We describe the characteristics of each dataset: 1) SQuAD v1.1 (Rajpurkar et al., 2016) is created through a process where annotators write questions based on the documents they read. 2) Natural Questions (Kwiatkowski et al., 2019) is constructed by real user queries on Google Search. 3) TriviaQA (Joshi et al., 2017) comprises trivia questions sourced from various quiz websites.4) MuSiQue (Trivedi et al., 2022a) is collected by compositing multiple single-hop queries, to form queries spanning 2-4 hops.5) HotpotQA (Yang et al., 2018) is constructed by having annotators create questions that link multiple Wikipedia articles.6) 2WikiMultiHopQA (Ho et al., 2020) is derived from Wikipedia and its associated knowledge graph path, needing 2-hops.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2402.07630::s011::storage::c000",
+            "score": 0.6577777,
+            "document_id": "2402.07630",
+            "section_title": "Storage"
+          },
+          {
+            "chunk_id": "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000",
+            "score": 0.6393952,
+            "document_id": "2405.14831",
+            "section_title": "HippoRAG's Advantage: Single-Step Multi-Hop Retrieval"
+          },
+          {
+            "chunk_id": "2405.14831::s021::multi-hop-qa-graphs::c000",
+            "score": 0.63416517,
+            "document_id": "2405.14831",
+            "section_title": "Multi-Hop QA & Graphs"
+          },
+          {
+            "chunk_id": "2212.10509::s000::abstract::c000",
+            "score": 0.63012886,
+            "document_id": "2212.10509",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2405.14831::s014::multi::c000",
+            "score": 0.62476206,
+            "document_id": "2405.14831",
+            "section_title": "Multi-"
+          },
+          {
+            "chunk_id": "2402.07630::s036::d-4-the-quality-of-retrieval::c000",
+            "score": 0.615867,
+            "document_id": "2402.07630",
+            "section_title": "D.4 The Quality of Retrieval"
+          },
+          {
+            "chunk_id": "2405.14831::s019::hipporag-s-potential-path-finding-multi-hop-retrieval::c000",
+            "score": 0.6116823,
+            "document_id": "2405.14831",
+            "section_title": "HippoRAG's Potential: Path-Finding Multi-Hop Retrieval"
+          },
+          {
+            "chunk_id": "2402.07630::s033::d-graph-retrieval-augmented-generation-graphrag-d-1-comparison-with-existing-gra::c000",
+            "score": 0.6108942,
+            "document_id": "2402.07630",
+            "section_title": "D Graph Retrieval-Augmented Generation (GraphRAG) D.1 Comparison with Existing GraphRAG Methods"
+          },
+          {
+            "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+            "score": 0.6108229,
+            "document_id": "2312.10997",
+            "section_title": "V. AUGMENTATION PROCESS IN RAG"
+          },
+          {
+            "chunk_id": "2403.14403::s003::preliminaries::c000",
+            "score": 0.60889405,
+            "document_id": "2403.14403",
+            "section_title": "Preliminaries"
+          },
+          {
+            "chunk_id": "2402.07630::s022::conclusion::c000",
+            "score": 0.6031493,
+            "document_id": "2402.07630",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2212.10509::s010::conclusions::c000",
+            "score": 0.6030247,
+            "document_id": "2212.10509",
+            "section_title": "Conclusions"
+          },
+          {
+            "chunk_id": "2405.14831::s009::musique-2wiki::c000",
+            "score": 0.5972768,
+            "document_id": "2405.14831",
+            "section_title": "MuSiQue 2Wiki"
+          },
+          {
+            "chunk_id": "2403.14403::s002::related-work::c000",
+            "score": 0.59414506,
+            "document_id": "2403.14403",
+            "section_title": "Related Work"
+          },
+          {
+            "chunk_id": "2212.09146::s013::multihop-retrieve-and-read::c000",
+            "score": 0.59407806,
+            "document_id": "2212.09146",
+            "section_title": "Multihop Retrieve-and-Read"
+          },
+          {
+            "chunk_id": "2212.10509::s001::introduction::c000",
+            "score": 0.5932567,
+            "document_id": "2212.10509",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2212.10509::s007::results::c000",
+            "score": 0.5905579,
+            "document_id": "2212.10509",
+            "section_title": "Results"
+          },
+          {
+            "chunk_id": "2405.14831::s018::musique-2wiki::c000",
+            "score": 0.5904889,
+            "document_id": "2405.14831",
+            "section_title": "MuSiQue 2Wiki"
+          },
+          {
+            "chunk_id": "2402.07630::s012::g-retriever::c000",
+            "score": 0.5890019,
+            "document_id": "2402.07630",
+            "section_title": "G-Retriever"
+          },
+          {
+            "chunk_id": "2403.14403::s007::flan-t5-xl-3b::c000",
+            "score": 0.58747566,
+            "document_id": "2403.14403",
+            "section_title": "FLAN-T5-XL (3B)"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2212.10509::s000::abstract::c000",
+            "2405.14831::s014::multi::c000",
+            "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+          ],
+          "relevant_count": 3,
+          "retrieved_count": 20,
+          "precision": 0.15,
+          "recall": 0.6,
+          "f1": 0.24,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    }
+  ],
+  "rrf_ranking_top30": [
+    {
+      "rank": 1,
+      "id": "3aae3c55-13c3-5378-8125-522c5967ff44",
+      "score": 18.505276,
+      "chunk_id": "2405.14831::s021::multi-hop-qa-graphs::c000",
+      "document_id": "2405.14831",
+      "section_title": "Multi-Hop QA & Graphs",
+      "section_index": 21,
+      "chunk_index": 0,
+      "token_count": 310,
+      "overlap_prev_tokens": 0,
+      "text": "Many previous works have also tackled multi-hop QA using graph structures.These efforts can be broadly divided in two major categories: 1) graph-augmented reading comprehension, where a graph is extracted from retrieved documents and used to improve a model's reasoning process and 2) graph-augmented retrieval, where models find relevant documents by traversing a graph structure. Graph-Augmented Reading Comprehension.Earlier works in this category are mainly supervised methods which mix signal from a hyperlink or co-occurrence graph with a language model through a graph neural network (GNN) [20,67,65].More recent works use LLMs and introduce knowledge graph triples directly into the LLM prompt [57,43,47].Although these works share HippoRAG's use of graphs for multi-hop QA, their generation-based improvements are fully complementary to HippoRAG's, which are solely based on improved retrieval. Graph-Augmented Retrieval.In this second category, previous work trains a re-ranking module which can traverse a graph made using Wikipedia hyperlinks [16,100,54,14,4,44].HippoRAG, in contrast, builds a KG from scratch using LLMs and performs multi-hop retrieval without any supervision, making it much more adaptable.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_3_bm25",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.2196422428620571,
+      "gold_match": false
+    },
+    {
+      "rank": 2,
+      "id": "91207e9a-c948-5816-b55b-e9f46ca1b2f3",
+      "score": 19.833529,
+      "chunk_id": "2403.14403::s019::a-2-models::c000",
+      "document_id": "2403.14403",
+      "section_title": "A.2 Models",
+      "section_index": 19,
+      "chunk_index": 0,
+      "token_count": 458,
+      "overlap_prev_tokens": 0,
+      "text": "We describe the details of models as follows: 1) No Retrieval.This approach uses only the LLM itself, to generate the answer to the given query. 2) Single-step Approach.This approach first retrieves the relevant knowledge with the given query from the external knowledge sources and then augments the LLM with this retrieved knowledge to generate the answer, which iterates only once. 3) Adaptive Retrieval.This baseline (Mallen et al., 2023) adaptively augments the LLM with the retrieval module, only when the entities appearing in queries are less popular.To extract entities, we use the available entity-linking method (Li et al., 2020), namely BLINK, for questions.4) Self-RAG.This baseline (Asai et al., 2024) 0.0 0.5 1.0 1.5 2.0 2.5 3.0 3.5 4.0 Time per Query trains the LLM to adaptively perform retrieval and generation, where the retrieval is conducted once it predicts the special retrieval token above a certain threshold, and the answer generation follows.5) Adaptive-RAG.This is our model that adaptively selects the retrieval-augmented generation strategy, smoothly oscillating between the nonretrieval, single-step approach, and multi-step approachesfoot_4 without architectural changes, based on the query complexity assessed by the classifier.6) Multi-step Approach.This approach (Trivedi et al., 2023) is the multi-step retrieval-augmented LLM, which iteratively accesses both the retriever and LLM with interleaved Chain-of-Thought reasoning (Wei et al., 2022b) repeatedly until it derives the solution or reaches the maximum step number.7) Adaptive-RAG w/ Oracle This is an ideal scenario of our Adaptive-RAG equipped with an oracle classifier that perfectly categorizes the query complexity.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_2_bm25",
+        "subquery_3_bm25"
+      ],
+      "rrf_score": 0.1801470588235294,
+      "gold_match": false
+    },
+    {
+      "rank": 3,
+      "chunk_id": "2212.10509::s010::conclusions::c000",
+      "score": 0.6213105,
+      "document_id": "2212.10509",
+      "section_title": "Conclusions",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.1743221049103402,
+      "gold_match": false
+    },
+    {
+      "rank": 4,
+      "chunk_id": "2212.10509::s000::abstract::c000",
+      "score": 0.65136665,
+      "document_id": "2212.10509",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.14818713450292398,
+      "gold_match": true
+    },
+    {
+      "rank": 5,
+      "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+      "score": 0.62368417,
+      "document_id": "2312.10997",
+      "section_title": "V. AUGMENTATION PROCESS IN RAG",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.1439684569479966,
+      "gold_match": false
+    },
+    {
+      "rank": 6,
+      "chunk_id": "2405.14831::s014::multi::c000",
+      "score": 0.61485314,
+      "document_id": "2405.14831",
+      "section_title": "Multi-",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.1425925925925926,
+      "gold_match": true
+    },
+    {
+      "rank": 7,
+      "id": "eded9156-8de1-50a0-9bd3-a7b23db18062",
+      "score": 21.159958,
+      "chunk_id": "2405.14831::s001::introduction::c000",
+      "document_id": "2405.14831",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1078,
+      "overlap_prev_tokens": 0,
+      "text": "Millions of years of evolution have led mammalian brains to develop the crucial ability to store large amounts of world knowledge and continuously integrate new experiences without losing previous ones.This exceptional long-term memory system eventually allows us humans to keep vast stores of continuously updating knowledge that forms the basis of our reasoning and decision making [19]. Despite the progress of large language models (LLMs) in recent years, such a continuously updating long-term memory is still conspicuously absent from current AI systems.Due in part to its ease of use and the limitations of other techniques such as model editing [46], retrieval-augmented generation (RAG) has become the de facto solution for long-term memory in LLMs, allowing users to present new knowledge to a static model [36,42,66,87]. However, current RAG methods are still unable to help LLMs perform tasks that require integrating new knowledge across passage boundaries since each new passage is encoded in isolation.Many important real-world tasks, such as scientific literature review, legal case briefing, and medical diagnosis, require knowledge integration across passages or documents.Although less complex, Figure 1: Knowledge Integration & RAG.Tasks that require knowledge integration are particularly challenging for current RAG systems.In the above example, we want to find a Stanford professor that does Alzheimer's research from a pool of passages describing potentially thousands Stanford professors and Alzheimer's researchers.Since current methods encode passages in isolation, they would struggle to identify Prof. Thomas unless a passage mentions both characteristics at once.In contrast, most people familiar with this professor would remember him quickly due to our brain's associative memory capabilities, thought to be driven by the index structure depicted in the C-shaped hippocampus above (in blue).Inspired by this mechanism, HippoRAG allows LLMs to build and leverage a similar graph of associations to tackle knowledge integration tasks.standard multi-hop question answering (QA) also requires integrating information between passages in a retrieval corpus.In order to solve such tasks, current RAG systems resort to using multiple retrieval and LLM generation steps iteratively to join disparate passages [64,78].Nevertheless, even perfectly executed multi-step RAG is still oftentimes insufficient to accomplish many scenarios of knowledge integration, as we illustrate in what we call path-finding multi-hop questions in Figure 1. In contrast, our brains are capable of solving challenging knowledge integration tasks like these with relative ease.The hippocampal memory indexing theory [75], a well-established theory of human long-term memory, offers one plausible explanation for this remarkable ability.Teyler and Discenna [75] propose that our powerful context-based, continually updating memory relies on interactions between the neocortex, which processes and stores actual memory representations, and the C-shaped hippocampus, which holds the hippocampal index, a set of interconnected indices which point to memory units on the neocortex and stores associations between them [19,76]. In this work, we propose HippoRAG, a RAG framework that serves as a long-term memory for LLMs by mimicking this model of human memory.Our novel design first models the neocortex's ability to process perceptual input by using an LLM to transform a corpus into a schemaless knowledge graph (KG) as our artificial hippocampal index.Given a new query, HippoRAG identifies the key concepts in the query and runs the Personalized PageRank (PPR) algorithm [30] on the KG, using the query concepts as the seeds, to integrate information across passages for retrieval.PPR enables HippoRAG to explore KG paths and identify relevant subgraphs, essentially performing multi-hop reasoning in a single retrieval step. This capacity for single-step multi-hop retrieval yields strong performance improvements of around 3 and 20 points over current RAG methods [10,35,53,70,71] on two popular multi-hop QA benchmarks, MuSiQue [77] and 2WikiMultiHopQA [33].Additionally, HippoRAG's online retrieval process is 10 to 30 times cheaper and 6 to 13 times faster than current iterative retrieval methods like IRCoT [78], while still achieving comparable performance.Furthermore, our approach can be combined with IRCoT to provide complementary gains of up to 4% and 20% on the same datasets and even obtain improvements on HotpotQA, a less challenging multi-hop QA dataset.Finally, we provide a case study illustrating the limitations of current methods as well as our method's potential on the previously discussed path-finding multi-hop QA setting.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_3_bm25"
+      ],
+      "rrf_score": 0.125,
+      "gold_match": false
+    },
+    {
+      "rank": 8,
+      "chunk_id": "2402.07630::s011::storage::c000",
+      "score": 0.6811868,
+      "document_id": "2402.07630",
+      "section_title": "Storage",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.125,
+      "gold_match": false
+    },
+    {
+      "rank": 9,
+      "chunk_id": "2403.14403::s003::preliminaries::c000",
+      "score": 0.63624126,
+      "document_id": "2403.14403",
+      "section_title": "Preliminaries",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.12333333333333332,
+      "gold_match": false
+    },
+    {
+      "rank": 10,
+      "chunk_id": "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000",
+      "score": 0.64303803,
+      "document_id": "2405.14831",
+      "section_title": "HippoRAG's Advantage: Single-Step Multi-Hop Retrieval",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.11145510835913312,
+      "gold_match": true
+    },
+    {
+      "rank": 11,
+      "id": "0c862ffa-db3d-537e-ab53-b1d9fdffde40",
+      "score": 18.569536,
+      "chunk_id": "2403.14403::s001::introduction::c000",
+      "document_id": "2403.14403",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1664,
+      "overlap_prev_tokens": 0,
+      "text": "Recent Large Language Models (LLMs) (Brown et al., 2020;OpenAI, 2023;Touvron et al., 2023;Anil et al., 2023) Performance vs Time with GPT-3.5 Figure 1: QA performance (F1) and efficiency (Time/Query) for different retrieval-augmented generation approaches.We use the GPT-3.5-Turbo-Instructas the base LLM. answering (QA) (Yang et al., 2018;Kwiatkowski et al., 2019).However, they still generate factually incorrect answers since their knowledge solely relies on their parametric memory (Kasai et al., 2022;Mallen et al., 2023).Meanwhile, memorizing all the (ever-changing) world knowledge may not be possible.To address this problem, retrievalaugmented LLMs (Borgeaud et al., 2022;Izacard et al., 2023;Shi et al., 2023), which incorporate non-parametric knowledge into LLMs with additional retrieval modules, have gained much increasing attention.Specifically, these models access a knowledge base, which serves as an extensive repository of information across various subjects and disciplines, to retrieve information relevant to the given input, and then incorporate the retrieved information into LLMs, which enables them to stay accurate and current with the world knowledge. A particularly salient application of retrievalaugmented LLMs is to handling QA tasks, whose goal is to provide correct answers in response to user queries, especially those of high complexity.Early work on retrieval-augmented LLMs focuses primarily on single-hop queries (Lazaridou et al., 2022;Ram et al., 2023), whose answers are typically found within a single document; therefore, this approach involves retrieving a relevant document based on the query and subsequently integrating this information into QA models to formulate a response.However, unlike this single-hop QA, some queries require connecting and aggregating multiple documents, which are, furthermore, In response to a query, this single-step approach retrieves relevant documents and then generates an answer.However, it may not be sufficient for complex queries that require multi-step reasoning.(B) This multi-step approach iteratively retrieves documents and generates intermediate answers, which is powerful yet largely inefficient for the simple query since it requires multiple accesses to both LLMs and retrievers.(C) Our adaptive approach can select the most suitable strategy for retrieval-augmented LLMs, ranging from iterative, to single, to even no retrieval approaches, based on the complexity of given queries determined by our classifier. often not answerable through a single-step process of retrieval-and-response.An example query is 'When did the people who captured Malakoff come to the region where Philipsburg is located?', which requires four reasoning steps to solve.Therefore, to effectively handle such complex queries, recent studies have concentrated largely on multistep and multi-reasoning QA, which requires iterative accesses to both LLMs and retrievers multiple times (Press et al., 2023;Trivedi et al., 2023), at the cost of heavy computational overheads. Yet, we should rethink: In a real-world scenario, are all the requests from users complex?Instead, users might often ask simple and straightforward questions, while only occasionally asking complex ones.Specifically, a query such as 'Paris is the capital of what?' is likely to be asked more frequently, compared to the aforementioned multistep query, and this simpler query might also be easily answered by the LLMs themselves, without accessing external knowledge.In other words, a multi-step QA approach could give rise to unnecessary computational overhead for simple queries, even though it would be vital for complex queries (see Figure 2 (A)).On the other hand, handling complex queries with single-step-retrieval or even non-retrieval strategies would be largely insufficient (Figure 2 (B)).This suggests the need for an adaptive QA system, which can dynamically adjust the operational strategies of retrieval-augmented LLMs based on the query complexity.While some recent approaches are capable of doing this based on the frequency of entities in queries (Mallen et al., 2023) or on the generated outputs from models for multi-step QA (Trivedi et al., 2023), they are still suboptimal: the former methods are overly simplistic, failing to consider multi-hop queries; meanwhile, the latter are excessively complex, terminating answer solving steps after several rounds of module access. In this work, considering diverse complexity levels of real-world queries, we argue that previous one-size-fits-all approaches might be inadequate to cover all of them.Instead, we propose to select the most suitable strategy from a range of (retrievalaugmented) LLMs, each of which is tailored to the specific complexity of the input query.Notably, a critical step in this process is pre-defining the query complexity, which is instrumental in determining the most fitting model to it.In this work, we operationalize this process with a novel classifier, which is a smaller model trained to predict the complexity level of incoming queries (see Figure 2 (c)).Moreover, we automatically collect its training datasets without human labeling, by leveraging the predicted outcomes (i.e., which models accurately respond to which queries) as well as by capitalizing on the inherent biases in existing datasets (i.e., samples in the datasets are designed either for singlestep or for multi-step QA scenarios).This proposed method can offer a robust middle ground among the iterative LLM augmentation methods for complex queries, single-step methods for simpler queries, and even no-retrieval-augmented methods for the most straightforward queries (answerable by LLMs themselves), thus significantly enhancing the overall efficiency and accuracy, as shown in Figure 1.We refer to our framework as Adaptive Retrieval-Augmented Generation (Adaptive-RAG). We validate Adaptive-RAG using benchmark open-domain QA datasets, covering a wide range of query complexity from single-hop (Rajpurkar et al., 2016;Joshi et al., 2017;Kwiatkowski et al., 2019) to multi-hop (Yang et al., 2018;Ho et al., 2020;Trivedi et al., 2022b) queries.The experimental results show that ours significantly improves the overall accuracy and efficiency, compared to the prior adaptive strategies, on multiple LLMs, such as GPT-3.5 (Brown et al., 2020) and FLAN-T5 series (Chung et al., 2022). Our contributions and findings are threefold: • We point out the realistic scenario of queries of varying complexities, and find out that existing retrieval-augmented generation approaches tend to be overly simple or complex.• We adapt retrieval-augmented LLMs to the query complexity assessed by the classifier, which enables the utilization of the most suitable approach tailored to each query.• We show that our Adaptive-RAG is highly effective and efficient, balancing between the complexity and the simplicity for diverse queries.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_3_bm25"
+      ],
+      "rrf_score": 0.1111111111111111,
+      "gold_match": false
+    },
+    {
+      "rank": 12,
+      "chunk_id": "2212.10509::s001::introduction::c000",
+      "score": 0.61773753,
+      "document_id": "2212.10509",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.10775664001470453,
+      "gold_match": false
+    },
+    {
+      "rank": 13,
+      "id": "fbb819ec-edea-5f98-9045-30db842c96bd",
+      "score": 17.07707,
+      "chunk_id": "2403.14403::s018::a-additional-experimental-setups::c000",
+      "document_id": "2403.14403",
+      "section_title": "A Additional Experimental Setups",
+      "section_index": 18,
+      "chunk_index": 0,
+      "token_count": 284,
+      "overlap_prev_tokens": 0,
+      "text": "A.1 Datasets We use publicly open datasets for both singlehop and multi-hop QA datasets, referring to as Karpukhin et al. (2020) andTrivedi et al. (2023), respectively.We describe the characteristics of each dataset: 1) SQuAD v1.1 (Rajpurkar et al., 2016) is created through a process where annotators write questions based on the documents they read. 2) Natural Questions (Kwiatkowski et al., 2019) is constructed by real user queries on Google Search. 3) TriviaQA (Joshi et al., 2017) comprises trivia questions sourced from various quiz websites.4) MuSiQue (Trivedi et al., 2022a) is collected by compositing multiple single-hop queries, to form queries spanning 2-4 hops.5) HotpotQA (Yang et al., 2018) is constructed by having annotators create questions that link multiple Wikipedia articles.6) 2WikiMultiHopQA (Ho et al., 2020) is derived from Wikipedia and its associated knowledge graph path, needing 2-hops.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_3_bm25"
+      ],
+      "rrf_score": 0.1,
+      "gold_match": false
+    },
+    {
+      "rank": 14,
+      "chunk_id": "2405.14831::s019::hipporag-s-potential-path-finding-multi-hop-retrieval::c000",
+      "score": 0.6367097,
+      "document_id": "2405.14831",
+      "section_title": "HippoRAG's Potential: Path-Finding Multi-Hop Retrieval",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.09545454545454546,
+      "gold_match": false
+    },
+    {
+      "rank": 15,
+      "chunk_id": "2312.10997::s017::a-iterative-retrieval::c000",
+      "score": 0.59561694,
+      "document_id": "2312.10997",
+      "section_title": "A. Iterative Retrieval",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.0928030303030303,
+      "gold_match": false
+    },
+    {
+      "rank": 16,
+      "chunk_id": "2402.07630::s033::d-graph-retrieval-augmented-generation-graphrag-d-1-comparison-with-existing-gra::c000",
+      "score": 0.62242424,
+      "document_id": "2402.07630",
+      "section_title": "D Graph Retrieval-Augmented Generation (GraphRAG) D.1 Comparison with Existing GraphRAG Methods",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.08514492753623187,
+      "gold_match": false
+    },
+    {
+      "rank": 17,
+      "chunk_id": "2402.07630::s036::d-4-the-quality-of-retrieval::c000",
+      "score": 0.59639597,
+      "document_id": "2402.07630",
+      "section_title": "D.4 The Quality of Retrieval",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.07886904761904762,
+      "gold_match": false
+    },
+    {
+      "rank": 18,
+      "chunk_id": "2212.09146::s013::multihop-retrieve-and-read::c000",
+      "score": 0.62450975,
+      "document_id": "2212.09146",
+      "section_title": "Multihop Retrieve-and-Read",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.0787878787878788,
+      "gold_match": false
+    },
+    {
+      "rank": 19,
+      "chunk_id": "2402.07630::s022::conclusion::c000",
+      "score": 0.60889184,
+      "document_id": "2402.07630",
+      "section_title": "Conclusion",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.07294429708222812,
+      "gold_match": false
+    },
+    {
+      "rank": 20,
+      "chunk_id": "2403.14403::s002::related-work::c000",
+      "score": 0.61015946,
+      "document_id": "2403.14403",
+      "section_title": "Related Work",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.07019704433497537,
+      "gold_match": false
+    },
+    {
+      "rank": 21,
+      "chunk_id": "2402.07630::s012::g-retriever::c000",
+      "score": 0.6039454,
+      "document_id": "2402.07630",
+      "section_title": "G-Retriever",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.06274509803921569,
+      "gold_match": false
+    },
+    {
+      "rank": 22,
+      "chunk_id": "2212.10509::s007::results::c000",
+      "score": 0.44296974,
+      "document_id": "2212.10509",
+      "section_title": "Results",
+      "sources": [
+        "subquery_2_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.06066176470588235,
+      "gold_match": false
+    },
+    {
+      "rank": 23,
+      "chunk_id": "2405.14831::s018::musique-2wiki::c000",
+      "score": 0.5931496,
+      "document_id": "2405.14831",
+      "section_title": "MuSiQue 2Wiki",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.05887445887445887,
+      "gold_match": false
+    },
+    {
+      "rank": 24,
+      "chunk_id": "2403.14403::s007::flan-t5-xl-3b::c000",
+      "score": 0.59369814,
+      "document_id": "2403.14403",
+      "section_title": "FLAN-T5-XL (3B)",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_3_dense"
+      ],
+      "rrf_score": 0.05798319327731093,
+      "gold_match": false
+    },
+    {
+      "rank": 25,
+      "id": "ad0ce0f9-892d-5d1b-be20-64afec5eea72",
+      "score": 9.627077,
+      "chunk_id": "2212.10509::s003::interleaving-retrieval-with::c000",
+      "document_id": "2212.10509",
+      "section_title": "Interleaving Retrieval with",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 728,
+      "overlap_prev_tokens": 0,
+      "text": "Chain-of-Thought Reasoning Our proposed retriever method, IRCoT, can be instantiated from the following three ingredients: (i) a base retriever that can take a query and return a given number of paragraphs from a corpus or knowledge source; (ii) a language model with zero/few-shot Chain-of-Thought (CoT) generation capabilities; and (iii) a small number of annotated questions with reasoning steps explaining how to arrive at the answer in natural language (chain of thoughts) and a set of paragraphs from the knowledge source that collectively support the reasoning chain and the answer.The overview of IRCoT is given in Fig. 2. We first gather a base set of paragraphs by retrieving K paragraphs using the question Q as the query.Then, we interleave two steps (reason and retrieve) iteratively until the termination criterion is met. The retrieval-guided reasoning step (\"Reason\") generates the next CoT sentence using the question, the paragraphs collected thus far, and the CoT sentences generated thus far.The prompt template for the task looks as follows: For in-context demonstrations, we use the complete CoT in the above format.For a test instance, Who wrote the 1970 international hit song that Murray Head is most recognized for? The 1970 international hit song that Murray Head is most recognized for is \"Super Star\" \"Super Star\" was written by Andrew Lloyd Webber and Tim Rice. So the answer is: Andrew Lloyd Webber and Tim Rice.IRCoT Interleaved Retrieval guided by Chain-of-Thought Reasoning Retrieve( ) Wikipedia Title: Mack Rides Mack Rides GmbH & Co KG, also ... Q: In what country was Lost Gravity manufactured?A: The Lost Gravity was manufactured by Mack Rides.Mack Rides is a company from Germany.The answer is Germany.... Wikipedia Title: Murray Head Murray Seafield St George Head .. ... Wikipedia Title: Most Beautifullest Hits The Most Beautifullest Hits is ... Q: Who wrote the 1970 international hit .. A: The 1970 international hit song that Murray Head is most recognized for is \"Super Star\".\"Super Star\" was written by.Andrew Lloyd Webber and Tim Rice.we show the model only the CoT sentences generated thus far and let it complete the rest.Even though the model may output multiple sentences, for each reason-step, we only take the first generated sentence and discard the rest. For the paragraphs in the in-context demonstrations, we use ground-truth supporting paragraphs and M randomly sampled paragraphs shuffled and concatenated together in the above format.For a test instance, we show all the paragraphs collected thus far across all the previous retrieve-steps. If the generated CoT sentence has the \"answer is:\" string or the maximum number of stepsfoot_1 has been reached, we terminate the process and return all collected paragraphs as the retrieval result. The CoT-guided retrieval step (\"Retrieve\") uses the last generated CoT sentence as a query to retrieve more paragraphs and adds them to the collected paragraphs.We cap the total number of collected paragraphsfoot_2 so as to fit in at least a few demonstrations in the model's context limit.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": true
+    },
+    {
+      "rank": 26,
+      "id": "7f4bde5b-d0a9-573f-a64b-22210536ff33",
+      "score": 9.294115,
+      "chunk_id": "2004.12832::s000::abstract::c000",
+      "document_id": "2004.12832",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 346,
+      "overlap_prev_tokens": 0,
+      "text": "Recent progress in Natural Language Understanding (NLU) is driving fast-paced advances in Information Retrieval (IR), largely owed to fine-tuning deep language models (LMs) for document ranking.While remarkably effective, the ranking models based on these LMs increase computational cost by orders of magnitude over prior approaches, particularly as they must feed each query-document pair through a massive neural network to compute a single relevance score.To tackle this, we present ColBERT, a novel ranking model that adapts deep LMs (in particular, BERT) for efficient retrieval.ColBERT introduces a late interaction architecture that independently encodes the query and the document using BERT and then employs a cheap yet powerful interaction step that models their fine-grained similarity.By delaying and yet retaining this finegranular interaction, ColBERT can leverage the expressiveness of deep LMs while simultaneously gaining the ability to pre-compute document representations o ine, considerably speeding up query processing.Beyond reducing the cost of re-ranking the documents retrieved by a traditional model, ColBERT's pruning-friendly interaction mechanism enables leveraging vector-similarity indexes for end-to-end retrieval directly from a large document collection.We extensively evaluate ColBERT using two recent passage search datasets.Results show that ColBERT's effectiveness is competitive with existing BERT-based models (and outperforms every non-BERT baseline), while executing two orders-of-magnitude faster and requiring four orders-of-magnitude fewer FLOPs per query.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 27,
+      "chunk_id": "2404.10981::s014::retrieval-strategy::c000",
+      "score": 0.4830696,
+      "document_id": "2404.10981",
+      "section_title": "Retrieval Strategy",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 28,
+      "id": "ec19debc-1bc9-5c49-b9c6-bf42883170a9",
+      "score": 9.051776,
+      "chunk_id": "2310.11511::s001::introduction::c000",
+      "document_id": "2310.11511",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1103,
+      "overlap_prev_tokens": 0,
+      "text": "State-of-the-art LLMs continue to struggle with factual errors (Mallen et al., 2023;Min et al., 2023) despite their increased model and data scale (Ouyang et al., 2022).Retrieval-Augmented Generation (RAG) methods (Figure 1 left; Lewis et al. 2020;Guu et al. 2020) augment the input of LLMs with relevant retrieved passages, reducing factual errors in knowledge-intensive tasks (Ram et al., 2023;Asai et al., 2023a).However, these methods may hinder the versatility of LLMs or introduce unnecessary or off-topic passages that lead to low-quality generations (Shi et al., 2023) since they retrieve passages indiscriminately regardless of whether the factual grounding is helpful.Moreover, the output is not guaranteed to be consistent with retrieved relevant passages (Gao et al., 2023) since the models are not explicitly trained to leverage and follow facts from provided passages.This work introduces Self-Reflective Retrieval-augmented Generation (SELF-RAG) to improve an LLM's generation quality, including its factual accuracy without hurting its versatility, via on-demand retrieval and self-reflection.We train an arbitrary LM in an end-to-end manner to learn to reflect on its own generation process given a task input by generating both task output and intermittent special tokens (i.e., reflection tokens).Reflection tokens are categorized into retrieval and critique tokens to indicate the need for retrieval and its generation quality respectively (Figure 1 right).In particular, given an input prompt and preceding generations, SELF-RAG first determines if augmenting the continued generation with retrieved passages would be helpful.If so, it outputs a retrieval token that calls a retriever model on demand (Step 1).Subsequently, SELF-RAG concurrently processes multiple retrieved passages, evaluating their relevance and then generating corresponding task outputs (Step 2).It then generates critique tokens to criticize its own output and choose best one (Step 3) in terms of factuality and overall quality.This process differs from conventional RAG (Figure 1 left), which consistently retrieves a fixed number of documents for generation regardless of the retrieval necessity (e.g., the bottom figure example does not require factual knowledge) and never second visits the generation quality.Moreover, SELF-RAG provides citations for each segment with its self-assessment of whether the output is supported by the passage, leading to easier fact verification.SELF-RAG trains an arbitrary LM to generate text with reflection tokens by unifying them as the next token prediction from the expanded model vocabulary.We train our generator LM on a diverse collection of text interleaved with reflection tokens and retrieved passages.Reflection tokens, inspired by reward models used in reinforcement learning (Ziegler et al., 2019;Ouyang et al., 2022), are inserted offline into the original corpus by a trained critic model.This eliminates the need to host a critic model during training, reducing overhead.The critic model, in part, is supervised on a dataset of input, output, and corresponding reflection tokens collected by prompting a propriety LM (i.e., GPT-4;OpenAI 2023).While we draw inspiration from studies that use control tokens to start and guide text generation (Lu et al., 2022;Keskar et al., 2019), our trained LM uses critique tokens to assess its own predictions after each generated segment as an integral part of the generation output.SELF-RAG further enables a customizable decoding algorithm to satisfy hard or soft constraints, which are defined by reflection token predictions.In particular, our inference-time algorithm enables us to (1) flexibly adjust retrieval frequency for different downstream applications and (2) customize models' behaviors to user preferences by leveraging reflection tokens through segment-level beam search using the weighted linear sum of the reflection token probabilities as segment score. Empirical results on six tasks, including reasoning and long-form generation, demonstrate that SELF-RAG significantly outperforms pre-trained and instruction-tuned LLMs that have more parameters and widely adopted RAG approaches with higher citation accuracy.In particular, SELF-RAG outperforms retrieval-augmented ChatGPT on four tasks, Llama2-chat (Touvron et al., 2023) and Alpaca (Dubois et al., 2023) on all tasks.Our analysis demonstrates the effectiveness of training and inference with reflection tokens for overall performance improvements as well as test-time model customizations (e.g., balancing the trade-off between citation previsions and completeness).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 29,
+      "chunk_id": "2404.10981::s006::2-2::c000",
+      "score": 0.47611168,
+      "document_id": "2404.10981",
+      "section_title": "2.2.",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 30,
+      "chunk_id": "2404.10981::s014::retrieval-strategy::c001",
+      "score": 0.47122502,
+      "document_id": "2404.10981",
+      "section_title": "Retrieval Strategy",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "gold_match": false
+    }
+  ],
+  "recall_at_15": {
+    "k": 15,
+    "golden_found": [
+      "2212.10509::s000::abstract::c000",
+      "2405.14831::s014::multi::c000",
+      "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+    ],
+    "golden_missed": [
+      "2212.10509::s002::related-work::c000",
+      "2212.10509::s003::interleaving-retrieval-with::c000"
+    ],
+    "recall": 0.6,
+    "metric_status": "measured"
+  },
+  "recall_at_30": {
+    "k": 30,
+    "golden_found": [
+      "2212.10509::s000::abstract::c000",
+      "2212.10509::s003::interleaving-retrieval-with::c000",
+      "2405.14831::s014::multi::c000",
+      "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+    ],
+    "golden_missed": [
+      "2212.10509::s002::related-work::c000"
+    ],
+    "recall": 0.8,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 9,
+      "relevant_found": [
+        "2212.10509::s003::interleaving-retrieval-with::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 9,
+      "precision": 0.1111111111111111,
+      "recall": 0.2,
+      "f1": 0.14285714285714285,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 5,
+      "aggregation": "unique union across all decomposed subqueries"
+    },
+    "dense_at_20_union": {
+      "k": 34,
+      "relevant_found": [
+        "2212.10509::s000::abstract::c000",
+        "2212.10509::s002::related-work::c000",
+        "2405.14831::s014::multi::c000",
+        "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+      ],
+      "relevant_count": 4,
+      "retrieved_count": 34,
+      "precision": 0.11764705882352941,
+      "recall": 0.8,
+      "f1": 0.20512820512820512,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 20,
+      "aggregation": "unique union across all decomposed subqueries"
+    }
+  },
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2212.10509::s000::abstract::c000",
+      "2212.10509::s003::interleaving-retrieval-with::c000",
+      "2405.14831::s014::multi::c000",
+      "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+    ],
+    "relevant_count": 4,
+    "retrieved_count": 30,
+    "precision": 0.13333333333333333,
+    "recall": 0.8,
+    "f1": 0.2285714285714286,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.25,
+    "dcg": 1.2886946250526663,
+    "mrr_definition": "reciprocal rank of the first golden chunk within top 30; zero if none",
+    "dcg_definition": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks"
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.13333333333333333,
+    "chunk_recall_at_30": 0.8,
+    "mrr_at_30": 0.25,
+    "dcg_at_30": 1.2886946250526663,
+    "chunk_f1_at_30": 0.2285714285714286,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "run_provider": "nvidia",
+  "checkpoint_signature": "68a9c4f14cbace27c889bda1039a7402ebad3713c9f39150ac81e3a6bf24eead",
+  "checkpoint_status": "complete"
+}

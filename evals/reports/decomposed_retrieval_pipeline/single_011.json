@@ -1,0 +1,1021 @@
+{
+  "query_identifier": "single_011",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_011 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How does the long-term-memory language model separate memory encoding from memory retrieval and fusion, and why is the backbone frozen?",
+  "decomposition_provider": "nvidia",
+  "decomposition": {
+    "subqueries": [
+      {
+        "subquery": "How does the long-term-memory language model separate memory encoding from memory retrieval and fusion",
+        "expand": false,
+        "reason": "The terminology is specific to the model architecture and does not require expansion.",
+        "expanded_query": null
+      },
+      {
+        "subquery": "why is the backbone frozen",
+        "expand": false,
+        "reason": "This is a direct question about a specific design choice and does not benefit from terminology expansion.",
+        "expanded_query": null
+      }
+    ]
+  },
+  "gold_chunk_ids": [
+    "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+    "2306.07174::s004::residual-sidenet::c000",
+    "2306.07174::s005::memory-retrieval-and-fusion::c000"
+  ],
+  "golden_chunk_count": 3,
+  "candidate_summary": {
+    "unique_candidate_count": 39,
+    "golden_found": [
+      "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "2306.07174::s004::residual-sidenet::c000",
+      "2306.07174::s005::memory-retrieval-and-fusion::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured"
+  },
+  "retrieval": {
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false,
+    "metric_definitions": {
+      "chunk_precision_at_30": "golden chunks among distinct returned top-30 chunks; unlabeled results are treated as non-matches",
+      "chunk_recall_at_30": "golden chunks in top 30 divided by the distinct golden chunk count",
+      "chunk_f1_at_30": "harmonic mean of chunk precision@30 and chunk recall@30",
+      "mrr_at_30": "reciprocal rank of the first golden chunk within top 30; zero if none",
+      "dcg_at_30": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks",
+      "dcg_relevance": "binary: 1 for a golden chunk, 0 otherwise",
+      "raw_candidate_metrics": "BM25@5 and dense@20 per subquery; union metrics combine unique chunks across subqueries"
+    }
+  },
+  "subqueries": [
+    {
+      "subquery": "How does the long-term-memory language model separate memory encoding from memory retrieval and fusion",
+      "expand": false,
+      "reason": "The terminology is specific to the model architecture and does not require expansion.",
+      "expanded_query": null,
+      "retrieval_query": "How does the long-term-memory language model separate memory encoding from memory retrieval and fusion",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "572c3833-224e-5b4e-9354-d8c4759eaa0e",
+            "score": 26.128971,
+            "chunk_id": "2306.07174::s001::introduction::c000",
+            "document_id": "2306.07174",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1474,
+            "overlap_prev_tokens": 0,
+            "text": "Large language models (LLMs) have revolutionized natural language processing with great successes in advancing the state-of-the-art on various understanding and generation tasks [DCLT19, RWC + 19, LOG + 19, YDY + 19, BMR + 20, RSR + 20].Most LLMs benefit from self-supervised training over large corpora via harvesting knowledge from fix-sized local context, showing emergent abilities, e.g., zero-shot prompting [RWC + 19], in-context learning [BMR + 20], and Chain-of-Thought (CoT) reasoning [WWS + 22].Nevertheless, the input length limit of existing LLMs prevents them from generalizing to real-world scenarios where the capability of processing long-form information beyond a fix-sized session is critical, e.g., long horizontal planning. To address the length limit issue, the most straightforward method is to simply scale up the input context length.For instance, GPT-3 [BMR + 20] increases the input length from 1k of GPT-2 [RWC + 19] to 2k tokens for capturing better long-range dependencies.However, this approach typically incurs computation-intensive training from scratch and the in-context dense attention is still heavily constrained by the quadratic computation complexity of Transformer self-attention [VSP + 17].Another recent line of work [BPC20, ZGD + 20] instead focuses on developing in-context sparse attention to avoid the quadratic cost of self-attention, which still largely requires training from scratch.In contrast, the prominent work, Memorizing Transformer (MemTRM) [WRHS22], approximates in-context Figure 1: Overview of the memory caching and retrieval flow of LONGMEM.The long text sequence is split into fix-length segments, then each segment is forwarded through large language models and the attention key and value vectors of m-th layer are cached into the long-term memory bank.For future inputs, via attention query-key based retrieval, the top-k attention key-value pairs of long-term memory are retrieved and fused into language modeling.sparse attention via dense attention over both in-context tokens and memorized tokens retrieved from a non-differentiable memory for Transformers.Thus, MemTRM scales up the resulting language model to handle up to 65k tokens and achieves substantial perplexity gains in modeling full-length books or long papers.However, MemTRM faces the memory staleness challenge during training due to its coupled memory design, which uses a single model for encoding memory and fusing memory for language modeling.In other words, as the model parameters are updated, cached older representations in memory may have distributional shifts from those from the latest model, thereby limiting the effectiveness of the memory augmentation. In this paper, we propose a framework for Language Models Augmented with Long-Term Memory (LONGMEM), which enables language models to cache long-form previous context or knowledge into the non-differentiable memory bank, and further take advantage of them via a decoupled memory module to address the memory staleness problem.To achieve decoupled memory, we design a novel residual side-network (SideNet).Paired attention keys and values of the previous context are extracted using a frozen backbone LLM into the memory bank.In the memory-augmented layer of the SideNet, the generated attention query of the current input is used to retrieve cached (keys, values) of previous contexts from the memory, and the corresponding memory augmentations are then fused into learned hidden states via a joint-attention mechanism.Furthermore, newly designed cross-network residual connections between the SideNet and the frozen backbone LLM enable better knowledge transfer from the pretrained backbone LLM.By continually training the residual SideNet to retrieve and fuse memory-augmented long-context, the pre-trained LLM can be adapted to leverage long-contextual memory for improved modeling.The detailed memory cache, retrieval and fusion process is illustrated in Figure 1. Our decoupled memory design leads to two main benefits.First, our proposed architecture decouples the process of encoding previous inputs into memory and the process of memory retrieval and fusion by decoupled frozen backbone LLM and SideNet.In this way, the backbone LLM only works as the long-context knowledge encoder, while the residual SideNet works as the memory retriever and reader, which effectively resolves the issue of memory staleness.Second, directly adapting the entire LLM with memory augmentations is computationally inefficient, and also suffers from catastrophic forgetting.As the backbone LLM is frozen during the efficient memory-augmented adaptation stage, LONGMEM can not only tap into the pretrained knowledge but also avoid catastrophic forgetting. LONGMEM is capable of taking various types of long-form text and knowledge into the memory bank based on downstream tasks.Here, we consider two representative cases, language modeling with full-length book contexts, and memory-augmented in-context learning with thousands of task-relevant demonstration examples.Specifically, we evaluate the effectiveness of the proposed LONGMEM on various long-text language modeling, and memory-augmented in-context learning for language understanding.Experimental results demonstrate that our model consistently outperforms the strong baselines in terms of long-text modeling and in-context learning abilities.Our method substantially LLM Decoder Layer SideNet Layer SideNet MemAug Layer Embedding Layer Memory Retrieval and Fusion Memory Fusion Language Model Head LLM Decoder Layer Cached Memory Bank with Key, Value Pairs Token-to-Chunk Retrieval e f g h f g h i Current Inputs Cached Memory Bank with Key, Value Pairs Frozen Layer Trainable Layer Residual Figure 2: Overview of LONGMEM architecture.\"MemAug\" represents Memory-Augmented Layer.improves LLM's long-context language modeling capabilities by -1.38∼-1.62perplexity over different length splits of Gutenberg-2022 corpus.Remarkably, our model achieves the state-of-the-art performance of 40.5% identification accuracy on ChapterBreak, a challenging long-context modeling benchmark, significantly surpassing existing strong x-former baselines.Lastly, with 2k demonstration examples in memory, LONGMEM shows pronounced in-context learning improvements on popular NLU tasks, compared with MemTRM and non-memory-augmented baselines.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "19a2a0f7-9758-51a0-a162-515f3c5443c0",
+            "score": 22.290833,
+            "chunk_id": "2306.07174::s011::conclusion::c000",
+            "document_id": "2306.07174",
+            "section_title": "Conclusion",
+            "section_index": 11,
+            "chunk_index": 0,
+            "token_count": 168,
+            "overlap_prev_tokens": 0,
+            "text": "In this paper, we propose to augment LLMs with long-term memory for enabling them to memorize long-form context and gain long-form memory.The designed decoupled memory module can cache attention key and value pairs of past inputs for future retrieval and fusion.A decoupled residual SideNet is introduced as the memory retriever and reader, meanwhile the LLM itself is frozen and works as knowledge and memory encoder.Experiments on various long-contextual language modeling datasets demonstrate the effectiveness of our model over other memory-augmentation baselines.The proposed method can also enable in-context learning of LLMs to overcome the limited number of demonstration examples in context, which is constrained by the contextual length, via caching thousands of auxiliary demonstration examples in memory.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "387e516e-c7af-57c8-87a7-5d79bb247859",
+            "score": 20.357906,
+            "chunk_id": "1901.02860::s001::introduction::c000",
+            "document_id": "1901.02860",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 901,
+            "overlap_prev_tokens": 0,
+            "text": "Language modeling is among the important problems that require modeling long-term dependency, with successful applications such as unsupervised pretraining (Dai and Le, 2015;Peters et al., 2018;Radford et al., 2018;Devlin et al., 2018).However, it has been a challenge to equip neural networks with the capability to model long-term dependency in sequential data.Recurrent neural networks (RNNs), in particular Long Short-Term Memory (LSTM) networks (Hochreiter and Schmidhuber, 1997), have been a standard solution to language modeling and obtained strong results on multiple benchmarks.Despite the wide adaption, RNNs are difficult to optimize due to gradient vanishing and explosion (Hochreiter et al., 2001), and the introduction of gating in LSTMs and the gradient clipping technique (Graves, 2013) might not be sufficient to fully address this issue.Empirically, previous work has found that LSTM language models use 200 context words on average (Khandelwal et al., 2018), indicating room for further improvement. On the other hand, the direct connections between long-distance word pairs baked in attention mechanisms might ease optimization and enable the learning of long-term dependency (Bahdanau et al., 2014;Vaswani et al., 2017).Recently, Al-Rfou et al. (2018) designed a set of auxiliary losses to train deep Transformer networks for character-level language modeling, which outperform LSTMs by a large margin.Despite the success, the LM training in Al-Rfou et al. (2018) is performed on separated fixed-length segments of a few hundred characters, without any information flow across segments.As a consequence of the fixed context length, the model cannot capture any longer-term dependency beyond the predefined context length.In addition, the fixed-length segments are created by selecting a consecutive chunk of symbols without respecting the sentence or any other semantic boundary.Hence, the model lacks necessary contextual information needed to well predict the first few symbols, leading to inefficient optimization and inferior performance.We refer to this problem as context fragmentation. To address the aforementioned limitations of fixed-length contexts, we propose a new architecture called Transformer-XL (meaning extra long).We introduce the notion of recurrence into our arXiv:1901.02860v3 [cs.LG] 2 Jun 2019 deep self-attention network.In particular, instead of computing the hidden states from scratch for each new segment, we reuse the hidden states obtained in previous segments.The reused hidden states serve as memory for the current segment, which builds up a recurrent connection between the segments.As a result, modeling very longterm dependency becomes possible because information can be propagated through the recurrent connections.Meanwhile, passing information from the previous segment can also resolve the problem of context fragmentation.More importantly, we show the necessity of using relative positional encodings rather than absolute ones, in order to enable state reuse without causing temporal confusion.Hence, as an additional technical contribution, we introduce a simple but more effective relative positional encoding formulation that generalizes to attention lengths longer than the one observed during training. Transformer-XL obtained strong results on five datasets, varying from word-level to characterlevel language modeling.Transformer-XL is also able to generate relatively coherent long text articles with thousands of tokens (see Appendix E), trained on only 100M tokens. Our main technical contributions include introducing the notion of recurrence in a purely selfattentive model and deriving a novel positional encoding scheme.These two techniques form a complete set of solutions, as any one of them alone does not address the issue of fixed-length contexts.Transformer-XL is the first self-attention model that achieves substantially better results than RNNs on both character-level and word-level language modeling.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "125ab50d-fc4d-515d-ae82-bb0a40679dea",
+            "score": 19.830444,
+            "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+            "document_id": "2306.07174",
+            "section_title": "Memory Retrieval and Fusion",
+            "section_index": 5,
+            "chunk_index": 0,
+            "token_count": 720,
+            "overlap_prev_tokens": 0,
+            "text": "The long-term memory capability of LONGMEM is achieved via a memory-augmentation module for retrieval and fusion. Token-to-Chunk Memory Retrieval.Instead of performing token-to-token retrieval, we focus on token-to-chunk retrieval for acceleration and integrity.A text-chunk refers to an n-gram structure of chunk-size csz number of contiguous tokens.The memory bank stores cached key-value pairs at the level of token chunks.We divide the memory bank into M/csz attention key-value paired chunks and use the mean-pooled vector on the chunk-size dimension to get the key vector for retrieval.Then we retrieve the top-(K/csz) attention key-value chunks w.r.t the dot product between the attention query of the current input token and the mean-pooled attention key of a candidate chunk.Finally, we squeeze the chunk-size dimension for retrieved key-value paired chunks and flatten them into K key-value pairs at token-level { K j , V j } K j=1 .Adopting token-to-chunk retrieval reduces the size of the retrieval index and accelerates the process.Meanwhile, the retrieval accuracy can be further improved, which is also observed in [LGW + 23] and [BMH + 21].The hyperparameter chunk-size csz controls the granularity of retrieved contexts, which can be empirically adjusted based on downstream tasks.For instance, in-context learning requires more fine-grained label tokens from demonstration examples cached in memory, where a smaller csz is helpful. Memory Fusion.The memory fusion is performed within a special memory-augmented layer.As the conventional Transformer decoder layer uses the multi-head self-attention [VSP + 17], we follow [WRHS22] to extend it to a joint-attention mechanism and propose a long-term memory fusion process to enable each token to attend on both local contexts and retrieved memory contexts.With the head-wise hidden state output from previous layer H l-1 ∈ R |x|×d and the corresponding retrieved attention key-value pairs are { K i , V i } |x| i=1 ∈ R |x|×K×d , the output hidden state for the l-th memory-augmented layer H l is computed as: A = softmax( QK T √ d )V, M = Concat{softmax( Q i K T i √ d ) V i } |x| i=1 ,(2) H l = sigmoid(g) • A + (1 -sigmoid(g)) • M,(3) where Q, K, V, A, M ∈ R |x|×d , K is the number of retrieved attention key-value pairs in cached memory for each token, and g is a trainable head-wise gating vector.The hidden state output from previous layer H (l-1) is linearly projected into attention queries, keys, and values Q, K, V separately via three matrices W Q , W K , W V ∈ R d×d . It is worth noting that the retrieved attention key-value pairs in cached memory are distinct to each token.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "ce786e7f-7198-549b-806c-02c75e9e61cf",
+            "score": 19.583189,
+            "chunk_id": "2405.14831::s003::the-hippocampal-memory-indexing-theory::c000",
+            "document_id": "2405.14831",
+            "section_title": "The Hippocampal Memory Indexing Theory",
+            "section_index": 3,
+            "chunk_index": 0,
+            "token_count": 360,
+            "overlap_prev_tokens": 0,
+            "text": "The hippocampal memory indexing theory [75] is a well-established theory that provides a functional description of the components and circuitry involved in human long-term memory.In this theory, Teyler and Discenna [75] propose that human long-term memory is composed of three components that work together to accomplish two main objectives: pattern separation, which ensures that the representations of distinct perceptual experiences are unique, and pattern completion, which enables the retrieval of complete memories from partial stimuli [19,76]. The theory suggests that pattern separation is primarily accomplished in the memory encoding process, which starts with the neocortex receiving and processing perceptual stimuli into more easily manipulatable, likely higher-level, features, which are then routed through the parahippocampal regions (PHR) to be indexed by the hippocampus.When they reach the hippocampus, salient signals are included in the hippocampal index and associated with each other. After the memory encoding process is completed, pattern completion drives the memory retrieval process whenever the hippocampus receives partial perceptual signals from the PHR pipeline.The hippocampus then leverages its context-dependent memory system, thought to be implemented through a densely connected network of neurons in the CA3 sub-region [76], to identify complete and relevant memories within the hippocampal index and route them back through the PHR for simulation in the neocortex.Thus, this complex process allows for new information to be integrated by changing only the hippocampal index instead of updating neocortical representations.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+            "score": 0.7396502,
+            "document_id": "2306.07174",
+            "section_title": "Memory Retrieval and Fusion"
+          },
+          {
+            "chunk_id": "2306.07174::s000::abstract::c000",
+            "score": 0.67267483,
+            "document_id": "2306.07174",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+            "score": 0.6665391,
+            "document_id": "2306.07174",
+            "section_title": "Language Models Augmented with Long-Term Memory"
+          },
+          {
+            "chunk_id": "2306.07174::s001::introduction::c000",
+            "score": 0.66432965,
+            "document_id": "2306.07174",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2306.07174::s002::methods::c000",
+            "score": 0.6482349,
+            "document_id": "2306.07174",
+            "section_title": "Methods"
+          },
+          {
+            "chunk_id": "2306.07174::s011::conclusion::c000",
+            "score": 0.638018,
+            "document_id": "2306.07174",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2306.07174::s006::experiments::c000",
+            "score": 0.6330225,
+            "document_id": "2306.07174",
+            "section_title": "Experiments"
+          },
+          {
+            "chunk_id": "1901.02860::s001::introduction::c000",
+            "score": 0.62319314,
+            "document_id": "1901.02860",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2306.07174::s008::long-context-language-modeling::c000",
+            "score": 0.60417664,
+            "document_id": "2306.07174",
+            "section_title": "Long-Context Language Modeling"
+          },
+          {
+            "chunk_id": "2306.07174::s010::ablation-studies::c000",
+            "score": 0.5857411,
+            "document_id": "2306.07174",
+            "section_title": "Ablation Studies"
+          },
+          {
+            "chunk_id": "2405.14831::s003::the-hippocampal-memory-indexing-theory::c000",
+            "score": 0.5784285,
+            "document_id": "2405.14831",
+            "section_title": "The Hippocampal Memory Indexing Theory"
+          },
+          {
+            "chunk_id": "2306.07174::s007::training-setup::c000",
+            "score": 0.578417,
+            "document_id": "2306.07174",
+            "section_title": "Training Setup"
+          },
+          {
+            "chunk_id": "2112.04426::s001::introduction::c000",
+            "score": 0.57795787,
+            "document_id": "2112.04426",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "1901.02860::s000::abstract::c000",
+            "score": 0.57566214,
+            "document_id": "1901.02860",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+            "score": 0.5685037,
+            "document_id": "1901.02860",
+            "section_title": "Segment-Level Recurrence with State Reuse"
+          },
+          {
+            "chunk_id": "2212.09146::s010::retriever-augmented-language-models::c000",
+            "score": 0.5678737,
+            "document_id": "2212.09146",
+            "section_title": "Retriever-Augmented Language Models"
+          },
+          {
+            "chunk_id": "1901.02860::s004::vanilla-transformer-language-models::c000",
+            "score": 0.5677228,
+            "document_id": "1901.02860",
+            "section_title": "Vanilla Transformer Language Models"
+          },
+          {
+            "chunk_id": "1901.02860::s002::related-work::c000",
+            "score": 0.56615496,
+            "document_id": "1901.02860",
+            "section_title": "Related Work"
+          },
+          {
+            "chunk_id": "2405.14831::s000::abstract::c000",
+            "score": 0.56331086,
+            "document_id": "2405.14831",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2405.14831::s001::introduction::c000",
+            "score": 0.56031775,
+            "document_id": "2405.14831",
+            "section_title": "Introduction"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [
+            "2306.07174::s005::memory-retrieval-and-fusion::c000"
+          ],
+          "relevant_count": 1,
+          "retrieved_count": 5,
+          "precision": 0.2,
+          "recall": 0.3333333333333333,
+          "f1": 0.25,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+            "2306.07174::s005::memory-retrieval-and-fusion::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 20,
+          "precision": 0.1,
+          "recall": 0.6666666666666666,
+          "f1": 0.1739130434782609,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    },
+    {
+      "subquery": "why is the backbone frozen",
+      "expand": false,
+      "reason": "This is a direct question about a specific design choice and does not benefit from terminology expansion.",
+      "expanded_query": null,
+      "retrieval_query": "why is the backbone frozen",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "567716f1-e1f6-5d1e-a332-c3e61c363c4c",
+            "score": 13.053259,
+            "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+            "document_id": "2306.07174",
+            "section_title": "Language Models Augmented with Long-Term Memory",
+            "section_index": 3,
+            "chunk_index": 0,
+            "token_count": 1267,
+            "overlap_prev_tokens": 0,
+            "text": "Here, we focus on the high-level problem setup and defer more component details to later sections.Given its wide adoption for pretrained LLMs, our LONGMEM model is built on the Transformer architecture [VSP + 17].For LONGMEM, there are three key components: the frozen backbone LLM, SideNet, and Cache Memory Bank.As most existing pretrained LLMs can only take a fix-sized input, only the input segment of a long sequence (e.g., a book) that can fit in the length limit is denoted as the current input as done for most existing autoregressive language models.Those previous segments that can not fit are denoted as previous inputs, which are used for memory augmentations.To tap into the learned knowledge of the pretrained LLM, both previous and current inputs are encoded using the frozen backbone LLM but different representations are extracted.For previous inputs, the key-value pairs from the Transformer self-attention at m-th layer are stored in Cache Memory Bank, whereas the hidden states from each LLM decoder layer for the current inputs are retained and transferred to SideNet.For each current input token, top relevant key-value vector pairs are retrieved as memory augmentations for language modeling.The SideNet module can be viewed as an efficient adaption model that is trained to fuse the current input context and relevant cached previous contexts in the decoupled memory. Formally, for a fix-sized input text sequence {x i } |x| i=1 (the current input), LONGMEM first performs a forward pass using the backbone LLM (marked in Blue in Figure 2) without any gradient calculation.The embedding layer of the backbone LLM first encodes the input {x i } |x| i=1 into embedding space and outputs the initial hidden states, H 0 LLM ∈ R |x|×E , where E is the hidden dimension.Then each successive Transformer decoder layer of the frozen backbone LLM computes the new hidden states using the hidden states from the previous layer, H l ′ LLM = f θ l ′ LLM (H l ′ -1 LLM ), ∀l ′ ∈ [1, L ′ ] and L ′ is the total # layers for the backbone LLM.During the forward pass with the backbone LLM for all previous inputs, the key-value pairs used for self-attention at the m-th Transformer decoder layer are stored in Cached Memory Bank (marked in Orange in Upper-Left corner of Figure2), which are later recalled as memory augmentations for future inputs. Cached Memory Bank is a cached head-wise vector queue Z k , Z v ∈ R H×M ×d , which maintains attention key-value pairs of latest M previous inputs K, V ∈ R H×|x|×d , where H, d denotes the number of attention heads and per-head dimension respectively.After memory retrieval and fusion ( §2.3), the memory bank removes the key-value pairs of the oldest sequences and appends the current sequences to the cached vector bank.Thus such an update mechanism ensures the language modeling causality at the sequences level and enables the memory bank to always keep records of the nearest previous context for the current inputs. After the forward pass with the backbone LLM, the SideNet module then takes all current input hidden states from the backbone LLM {H l ′ LLM } L ′ l ′ =1 and the past key-value pairs in Cached Memory Bank for computing memory-augmented representations.Specifically, our SideNet of LONGMEM consists of (L -1) normal Transformer decoder layers and one special memory-augmented decoder layer.For efficient purposes, we mainly consider the case where #layers L of the SideNet is smaller than that of the backbone LLM, i.e., L < L ′ .Our SideNet encodes H 0 into memory-augmented contextual representation via (L -1) normal Transformer decoder layers and a special memory-augmented layer. The memory-augmented layer is an extension of the vanilla Transformer decoder layer that takes a memory-augmented input, including both top relevant key-value pairs in memory and the hidden states from the current input.Here, the cached key-value pairs are recalled using a token-based memory retrieval module ( §2.3).For each current input token, the memory retrieval module s rt (:) retrieves top-K relevant key-value pairs in the memory bank { k ij , v ij } K j=1 = s rt (x i ). Then SideNet computes the output using the memory-augmented input, H ms Side = f θMem (H ms-1 Side , {{ k ij , v ij } K j=1 } |x| i=1 ), where m s is the layer index where we inject the memory-augmentation layer. Finally, the token probability is computed using the last SideNet hidden states P ( x i |x 1 , • • • , x i-1 ) = softmax(W H L ) , where W is the frozen output embedding weight shared by both the backbone LLM and SideNet.We perform a memory-augmented adaptation training for LONGMEM to utilize the decoupled memory.Following the generative unsupervised pre-training [RNSS18], the training objective of LONGMEM is the standard left-to-right language modeling objective, which maximizes the likelihood of the next token based on the left context: max x∈D |x| i=1 log P (x i |x 1 , • • • , x i-1 ), where x is a randomly sampled sentence from the pre-training text corpus D.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "639bfbb6-57a7-507b-9b08-2ec336a77903",
+            "score": 12.665379,
+            "chunk_id": "2306.07174::s002::methods::c000",
+            "document_id": "2306.07174",
+            "section_title": "Methods",
+            "section_index": 2,
+            "chunk_index": 0,
+            "token_count": 143,
+            "overlap_prev_tokens": 0,
+            "text": "To enable LLMs to harvest relevant information from the past long context in memory, we propose to augment the frozen backbone LLM with a decoupled memory module.To fuse the memory context information, we design a novel lightweight residual SideNet, which can be continually trained in an efficient way.In the following, we first discuss the problem formulation of language modeling with memory augmentations.Then, we formally introduce our efficient residual SideNet for adapting the frozen pretrained LLM to jointly attend over local input context and retrieved memory context.Lastly, we provide our designed processes of how past memory is encoded, stored, recalled and fused for language modeling.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "14d47ccf-a9e2-5071-b153-cf6d354172d8",
+            "score": 12.471945,
+            "chunk_id": "2306.07174::s004::residual-sidenet::c000",
+            "document_id": "2306.07174",
+            "section_title": "Residual SideNet",
+            "section_index": 4,
+            "chunk_index": 0,
+            "token_count": 509,
+            "overlap_prev_tokens": 0,
+            "text": "SideNet Architecture and Initialization.Here, we again implement SideNet based on Transformer [VSP + 17].Here, the number of decoder layers L in SideNet is equal to the number of layers L ′ in the backbone LLM divided by a reduction factor (a layer reduction factor of 2 throughout this work L ′ = 2L).The weights of each decoder layer in SideNet are initialized from the corresponding pre-trained decoder layer of the backbone LLM with the same depth: Θ l ′ 2 Side = Θ l ′ LLM . As illustrated in Figure 2, the SideNet takes the output of backbone LLM's embedding layer and reuses the language modeling head layer of backbone LLM, which is also frozen during the continual adaption stage.During the memory-augmented adaptation stage, all other parameters of SideNet are updated accordingly based on the training signal.In this way, the lightweight SideNet achieves fast convergence with knowledge transferred from pre-trained parameters. Cross-Network Residual Connections.To tap into knowledge from the pretrained backbone LLM, we resort to proposed cross-network residual connections for fusing representations from the backbone LLM into SideNet.Specifically, we add the difference between output hidden states at 2l-th and (2l -2)-th layers of the backbone LLM as the residual connections to the output hidden states at l-th layer of SideNet.Then, the input to the next (l + 1)-th layer of SideNet is the sum of the original hidden state forwarded through the previous layer f Θ l Side (H l-1 Side ) and the cross-network residual connection of the hidden state difference from the backbone LLM H l Side = f Θ l Side (H l-1 Side ) + (H 2l LLM -H 2l-2 LLM ), ∀l ∈ [1, L],(1) where H 0 is the output of embedding layer.It is worth noting that the residual connections after the self-attention and feed-forward network of a decoder layer [VSP + 17] will be performed as normal in f Θ l Side (H l-1 Side ) and parallel to the proposed cross-network residual connections.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "572c3833-224e-5b4e-9354-d8c4759eaa0e",
+            "score": 11.929394,
+            "chunk_id": "2306.07174::s001::introduction::c000",
+            "document_id": "2306.07174",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1474,
+            "overlap_prev_tokens": 0,
+            "text": "Large language models (LLMs) have revolutionized natural language processing with great successes in advancing the state-of-the-art on various understanding and generation tasks [DCLT19, RWC + 19, LOG + 19, YDY + 19, BMR + 20, RSR + 20].Most LLMs benefit from self-supervised training over large corpora via harvesting knowledge from fix-sized local context, showing emergent abilities, e.g., zero-shot prompting [RWC + 19], in-context learning [BMR + 20], and Chain-of-Thought (CoT) reasoning [WWS + 22].Nevertheless, the input length limit of existing LLMs prevents them from generalizing to real-world scenarios where the capability of processing long-form information beyond a fix-sized session is critical, e.g., long horizontal planning. To address the length limit issue, the most straightforward method is to simply scale up the input context length.For instance, GPT-3 [BMR + 20] increases the input length from 1k of GPT-2 [RWC + 19] to 2k tokens for capturing better long-range dependencies.However, this approach typically incurs computation-intensive training from scratch and the in-context dense attention is still heavily constrained by the quadratic computation complexity of Transformer self-attention [VSP + 17].Another recent line of work [BPC20, ZGD + 20] instead focuses on developing in-context sparse attention to avoid the quadratic cost of self-attention, which still largely requires training from scratch.In contrast, the prominent work, Memorizing Transformer (MemTRM) [WRHS22], approximates in-context Figure 1: Overview of the memory caching and retrieval flow of LONGMEM.The long text sequence is split into fix-length segments, then each segment is forwarded through large language models and the attention key and value vectors of m-th layer are cached into the long-term memory bank.For future inputs, via attention query-key based retrieval, the top-k attention key-value pairs of long-term memory are retrieved and fused into language modeling.sparse attention via dense attention over both in-context tokens and memorized tokens retrieved from a non-differentiable memory for Transformers.Thus, MemTRM scales up the resulting language model to handle up to 65k tokens and achieves substantial perplexity gains in modeling full-length books or long papers.However, MemTRM faces the memory staleness challenge during training due to its coupled memory design, which uses a single model for encoding memory and fusing memory for language modeling.In other words, as the model parameters are updated, cached older representations in memory may have distributional shifts from those from the latest model, thereby limiting the effectiveness of the memory augmentation. In this paper, we propose a framework for Language Models Augmented with Long-Term Memory (LONGMEM), which enables language models to cache long-form previous context or knowledge into the non-differentiable memory bank, and further take advantage of them via a decoupled memory module to address the memory staleness problem.To achieve decoupled memory, we design a novel residual side-network (SideNet).Paired attention keys and values of the previous context are extracted using a frozen backbone LLM into the memory bank.In the memory-augmented layer of the SideNet, the generated attention query of the current input is used to retrieve cached (keys, values) of previous contexts from the memory, and the corresponding memory augmentations are then fused into learned hidden states via a joint-attention mechanism.Furthermore, newly designed cross-network residual connections between the SideNet and the frozen backbone LLM enable better knowledge transfer from the pretrained backbone LLM.By continually training the residual SideNet to retrieve and fuse memory-augmented long-context, the pre-trained LLM can be adapted to leverage long-contextual memory for improved modeling.The detailed memory cache, retrieval and fusion process is illustrated in Figure 1. Our decoupled memory design leads to two main benefits.First, our proposed architecture decouples the process of encoding previous inputs into memory and the process of memory retrieval and fusion by decoupled frozen backbone LLM and SideNet.In this way, the backbone LLM only works as the long-context knowledge encoder, while the residual SideNet works as the memory retriever and reader, which effectively resolves the issue of memory staleness.Second, directly adapting the entire LLM with memory augmentations is computationally inefficient, and also suffers from catastrophic forgetting.As the backbone LLM is frozen during the efficient memory-augmented adaptation stage, LONGMEM can not only tap into the pretrained knowledge but also avoid catastrophic forgetting. LONGMEM is capable of taking various types of long-form text and knowledge into the memory bank based on downstream tasks.Here, we consider two representative cases, language modeling with full-length book contexts, and memory-augmented in-context learning with thousands of task-relevant demonstration examples.Specifically, we evaluate the effectiveness of the proposed LONGMEM on various long-text language modeling, and memory-augmented in-context learning for language understanding.Experimental results demonstrate that our model consistently outperforms the strong baselines in terms of long-text modeling and in-context learning abilities.Our method substantially LLM Decoder Layer SideNet Layer SideNet MemAug Layer Embedding Layer Memory Retrieval and Fusion Memory Fusion Language Model Head LLM Decoder Layer Cached Memory Bank with Key, Value Pairs Token-to-Chunk Retrieval e f g h f g h i Current Inputs Cached Memory Bank with Key, Value Pairs Frozen Layer Trainable Layer Residual Figure 2: Overview of LONGMEM architecture.\"MemAug\" represents Memory-Augmented Layer.improves LLM's long-context language modeling capabilities by -1.38∼-1.62perplexity over different length splits of Gutenberg-2022 corpus.Remarkably, our model achieves the state-of-the-art performance of 40.5% identification accuracy on ChapterBreak, a challenging long-context modeling benchmark, significantly surpassing existing strong x-former baselines.Lastly, with 2k demonstration examples in memory, LONGMEM shows pronounced in-context learning improvements on popular NLU tasks, compared with MemTRM and non-memory-augmented baselines.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "c2a8f27f-d0ae-5ac9-9f97-962688789966",
+            "score": 9.573421,
+            "chunk_id": "2306.07174::s000::abstract::c000",
+            "document_id": "2306.07174",
+            "section_title": "Abstract",
+            "section_index": 0,
+            "chunk_index": 0,
+            "token_count": 324,
+            "overlap_prev_tokens": 0,
+            "text": "Existing large language models (LLMs) can only afford fix-sized inputs due to the input length limit, preventing them from utilizing rich long-context information from past inputs.To address this, we propose a framework, Language Models Augmented with Long-Term Memory (LONGMEM), which enables LLMs to memorize long history.We design a novel decoupled network architecture with the original backbone LLM frozen as a memory encoder and an adaptive residual side-network as a memory retriever and reader.Such a decoupled memory design can easily cache and update long-term past contexts for memory retrieval without suffering from memory staleness.Enhanced with memory-augmented adaptation training, LONGMEM can thus memorize long past context and use long-term memory for language modeling.The proposed memory retrieval module can handle unlimited-length context in its memory bank to benefit various downstream tasks.Typically, LONGMEM can enlarge the long-form memory to 65k tokens and thus cache many-shot extra demonstration examples as long-form memory for in-context learning.Experiments show that our method outperforms strong longcontext models on ChapterBreak, a challenging long-context modeling benchmark, and achieves remarkable improvements on memory-augmented in-context learning over LLMs.The results demonstrate that the proposed method is effective in helping language models to memorize and utilize long-form contents.Our code is open-sourced at https://aka.ms/LongMem.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2210.03629::s016::c-prompts::c003",
+            "score": 0.27737468,
+            "document_id": "2210.03629",
+            "section_title": "C PROMPTS"
+          },
+          {
+            "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+            "score": 0.2729145,
+            "document_id": "2306.07174",
+            "section_title": "Language Models Augmented with Long-Term Memory"
+          },
+          {
+            "chunk_id": "1910.10683::s049::original-input::c000",
+            "score": 0.2721033,
+            "document_id": "1910.10683",
+            "section_title": "Original input:"
+          },
+          {
+            "chunk_id": "2112.04426::s028::b-2-baseline-to-re-t-ro-model-fine-tuning::c000",
+            "score": 0.2659705,
+            "document_id": "2112.04426",
+            "section_title": "B.2. Baseline to Re t ro model fine-tuning"
+          },
+          {
+            "chunk_id": "2212.10509::s019::g-prompts::c000",
+            "score": 0.2644493,
+            "document_id": "2212.10509",
+            "section_title": "G Prompts"
+          },
+          {
+            "chunk_id": "2210.03629::s018::ok-go-to-fridge-1::c000",
+            "score": 0.25597823,
+            "document_id": "2210.03629",
+            "section_title": "OK. > go to fridge 1"
+          },
+          {
+            "chunk_id": "2306.07174::s004::residual-sidenet::c000",
+            "score": 0.25246474,
+            "document_id": "2306.07174",
+            "section_title": "Residual SideNet"
+          },
+          {
+            "chunk_id": "2205.14135::s030::algorithm-3-standard-attention-backward-pass::c000",
+            "score": 0.24975608,
+            "document_id": "2205.14135",
+            "section_title": "Algorithm 3 Standard Attention Backward Pass"
+          },
+          {
+            "chunk_id": "2104.08691::s013::conclusion::c000",
+            "score": 0.2495762,
+            "document_id": "2104.08691",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2205.14135::s031::the-full::c000",
+            "score": 0.2450512,
+            "document_id": "2205.14135",
+            "section_title": "The full"
+          },
+          {
+            "chunk_id": "1910.10683::s050::original-target-1::c000",
+            "score": 0.24367933,
+            "document_id": "1910.10683",
+            "section_title": "Original target: 1"
+          },
+          {
+            "chunk_id": "2212.10509::s019::g-prompts::c001",
+            "score": 0.2397414,
+            "document_id": "2212.10509",
+            "section_title": "G Prompts"
+          },
+          {
+            "chunk_id": "2212.10509::s016::d-additional-cot-generation-examples::c000",
+            "score": 0.23914874,
+            "document_id": "2212.10509",
+            "section_title": "D Additional CoT Generation Examples"
+          },
+          {
+            "chunk_id": "2205.10625::s024::amply-bestow-maryland-edited-blowing-prosperous::c000",
+            "score": 0.2390739,
+            "document_id": "2205.10625",
+            "section_title": "\"amply, bestow, maryland, edited, blowing, prosperous\""
+          },
+          {
+            "chunk_id": "2210.11416::s033::input-text::c000",
+            "score": 0.23889461,
+            "document_id": "2210.11416",
+            "section_title": "Input text"
+          },
+          {
+            "chunk_id": "2210.11416::s038::input-text::c000",
+            "score": 0.23886561,
+            "document_id": "2210.11416",
+            "section_title": "Input Text"
+          },
+          {
+            "chunk_id": "2210.11416::s035::input-text::c000",
+            "score": 0.23886475,
+            "document_id": "2210.11416",
+            "section_title": "Input text"
+          },
+          {
+            "chunk_id": "2205.14135::s009::section::c000",
+            "score": 0.23884901,
+            "document_id": "2205.14135",
+            "section_title": "𝑖"
+          },
+          {
+            "chunk_id": "2210.11416::s041::input-text::c000",
+            "score": 0.23884055,
+            "document_id": "2210.11416",
+            "section_title": "Input Text"
+          },
+          {
+            "chunk_id": "2210.11416::s031::input-text::c000",
+            "score": 0.23883486,
+            "document_id": "2210.11416",
+            "section_title": "Input text"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [
+            "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+            "2306.07174::s004::residual-sidenet::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 5,
+          "precision": 0.4,
+          "recall": 0.6666666666666666,
+          "f1": 0.5,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+            "2306.07174::s004::residual-sidenet::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 20,
+          "precision": 0.1,
+          "recall": 0.6666666666666666,
+          "f1": 0.1739130434782609,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    }
+  ],
+  "rrf_ranking_top30": [
+    {
+      "rank": 1,
+      "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "score": 0.6665391,
+      "document_id": "2306.07174",
+      "section_title": "Language Models Augmented with Long-Term Memory",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.17687908496732024,
+      "gold_match": true
+    },
+    {
+      "rank": 2,
+      "id": "572c3833-224e-5b4e-9354-d8c4759eaa0e",
+      "score": 26.128971,
+      "chunk_id": "2306.07174::s001::introduction::c000",
+      "document_id": "2306.07174",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1474,
+      "overlap_prev_tokens": 0,
+      "text": "Large language models (LLMs) have revolutionized natural language processing with great successes in advancing the state-of-the-art on various understanding and generation tasks [DCLT19, RWC + 19, LOG + 19, YDY + 19, BMR + 20, RSR + 20].Most LLMs benefit from self-supervised training over large corpora via harvesting knowledge from fix-sized local context, showing emergent abilities, e.g., zero-shot prompting [RWC + 19], in-context learning [BMR + 20], and Chain-of-Thought (CoT) reasoning [WWS + 22].Nevertheless, the input length limit of existing LLMs prevents them from generalizing to real-world scenarios where the capability of processing long-form information beyond a fix-sized session is critical, e.g., long horizontal planning. To address the length limit issue, the most straightforward method is to simply scale up the input context length.For instance, GPT-3 [BMR + 20] increases the input length from 1k of GPT-2 [RWC + 19] to 2k tokens for capturing better long-range dependencies.However, this approach typically incurs computation-intensive training from scratch and the in-context dense attention is still heavily constrained by the quadratic computation complexity of Transformer self-attention [VSP + 17].Another recent line of work [BPC20, ZGD + 20] instead focuses on developing in-context sparse attention to avoid the quadratic cost of self-attention, which still largely requires training from scratch.In contrast, the prominent work, Memorizing Transformer (MemTRM) [WRHS22], approximates in-context Figure 1: Overview of the memory caching and retrieval flow of LONGMEM.The long text sequence is split into fix-length segments, then each segment is forwarded through large language models and the attention key and value vectors of m-th layer are cached into the long-term memory bank.For future inputs, via attention query-key based retrieval, the top-k attention key-value pairs of long-term memory are retrieved and fused into language modeling.sparse attention via dense attention over both in-context tokens and memorized tokens retrieved from a non-differentiable memory for Transformers.Thus, MemTRM scales up the resulting language model to handle up to 65k tokens and achieves substantial perplexity gains in modeling full-length books or long papers.However, MemTRM faces the memory staleness challenge during training due to its coupled memory design, which uses a single model for encoding memory and fusing memory for language modeling.In other words, as the model parameters are updated, cached older representations in memory may have distributional shifts from those from the latest model, thereby limiting the effectiveness of the memory augmentation. In this paper, we propose a framework for Language Models Augmented with Long-Term Memory (LONGMEM), which enables language models to cache long-form previous context or knowledge into the non-differentiable memory bank, and further take advantage of them via a decoupled memory module to address the memory staleness problem.To achieve decoupled memory, we design a novel residual side-network (SideNet).Paired attention keys and values of the previous context are extracted using a frozen backbone LLM into the memory bank.In the memory-augmented layer of the SideNet, the generated attention query of the current input is used to retrieve cached (keys, values) of previous contexts from the memory, and the corresponding memory augmentations are then fused into learned hidden states via a joint-attention mechanism.Furthermore, newly designed cross-network residual connections between the SideNet and the frozen backbone LLM enable better knowledge transfer from the pretrained backbone LLM.By continually training the residual SideNet to retrieve and fuse memory-augmented long-context, the pre-trained LLM can be adapted to leverage long-contextual memory for improved modeling.The detailed memory cache, retrieval and fusion process is illustrated in Figure 1. Our decoupled memory design leads to two main benefits.First, our proposed architecture decouples the process of encoding previous inputs into memory and the process of memory retrieval and fusion by decoupled frozen backbone LLM and SideNet.In this way, the backbone LLM only works as the long-context knowledge encoder, while the residual SideNet works as the memory retriever and reader, which effectively resolves the issue of memory staleness.Second, directly adapting the entire LLM with memory augmentations is computationally inefficient, and also suffers from catastrophic forgetting.As the backbone LLM is frozen during the efficient memory-augmented adaptation stage, LONGMEM can not only tap into the pretrained knowledge but also avoid catastrophic forgetting. LONGMEM is capable of taking various types of long-form text and knowledge into the memory bank based on downstream tasks.Here, we consider two representative cases, language modeling with full-length book contexts, and memory-augmented in-context learning with thousands of task-relevant demonstration examples.Specifically, we evaluate the effectiveness of the proposed LONGMEM on various long-text language modeling, and memory-augmented in-context learning for language understanding.Experimental results demonstrate that our model consistently outperforms the strong baselines in terms of long-text modeling and in-context learning abilities.Our method substantially LLM Decoder Layer SideNet Layer SideNet MemAug Layer Embedding Layer Memory Retrieval and Fusion Memory Fusion Language Model Head LLM Decoder Layer Cached Memory Bank with Key, Value Pairs Token-to-Chunk Retrieval e f g h f g h i Current Inputs Cached Memory Bank with Key, Value Pairs Frozen Layer Trainable Layer Residual Figure 2: Overview of LONGMEM architecture.\"MemAug\" represents Memory-Augmented Layer.improves LLM's long-context language modeling capabilities by -1.38∼-1.62perplexity over different length splits of Gutenberg-2022 corpus.Remarkably, our model achieves the state-of-the-art performance of 40.5% identification accuracy on ChapterBreak, a challenging long-context modeling benchmark, significantly surpassing existing strong x-former baselines.Lastly, with 2k demonstration examples in memory, LONGMEM shows pronounced in-context learning improvements on popular NLU tasks, compared with MemTRM and non-memory-augmented baselines.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.16776315789473684,
+      "gold_match": false
+    },
+    {
+      "rank": 3,
+      "id": "125ab50d-fc4d-515d-ae82-bb0a40679dea",
+      "score": 19.830444,
+      "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+      "document_id": "2306.07174",
+      "section_title": "Memory Retrieval and Fusion",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 720,
+      "overlap_prev_tokens": 0,
+      "text": "The long-term memory capability of LONGMEM is achieved via a memory-augmentation module for retrieval and fusion. Token-to-Chunk Memory Retrieval.Instead of performing token-to-token retrieval, we focus on token-to-chunk retrieval for acceleration and integrity.A text-chunk refers to an n-gram structure of chunk-size csz number of contiguous tokens.The memory bank stores cached key-value pairs at the level of token chunks.We divide the memory bank into M/csz attention key-value paired chunks and use the mean-pooled vector on the chunk-size dimension to get the key vector for retrieval.Then we retrieve the top-(K/csz) attention key-value chunks w.r.t the dot product between the attention query of the current input token and the mean-pooled attention key of a candidate chunk.Finally, we squeeze the chunk-size dimension for retrieved key-value paired chunks and flatten them into K key-value pairs at token-level { K j , V j } K j=1 .Adopting token-to-chunk retrieval reduces the size of the retrieval index and accelerates the process.Meanwhile, the retrieval accuracy can be further improved, which is also observed in [LGW + 23] and [BMH + 21].The hyperparameter chunk-size csz controls the granularity of retrieved contexts, which can be empirically adjusted based on downstream tasks.For instance, in-context learning requires more fine-grained label tokens from demonstration examples cached in memory, where a smaller csz is helpful. Memory Fusion.The memory fusion is performed within a special memory-augmented layer.As the conventional Transformer decoder layer uses the multi-head self-attention [VSP + 17], we follow [WRHS22] to extend it to a joint-attention mechanism and propose a long-term memory fusion process to enable each token to attend on both local contexts and retrieved memory contexts.With the head-wise hidden state output from previous layer H l-1 ∈ R |x|×d and the corresponding retrieved attention key-value pairs are { K i , V i } |x| i=1 ∈ R |x|×K×d , the output hidden state for the l-th memory-augmented layer H l is computed as: A = softmax( QK T √ d )V, M = Concat{softmax( Q i K T i √ d ) V i } |x| i=1 ,(2) H l = sigmoid(g) • A + (1 -sigmoid(g)) • M,(3) where Q, K, V, A, M ∈ R |x|×d , K is the number of retrieved attention key-value pairs in cached memory for each token, and g is a trainable head-wise gating vector.The hidden state output from previous layer H (l-1) is linearly projected into attention queries, keys, and values Q, K, V separately via three matrices W Q , W K , W V ∈ R d×d . It is worth noting that the retrieved attention key-value pairs in cached memory are distinct to each token.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.11513157894736842,
+      "gold_match": true
+    },
+    {
+      "rank": 4,
+      "chunk_id": "2306.07174::s000::abstract::c000",
+      "score": 0.67267483,
+      "document_id": "2306.07174",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.10882352941176471,
+      "gold_match": false
+    },
+    {
+      "rank": 5,
+      "chunk_id": "2306.07174::s002::methods::c000",
+      "score": 0.6482349,
+      "document_id": "2306.07174",
+      "section_title": "Methods",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.10882352941176471,
+      "gold_match": false
+    },
+    {
+      "rank": 6,
+      "id": "19a2a0f7-9758-51a0-a162-515f3c5443c0",
+      "score": 22.290833,
+      "chunk_id": "2306.07174::s011::conclusion::c000",
+      "document_id": "2306.07174",
+      "section_title": "Conclusion",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 168,
+      "overlap_prev_tokens": 0,
+      "text": "In this paper, we propose to augment LLMs with long-term memory for enabling them to memorize long-form context and gain long-form memory.The designed decoupled memory module can cache attention key and value pairs of past inputs for future retrieval and fusion.A decoupled residual SideNet is introduced as the memory retriever and reader, meanwhile the LLM itself is frozen and works as knowledge and memory encoder.Experiments on various long-contextual language modeling datasets demonstrate the effectiveness of our model over other memory-augmentation baselines.The proposed method can also enable in-context learning of LLMs to overcome the limited number of demonstration examples in context, which is constrained by the contextual length, via caching thousands of auxiliary demonstration examples in memory.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.10644257703081232,
+      "gold_match": false
+    },
+    {
+      "rank": 7,
+      "id": "14d47ccf-a9e2-5071-b153-cf6d354172d8",
+      "score": 12.471945,
+      "chunk_id": "2306.07174::s004::residual-sidenet::c000",
+      "document_id": "2306.07174",
+      "section_title": "Residual SideNet",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 509,
+      "overlap_prev_tokens": 0,
+      "text": "SideNet Architecture and Initialization.Here, we again implement SideNet based on Transformer [VSP + 17].Here, the number of decoder layers L in SideNet is equal to the number of layers L ′ in the backbone LLM divided by a reduction factor (a layer reduction factor of 2 throughout this work L ′ = 2L).The weights of each decoder layer in SideNet are initialized from the corresponding pre-trained decoder layer of the backbone LLM with the same depth: Θ l ′ 2 Side = Θ l ′ LLM . As illustrated in Figure 2, the SideNet takes the output of backbone LLM's embedding layer and reuses the language modeling head layer of backbone LLM, which is also frozen during the continual adaption stage.During the memory-augmented adaptation stage, all other parameters of SideNet are updated accordingly based on the training signal.In this way, the lightweight SideNet achieves fast convergence with knowledge transferred from pre-trained parameters. Cross-Network Residual Connections.To tap into knowledge from the pretrained backbone LLM, we resort to proposed cross-network residual connections for fusing representations from the backbone LLM into SideNet.Specifically, we add the difference between output hidden states at 2l-th and (2l -2)-th layers of the backbone LLM as the residual connections to the output hidden states at l-th layer of SideNet.Then, the input to the next (l + 1)-th layer of SideNet is the sum of the original hidden state forwarded through the previous layer f Θ l Side (H l-1 Side ) and the cross-network residual connection of the hidden state difference from the backbone LLM H l Side = f Θ l Side (H l-1 Side ) + (H 2l LLM -H 2l-2 LLM ), ∀l ∈ [1, L],(1) where H 0 is the output of embedding layer.It is worth noting that the residual connections after the self-attention and feed-forward network of a decoder layer [VSP + 17] will be performed as normal in f Θ l Side (H l-1 Side ) and parallel to the proposed cross-network residual connections.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.10101010101010101,
+      "gold_match": true
+    },
+    {
+      "rank": 8,
+      "id": "387e516e-c7af-57c8-87a7-5d79bb247859",
+      "score": 20.357906,
+      "chunk_id": "1901.02860::s001::introduction::c000",
+      "document_id": "1901.02860",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 901,
+      "overlap_prev_tokens": 0,
+      "text": "Language modeling is among the important problems that require modeling long-term dependency, with successful applications such as unsupervised pretraining (Dai and Le, 2015;Peters et al., 2018;Radford et al., 2018;Devlin et al., 2018).However, it has been a challenge to equip neural networks with the capability to model long-term dependency in sequential data.Recurrent neural networks (RNNs), in particular Long Short-Term Memory (LSTM) networks (Hochreiter and Schmidhuber, 1997), have been a standard solution to language modeling and obtained strong results on multiple benchmarks.Despite the wide adaption, RNNs are difficult to optimize due to gradient vanishing and explosion (Hochreiter et al., 2001), and the introduction of gating in LSTMs and the gradient clipping technique (Graves, 2013) might not be sufficient to fully address this issue.Empirically, previous work has found that LSTM language models use 200 context words on average (Khandelwal et al., 2018), indicating room for further improvement. On the other hand, the direct connections between long-distance word pairs baked in attention mechanisms might ease optimization and enable the learning of long-term dependency (Bahdanau et al., 2014;Vaswani et al., 2017).Recently, Al-Rfou et al. (2018) designed a set of auxiliary losses to train deep Transformer networks for character-level language modeling, which outperform LSTMs by a large margin.Despite the success, the LM training in Al-Rfou et al. (2018) is performed on separated fixed-length segments of a few hundred characters, without any information flow across segments.As a consequence of the fixed context length, the model cannot capture any longer-term dependency beyond the predefined context length.In addition, the fixed-length segments are created by selecting a consecutive chunk of symbols without respecting the sentence or any other semantic boundary.Hence, the model lacks necessary contextual information needed to well predict the first few symbols, leading to inefficient optimization and inferior performance.We refer to this problem as context fragmentation. To address the aforementioned limitations of fixed-length contexts, we propose a new architecture called Transformer-XL (meaning extra long).We introduce the notion of recurrence into our arXiv:1901.02860v3 [cs.LG] 2 Jun 2019 deep self-attention network.In particular, instead of computing the hidden states from scratch for each new segment, we reuse the hidden states obtained in previous segments.The reused hidden states serve as memory for the current segment, which builds up a recurrent connection between the segments.As a result, modeling very longterm dependency becomes possible because information can be propagated through the recurrent connections.Meanwhile, passing information from the previous segment can also resolve the problem of context fragmentation.More importantly, we show the necessity of using relative positional encodings rather than absolute ones, in order to enable state reuse without causing temporal confusion.Hence, as an additional technical contribution, we introduce a simple but more effective relative positional encoding formulation that generalizes to attention lengths longer than the one observed during training. Transformer-XL obtained strong results on five datasets, varying from word-level to characterlevel language modeling.Transformer-XL is also able to generate relatively coherent long text articles with thousands of tokens (see Appendix E), trained on only 100M tokens. Our main technical contributions include introducing the notion of recurrence in a purely selfattentive model and deriving a novel positional encoding scheme.These two techniques form a complete set of solutions, as any one of them alone does not address the issue of fixed-length contexts.Transformer-XL is the first self-attention model that achieves substantially better results than RNNs on both character-level and word-level language modeling.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.09903381642512077,
+      "gold_match": false
+    },
+    {
+      "rank": 9,
+      "id": "ce786e7f-7198-549b-806c-02c75e9e61cf",
+      "score": 19.583189,
+      "chunk_id": "2405.14831::s003::the-hippocampal-memory-indexing-theory::c000",
+      "document_id": "2405.14831",
+      "section_title": "The Hippocampal Memory Indexing Theory",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 360,
+      "overlap_prev_tokens": 0,
+      "text": "The hippocampal memory indexing theory [75] is a well-established theory that provides a functional description of the components and circuitry involved in human long-term memory.In this theory, Teyler and Discenna [75] propose that human long-term memory is composed of three components that work together to accomplish two main objectives: pattern separation, which ensures that the representations of distinct perceptual experiences are unique, and pattern completion, which enables the retrieval of complete memories from partial stimuli [19,76]. The theory suggests that pattern separation is primarily accomplished in the memory encoding process, which starts with the neocortex receiving and processing perceptual stimuli into more easily manipulatable, likely higher-level, features, which are then routed through the parahippocampal regions (PHR) to be indexed by the hippocampus.When they reach the hippocampus, salient signals are included in the hippocampal index and associated with each other. After the memory encoding process is completed, pattern completion drives the memory retrieval process whenever the hippocampus receives partial perceptual signals from the PHR pipeline.The hippocampus then leverages its context-dependent memory system, thought to be implemented through a densely connected network of neurons in the CA3 sub-region [76], to identify complete and relevant memories within the hippocampal index and route them back through the PHR for simulation in the neocortex.Thus, this complex process allows for new information to be integrated by changing only the hippocampal index instead of updating neocortical representations.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.08846153846153847,
+      "gold_match": false
+    },
+    {
+      "rank": 10,
+      "chunk_id": "2210.03629::s016::c-prompts::c003",
+      "score": 0.27737468,
+      "document_id": "2210.03629",
+      "section_title": "C PROMPTS",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.0625,
+      "gold_match": false
+    },
+    {
+      "rank": 11,
+      "chunk_id": "1910.10683::s049::original-input::c000",
+      "score": 0.2721033,
+      "document_id": "1910.10683",
+      "section_title": "Original input:",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": false
+    },
+    {
+      "rank": 12,
+      "chunk_id": "2112.04426::s028::b-2-baseline-to-re-t-ro-model-fine-tuning::c000",
+      "score": 0.2659705,
+      "document_id": "2112.04426",
+      "section_title": "B.2. Baseline to Re t ro model fine-tuning",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 13,
+      "chunk_id": "2212.10509::s019::g-prompts::c000",
+      "score": 0.2644493,
+      "document_id": "2212.10509",
+      "section_title": "G Prompts",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 14,
+      "chunk_id": "2210.03629::s018::ok-go-to-fridge-1::c000",
+      "score": 0.25597823,
+      "document_id": "2210.03629",
+      "section_title": "OK. > go to fridge 1",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "gold_match": false
+    },
+    {
+      "rank": 15,
+      "chunk_id": "2306.07174::s006::experiments::c000",
+      "score": 0.6330225,
+      "document_id": "2306.07174",
+      "section_title": "Experiments",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "gold_match": false
+    },
+    {
+      "rank": 16,
+      "chunk_id": "2205.14135::s030::algorithm-3-standard-attention-backward-pass::c000",
+      "score": 0.24975608,
+      "document_id": "2205.14135",
+      "section_title": "Algorithm 3 Standard Attention Backward Pass",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "gold_match": false
+    },
+    {
+      "rank": 17,
+      "chunk_id": "2306.07174::s008::long-context-language-modeling::c000",
+      "score": 0.60417664,
+      "document_id": "2306.07174",
+      "section_title": "Long-Context Language Modeling",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "gold_match": false
+    },
+    {
+      "rank": 18,
+      "chunk_id": "2104.08691::s013::conclusion::c000",
+      "score": 0.2495762,
+      "document_id": "2104.08691",
+      "section_title": "Conclusion",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "gold_match": false
+    },
+    {
+      "rank": 19,
+      "chunk_id": "2306.07174::s010::ablation-studies::c000",
+      "score": 0.5857411,
+      "document_id": "2306.07174",
+      "section_title": "Ablation Studies",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.04,
+      "gold_match": false
+    },
+    {
+      "rank": 20,
+      "chunk_id": "2205.14135::s031::the-full::c000",
+      "score": 0.2450512,
+      "document_id": "2205.14135",
+      "section_title": "The full",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.04,
+      "gold_match": false
+    },
+    {
+      "rank": 21,
+      "chunk_id": "1910.10683::s050::original-target-1::c000",
+      "score": 0.24367933,
+      "document_id": "1910.10683",
+      "section_title": "Original target: 1",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "gold_match": false
+    },
+    {
+      "rank": 22,
+      "chunk_id": "2306.07174::s007::training-setup::c000",
+      "score": 0.578417,
+      "document_id": "2306.07174",
+      "section_title": "Training Setup",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "gold_match": false
+    },
+    {
+      "rank": 23,
+      "chunk_id": "2212.10509::s019::g-prompts::c001",
+      "score": 0.2397414,
+      "document_id": "2212.10509",
+      "section_title": "G Prompts",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "gold_match": false
+    },
+    {
+      "rank": 24,
+      "chunk_id": "2112.04426::s001::introduction::c000",
+      "score": 0.57795787,
+      "document_id": "2112.04426",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "gold_match": false
+    },
+    {
+      "rank": 25,
+      "chunk_id": "2212.10509::s016::d-additional-cot-generation-examples::c000",
+      "score": 0.23914874,
+      "document_id": "2212.10509",
+      "section_title": "D Additional CoT Generation Examples",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "gold_match": false
+    },
+    {
+      "rank": 26,
+      "chunk_id": "1901.02860::s000::abstract::c000",
+      "score": 0.57566214,
+      "document_id": "1901.02860",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "gold_match": false
+    },
+    {
+      "rank": 27,
+      "chunk_id": "2205.10625::s024::amply-bestow-maryland-edited-blowing-prosperous::c000",
+      "score": 0.2390739,
+      "document_id": "2205.10625",
+      "section_title": "\"amply, bestow, maryland, edited, blowing, prosperous\"",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "gold_match": false
+    },
+    {
+      "rank": 28,
+      "chunk_id": "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+      "score": 0.5685037,
+      "document_id": "1901.02860",
+      "section_title": "Segment-Level Recurrence with State Reuse",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "gold_match": false
+    },
+    {
+      "rank": 29,
+      "chunk_id": "2210.11416::s033::input-text::c000",
+      "score": 0.23889461,
+      "document_id": "2210.11416",
+      "section_title": "Input text",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "gold_match": false
+    },
+    {
+      "rank": 30,
+      "chunk_id": "2212.09146::s010::retriever-augmented-language-models::c000",
+      "score": 0.5678737,
+      "document_id": "2212.09146",
+      "section_title": "Retriever-Augmented Language Models",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "gold_match": false
+    }
+  ],
+  "recall_at_15": {
+    "k": 15,
+    "golden_found": [
+      "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "2306.07174::s004::residual-sidenet::c000",
+      "2306.07174::s005::memory-retrieval-and-fusion::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured"
+  },
+  "recall_at_30": {
+    "k": 30,
+    "golden_found": [
+      "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "2306.07174::s004::residual-sidenet::c000",
+      "2306.07174::s005::memory-retrieval-and-fusion::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 9,
+      "relevant_found": [
+        "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+        "2306.07174::s004::residual-sidenet::c000",
+        "2306.07174::s005::memory-retrieval-and-fusion::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 9,
+      "precision": 0.3333333333333333,
+      "recall": 1.0,
+      "f1": 0.5,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 5,
+      "aggregation": "unique union across all decomposed subqueries"
+    },
+    "dense_at_20_union": {
+      "k": 39,
+      "relevant_found": [
+        "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+        "2306.07174::s004::residual-sidenet::c000",
+        "2306.07174::s005::memory-retrieval-and-fusion::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 39,
+      "precision": 0.07692307692307693,
+      "recall": 1.0,
+      "f1": 0.14285714285714288,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 20,
+      "aggregation": "unique union across all decomposed subqueries"
+    }
+  },
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "2306.07174::s004::residual-sidenet::c000",
+      "2306.07174::s005::memory-retrieval-and-fusion::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 30,
+    "precision": 0.1,
+    "recall": 1.0,
+    "f1": 0.18181818181818182,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.8333333333333333,
+    "mrr_definition": "reciprocal rank of the first golden chunk within top 30; zero if none",
+    "dcg_definition": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks"
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.1,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.8333333333333333,
+    "chunk_f1_at_30": 0.18181818181818182,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "run_provider": "nvidia",
+  "checkpoint_signature": "3ab40a08e335c8d796cd600d1cbbb1a8a5f15b96ec0429e0e07886b8b45e4c7b",
+  "checkpoint_status": "complete"
+}

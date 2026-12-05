@@ -1,0 +1,1019 @@
+{
+  "query_identifier": "cross_030",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_030 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Large cached key-value memories raise a serving-memory problem. How does a paged KV cache relate?",
+  "decomposition_provider": "nvidia",
+  "decomposition": {
+    "subqueries": [
+      {
+        "subquery": "Large cached key-value memories raise a serving-memory problem",
+        "expand": false,
+        "reason": "The terminology is specific to the domain and precise.",
+        "expanded_query": null
+      },
+      {
+        "subquery": "How does a paged KV cache relate",
+        "expand": false,
+        "reason": "The question asks for a relationship, and 'paged KV cache' is precise terminology.",
+        "expanded_query": null
+      }
+    ]
+  },
+  "gold_chunk_ids": [
+    "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+    "2306.07174::s005::memory-retrieval-and-fusion::c000",
+    "2309.06180::s009::pagedattention::c000",
+    "2309.06180::s010::kv-cache-manager::c000",
+    "2309.06180::s001::introduction::c000"
+  ],
+  "golden_chunk_count": 5,
+  "candidate_summary": {
+    "unique_candidate_count": 28,
+    "golden_found": [
+      "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "2306.07174::s005::memory-retrieval-and-fusion::c000",
+      "2309.06180::s001::introduction::c000",
+      "2309.06180::s009::pagedattention::c000",
+      "2309.06180::s010::kv-cache-manager::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured"
+  },
+  "retrieval": {
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false,
+    "metric_definitions": {
+      "chunk_precision_at_30": "golden chunks among distinct returned top-30 chunks; unlabeled results are treated as non-matches",
+      "chunk_recall_at_30": "golden chunks in top 30 divided by the distinct golden chunk count",
+      "chunk_f1_at_30": "harmonic mean of chunk precision@30 and chunk recall@30",
+      "mrr_at_30": "reciprocal rank of the first golden chunk within top 30; zero if none",
+      "dcg_at_30": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks",
+      "dcg_relevance": "binary: 1 for a golden chunk, 0 otherwise",
+      "raw_candidate_metrics": "BM25@5 and dense@20 per subquery; union metrics combine unique chunks across subqueries"
+    }
+  },
+  "subqueries": [
+    {
+      "subquery": "Large cached key-value memories raise a serving-memory problem",
+      "expand": false,
+      "reason": "The terminology is specific to the domain and precise.",
+      "expanded_query": null,
+      "retrieval_query": "Large cached key-value memories raise a serving-memory problem",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "567716f1-e1f6-5d1e-a332-c3e61c363c4c",
+            "score": 23.40601,
+            "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+            "document_id": "2306.07174",
+            "section_title": "Language Models Augmented with Long-Term Memory",
+            "section_index": 3,
+            "chunk_index": 0,
+            "token_count": 1267,
+            "overlap_prev_tokens": 0,
+            "text": "Here, we focus on the high-level problem setup and defer more component details to later sections.Given its wide adoption for pretrained LLMs, our LONGMEM model is built on the Transformer architecture [VSP + 17].For LONGMEM, there are three key components: the frozen backbone LLM, SideNet, and Cache Memory Bank.As most existing pretrained LLMs can only take a fix-sized input, only the input segment of a long sequence (e.g., a book) that can fit in the length limit is denoted as the current input as done for most existing autoregressive language models.Those previous segments that can not fit are denoted as previous inputs, which are used for memory augmentations.To tap into the learned knowledge of the pretrained LLM, both previous and current inputs are encoded using the frozen backbone LLM but different representations are extracted.For previous inputs, the key-value pairs from the Transformer self-attention at m-th layer are stored in Cache Memory Bank, whereas the hidden states from each LLM decoder layer for the current inputs are retained and transferred to SideNet.For each current input token, top relevant key-value vector pairs are retrieved as memory augmentations for language modeling.The SideNet module can be viewed as an efficient adaption model that is trained to fuse the current input context and relevant cached previous contexts in the decoupled memory. Formally, for a fix-sized input text sequence {x i } |x| i=1 (the current input), LONGMEM first performs a forward pass using the backbone LLM (marked in Blue in Figure 2) without any gradient calculation.The embedding layer of the backbone LLM first encodes the input {x i } |x| i=1 into embedding space and outputs the initial hidden states, H 0 LLM ∈ R |x|×E , where E is the hidden dimension.Then each successive Transformer decoder layer of the frozen backbone LLM computes the new hidden states using the hidden states from the previous layer, H l ′ LLM = f θ l ′ LLM (H l ′ -1 LLM ), ∀l ′ ∈ [1, L ′ ] and L ′ is the total # layers for the backbone LLM.During the forward pass with the backbone LLM for all previous inputs, the key-value pairs used for self-attention at the m-th Transformer decoder layer are stored in Cached Memory Bank (marked in Orange in Upper-Left corner of Figure2), which are later recalled as memory augmentations for future inputs. Cached Memory Bank is a cached head-wise vector queue Z k , Z v ∈ R H×M ×d , which maintains attention key-value pairs of latest M previous inputs K, V ∈ R H×|x|×d , where H, d denotes the number of attention heads and per-head dimension respectively.After memory retrieval and fusion ( §2.3), the memory bank removes the key-value pairs of the oldest sequences and appends the current sequences to the cached vector bank.Thus such an update mechanism ensures the language modeling causality at the sequences level and enables the memory bank to always keep records of the nearest previous context for the current inputs. After the forward pass with the backbone LLM, the SideNet module then takes all current input hidden states from the backbone LLM {H l ′ LLM } L ′ l ′ =1 and the past key-value pairs in Cached Memory Bank for computing memory-augmented representations.Specifically, our SideNet of LONGMEM consists of (L -1) normal Transformer decoder layers and one special memory-augmented decoder layer.For efficient purposes, we mainly consider the case where #layers L of the SideNet is smaller than that of the backbone LLM, i.e., L < L ′ .Our SideNet encodes H 0 into memory-augmented contextual representation via (L -1) normal Transformer decoder layers and a special memory-augmented layer. The memory-augmented layer is an extension of the vanilla Transformer decoder layer that takes a memory-augmented input, including both top relevant key-value pairs in memory and the hidden states from the current input.Here, the cached key-value pairs are recalled using a token-based memory retrieval module ( §2.3).For each current input token, the memory retrieval module s rt (:) retrieves top-K relevant key-value pairs in the memory bank { k ij , v ij } K j=1 = s rt (x i ). Then SideNet computes the output using the memory-augmented input, H ms Side = f θMem (H ms-1 Side , {{ k ij , v ij } K j=1 } |x| i=1 ), where m s is the layer index where we inject the memory-augmentation layer. Finally, the token probability is computed using the last SideNet hidden states P ( x i |x 1 , • • • , x i-1 ) = softmax(W H L ) , where W is the frozen output embedding weight shared by both the backbone LLM and SideNet.We perform a memory-augmented adaptation training for LONGMEM to utilize the decoupled memory.Following the generative unsupervised pre-training [RNSS18], the training objective of LONGMEM is the standard left-to-right language modeling objective, which maximizes the likelihood of the next token based on the left context: max x∈D |x| i=1 log P (x i |x 1 , • • • , x i-1 ), where x is a randomly sampled sentence from the pre-training text corpus D.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "125ab50d-fc4d-515d-ae82-bb0a40679dea",
+            "score": 22.663769,
+            "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+            "document_id": "2306.07174",
+            "section_title": "Memory Retrieval and Fusion",
+            "section_index": 5,
+            "chunk_index": 0,
+            "token_count": 720,
+            "overlap_prev_tokens": 0,
+            "text": "The long-term memory capability of LONGMEM is achieved via a memory-augmentation module for retrieval and fusion. Token-to-Chunk Memory Retrieval.Instead of performing token-to-token retrieval, we focus on token-to-chunk retrieval for acceleration and integrity.A text-chunk refers to an n-gram structure of chunk-size csz number of contiguous tokens.The memory bank stores cached key-value pairs at the level of token chunks.We divide the memory bank into M/csz attention key-value paired chunks and use the mean-pooled vector on the chunk-size dimension to get the key vector for retrieval.Then we retrieve the top-(K/csz) attention key-value chunks w.r.t the dot product between the attention query of the current input token and the mean-pooled attention key of a candidate chunk.Finally, we squeeze the chunk-size dimension for retrieved key-value paired chunks and flatten them into K key-value pairs at token-level { K j , V j } K j=1 .Adopting token-to-chunk retrieval reduces the size of the retrieval index and accelerates the process.Meanwhile, the retrieval accuracy can be further improved, which is also observed in [LGW + 23] and [BMH + 21].The hyperparameter chunk-size csz controls the granularity of retrieved contexts, which can be empirically adjusted based on downstream tasks.For instance, in-context learning requires more fine-grained label tokens from demonstration examples cached in memory, where a smaller csz is helpful. Memory Fusion.The memory fusion is performed within a special memory-augmented layer.As the conventional Transformer decoder layer uses the multi-head self-attention [VSP + 17], we follow [WRHS22] to extend it to a joint-attention mechanism and propose a long-term memory fusion process to enable each token to attend on both local contexts and retrieved memory contexts.With the head-wise hidden state output from previous layer H l-1 ∈ R |x|×d and the corresponding retrieved attention key-value pairs are { K i , V i } |x| i=1 ∈ R |x|×K×d , the output hidden state for the l-th memory-augmented layer H l is computed as: A = softmax( QK T √ d )V, M = Concat{softmax( Q i K T i √ d ) V i } |x| i=1 ,(2) H l = sigmoid(g) • A + (1 -sigmoid(g)) • M,(3) where Q, K, V, A, M ∈ R |x|×d , K is the number of retrieved attention key-value pairs in cached memory for each token, and g is a trainable head-wise gating vector.The hidden state output from previous layer H (l-1) is linearly projected into attention queries, keys, and values Q, K, V separately via three matrices W Q , W K , W V ∈ R d×d . It is worth noting that the retrieved attention key-value pairs in cached memory are distinct to each token.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "b73927bc-d54d-5ede-973a-8ee2454eafe3",
+            "score": 22.151775,
+            "chunk_id": "2309.06180::s000::abstract::c000",
+            "document_id": "2309.06180",
+            "section_title": "Abstract",
+            "section_index": 0,
+            "chunk_index": 0,
+            "token_count": 258,
+            "overlap_prev_tokens": 0,
+            "text": "High throughput serving of large language models (LLMs) requires batching sufficiently many requests at a time.However, existing systems struggle because the key-value cache (KV cache) memory for each request is huge and grows and shrinks dynamically.When managed inefficiently, this memory can be significantly wasted by fragmentation and redundant duplication, limiting the batch size.To address this problem, we propose PagedAttention, an attention algorithm inspired by the classical virtual memory and paging techniques in operating systems.On top of it, we build vLLM, an LLM serving system that achieves (1) near-zero waste in KV cache memory and (2) flexible sharing of KV cache within and across requests to further reduce memory usage.Our evaluations show that vLLM improves the throughput of popular LLMs by 2-4× with the same level of latency compared to the state-of-the-art systems, such as FasterTransformer and Orca.The improvement is more pronounced with longer sequences, larger models, and more complex decoding algorithms.vLLM's source code is publicly available at https://github.com/vllm-project/vllm.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "572c3833-224e-5b4e-9354-d8c4759eaa0e",
+            "score": 21.592125,
+            "chunk_id": "2306.07174::s001::introduction::c000",
+            "document_id": "2306.07174",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1474,
+            "overlap_prev_tokens": 0,
+            "text": "Large language models (LLMs) have revolutionized natural language processing with great successes in advancing the state-of-the-art on various understanding and generation tasks [DCLT19, RWC + 19, LOG + 19, YDY + 19, BMR + 20, RSR + 20].Most LLMs benefit from self-supervised training over large corpora via harvesting knowledge from fix-sized local context, showing emergent abilities, e.g., zero-shot prompting [RWC + 19], in-context learning [BMR + 20], and Chain-of-Thought (CoT) reasoning [WWS + 22].Nevertheless, the input length limit of existing LLMs prevents them from generalizing to real-world scenarios where the capability of processing long-form information beyond a fix-sized session is critical, e.g., long horizontal planning. To address the length limit issue, the most straightforward method is to simply scale up the input context length.For instance, GPT-3 [BMR + 20] increases the input length from 1k of GPT-2 [RWC + 19] to 2k tokens for capturing better long-range dependencies.However, this approach typically incurs computation-intensive training from scratch and the in-context dense attention is still heavily constrained by the quadratic computation complexity of Transformer self-attention [VSP + 17].Another recent line of work [BPC20, ZGD + 20] instead focuses on developing in-context sparse attention to avoid the quadratic cost of self-attention, which still largely requires training from scratch.In contrast, the prominent work, Memorizing Transformer (MemTRM) [WRHS22], approximates in-context Figure 1: Overview of the memory caching and retrieval flow of LONGMEM.The long text sequence is split into fix-length segments, then each segment is forwarded through large language models and the attention key and value vectors of m-th layer are cached into the long-term memory bank.For future inputs, via attention query-key based retrieval, the top-k attention key-value pairs of long-term memory are retrieved and fused into language modeling.sparse attention via dense attention over both in-context tokens and memorized tokens retrieved from a non-differentiable memory for Transformers.Thus, MemTRM scales up the resulting language model to handle up to 65k tokens and achieves substantial perplexity gains in modeling full-length books or long papers.However, MemTRM faces the memory staleness challenge during training due to its coupled memory design, which uses a single model for encoding memory and fusing memory for language modeling.In other words, as the model parameters are updated, cached older representations in memory may have distributional shifts from those from the latest model, thereby limiting the effectiveness of the memory augmentation. In this paper, we propose a framework for Language Models Augmented with Long-Term Memory (LONGMEM), which enables language models to cache long-form previous context or knowledge into the non-differentiable memory bank, and further take advantage of them via a decoupled memory module to address the memory staleness problem.To achieve decoupled memory, we design a novel residual side-network (SideNet).Paired attention keys and values of the previous context are extracted using a frozen backbone LLM into the memory bank.In the memory-augmented layer of the SideNet, the generated attention query of the current input is used to retrieve cached (keys, values) of previous contexts from the memory, and the corresponding memory augmentations are then fused into learned hidden states via a joint-attention mechanism.Furthermore, newly designed cross-network residual connections between the SideNet and the frozen backbone LLM enable better knowledge transfer from the pretrained backbone LLM.By continually training the residual SideNet to retrieve and fuse memory-augmented long-context, the pre-trained LLM can be adapted to leverage long-contextual memory for improved modeling.The detailed memory cache, retrieval and fusion process is illustrated in Figure 1. Our decoupled memory design leads to two main benefits.First, our proposed architecture decouples the process of encoding previous inputs into memory and the process of memory retrieval and fusion by decoupled frozen backbone LLM and SideNet.In this way, the backbone LLM only works as the long-context knowledge encoder, while the residual SideNet works as the memory retriever and reader, which effectively resolves the issue of memory staleness.Second, directly adapting the entire LLM with memory augmentations is computationally inefficient, and also suffers from catastrophic forgetting.As the backbone LLM is frozen during the efficient memory-augmented adaptation stage, LONGMEM can not only tap into the pretrained knowledge but also avoid catastrophic forgetting. LONGMEM is capable of taking various types of long-form text and knowledge into the memory bank based on downstream tasks.Here, we consider two representative cases, language modeling with full-length book contexts, and memory-augmented in-context learning with thousands of task-relevant demonstration examples.Specifically, we evaluate the effectiveness of the proposed LONGMEM on various long-text language modeling, and memory-augmented in-context learning for language understanding.Experimental results demonstrate that our model consistently outperforms the strong baselines in terms of long-text modeling and in-context learning abilities.Our method substantially LLM Decoder Layer SideNet Layer SideNet MemAug Layer Embedding Layer Memory Retrieval and Fusion Memory Fusion Language Model Head LLM Decoder Layer Cached Memory Bank with Key, Value Pairs Token-to-Chunk Retrieval e f g h f g h i Current Inputs Cached Memory Bank with Key, Value Pairs Frozen Layer Trainable Layer Residual Figure 2: Overview of LONGMEM architecture.\"MemAug\" represents Memory-Augmented Layer.improves LLM's long-context language modeling capabilities by -1.38∼-1.62perplexity over different length splits of Gutenberg-2022 corpus.Remarkably, our model achieves the state-of-the-art performance of 40.5% identification accuracy on ChapterBreak, a challenging long-context modeling benchmark, significantly surpassing existing strong x-former baselines.Lastly, with 2k demonstration examples in memory, LONGMEM shows pronounced in-context learning improvements on popular NLU tasks, compared with MemTRM and non-memory-augmented baselines.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "956458e9-84b3-53b2-beae-76d696ed3f76",
+            "score": 20.973251,
+            "chunk_id": "2002.08909::s019::scalable-grounded-neural-memory::c000",
+            "document_id": "2002.08909",
+            "section_title": "Scalable grounded neural memory",
+            "section_index": 19,
+            "chunk_index": 0,
+            "token_count": 163,
+            "overlap_prev_tokens": 0,
+            "text": "The document index can be viewed as a memory where the keys are the document embeddings.From this view, our work share motivations with works such as product key memory (Lample et al., 2019), which enables sub-linear memory access in a memory network (Weston et al., 2014;Graves et al., 2014;Sukhbaatar et al., 2015), allowing these scalable memory layers to be integrated into large language models.One main difference is that our memories are grounded-each memory is associated with a document rather than unnamed value vectors.This level of interpretability is crucial for applications like Open-QA, where users would require provenance for a predicted answer to be trustworthy.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2309.06180::s007::memory-management-in-existing-systems::c000",
+            "score": 0.5976149,
+            "document_id": "2309.06180",
+            "section_title": "Memory Management in Existing Systems"
+          },
+          {
+            "chunk_id": "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+            "score": 0.59495294,
+            "document_id": "2309.06180",
+            "section_title": "Memory Challenges in LLM Serving"
+          },
+          {
+            "chunk_id": "2309.06180::s001::introduction::c000",
+            "score": 0.54699916,
+            "document_id": "2309.06180",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2309.06180::s030::conclusion::c000",
+            "score": 0.54674625,
+            "document_id": "2309.06180",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2309.06180::s000::abstract::c000",
+            "score": 0.54484284,
+            "document_id": "2309.06180",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2309.06180::s010::kv-cache-manager::c000",
+            "score": 0.53651595,
+            "document_id": "2309.06180",
+            "section_title": "KV Cache Manager"
+          },
+          {
+            "chunk_id": "2306.07174::s010::ablation-studies::c000",
+            "score": 0.5138413,
+            "document_id": "2306.07174",
+            "section_title": "Ablation Studies"
+          },
+          {
+            "chunk_id": "2309.06180::s028::discussion::c000",
+            "score": 0.50480473,
+            "document_id": "2309.06180",
+            "section_title": "Discussion"
+          },
+          {
+            "chunk_id": "2002.08909::s019::scalable-grounded-neural-memory::c000",
+            "score": 0.503657,
+            "document_id": "2002.08909",
+            "section_title": "Scalable grounded neural memory"
+          },
+          {
+            "chunk_id": "2309.06180::s008::method::c000",
+            "score": 0.5023359,
+            "document_id": "2309.06180",
+            "section_title": "Method"
+          },
+          {
+            "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+            "score": 0.5016707,
+            "document_id": "2306.07174",
+            "section_title": "Language Models Augmented with Long-Term Memory"
+          },
+          {
+            "chunk_id": "2309.06180::s029::related-work::c000",
+            "score": 0.49449188,
+            "document_id": "2309.06180",
+            "section_title": "Related Work"
+          },
+          {
+            "chunk_id": "2306.07174::s001::introduction::c000",
+            "score": 0.49212855,
+            "document_id": "2306.07174",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2309.06180::s009::pagedattention::c000",
+            "score": 0.48942947,
+            "document_id": "2309.06180",
+            "section_title": "PagedAttention"
+          },
+          {
+            "chunk_id": "2309.06180::s013::scheduling-and-preemption::c000",
+            "score": 0.48749724,
+            "document_id": "2309.06180",
+            "section_title": "Scheduling and Preemption"
+          },
+          {
+            "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+            "score": 0.48613018,
+            "document_id": "2306.07174",
+            "section_title": "Memory Retrieval and Fusion"
+          },
+          {
+            "chunk_id": "2309.06180::s011::decoding-with-pagedattention-and-vllm::c000",
+            "score": 0.47297892,
+            "document_id": "2309.06180",
+            "section_title": "Decoding with PagedAttention and vLLM"
+          },
+          {
+            "chunk_id": "2306.07174::s011::conclusion::c000",
+            "score": 0.46677434,
+            "document_id": "2306.07174",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2405.14831::s002::hipporag::c000",
+            "score": 0.46191338,
+            "document_id": "2405.14831",
+            "section_title": "HippoRAG"
+          },
+          {
+            "chunk_id": "2405.14831::s001::introduction::c000",
+            "score": 0.4597875,
+            "document_id": "2405.14831",
+            "section_title": "Introduction"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [
+            "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+            "2306.07174::s005::memory-retrieval-and-fusion::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 5,
+          "precision": 0.4,
+          "recall": 0.4,
+          "f1": 0.4000000000000001,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+            "2306.07174::s005::memory-retrieval-and-fusion::c000",
+            "2309.06180::s001::introduction::c000",
+            "2309.06180::s009::pagedattention::c000",
+            "2309.06180::s010::kv-cache-manager::c000"
+          ],
+          "relevant_count": 5,
+          "retrieved_count": 20,
+          "precision": 0.25,
+          "recall": 1.0,
+          "f1": 0.4,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    },
+    {
+      "subquery": "How does a paged KV cache relate",
+      "expand": false,
+      "reason": "The question asks for a relationship, and 'paged KV cache' is precise terminology.",
+      "expanded_query": null,
+      "retrieval_query": "How does a paged KV cache relate",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "6df4fa37-d287-5a06-8f85-0d2ad7880e50",
+            "score": 26.039768,
+            "chunk_id": "2309.06180::s008::method::c000",
+            "document_id": "2309.06180",
+            "section_title": "Method",
+            "section_index": 8,
+            "chunk_index": 0,
+            "token_count": 244,
+            "overlap_prev_tokens": 0,
+            "text": "In this work, we develop a new attention algorithm, Page-dAttention, and build an LLM serving engine, vLLM, to tackle the challenges outlined in §3.The architecture of vLLM is shown in Fig. 4. vLLM adopts a centralized scheduler to coordinate the execution of distributed GPU workers.The KV cache manager effectively manages the KV cache in a paged fashion, enabled by PagedAttention.Specifically, the KV cache manager manages the physical KV cache memory on the GPU workers through the instructions sent by the centralized scheduler. Next, We describe the PagedAttention algorithm in §4.1.With that, we show the design of the KV cache manager in §4.2 and how it facilitates PagedAttention in §4.3, respectively.Then, we show how this design facilitates effective memory management for various decoding methods ( §4.4) and handles the variable length input and output sequences ( §4.5).Finally, we show how the system design of vLLM works in a distributed setting ( §4.6).",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "d290efbd-1a0d-548d-a2c8-3da0b97b9de1",
+            "score": 22.398983,
+            "chunk_id": "2309.06180::s030::conclusion::c000",
+            "document_id": "2309.06180",
+            "section_title": "Conclusion",
+            "section_index": 30,
+            "chunk_index": 0,
+            "token_count": 131,
+            "overlap_prev_tokens": 0,
+            "text": "This paper proposes PagedAttention, a new attention algorithm that allows attention keys and values to be stored in non-contiguous paged memory, and presents vLLM, a high-throughput LLM serving system with efficient memory management enabled by PagedAttention.Inspired by operating systems, we demonstrate how established techniques, such as virtual memory and copy-on-write, can be adapted to efficiently manage KV cache and handle various decoding algorithms in LLM serving.Our experiments show that vLLM achieves 2-4× throughput improvements over the state-of-the-art systems.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "3aae1c2f-06b5-5877-abf9-17fab2adee8e",
+            "score": 18.399014,
+            "chunk_id": "2309.06180::s011::decoding-with-pagedattention-and-vllm::c000",
+            "document_id": "2309.06180",
+            "section_title": "Decoding with PagedAttention and vLLM",
+            "section_index": 11,
+            "chunk_index": 0,
+            "token_count": 903,
+            "overlap_prev_tokens": 0,
+            "text": "Next, we walk through an example, as in Fig. 6, to demonstrate how vLLM executes PagedAttention and manages the memory during the decoding process of a single input sequence: 1 ○ As in OS's virtual memory, vLLM does not require reserving the memory for the maximum possible generated sequence length initially.Instead, it reserves only the necessary KV blocks to accommodate the KV cache generated during prompt computation.In this case, The prompt has 7 tokens, so vLLM maps the first 2 logical KV blocks (0 and 1) to 2 physical KV blocks (7 and 1, respectively).In the prefill step, vLLM generates the KV cache of the prompts and the first output token with a conventional self-attention algorithm (e.g., [13]).vLLM then stores the KV cache of the first 4 tokens in logical block 0 and the following 3 tokens in logical block 1.The remaining slot is reserved for the subsequent autoregressive generation phase. 2 ○ In the first autoregressive decoding step, vLLM generates the new token with the PagedAttention algorithm on physical blocks 7 and 1.Since one slot remains available in the last logical block, the newly generated KV cache is stored there, and the block table's #filled record is updated. 3 ○ At the second decoding step, as the last logical block is full, vLLM stores the newly generated KV cache in a new logical block; vLLM allocates a new physical block (physical block 3) for it and stores this mapping in the block table. Globally, for each decoding iteration, vLLM first selects a set of candidate sequences for batching (more in §4.5), and allocates the physical blocks for the newly required logical blocks.Then, vLLM concatenates all the input tokens of the current iteration (i.e., all tokens for prompt phase Four score and seven years ago our fathers brought Block 0 Block 1 Block 2 Block 3 years ago our fathers of times brought It was the best Four score and seven Physical KV blocks Block 0 Block 1 Block 2 Block 3 Block 4 Block 5 Block 6 Block 7 Block 8 Logical KV blocks It was the best of times Block 0 Block 1 Block 2 Logical KV blocks Request A Request B Figure 7. Storing the KV cache of two requests at the same time in vLLM.requests and the latest tokens for generation phase requests) as one sequence and feeds it into the LLM.During LLM's computation, vLLM uses the PagedAttention kernel to access the previous KV cache stored in the form of logical KV blocks and saves the newly generated KV cache into the physical KV blocks.Storing multiple tokens within a KV block (block size > 1) enables the PagedAttention kernel to process the KV cache across more positions in parallel, thus increasing the hardware utilization and reducing latency.However, a larger block size also increases memory fragmentation.We study the effect of block size in §7.2. Again, vLLM dynamically assigns new physical blocks to logical blocks as more tokens and their KV cache are generated.As all the blocks are filled from left to right and a new physical block is only allocated when all previous blocks are full, vLLM limits all the memory wastes for a request within one block, so it can effectively utilize all the memory, as shown in Fig. 2.This allows more requests to fit into memory for batching-hence improving the throughput.Once a request finishes its generation, its KV blocks can be freed to store the KV cache of other requests.In Fig. 7, we show an example of vLLM managing the memory for two sequences.The logical blocks of the two sequences are mapped to different physical blocks within the space reserved by the block engine in GPU workers.The neighboring logical blocks of both sequences do not need to be contiguous in physical GPU memory and the space of physical blocks can be effectively utilized by both sequences.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "f4bab974-333c-5804-954b-0e44fd8d367a",
+            "score": 17.58322,
+            "chunk_id": "2309.06180::s009::pagedattention::c000",
+            "document_id": "2309.06180",
+            "section_title": "PagedAttention",
+            "section_index": 9,
+            "chunk_index": 0,
+            "token_count": 578,
+            "overlap_prev_tokens": 0,
+            "text": "To address the memory challenges in §3, we introduce Page-dAttention, an attention algorithm inspired by the classic idea of paging [25] in operating systems.Unlike the traditional attention algorithms, PagedAttention allows storing continuous keys and values in non-contiguous memory space.Specifically, PagedAttention partitions the KV cache of each sequence into KV blocks.Each block contains the key and value vectors for a fixed number of tokens, 1 which we denote as KV 1 In Transformer, each token has a set of key and value vectors across layers and attention heads within a layer.All the key and value vectors can be managed together within a single KV block, or the key and value vectors at different heads and layers can each have a separate block and be managed in separate block tables.The two designs have no performance difference and we choose the second one for easy implementation. 𝐴 𝑖 𝑗 = exp(𝑞 ⊤ 𝑖 𝐾 𝑗 / √ 𝑑) ⌈𝑖/𝐵 ⌉ 𝑡 =1 exp(𝑞 ⊤ 𝑖 𝐾 𝑡 1/ √ 𝑑) , 𝑜 𝑖 = ⌈𝑖/𝐵 ⌉ ∑︁ 𝑗=1 𝑉 𝑗 𝐴 ⊤ 𝑖 𝑗 ,(4) where = ( ,( -1)+1 , . . ., , ) is the row vector of attention score on -th KV block. During the attention computation, the PagedAttention kernel identifies and fetches different KV blocks separately.We show an example of PagedAttention in Fig. 5: The key and value vectors are spread across three blocks, and the three blocks are not contiguous on the physical memory.At each time, the kernel multiplies the query vector of the query token (\"forth\") and the key vectors in a block (e.g., key vectors of \"Four score and seven\" for block 0) to compute the attention score , and later multiplies with the value vectors in a block to derive the final attention output . In summary, the PagedAttention algorithm allows the KV blocks to be stored in non-contiguous physical memory, which enables more flexible paged memory management in vLLM.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "20eb2563-dc76-5219-94dd-e971b6a8ee59",
+            "score": 17.483397,
+            "chunk_id": "2309.06180::s001::introduction::c000",
+            "document_id": "2309.06180",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1885,
+            "overlap_prev_tokens": 0,
+            "text": "The emergence of large language models (LLMs) like GPT [5,37] and PaLM [9] have enabled new applications such as programming assistants [6,18] and universal chatbots [19,35] that are starting to profoundly impact our work and daily routines.Many cloud companies [34,44] are racing to provide these applications as hosted services.However, running these applications is very expensive, requiring a large number of hardware accelerators such as GPUs.According to recent estimates, processing an LLM request can be 10× more expensive than a traditional keyword query [43].Given these high costs, increasing the throughput-and hence reducing NVIDIA A100 40GB Parameters (26GB, 65%) KV Cache (>30%) Others 20 30 40 Memory usage (GB) Parameter size Existing systems vLLM 0 10 20 30 40 Batch size (# requests) 0 0.4k 0.8k 1.2k Throughput (token/s) Figure 1.Left: Memory layout when serving an LLM with 13B parameters on NVIDIA A100.The parameters (gray) persist in GPU memory throughout serving.The memory for the KV cache (red) is (de)allocated per serving request. A small amount of memory (yellow) is used ephemerally for activation.Right: vLLM smooths out the rapid growth curve of KV cache memory seen in existing systems [31,60], leading to a notable boost in serving throughput. the cost per request-of LLM serving systems is becoming more important.At the core of LLMs lies an autoregressive Transformer model [53].This model generates words (tokens), one at a time, based on the input (prompt) and the previous sequence of the output's tokens it has generated so far.For each request, this expensive process is repeated until the model outputs a termination token.This sequential generation process makes the workload memory-bound, underutilizing the computation power of GPUs and limiting the serving throughput. Improving the throughput is possible by batching multiple requests together.However, to process many requests in a batch, the memory space for each request should be efficiently managed.For example, Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB RAM.Approximately 65% of the memory is allocated for the model weights, which remain static during serving.Close to 30% of the memory is used to store the dynamic states of the requests.For Transformers, these states consist of the key and value tensors associated with the attention mechanism, commonly referred to as KV cache [41], which represent the context from earlier tokens to generate new output tokens in sequence.The remaining small Orca (Max) Orca (Pow2) Orca (Oracle) vLLM 0 20 40 60 80 100 KV cache usage (%) 20.4 13.3 57.3 8.9 26.8 17.9 13.6 41.6 38.2 25.2 36.6 96.3 Token states Reservation Internal frag.External frag.& Others Figure 2. Average percentage of memory wastes in different LLM serving systems during the experiment in §6.2. percentage of memory is used for other data, including activations -the ephemeral tensors created when evaluating the LLM.Since the model weights are constant and the activations only occupy a small fraction of the GPU memory, the way the KV cache is managed is critical in determining the maximum batch size.When managed inefficiently, the KV cache memory can significantly limit the batch size and consequently the throughput of the LLM, as illustrated in Fig. 1 (right). In this paper, we observe that existing LLM serving systems [31,60] fall short of managing the KV cache memory efficiently.This is mainly because they store the KV cache of a request in contiguous memory space, as most deep learning frameworks [33,39] require tensors to be stored in contiguous memory.However, unlike the tensors in the traditional deep learning workloads, the KV cache has unique characteristics: it dynamically grows and shrinks over time as the model generates new tokens, and its lifetime and length are not known a priori.These characteristics make the existing systems' approach significantly inefficient in two ways: First, the existing systems [31,60] suffer from internal and external memory fragmentation.To store the KV cache of a request in contiguous space, they pre-allocate a contiguous chunk of memory with the request's maximum length (e.g., 2048 tokens).This can result in severe internal fragmentation, since the request's actual length can be much shorter than its maximum length (e.g., Fig. 11).Moreover, even if the actual length is known a priori, the pre-allocation is still inefficient: As the entire chunk is reserved during the request's lifetime, other shorter requests cannot utilize any part of the chunk that is currently unused.Besides, external memory fragmentation can also be significant, since the preallocated size can be different for each request.Indeed, our profiling results in Fig. 2 show that only 20.4% -38.2% of the KV cache memory is used to store the actual token states in the existing systems. Second, the existing systems cannot exploit the opportunities for memory sharing.LLM services often use advanced decoding algorithms, such as parallel sampling and beam search, that generate multiple outputs per request.In these scenarios, the request consists of multiple sequences that can partially share their KV cache.However, memory sharing is not possible in the existing systems because the KV cache of the sequences is stored in separate contiguous spaces. To address the above limitations, we propose PagedAttention, an attention algorithm inspired by the operating system's (OS) solution to memory fragmentation and sharing: virtual memory with paging.PagedAttention divides the request's KV cache into blocks, each of which can contain the attention keys and values of a fixed number of tokens.In PagedAttention, the blocks for the KV cache are not necessarily stored in contiguous space.Therefore, we can manage the KV cache in a more flexible way as in OS's virtual memory: one can think of blocks as pages, tokens as bytes, and requests as processes.This design alleviates internal fragmentation by using relatively small blocks and allocating them on demand.Moreover, it eliminates external fragmentation as all blocks have the same size.Finally, it enables memory sharing at the granularity of a block, across the different sequences associated with the same request or even across the different requests. In this work, we build vLLM, a high-throughput distributed LLM serving engine on top of PagedAttention that achieves near-zero waste in KV cache memory.vLLM uses block-level memory management and preemptive request scheduling that are co-designed with PagedAttention.vLLM supports popular LLMs such as GPT [5], OPT [62], and LLaMA [52] with varying sizes, including the ones exceeding the memory capacity of a single GPU.Our evaluations on various models and workloads show that vLLM improves the LLM serving throughput by 2-4× compared to the state-of-the-art systems [31,60], without affecting the model accuracy at all.The improvements are more pronounced with longer sequences, larger models, and more complex decoding algorithms ( §4.3).In summary, we make the following contributions: • We identify the challenges in memory allocation in serving LLMs and quantify their impact on serving performance.• We propose PagedAttention, an attention algorithm that operates on KV cache stored in non-contiguous paged memory, which is inspired by the virtual memory and paging in OS. • We design and implement vLLM, a distributed LLM serving engine built on top of PagedAttention.• We evaluate vLLM on various scenarios and demonstrate that it substantially outperforms the previous state-of-theart solutions such as FasterTransformer [31] and Orca [60].",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2309.06180::s009::pagedattention::c000",
+            "score": 0.6359438,
+            "document_id": "2309.06180",
+            "section_title": "PagedAttention"
+          },
+          {
+            "chunk_id": "2309.06180::s010::kv-cache-manager::c000",
+            "score": 0.62635636,
+            "document_id": "2309.06180",
+            "section_title": "KV Cache Manager"
+          },
+          {
+            "chunk_id": "2309.06180::s008::method::c000",
+            "score": 0.5867912,
+            "document_id": "2309.06180",
+            "section_title": "Method"
+          },
+          {
+            "chunk_id": "2309.06180::s000::abstract::c000",
+            "score": 0.5708566,
+            "document_id": "2309.06180",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2309.06180::s011::decoding-with-pagedattention-and-vllm::c000",
+            "score": 0.5640323,
+            "document_id": "2309.06180",
+            "section_title": "Decoding with PagedAttention and vLLM"
+          },
+          {
+            "chunk_id": "2309.06180::s030::conclusion::c000",
+            "score": 0.5594423,
+            "document_id": "2309.06180",
+            "section_title": "Conclusion"
+          },
+          {
+            "chunk_id": "2309.06180::s016::kernel-level-optimization::c000",
+            "score": 0.5557923,
+            "document_id": "2309.06180",
+            "section_title": "Kernel-level Optimization"
+          },
+          {
+            "chunk_id": "2309.06180::s001::introduction::c000",
+            "score": 0.55314803,
+            "document_id": "2309.06180",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2309.06180::s025::kernel-microbenchmark::c000",
+            "score": 0.55279267,
+            "document_id": "2309.06180",
+            "section_title": "Kernel Microbenchmark"
+          },
+          {
+            "chunk_id": "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+            "score": 0.54010606,
+            "document_id": "2309.06180",
+            "section_title": "Memory Challenges in LLM Serving"
+          },
+          {
+            "chunk_id": "2309.06180::s028::discussion::c000",
+            "score": 0.5340626,
+            "document_id": "2309.06180",
+            "section_title": "Discussion"
+          },
+          {
+            "chunk_id": "2309.06180::s007::memory-management-in-existing-systems::c000",
+            "score": 0.51973563,
+            "document_id": "2309.06180",
+            "section_title": "Memory Management in Existing Systems"
+          },
+          {
+            "chunk_id": "2309.06180::s013::scheduling-and-preemption::c000",
+            "score": 0.5042814,
+            "document_id": "2309.06180",
+            "section_title": "Scheduling and Preemption"
+          },
+          {
+            "chunk_id": "2309.06180::s012::application-to-other-decoding-scenarios::c000",
+            "score": 0.48908222,
+            "document_id": "2309.06180",
+            "section_title": "Application to Other Decoding Scenarios"
+          },
+          {
+            "chunk_id": "2309.06180::s021::parallel-sampling-and-beam-search::c000",
+            "score": 0.4717238,
+            "document_id": "2309.06180",
+            "section_title": "Parallel Sampling and Beam Search"
+          },
+          {
+            "chunk_id": "2309.06180::s004::llm-service-autoregressive-generation::c000",
+            "score": 0.46410155,
+            "document_id": "2309.06180",
+            "section_title": "LLM Service & Autoregressive Generation"
+          },
+          {
+            "chunk_id": "2002.08909::s019::scalable-grounded-neural-memory::c000",
+            "score": 0.4391962,
+            "document_id": "2002.08909",
+            "section_title": "Scalable grounded neural memory"
+          },
+          {
+            "chunk_id": "1702.08734::s015::gpu-implementation::c000",
+            "score": 0.4320717,
+            "document_id": "1702.08734",
+            "section_title": "GPU implementation"
+          },
+          {
+            "chunk_id": "2309.06180::s014::distributed-execution::c000",
+            "score": 0.43205374,
+            "document_id": "2309.06180",
+            "section_title": "Distributed Execution"
+          },
+          {
+            "chunk_id": "1603.09320::s010::memory-cost::c000",
+            "score": 0.41478813,
+            "document_id": "1603.09320",
+            "section_title": "Memory cost"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [
+            "2309.06180::s001::introduction::c000",
+            "2309.06180::s009::pagedattention::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 5,
+          "precision": 0.4,
+          "recall": 0.4,
+          "f1": 0.4000000000000001,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2309.06180::s001::introduction::c000",
+            "2309.06180::s009::pagedattention::c000",
+            "2309.06180::s010::kv-cache-manager::c000"
+          ],
+          "relevant_count": 3,
+          "retrieved_count": 20,
+          "precision": 0.15,
+          "recall": 0.6,
+          "f1": 0.24,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    }
+  ],
+  "rrf_ranking_top30": [
+    {
+      "rank": 1,
+      "chunk_id": "2309.06180::s030::conclusion::c000",
+      "score": 0.54674625,
+      "document_id": "2309.06180",
+      "section_title": "Conclusion",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.15907415597818075,
+      "gold_match": false
+    },
+    {
+      "rank": 2,
+      "id": "b73927bc-d54d-5ede-973a-8ee2454eafe3",
+      "score": 22.151775,
+      "chunk_id": "2309.06180::s000::abstract::c000",
+      "document_id": "2309.06180",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 258,
+      "overlap_prev_tokens": 0,
+      "text": "High throughput serving of large language models (LLMs) requires batching sufficiently many requests at a time.However, existing systems struggle because the key-value cache (KV cache) memory for each request is huge and grows and shrinks dynamically.When managed inefficiently, this memory can be significantly wasted by fragmentation and redundant duplication, limiting the batch size.To address this problem, we propose PagedAttention, an attention algorithm inspired by the classical virtual memory and paging techniques in operating systems.On top of it, we build vLLM, an LLM serving system that achieves (1) near-zero waste in KV cache memory and (2) flexible sharing of KV cache within and across requests to further reduce memory usage.Our evaluations show that vLLM improves the throughput of popular LLMs by 2-4× with the same level of latency compared to the state-of-the-art systems, such as FasterTransformer and Orca.The improvement is more pronounced with longer sequences, larger models, and more complex decoding algorithms.vLLM's source code is publicly available at https://github.com/vllm-project/vllm.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.158187134502924,
+      "gold_match": false
+    },
+    {
+      "rank": 3,
+      "chunk_id": "2309.06180::s008::method::c000",
+      "score": 0.5023359,
+      "document_id": "2309.06180",
+      "section_title": "Method",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.15805555555555556,
+      "gold_match": false
+    },
+    {
+      "rank": 4,
+      "chunk_id": "2309.06180::s009::pagedattention::c000",
+      "score": 0.48942947,
+      "document_id": "2309.06180",
+      "section_title": "PagedAttention",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.1496143375680581,
+      "gold_match": true
+    },
+    {
+      "rank": 5,
+      "chunk_id": "2309.06180::s001::introduction::c000",
+      "score": 0.54699916,
+      "document_id": "2309.06180",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.14903381642512076,
+      "gold_match": true
+    },
+    {
+      "rank": 6,
+      "chunk_id": "2309.06180::s011::decoding-with-pagedattention-and-vllm::c000",
+      "score": 0.47297892,
+      "document_id": "2309.06180",
+      "section_title": "Decoding with PagedAttention and vLLM",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.13680555555555557,
+      "gold_match": false
+    },
+    {
+      "rank": 7,
+      "id": "956458e9-84b3-53b2-beae-76d696ed3f76",
+      "score": 20.973251,
+      "chunk_id": "2002.08909::s019::scalable-grounded-neural-memory::c000",
+      "document_id": "2002.08909",
+      "section_title": "Scalable grounded neural memory",
+      "section_index": 19,
+      "chunk_index": 0,
+      "token_count": 163,
+      "overlap_prev_tokens": 0,
+      "text": "The document index can be viewed as a memory where the keys are the document embeddings.From this view, our work share motivations with works such as product key memory (Lample et al., 2019), which enables sub-linear memory access in a memory network (Weston et al., 2014;Graves et al., 2014;Sukhbaatar et al., 2015), allowing these scalable memory layers to be integrated into large language models.One main difference is that our memories are grounded-each memory is associated with a document rather than unnamed value vectors.This level of interpretability is crucial for applications like Open-QA, where users would require provenance for a predicted answer to be trustworthy.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.12291666666666667,
+      "gold_match": false
+    },
+    {
+      "rank": 8,
+      "chunk_id": "2309.06180::s010::kv-cache-manager::c000",
+      "score": 0.53651595,
+      "document_id": "2309.06180",
+      "section_title": "KV Cache Manager",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.10644257703081232,
+      "gold_match": true
+    },
+    {
+      "rank": 9,
+      "id": "567716f1-e1f6-5d1e-a332-c3e61c363c4c",
+      "score": 23.40601,
+      "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "document_id": "2306.07174",
+      "section_title": "Language Models Augmented with Long-Term Memory",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 1267,
+      "overlap_prev_tokens": 0,
+      "text": "Here, we focus on the high-level problem setup and defer more component details to later sections.Given its wide adoption for pretrained LLMs, our LONGMEM model is built on the Transformer architecture [VSP + 17].For LONGMEM, there are three key components: the frozen backbone LLM, SideNet, and Cache Memory Bank.As most existing pretrained LLMs can only take a fix-sized input, only the input segment of a long sequence (e.g., a book) that can fit in the length limit is denoted as the current input as done for most existing autoregressive language models.Those previous segments that can not fit are denoted as previous inputs, which are used for memory augmentations.To tap into the learned knowledge of the pretrained LLM, both previous and current inputs are encoded using the frozen backbone LLM but different representations are extracted.For previous inputs, the key-value pairs from the Transformer self-attention at m-th layer are stored in Cache Memory Bank, whereas the hidden states from each LLM decoder layer for the current inputs are retained and transferred to SideNet.For each current input token, top relevant key-value vector pairs are retrieved as memory augmentations for language modeling.The SideNet module can be viewed as an efficient adaption model that is trained to fuse the current input context and relevant cached previous contexts in the decoupled memory. Formally, for a fix-sized input text sequence {x i } |x| i=1 (the current input), LONGMEM first performs a forward pass using the backbone LLM (marked in Blue in Figure 2) without any gradient calculation.The embedding layer of the backbone LLM first encodes the input {x i } |x| i=1 into embedding space and outputs the initial hidden states, H 0 LLM ∈ R |x|×E , where E is the hidden dimension.Then each successive Transformer decoder layer of the frozen backbone LLM computes the new hidden states using the hidden states from the previous layer, H l ′ LLM = f θ l ′ LLM (H l ′ -1 LLM ), ∀l ′ ∈ [1, L ′ ] and L ′ is the total # layers for the backbone LLM.During the forward pass with the backbone LLM for all previous inputs, the key-value pairs used for self-attention at the m-th Transformer decoder layer are stored in Cached Memory Bank (marked in Orange in Upper-Left corner of Figure2), which are later recalled as memory augmentations for future inputs. Cached Memory Bank is a cached head-wise vector queue Z k , Z v ∈ R H×M ×d , which maintains attention key-value pairs of latest M previous inputs K, V ∈ R H×|x|×d , where H, d denotes the number of attention heads and per-head dimension respectively.After memory retrieval and fusion ( §2.3), the memory bank removes the key-value pairs of the oldest sequences and appends the current sequences to the cached vector bank.Thus such an update mechanism ensures the language modeling causality at the sequences level and enables the memory bank to always keep records of the nearest previous context for the current inputs. After the forward pass with the backbone LLM, the SideNet module then takes all current input hidden states from the backbone LLM {H l ′ LLM } L ′ l ′ =1 and the past key-value pairs in Cached Memory Bank for computing memory-augmented representations.Specifically, our SideNet of LONGMEM consists of (L -1) normal Transformer decoder layers and one special memory-augmented decoder layer.For efficient purposes, we mainly consider the case where #layers L of the SideNet is smaller than that of the backbone LLM, i.e., L < L ′ .Our SideNet encodes H 0 into memory-augmented contextual representation via (L -1) normal Transformer decoder layers and a special memory-augmented layer. The memory-augmented layer is an extension of the vanilla Transformer decoder layer that takes a memory-augmented input, including both top relevant key-value pairs in memory and the hidden states from the current input.Here, the cached key-value pairs are recalled using a token-based memory retrieval module ( §2.3).For each current input token, the memory retrieval module s rt (:) retrieves top-K relevant key-value pairs in the memory bank { k ij , v ij } K j=1 = s rt (x i ). Then SideNet computes the output using the memory-augmented input, H ms Side = f θMem (H ms-1 Side , {{ k ij , v ij } K j=1 } |x| i=1 ), where m s is the layer index where we inject the memory-augmentation layer. Finally, the token probability is computed using the last SideNet hidden states P ( x i |x 1 , • • • , x i-1 ) = softmax(W H L ) , where W is the frozen output embedding weight shared by both the backbone LLM and SideNet.We perform a memory-augmented adaptation training for LONGMEM to utilize the decoupled memory.Following the generative unsupervised pre-training [RNSS18], the training objective of LONGMEM is the standard left-to-right language modeling objective, which maximizes the likelihood of the next token based on the left context: max x∈D |x| i=1 log P (x i |x 1 , • • • , x i-1 ), where x is a randomly sampled sentence from the pre-training text corpus D.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.10096153846153846,
+      "gold_match": true
+    },
+    {
+      "rank": 10,
+      "chunk_id": "2309.06180::s007::memory-management-in-existing-systems::c000",
+      "score": 0.5976149,
+      "document_id": "2309.06180",
+      "section_title": "Memory Management in Existing Systems",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.09953703703703703,
+      "gold_match": false
+    },
+    {
+      "rank": 11,
+      "chunk_id": "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+      "score": 0.59495294,
+      "document_id": "2309.06180",
+      "section_title": "Memory Challenges in LLM Serving",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.0988235294117647,
+      "gold_match": false
+    },
+    {
+      "rank": 12,
+      "id": "125ab50d-fc4d-515d-ae82-bb0a40679dea",
+      "score": 22.663769,
+      "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+      "document_id": "2306.07174",
+      "section_title": "Memory Retrieval and Fusion",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 720,
+      "overlap_prev_tokens": 0,
+      "text": "The long-term memory capability of LONGMEM is achieved via a memory-augmentation module for retrieval and fusion. Token-to-Chunk Memory Retrieval.Instead of performing token-to-token retrieval, we focus on token-to-chunk retrieval for acceleration and integrity.A text-chunk refers to an n-gram structure of chunk-size csz number of contiguous tokens.The memory bank stores cached key-value pairs at the level of token chunks.We divide the memory bank into M/csz attention key-value paired chunks and use the mean-pooled vector on the chunk-size dimension to get the key vector for retrieval.Then we retrieve the top-(K/csz) attention key-value chunks w.r.t the dot product between the attention query of the current input token and the mean-pooled attention key of a candidate chunk.Finally, we squeeze the chunk-size dimension for retrieved key-value paired chunks and flatten them into K key-value pairs at token-level { K j , V j } K j=1 .Adopting token-to-chunk retrieval reduces the size of the retrieval index and accelerates the process.Meanwhile, the retrieval accuracy can be further improved, which is also observed in [LGW + 23] and [BMH + 21].The hyperparameter chunk-size csz controls the granularity of retrieved contexts, which can be empirically adjusted based on downstream tasks.For instance, in-context learning requires more fine-grained label tokens from demonstration examples cached in memory, where a smaller csz is helpful. Memory Fusion.The memory fusion is performed within a special memory-augmented layer.As the conventional Transformer decoder layer uses the multi-head self-attention [VSP + 17], we follow [WRHS22] to extend it to a joint-attention mechanism and propose a long-term memory fusion process to enable each token to attend on both local contexts and retrieved memory contexts.With the head-wise hidden state output from previous layer H l-1 ∈ R |x|×d and the corresponding retrieved attention key-value pairs are { K i , V i } |x| i=1 ∈ R |x|×K×d , the output hidden state for the l-th memory-augmented layer H l is computed as: A = softmax( QK T √ d )V, M = Concat{softmax( Q i K T i √ d ) V i } |x| i=1 ,(2) H l = sigmoid(g) • A + (1 -sigmoid(g)) • M,(3) where Q, K, V, A, M ∈ R |x|×d , K is the number of retrieved attention key-value pairs in cached memory for each token, and g is a trainable head-wise gating vector.The hidden state output from previous layer H (l-1) is linearly projected into attention queries, keys, and values Q, K, V separately via three matrices W Q , W K , W V ∈ R d×d . It is worth noting that the retrieved attention key-value pairs in cached memory are distinct to each token.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.09108159392789374,
+      "gold_match": true
+    },
+    {
+      "rank": 13,
+      "id": "572c3833-224e-5b4e-9354-d8c4759eaa0e",
+      "score": 21.592125,
+      "chunk_id": "2306.07174::s001::introduction::c000",
+      "document_id": "2306.07174",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1474,
+      "overlap_prev_tokens": 0,
+      "text": "Large language models (LLMs) have revolutionized natural language processing with great successes in advancing the state-of-the-art on various understanding and generation tasks [DCLT19, RWC + 19, LOG + 19, YDY + 19, BMR + 20, RSR + 20].Most LLMs benefit from self-supervised training over large corpora via harvesting knowledge from fix-sized local context, showing emergent abilities, e.g., zero-shot prompting [RWC + 19], in-context learning [BMR + 20], and Chain-of-Thought (CoT) reasoning [WWS + 22].Nevertheless, the input length limit of existing LLMs prevents them from generalizing to real-world scenarios where the capability of processing long-form information beyond a fix-sized session is critical, e.g., long horizontal planning. To address the length limit issue, the most straightforward method is to simply scale up the input context length.For instance, GPT-3 [BMR + 20] increases the input length from 1k of GPT-2 [RWC + 19] to 2k tokens for capturing better long-range dependencies.However, this approach typically incurs computation-intensive training from scratch and the in-context dense attention is still heavily constrained by the quadratic computation complexity of Transformer self-attention [VSP + 17].Another recent line of work [BPC20, ZGD + 20] instead focuses on developing in-context sparse attention to avoid the quadratic cost of self-attention, which still largely requires training from scratch.In contrast, the prominent work, Memorizing Transformer (MemTRM) [WRHS22], approximates in-context Figure 1: Overview of the memory caching and retrieval flow of LONGMEM.The long text sequence is split into fix-length segments, then each segment is forwarded through large language models and the attention key and value vectors of m-th layer are cached into the long-term memory bank.For future inputs, via attention query-key based retrieval, the top-k attention key-value pairs of long-term memory are retrieved and fused into language modeling.sparse attention via dense attention over both in-context tokens and memorized tokens retrieved from a non-differentiable memory for Transformers.Thus, MemTRM scales up the resulting language model to handle up to 65k tokens and achieves substantial perplexity gains in modeling full-length books or long papers.However, MemTRM faces the memory staleness challenge during training due to its coupled memory design, which uses a single model for encoding memory and fusing memory for language modeling.In other words, as the model parameters are updated, cached older representations in memory may have distributional shifts from those from the latest model, thereby limiting the effectiveness of the memory augmentation. In this paper, we propose a framework for Language Models Augmented with Long-Term Memory (LONGMEM), which enables language models to cache long-form previous context or knowledge into the non-differentiable memory bank, and further take advantage of them via a decoupled memory module to address the memory staleness problem.To achieve decoupled memory, we design a novel residual side-network (SideNet).Paired attention keys and values of the previous context are extracted using a frozen backbone LLM into the memory bank.In the memory-augmented layer of the SideNet, the generated attention query of the current input is used to retrieve cached (keys, values) of previous contexts from the memory, and the corresponding memory augmentations are then fused into learned hidden states via a joint-attention mechanism.Furthermore, newly designed cross-network residual connections between the SideNet and the frozen backbone LLM enable better knowledge transfer from the pretrained backbone LLM.By continually training the residual SideNet to retrieve and fuse memory-augmented long-context, the pre-trained LLM can be adapted to leverage long-contextual memory for improved modeling.The detailed memory cache, retrieval and fusion process is illustrated in Figure 1. Our decoupled memory design leads to two main benefits.First, our proposed architecture decouples the process of encoding previous inputs into memory and the process of memory retrieval and fusion by decoupled frozen backbone LLM and SideNet.In this way, the backbone LLM only works as the long-context knowledge encoder, while the residual SideNet works as the memory retriever and reader, which effectively resolves the issue of memory staleness.Second, directly adapting the entire LLM with memory augmentations is computationally inefficient, and also suffers from catastrophic forgetting.As the backbone LLM is frozen during the efficient memory-augmented adaptation stage, LONGMEM can not only tap into the pretrained knowledge but also avoid catastrophic forgetting. LONGMEM is capable of taking various types of long-form text and knowledge into the memory bank based on downstream tasks.Here, we consider two representative cases, language modeling with full-length book contexts, and memory-augmented in-context learning with thousands of task-relevant demonstration examples.Specifically, we evaluate the effectiveness of the proposed LONGMEM on various long-text language modeling, and memory-augmented in-context learning for language understanding.Experimental results demonstrate that our model consistently outperforms the strong baselines in terms of long-text modeling and in-context learning abilities.Our method substantially LLM Decoder Layer SideNet Layer SideNet MemAug Layer Embedding Layer Memory Retrieval and Fusion Memory Fusion Language Model Head LLM Decoder Layer Cached Memory Bank with Key, Value Pairs Token-to-Chunk Retrieval e f g h f g h i Current Inputs Cached Memory Bank with Key, Value Pairs Frozen Layer Trainable Layer Residual Figure 2: Overview of LONGMEM architecture.\"MemAug\" represents Memory-Augmented Layer.improves LLM's long-context language modeling capabilities by -1.38∼-1.62perplexity over different length splits of Gutenberg-2022 corpus.Remarkably, our model achieves the state-of-the-art performance of 40.5% identification accuracy on ChapterBreak, a challenging long-context modeling benchmark, significantly surpassing existing strong x-former baselines.Lastly, with 2k demonstration examples in memory, LONGMEM shows pronounced in-context learning improvements on popular NLU tasks, compared with MemTRM and non-memory-augmented baselines.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25",
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.08834586466165413,
+      "gold_match": false
+    },
+    {
+      "rank": 14,
+      "chunk_id": "2309.06180::s028::discussion::c000",
+      "score": 0.50480473,
+      "document_id": "2309.06180",
+      "section_title": "Discussion",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.08193979933110368,
+      "gold_match": false
+    },
+    {
+      "rank": 15,
+      "chunk_id": "2309.06180::s013::scheduling-and-preemption::c000",
+      "score": 0.48749724,
+      "document_id": "2309.06180",
+      "section_title": "Scheduling and Preemption",
+      "sources": [
+        "subquery_1_dense",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.06904761904761905,
+      "gold_match": false
+    },
+    {
+      "rank": 16,
+      "chunk_id": "2306.07174::s010::ablation-studies::c000",
+      "score": 0.5138413,
+      "document_id": "2306.07174",
+      "section_title": "Ablation Studies",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "gold_match": false
+    },
+    {
+      "rank": 17,
+      "chunk_id": "2309.06180::s016::kernel-level-optimization::c000",
+      "score": 0.5557923,
+      "document_id": "2309.06180",
+      "section_title": "Kernel-level Optimization",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "gold_match": false
+    },
+    {
+      "rank": 18,
+      "chunk_id": "2309.06180::s025::kernel-microbenchmark::c000",
+      "score": 0.55279267,
+      "document_id": "2309.06180",
+      "section_title": "Kernel Microbenchmark",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "gold_match": false
+    },
+    {
+      "rank": 19,
+      "chunk_id": "2309.06180::s029::related-work::c000",
+      "score": 0.49449188,
+      "document_id": "2309.06180",
+      "section_title": "Related Work",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "gold_match": false
+    },
+    {
+      "rank": 20,
+      "chunk_id": "2309.06180::s012::application-to-other-decoding-scenarios::c000",
+      "score": 0.48908222,
+      "document_id": "2309.06180",
+      "section_title": "Application to Other Decoding Scenarios",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "gold_match": false
+    },
+    {
+      "rank": 21,
+      "chunk_id": "2309.06180::s021::parallel-sampling-and-beam-search::c000",
+      "score": 0.4717238,
+      "document_id": "2309.06180",
+      "section_title": "Parallel Sampling and Beam Search",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "gold_match": false
+    },
+    {
+      "rank": 22,
+      "chunk_id": "2309.06180::s004::llm-service-autoregressive-generation::c000",
+      "score": 0.46410155,
+      "document_id": "2309.06180",
+      "section_title": "LLM Service & Autoregressive Generation",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "gold_match": false
+    },
+    {
+      "rank": 23,
+      "chunk_id": "2306.07174::s011::conclusion::c000",
+      "score": 0.46677434,
+      "document_id": "2306.07174",
+      "section_title": "Conclusion",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "gold_match": false
+    },
+    {
+      "rank": 24,
+      "chunk_id": "1702.08734::s015::gpu-implementation::c000",
+      "score": 0.4320717,
+      "document_id": "1702.08734",
+      "section_title": "GPU implementation",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "gold_match": false
+    },
+    {
+      "rank": 25,
+      "chunk_id": "2405.14831::s002::hipporag::c000",
+      "score": 0.46191338,
+      "document_id": "2405.14831",
+      "section_title": "HippoRAG",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "gold_match": false
+    },
+    {
+      "rank": 26,
+      "chunk_id": "2309.06180::s014::distributed-execution::c000",
+      "score": 0.43205374,
+      "document_id": "2309.06180",
+      "section_title": "Distributed Execution",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "gold_match": false
+    },
+    {
+      "rank": 27,
+      "chunk_id": "2405.14831::s001::introduction::c000",
+      "score": 0.4597875,
+      "document_id": "2405.14831",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "gold_match": false
+    },
+    {
+      "rank": 28,
+      "chunk_id": "1603.09320::s010::memory-cost::c000",
+      "score": 0.41478813,
+      "document_id": "1603.09320",
+      "section_title": "Memory cost",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "gold_match": false
+    }
+  ],
+  "recall_at_15": {
+    "k": 15,
+    "golden_found": [
+      "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "2306.07174::s005::memory-retrieval-and-fusion::c000",
+      "2309.06180::s001::introduction::c000",
+      "2309.06180::s009::pagedattention::c000",
+      "2309.06180::s010::kv-cache-manager::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured"
+  },
+  "recall_at_30": {
+    "k": 30,
+    "golden_found": [
+      "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "2306.07174::s005::memory-retrieval-and-fusion::c000",
+      "2309.06180::s001::introduction::c000",
+      "2309.06180::s009::pagedattention::c000",
+      "2309.06180::s010::kv-cache-manager::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 10,
+      "relevant_found": [
+        "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+        "2306.07174::s005::memory-retrieval-and-fusion::c000",
+        "2309.06180::s001::introduction::c000",
+        "2309.06180::s009::pagedattention::c000"
+      ],
+      "relevant_count": 4,
+      "retrieved_count": 10,
+      "precision": 0.4,
+      "recall": 0.8,
+      "f1": 0.5333333333333333,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 5,
+      "aggregation": "unique union across all decomposed subqueries"
+    },
+    "dense_at_20_union": {
+      "k": 28,
+      "relevant_found": [
+        "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+        "2306.07174::s005::memory-retrieval-and-fusion::c000",
+        "2309.06180::s001::introduction::c000",
+        "2309.06180::s009::pagedattention::c000",
+        "2309.06180::s010::kv-cache-manager::c000"
+      ],
+      "relevant_count": 5,
+      "retrieved_count": 28,
+      "precision": 0.17857142857142858,
+      "recall": 1.0,
+      "f1": 0.30303030303030304,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 20,
+      "aggregation": "unique union across all decomposed subqueries"
+    }
+  },
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "2306.07174::s005::memory-retrieval-and-fusion::c000",
+      "2309.06180::s001::introduction::c000",
+      "2309.06180::s009::pagedattention::c000",
+      "2309.06180::s010::kv-cache-manager::c000"
+    ],
+    "relevant_count": 5,
+    "retrieved_count": 28,
+    "precision": 0.17857142857142858,
+    "recall": 1.0,
+    "f1": 0.30303030303030304,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.25,
+    "dcg": 1.7042623921849644,
+    "mrr_definition": "reciprocal rank of the first golden chunk within top 30; zero if none",
+    "dcg_definition": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks"
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.17857142857142858,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 0.25,
+    "dcg_at_30": 1.7042623921849644,
+    "chunk_f1_at_30": 0.30303030303030304,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "run_provider": "nvidia",
+  "checkpoint_signature": "d00db20eaa21d404a78cfeb14ad220e053259adfb84dad7c635ec6eecfae255e",
+  "checkpoint_status": "complete"
+}

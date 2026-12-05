@@ -1,0 +1,1064 @@
+{
+  "query_identifier": "cross_084",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_084 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Does a decoder-based embedding model's quality show up on a zero-shot heterogeneous retrieval benchmark?",
+  "decomposition_provider": "nvidia",
+  "decomposition": {
+    "subqueries": [
+      {
+        "subquery": "decoder-based embedding model's quality",
+        "expand": false,
+        "reason": "Precise technical terminology.",
+        "expanded_query": null
+      },
+      {
+        "subquery": "zero-shot heterogeneous retrieval benchmark",
+        "expand": true,
+        "reason": "Broad benchmark description; expansion can improve vocabulary coverage.",
+        "expanded_query": "zero-shot heterogeneous retrieval benchmark evaluation"
+      }
+    ]
+  },
+  "gold_chunk_ids": [
+    "2201.10005::s000::abstract::c000",
+    "2201.10005::s011::text-search::c000",
+    "2201.10005::s013::beir-search::c000",
+    "2104.08663::s000::abstract::c000",
+    "2104.08663::s001::introduction::c000",
+    "2104.08663::s005::the-beir-benchmark::c000",
+    "2104.08663::s010::results-and-analysis::c000",
+    "2104.08663::s010::results-and-analysis::c001"
+  ],
+  "golden_chunk_count": 8,
+  "candidate_summary": {
+    "unique_candidate_count": 46,
+    "golden_found": [
+      "2104.08663::s000::abstract::c000",
+      "2104.08663::s001::introduction::c000",
+      "2104.08663::s005::the-beir-benchmark::c000",
+      "2104.08663::s010::results-and-analysis::c000",
+      "2201.10005::s013::beir-search::c000"
+    ],
+    "golden_missed": [
+      "2104.08663::s010::results-and-analysis::c001",
+      "2201.10005::s000::abstract::c000",
+      "2201.10005::s011::text-search::c000"
+    ],
+    "recall": 0.625,
+    "metric_status": "measured"
+  },
+  "retrieval": {
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false,
+    "metric_definitions": {
+      "chunk_precision_at_30": "golden chunks among distinct returned top-30 chunks; unlabeled results are treated as non-matches",
+      "chunk_recall_at_30": "golden chunks in top 30 divided by the distinct golden chunk count",
+      "chunk_f1_at_30": "harmonic mean of chunk precision@30 and chunk recall@30",
+      "mrr_at_30": "reciprocal rank of the first golden chunk within top 30; zero if none",
+      "dcg_at_30": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks",
+      "dcg_relevance": "binary: 1 for a golden chunk, 0 otherwise",
+      "raw_candidate_metrics": "BM25@5 and dense@20 per subquery; union metrics combine unique chunks across subqueries"
+    }
+  },
+  "subqueries": [
+    {
+      "subquery": "decoder-based embedding model's quality",
+      "expand": false,
+      "reason": "Precise technical terminology.",
+      "expanded_query": null,
+      "retrieval_query": "decoder-based embedding model's quality",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "d647f344-bd6c-5506-bdc0-2eabd2194bda",
+            "score": 12.49943,
+            "chunk_id": "2210.10634::s003::model-structure::c000",
+            "document_id": "2210.10634",
+            "section_title": "Model structure",
+            "section_index": 3,
+            "chunk_index": 0,
+            "token_count": 1260,
+            "overlap_prev_tokens": 0,
+            "text": "Applying T5 on generative tasks (e.g., summarization, translation) is straightforward due to the sequence-to-sequence nature of these tasks.T5 can also be straightforwardly adapted for classification tasks such as sentiment analysis or textual entailment recognition (Raffel et al., 2020).A commonality of these tasks is that the output are text tokens or sequences of text tokens.How to use T5 in a ranking model has not been studied widely because the output are not tokens, but numerical scores used for sorting. Existing work.Nogueira et al. (2020) cast text ranking as classification to fit the T5 model structure.They concatenate each query-document pair into an input sequence and use \"true\" and \"false\" as target tokens to indicate whether they are relevant or not; the T5 model is then finetuned as a text generation task.After the model is fine-tuned, the ranking scores are obtained from the logits of \"true\" and \"false\" by ŷij = e z (true) /(e z (true) + e z (false) ), where z (w) represents the logits of w in the vocabulary V. Figure 1(a) shows this model structure. This existing method only obtains the numerical ranking score as a postprocessing step after the fine-tuning is done.Therefore, the model is not directly fine-tuned as a ranking model but as a text generation or classification model, which may not optimize its ranking performance.We propose to directly obtain the numerical ranking score as the model output.Specifically, we implement two variants based on pretrained T5 models: an encoder-decoder and an encoder-only model.Input sequence.For each candidate document d ij and its query q i , we concatenate them with prefix \"Document:\" and \"Query:\" respectively to construct the input text s ij : s ij = Query: q i Document: d ij The construction of input sequence is similar to Nogueira et al. (2020) except that we do not include the \"Relevant:\" postfix.The postfix does not affect the results in our experiments (Appendix A). Encoder-decoder (EncDec).This model variant is a simple adaptation of the T5 model by using the first output token of the decoder.In this variant, we feed the input into a T5 model and obtain the unnormalized logits z over the entire vocabulary: z = Dense(Dec(Enc(s ij )))(1) Notice that we omit the softmax layer over vocabulary so that the elements in z can be arbitrary real numbers.We also simplify the decoder representation Dec(•, •) into Dec(•) which only takes the output from the encoder as its input, since we do not generate other tokens from the decoder. We then specify a special unused token in T5 vocabulary \"<extra_id_10>\" and take its corresponding unnormalized logits as the ranking score: ŷij = z (<extra_id_10>) (2) where we use the notation z (w) to represent the logits corresponding to the token w ∈ V.The special token can be any other unused token in the vocabulary.An illustration of this model structure can be found in Figure 1(b).While an experiment in (Nogueira et al., 2020) shows that directly using a single token's logit (in their case ŷij = z (true) ) works poorly, notice that a key difference in this work is that the training loss is a ranking loss directly defined on top of the ranking score ŷij , instead of using the original text generation loss for T5 fine-tuning.We will provide more details in Section 4.2. Encoder-only (Enc).Since we do not need to perform autoregressive decoding, the decoder of T5 could be unnecessary.Therefore, we also try an encoder-only variation. We construct the input text s ij in a similar manner and feed them into the T5 encoder.The output of the encoder Enc(s ij ) is a sequence of embedding vectors [e 1 , • • • , e l ] with the same sequence length of the input sequence. [e 1 , • • • , e l ] = Enc(s ij )(3) We use a pooling layer Pool(•) (e.g., using firsttoken's embedding or mean pooling) to aggregate them into a single embedding vector.Then, we apply the dense layer which directly projects the embedding vector to the ranking score ŷij .To formally summarize the encoder-only model: ŷij = Dense(Pool(Enc(s ij )))(4) Figure 1(c) summarizes the proposed model structure.The T5 encoder-only model structure is very similar to BERT.The major difference is that the initial model parameter checkpoint will be from T5 instead of BERT. Remarks.We propose to try the encoder-only structure because it is unclear how important the decoder of T5 is for text ranking tasks, especially when there is abundant labeled data to fine-tune the model.The decoder model structure itself contains attention layers across all the embedding vectors from the output of the encoder, essentially serving as a complicated pooling layer with a lot more parameters.By replacing the decoder with a simple pooling layer in the encoder-only structure, we remove both the potential hidden knowledge learned by the decoder during the pretraining stage of T5, as well as the extra modeling capability of pooling.Comparing the performance between these two model structures can provide some insights on whether they are essential for text ranking tasks.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "753d48c2-43d5-5bba-a900-baae601d5c72",
+            "score": 10.923476,
+            "chunk_id": "2401.00368::s000::abstract::c000",
+            "document_id": "2401.00368",
+            "section_title": "Abstract",
+            "section_index": 0,
+            "chunk_index": 0,
+            "token_count": 216,
+            "overlap_prev_tokens": 0,
+            "text": "In this paper, we introduce a novel and simple method for obtaining high-quality text embeddings using only synthetic data and less than 1k training steps.Unlike existing methods that often depend on multi-stage intermediate pretraining with billions of weakly-supervised text pairs, followed by fine-tuning with a few labeled datasets, our method does not require building complex training pipelines or relying on manually collected datasets that are often constrained by task diversity and language coverage.We leverage proprietary LLMs to generate diverse synthetic data for hundreds of thousands of text embedding tasks across 93 languages.We then fine-tune open-source decoder-only LLMs on the synthetic data using standard contrastive loss.Experiments demonstrate that our method achieves strong performance on highly competitive text embedding benchmarks without using any labeled data.Furthermore, when fine-tuned with a mixture of synthetic and labeled data, our model sets new state-of-the-art results on the BEIR and MTEB benchmarks.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "14d47ccf-a9e2-5071-b153-cf6d354172d8",
+            "score": 10.8365135,
+            "chunk_id": "2306.07174::s004::residual-sidenet::c000",
+            "document_id": "2306.07174",
+            "section_title": "Residual SideNet",
+            "section_index": 4,
+            "chunk_index": 0,
+            "token_count": 509,
+            "overlap_prev_tokens": 0,
+            "text": "SideNet Architecture and Initialization.Here, we again implement SideNet based on Transformer [VSP + 17].Here, the number of decoder layers L in SideNet is equal to the number of layers L ′ in the backbone LLM divided by a reduction factor (a layer reduction factor of 2 throughout this work L ′ = 2L).The weights of each decoder layer in SideNet are initialized from the corresponding pre-trained decoder layer of the backbone LLM with the same depth: Θ l ′ 2 Side = Θ l ′ LLM . As illustrated in Figure 2, the SideNet takes the output of backbone LLM's embedding layer and reuses the language modeling head layer of backbone LLM, which is also frozen during the continual adaption stage.During the memory-augmented adaptation stage, all other parameters of SideNet are updated accordingly based on the training signal.In this way, the lightweight SideNet achieves fast convergence with knowledge transferred from pre-trained parameters. Cross-Network Residual Connections.To tap into knowledge from the pretrained backbone LLM, we resort to proposed cross-network residual connections for fusing representations from the backbone LLM into SideNet.Specifically, we add the difference between output hidden states at 2l-th and (2l -2)-th layers of the backbone LLM as the residual connections to the output hidden states at l-th layer of SideNet.Then, the input to the next (l + 1)-th layer of SideNet is the sum of the original hidden state forwarded through the previous layer f Θ l Side (H l-1 Side ) and the cross-network residual connection of the hidden state difference from the backbone LLM H l Side = f Θ l Side (H l-1 Side ) + (H 2l LLM -H 2l-2 LLM ), ∀l ∈ [1, L],(1) where H 0 is the output of embedding layer.It is worth noting that the residual connections after the self-attention and feed-forward network of a decoder layer [VSP + 17] will be performed as normal in f Θ l Side (H l-1 Side ) and parallel to the proposed cross-network residual connections.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "567716f1-e1f6-5d1e-a332-c3e61c363c4c",
+            "score": 10.458996,
+            "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+            "document_id": "2306.07174",
+            "section_title": "Language Models Augmented with Long-Term Memory",
+            "section_index": 3,
+            "chunk_index": 0,
+            "token_count": 1267,
+            "overlap_prev_tokens": 0,
+            "text": "Here, we focus on the high-level problem setup and defer more component details to later sections.Given its wide adoption for pretrained LLMs, our LONGMEM model is built on the Transformer architecture [VSP + 17].For LONGMEM, there are three key components: the frozen backbone LLM, SideNet, and Cache Memory Bank.As most existing pretrained LLMs can only take a fix-sized input, only the input segment of a long sequence (e.g., a book) that can fit in the length limit is denoted as the current input as done for most existing autoregressive language models.Those previous segments that can not fit are denoted as previous inputs, which are used for memory augmentations.To tap into the learned knowledge of the pretrained LLM, both previous and current inputs are encoded using the frozen backbone LLM but different representations are extracted.For previous inputs, the key-value pairs from the Transformer self-attention at m-th layer are stored in Cache Memory Bank, whereas the hidden states from each LLM decoder layer for the current inputs are retained and transferred to SideNet.For each current input token, top relevant key-value vector pairs are retrieved as memory augmentations for language modeling.The SideNet module can be viewed as an efficient adaption model that is trained to fuse the current input context and relevant cached previous contexts in the decoupled memory. Formally, for a fix-sized input text sequence {x i } |x| i=1 (the current input), LONGMEM first performs a forward pass using the backbone LLM (marked in Blue in Figure 2) without any gradient calculation.The embedding layer of the backbone LLM first encodes the input {x i } |x| i=1 into embedding space and outputs the initial hidden states, H 0 LLM ∈ R |x|×E , where E is the hidden dimension.Then each successive Transformer decoder layer of the frozen backbone LLM computes the new hidden states using the hidden states from the previous layer, H l ′ LLM = f θ l ′ LLM (H l ′ -1 LLM ), ∀l ′ ∈ [1, L ′ ] and L ′ is the total # layers for the backbone LLM.During the forward pass with the backbone LLM for all previous inputs, the key-value pairs used for self-attention at the m-th Transformer decoder layer are stored in Cached Memory Bank (marked in Orange in Upper-Left corner of Figure2), which are later recalled as memory augmentations for future inputs. Cached Memory Bank is a cached head-wise vector queue Z k , Z v ∈ R H×M ×d , which maintains attention key-value pairs of latest M previous inputs K, V ∈ R H×|x|×d , where H, d denotes the number of attention heads and per-head dimension respectively.After memory retrieval and fusion ( §2.3), the memory bank removes the key-value pairs of the oldest sequences and appends the current sequences to the cached vector bank.Thus such an update mechanism ensures the language modeling causality at the sequences level and enables the memory bank to always keep records of the nearest previous context for the current inputs. After the forward pass with the backbone LLM, the SideNet module then takes all current input hidden states from the backbone LLM {H l ′ LLM } L ′ l ′ =1 and the past key-value pairs in Cached Memory Bank for computing memory-augmented representations.Specifically, our SideNet of LONGMEM consists of (L -1) normal Transformer decoder layers and one special memory-augmented decoder layer.For efficient purposes, we mainly consider the case where #layers L of the SideNet is smaller than that of the backbone LLM, i.e., L < L ′ .Our SideNet encodes H 0 into memory-augmented contextual representation via (L -1) normal Transformer decoder layers and a special memory-augmented layer. The memory-augmented layer is an extension of the vanilla Transformer decoder layer that takes a memory-augmented input, including both top relevant key-value pairs in memory and the hidden states from the current input.Here, the cached key-value pairs are recalled using a token-based memory retrieval module ( §2.3).For each current input token, the memory retrieval module s rt (:) retrieves top-K relevant key-value pairs in the memory bank { k ij , v ij } K j=1 = s rt (x i ). Then SideNet computes the output using the memory-augmented input, H ms Side = f θMem (H ms-1 Side , {{ k ij , v ij } K j=1 } |x| i=1 ), where m s is the layer index where we inject the memory-augmentation layer. Finally, the token probability is computed using the last SideNet hidden states P ( x i |x 1 , • • • , x i-1 ) = softmax(W H L ) , where W is the frozen output embedding weight shared by both the backbone LLM and SideNet.We perform a memory-augmented adaptation training for LONGMEM to utilize the decoupled memory.Following the generative unsupervised pre-training [RNSS18], the training objective of LONGMEM is the standard left-to-right language modeling objective, which maximizes the likelihood of the next token based on the left context: max x∈D |x| i=1 log P (x i |x 1 , • • • , x i-1 ), where x is a randomly sampled sentence from the pre-training text corpus D.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "ccf995d7-f52f-5218-ac29-8e37a8f19d19",
+            "score": 10.449656,
+            "chunk_id": "1910.10683::s003::model::c000",
+            "document_id": "1910.10683",
+            "section_title": "Model",
+            "section_index": 3,
+            "chunk_index": 0,
+            "token_count": 1483,
+            "overlap_prev_tokens": 0,
+            "text": "Early results on transfer learning for NLP leveraged recurrent neural networks (Peters et al., 2018;Howard and Ruder, 2018), but it has recently become more common to use models based on the \"Transformer\" architecture (Vaswani et al., 2017).The Transformer was initially shown to be effective for machine translation, but it has subsequently been used in a wide variety of NLP settings (Radford et al., 2018;Devlin et al., 2018;McCann et al., 2018;Yu et al., 2018).Due to its increasing ubiquity, all of the models we study are based on the Transformer architecture.Apart from the details mentioned below and the variants we explore in Section 3.2, we do not deviate significantly from this architecture as originally proposed.Instead of providing a comprehensive definition of this model, we refer the interested reader to the original paper (Vaswani et al., 2017) or follow-up tutorials 3,4 for a more detailed introduction. The primary building block of the Transformer is self-attention (Cheng et al., 2016).Self-attention is a variant of attention (Graves, 2013;Bahdanau et al., 2015) that processes a sequence by replacing each element by a weighted average of the rest of the sequence.The original Transformer consisted of an encoder-decoder architecture and was intended for sequence-to-sequence (Sutskever et al., 2014;Kalchbrenner et al., 2014) tasks.It has recently also become common to use models consisting of a single Transformer layer stack, with varying forms of self-attention used to produce architectures appropriate for language modeling (Radford et al., 2018;Al-Rfou et al., 2019) or classification and span prediction tasks (Devlin et al., 2018;Yang et al., 2019).We empirically explore these architectural variants in Section 3.2. Overall, our encoder-decoder Transformer implementation closely follows its originallyproposed form (Vaswani et al., 2017).First, an input sequence of tokens is mapped to a sequence of embeddings, which is then passed into the encoder.The encoder consists of a stack of \"blocks\", each of which comprises two subcomponents: a self-attention layer followed by a small feed-forward network.Layer normalization (Ba et al., 2016) is applied to the input of each subcomponent.We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied.After layer normalization, a residual skip connection (He et al., 2016) adds each subcomponent's input to its output.Dropout (Srivastava et al., 2014) is applied within the feed-forward network, on the skip connection, on the attention weights, and at the input and output of the entire stack.The decoder is similar in structure to the encoder except that it includes a standard attention 3. http://nlp.seas.harvard.edu/2018/04/03/attention.html 4. http://jalammar.github.io/illustrated-transformer/mechanism after each self-attention layer that attends to the output of the encoder.The self-attention mechanism in the decoder also uses a form of autoregressive or causal selfattention, which only allows the model to attend to past outputs.The output of the final decoder block is fed into a dense layer with a softmax output, whose weights are shared with the input embedding matrix.All attention mechanisms in the Transformer are split up into independent \"heads\" whose outputs are concatenated before being further processed. Since self-attention is order-independent (i.e. it is an operation on sets), it is common to provide an explicit position signal to the Transformer.While the original Transformer used a sinusoidal position signal or learned position embeddings, it has recently become more common to use relative position embeddings (Shaw et al., 2018;Huang et al., 2018a).Instead of using a fixed embedding for each position, relative position embeddings produce a different learned embedding according to the offset between the \"key\" and \"query\" being compared in the self-attention mechanism.We use a simplified form of position embeddings where each \"embedding\" is simply a scalar that is added to the corresponding logit used for computing the attention weights.For efficiency, we also share the position embedding parameters across all layers in our model, though within a given layer each attention head uses a different learned position embedding.Typically, a fixed number of embeddings are learned, each corresponding to a range of possible key-query offsets.In this work, we use 32 embeddings for all of our models with ranges that increase in size logarithmically up to an offset of 128 beyond which we assign all relative positions to the same embedding.Note that a given layer is insensitive to relative position beyond 128 tokens, but subsequent layers can build a sensitivity to larger offsets by combining local information from previous layers.To summarize, our model is roughly equivalent to the original Transformer proposed by Vaswani et al. (2017) with the exception of removing the Layer Norm bias, placing the layer normalization outside the residual path, and using a different position embedding scheme.Since these architectural changes are orthogonal to the experimental factors we consider in our empirical survey of transfer learning, we leave the ablation of their impact for future work. As part of our study, we experiment with the scalability of these models, i.e. how their performance changes as they are made to have more parameters or layers.Training large models can be non-trivial since they might not fit on a single machine and require a great deal of computation.As a result, we use a combination of model and data parallelism and train models on \"slices\" of Cloud TPU Pods. 5 TPU pods are are multi-rack ML supercomputers that contain 1,024 TPU v3 chips connected via a high-speed 2D mesh interconnect with supporting CPU host machines.We leverage the Mesh TensorFlow library (Shazeer et al., 2018) for ease of implementation of both model parallelism and data parallelism (Krizhevsky, 2014).",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2112.04426::s027::b-1-4-optional-sharing-of-embedding-matrices::c000",
+            "score": 0.5920678,
+            "document_id": "2112.04426",
+            "section_title": "B.1.4. Optional sharing of embedding matrices"
+          },
+          {
+            "chunk_id": "2210.07316::s008::supervised-methods::c000",
+            "score": 0.5630804,
+            "document_id": "2210.07316",
+            "section_title": "Supervised methods"
+          },
+          {
+            "chunk_id": "1706.03762::s020::model-variations::c000",
+            "score": 0.55341256,
+            "document_id": "1706.03762",
+            "section_title": "Model Variations"
+          },
+          {
+            "chunk_id": "1706.03762::s010::embeddings-and-softmax::c000",
+            "score": 0.53571784,
+            "document_id": "1706.03762",
+            "section_title": "Embeddings and Softmax"
+          },
+          {
+            "chunk_id": "2201.10005::s001::introduction::c000",
+            "score": 0.53153867,
+            "document_id": "2201.10005",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "1910.10683::s021::results::c000",
+            "score": 0.529518,
+            "document_id": "1910.10683",
+            "section_title": "Results"
+          },
+          {
+            "chunk_id": "2004.13969::s004::embedding-retrieval-model::c000",
+            "score": 0.5286065,
+            "document_id": "2004.13969",
+            "section_title": "Embedding Retrieval Model"
+          },
+          {
+            "chunk_id": "2112.04426::s033::d-model-ablations::c000",
+            "score": 0.52835953,
+            "document_id": "2112.04426",
+            "section_title": "D. Model ablations"
+          },
+          {
+            "chunk_id": "1910.10683::s009::model::c000",
+            "score": 0.52562547,
+            "document_id": "1910.10683",
+            "section_title": "Model"
+          },
+          {
+            "chunk_id": "1706.03762::s004::encoder-and-decoder-stacks::c000",
+            "score": 0.520607,
+            "document_id": "1706.03762",
+            "section_title": "Encoder and Decoder Stacks"
+          },
+          {
+            "chunk_id": "2212.10496::s014::hyde-with-fine-tuned-encoder::c000",
+            "score": 0.51773643,
+            "document_id": "2212.10496",
+            "section_title": "HyDE with Fine-tuned Encoder"
+          },
+          {
+            "chunk_id": "2402.01613::s002::related-work::c000",
+            "score": 0.51749635,
+            "document_id": "2402.01613",
+            "section_title": "Related Work"
+          },
+          {
+            "chunk_id": "1706.03762::s011::positional-encoding::c000",
+            "score": 0.5173831,
+            "document_id": "1706.03762",
+            "section_title": "Positional Encoding"
+          },
+          {
+            "chunk_id": "2401.00368::s008::main-results::c000",
+            "score": 0.5166464,
+            "document_id": "2401.00368",
+            "section_title": "Main Results"
+          },
+          {
+            "chunk_id": "2312.10997::s011::d-embedding::c000",
+            "score": 0.5160384,
+            "document_id": "2312.10997",
+            "section_title": "D. Embedding"
+          },
+          {
+            "chunk_id": "2210.07316::s003::embedding-models::c000",
+            "score": 0.5159359,
+            "document_id": "2210.07316",
+            "section_title": "Embedding Models"
+          },
+          {
+            "chunk_id": "2201.10005::s004::model::c000",
+            "score": 0.5134758,
+            "document_id": "2201.10005",
+            "section_title": "Model"
+          },
+          {
+            "chunk_id": "1910.10683::s019::comparing-different-model-structures::c000",
+            "score": 0.5134688,
+            "document_id": "1910.10683",
+            "section_title": "Comparing Different Model Structures"
+          },
+          {
+            "chunk_id": "2212.03533::s002::related-work::c000",
+            "score": 0.5105853,
+            "document_id": "2212.03533",
+            "section_title": "Related Work"
+          },
+          {
+            "chunk_id": "2210.07316::s000::abstract::c000",
+            "score": 0.5085114,
+            "document_id": "2210.07316",
+            "section_title": "Abstract"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 5,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [],
+          "relevant_count": 0,
+          "retrieved_count": 20,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    },
+    {
+      "subquery": "zero-shot heterogeneous retrieval benchmark",
+      "expand": true,
+      "reason": "Broad benchmark description; expansion can improve vocabulary coverage.",
+      "expanded_query": "zero-shot heterogeneous retrieval benchmark evaluation",
+      "retrieval_query": "zero-shot heterogeneous retrieval benchmark evaluation",
+      "retrieval_lists": {
+        "bm25": [
+          {
+            "id": "776ca1d5-bcf4-5511-ba8e-054d7004f6e8",
+            "score": 18.396778,
+            "chunk_id": "2104.08663::s005::the-beir-benchmark::c000",
+            "document_id": "2104.08663",
+            "section_title": "The BEIR Benchmark",
+            "section_index": 5,
+            "chunk_index": 0,
+            "token_count": 787,
+            "overlap_prev_tokens": 0,
+            "text": "BEIR aims to provide a one-stop zero-shot evaluation benchmark for all diverse retrieval tasks.To construct a comprehensive evaluation benchmark, the selection methodology is crucial to collect tasks and datasets with desired properties.For BEIR, the methodology is motivated by the following three factors: (i) Diverse tasks: Information retrieval is a versatile task and the lengths of queries and indexed documents can differ between tasks.Sometimes, queries are short, like a keyword, while in other cases, they can be long like a news article.Similarly, indexed documents can sometimes be long, and for other tasks, short like a tweet.(ii) Diverse domains: Retrieval systems should be evaluated in various types of domains.From broad ones like News or Wikipedia, to highly specialized ones such as scientific publications in one particular field.Hence, we include domains which provide a representation of real-world problems and are diverse ranging from generic to specialized.(iii) Task difficulties: Our benchmark is challenging and the difficulty of a task included has to be sufficient.If a task is easily solved by any algorithm, it will not be useful to compare various models used for evaluation.We evaluated several tasks based on existing literature and selected popular tasks which we believe are recently developed, challenging and are not yet fully solved with existing approaches.(iv) Diverse annotation strategies: Creating retrieval datasets are inherently complex and are subject to annotation biases (see Section 6 for details), which hinders a fair comparison of approaches.To reduce the impact of such biases, we selected datasets which have been created in many different ways: Some where annotated by crowd-workers, others by experts, and others are based on the feedback from large online communities. In total, we include 18 English zero-shot evaluation datasets from 9 heterogeneous retrieval tasks.As the majority of the evaluated approaches are trained on the MS MARCO [45] dataset, we also report performances on this dataset, but don't include the outcome in our zero-shot comparison.We would like to refer the reader to Appendix D where we motivate each one of the 9 retrieval tasks and 18 datasets in depth.Examples for each dataset are listed in Table 8.We additionally provide dataset licenses in Appendix E, and links to the datasets in Table 5. Table 1 summarizes the statistics of the datasets provided in BEIR.A majority of datasets contain binary relevancy judgements, i.e. relevant or non-relevant, and a few contain fine-grained relevancy judgements.Some datasets contain few relevant documents for a query (< 2), while other datasets like TREC-COVID [65] can contain up to even 500 relevant documents for a query.Only 8 out of 19 datasets (including MS MARCO) have training data denoting the practical importance for zero-shot retrieval benchmarking.All datasets except ArguAna [67] have short queries (either a single sentence or 2-3 keywords).Figure 1 shows an overview of the tasks and datasets in the BEIR benchmark. Information Retrieval (IR) is ubiquitous, there are lots of datasets available within each task and further even more tasks with retrieval.However, it is not feasible to include all datasets within the benchmark for evaluation.We tried to cover a balanced mixture of a wide range of tasks and datasets and paid importance not to overweight a specific task like question-answering.Future datasets can easily be integrated in BEIR, and existing models can be evaluated on any new dataset quickly.The BEIR website will host an actively maintained leaderboardfoot_0 with all datasets and models.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "37701277-acaf-5131-b027-3b3849c38af6",
+            "score": 17.700413,
+            "chunk_id": "2104.08663::s012::conclusions-and-future-work::c000",
+            "document_id": "2104.08663",
+            "section_title": "Conclusions and Future Work",
+            "section_index": 12,
+            "chunk_index": 0,
+            "token_count": 560,
+            "overlap_prev_tokens": 0,
+            "text": "In this work, we presented BEIR: a heterogeneous benchmark for information retrieval.We provided a broader selection of target tasks ranging from narrow expert domains to open domain datasets.We included nine different retrieval tasks spanning 18 diverse datasets. By open-sourcing BEIR, with a standardized data format and easy-to-adapt code examples for many different retrieval strategies, we take an important steps towards a unified benchmark to evaluate the zero-shot capabilities of retrieval systems.It hopefully steers innovation towards more robust retrieval systems and to new insights which retrieval architectures perform well across tasks and domains. We studied the effectiveness of ten different retrieval models and demonstrate, that in-domain performance cannot predict how well an approach will generalize in a zero-shot setup.Many approaches that outperform BM25 on an in-domain evaluation, perform poorly on the BEIR datasets.Cross-attentional re-ranking, late-interaction ColBERT, and the document expansion technique docT5query performed overall well across the evaluated tasks. Our study on annotation selection bias highlights the challenge of evaluating new models on existing datasets: Even though TREC-COVID is based on the predictions from many systems, contributed by a diverse set of teams, we found largely different Hole@10 rates for the tested systems, negatively affecting non-lexical approaches.Better datasets, that use diverse pooling strategies, are needed for a fair evaluation of retrieval approaches.By integrate a large number of diverse retrieval systems into BEIR, creating such diverse pools becomes significantly simplified.(c) Did you include any new assets either in the supplemental material or as a URL? [Yes] No supplemental material attached to this submission.Further supplemental material can be found in our repository mentioned in the URL.(d) Did you discuss whether and how consent was obtained from people whose data you're using/curating?[N/A] Used datasets provide a specific dataset license, which we follow.(e) Did you discuss whether the data you are using/curating contains personally identifiable information or offensive content?[No] We re-use existing datasets, which most are freely available.Most datasets are from less sensitive sources, like Wikipedia or scientific publications, where don't expect personally identifiable information.Checking for offensive content in more than 50 million documents is difficult and removing it would alter the underlying dataset.by T and test queries for evaluation denoted by Q.We additionally provide dataset website links in Table 5 and intuitive examples in Table 8.We now describe each task and dataset included in the BEIR benchmark below:",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "d54cdbe8-e8bc-5b85-857c-fb1b36053cfa",
+            "score": 17.609726,
+            "chunk_id": "2112.01488::s005::out-of-domain-evaluation-in-ir::c000",
+            "document_id": "2112.01488",
+            "section_title": "Out-of-Domain Evaluation in IR",
+            "section_index": 5,
+            "chunk_index": 0,
+            "token_count": 276,
+            "overlap_prev_tokens": 0,
+            "text": "Recent progress in retrieval has mostly focused on large-data evaluation, where many tens of thousands of annotated training queries are associated with the test domain, as in MS MARCO or Natural Questions (Kwiatkowski et al., 2019).In these benchmarks, queries tend to reflect high-popularity topics like movies and athletes in Wikipedia.In practice, user-facing IR and QA applications often pertain to domain-specific corpora, for which little to no training data is available and whose topics are under-represented in large public collections.This out-of-domain regime has received recent attention with the BEIR (Thakur et al., 2021) benchmark.BEIR combines several existing datasets into a heterogeneous suite for \"zero-shot IR\" tasks, spanning bio-medical, financial, and scientific domains.While the BEIR datasets provide a useful testbed, many capture broad semantic relatedness tasks-like citations, counter arguments, or duplicate questions-instead of natural search tasks, or else they focus on high-popularity entities like those in Wikipedia.In §4, we introduce LoTTE, a new dataset for out-of-domain retrieval, exhibiting natural search queries over long-tail topics.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "5bc6487d-bdc2-5a70-a7a4-94497b470f1d",
+            "score": 15.120277,
+            "chunk_id": "2104.08663::s001::introduction::c000",
+            "document_id": "2104.08663",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 1094,
+            "overlap_prev_tokens": 0,
+            "text": "Major natural language processing (NLP) problems rely on a practical and efficient retrieval component as a first step to find relevant information.Challenging problems include open-domain question-answering [8], claim-verification [60], duplicate question detection [78], and many more.Traditionally, retrieval has been dominated by lexical approaches like TF-IDF or BM25 [55].However, these approaches suffer from lexical gap [5] and are able to only retrieve documents containing keywords present within the query.Further, lexical approaches treat queries and documents as bag-of-words by not taking word ordering into consideration. Recently, deep learning and in particular pre-trained Transformer models like BERT [12] have become popular in information retrieval [37].These neural retrieval systems can be used in many fundamentally different ways to improve retrieval performance.We provide an brief overview of the systems in Section 2.1.Many prior work train neural retrieval systems on large datasets like Natural Questions (NQ) [34] (133k training examples) or MS MARCO [45] (533k training examples), which both focus on passage retrieval given a question or short keyword-based query.In most prior work, approaches are afterward evaluated on the same dataset, where significant performance gains over lexical approaches like BM25 are demonstrated [15,31,46].However, creating a large training corpus is often time-consuming and expensive and hence many retrieval systems are applied in a zero-shot setup, with no available training data to train the system.So far, it is unclear how well existing trained neural models will perform for other text domains or textual retrieval tasks.Even more important, it is unclear how well different approaches, like sparse embeddings vs. dense embeddings, generalize to out-of-distribution data. In this work, we present a novel robust and heterogeneous benchmark called BEIR (Benchmarking IR), comprising of 18 retrieval datasets for comparison and evaluation of model generalization.Prior retrieval benchmarks [19,50] have issues of a comparatively narrow evaluation focusing either only on a single task, like question-answering, or on a certain domain.In BEIR, we focus on Diversity, we include nine different retrieval tasks: Fact checking, citation prediction, duplicate question retrieval, argument retrieval, news retrieval, question answering, tweet retrieval, bio-medical IR, and entity retrieval.Further, we include datasets from diverse text domains, datasets that cover broad topics (like Wikipedia) and specialized topics (like COVID-19 publications), different text types (news articles vs. Tweets), datasets of various sizes (3.6k -15M documents), and datasets with different query lengths (average query length between 3 and 192 words) and document lengths (average document length between 11 and 635 words). We use BEIR to evaluate ten diverse retrieval methods from five broad architectures: lexical, sparse, dense, late interaction, and re-ranking.From our analysis, we find that no single approach consistently outperforms other approaches on all datasets.Further, we notice that the in-domain performance of a model does not correlate well with its generalization capabilities: models fine-tuned with identical training data might generalize differently.In terms of efficiency, we find a trade-off between the performances and the computational cost: computationally expensive models, like re-ranking models and late interaction model perform the best.More efficient approaches e.g. based on dense or sparse embeddings can substantially underperform traditional lexical models like BM25.Overall, BM25 remains a strong baseline for zero-shot text retrieval. Finally, we notice that there can be a strong lexical bias present in datasets included within the benchmark, likely as lexical models are pre-dominantly used during the annotation or creation of datasets.This can give an unfair disadvantage to non-lexical approaches.We analyze this for the TREC-COVID [65] dataset: We manually annotate the missing relevance judgements for the tested systems and see a significant performance improvement for non-lexical approaches.Hence, future work requires better unbiased datasets that allow a fair comparison for all types of retrieval systems. With BEIR, we take an important step towards a single and unified benchmark to evaluate the zero-shot capabilities of retrieval systems.It allows to study when and why certain approaches perform well, and hopefully steers innovation to more robust retrieval systems.We release BEIR and an integration of diverse retrieval systems and datasets in a well-documented, easy to use and extensible open-source package.BEIR is model-agnostic, welcomes methods of all kinds, and also allows easy integration of new tasks and datasets.More details are available at https://github.com/UKPLab/beir.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          },
+          {
+            "id": "86957d5b-7cdd-58ae-b21b-20d2f97f3405",
+            "score": 13.943405,
+            "chunk_id": "2212.03533::s001::introduction::c000",
+            "document_id": "2212.03533",
+            "section_title": "Introduction",
+            "section_index": 1,
+            "chunk_index": 0,
+            "token_count": 668,
+            "overlap_prev_tokens": 0,
+            "text": "Text embeddings are low-dimensional vector representations for arbitrary-length texts and play key roles in many NLP tasks such as large-scale retrieval.Compared to the high-dimensional and sparse representations like TF-IDF, text embeddings have the potential to overcome the lexical mismatch issue and facilitate efficient retrieval and matching between texts.It also offers a versatile interface easily consumable by downstream applications. While pre-trained language models such as BERT [17] and GPT [7] can produce transferrable text representations, they are not ideal for tasks such as retrieval and text matching where a singlevector embedding of texts is more desired due to its efficiency and versatility.To obtain better text embeddings, contrastive learning is often the go-to framework to enhance the sequence-level representations from text pairs.Along this line of research, some works are geared towards learning task-specific embeddings.For example, GTR [43] and Sentence-T5 [44] fine-tune pre-trained models with supervised datasets to learn embeddings customized for passage retrieval and semantic textual similarity, respectively.Other works learn unsupervised embeddings from automatically constructed text pairs.Typical methods to construct text pairs include Inverse Close Task (ICT) [9], random cropping [28] and neighboring text spans [41], etc.While such synthetic data are of unlimited quantity, they are often poor in quality and the resulted embeddings fail to match the performance of the classic BM25 baseline without further fine-tuning [40]. In this work, we learn a high-quality general-purpose text embedding termed E5, EmbEddings from bidirEctional Encoder rEpresentations.E5 aims to provide strong off-the-shelf text embeddings suitable for any tasks requiring single-vector representations in both zero-shot or fine-tuned settings.To achieve this goal, instead of relying on limited labeled data or low-quality synthetic text pairs, we contrastively train E5 embeddings from CCPairs, a curated web-scale text pair dataset containing heterogeneous training signals.We construct the CCPairs dataset by combining various semistructured data sources such as CommunityQA, Common Crawl and Scientific papers, and perform aggressive filtering with a consistency-based filter [15] to improve data quality.We choose a simple contrastive learning recipe using in-batch negatives with a large batch-size to train our model.Extensive experiments on both BEIR and MTEB benchmarks demonstrate the effectiveness of the proposed method.On the BEIR zero-shot retrieval benchmark [53], E5 is the first model to outperform the strong BM25 baseline without using any labeled data.When fine-tuned on labeled datasets, the performance can be further improved.Results on 56 datasets from the recently introduced MTEB benchmark [40] show that our E5 base is competitive against GTR xxl and Sentence-T5 xxl , which have 40× more parameters.",
+            "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+          }
+        ],
+        "dense": [
+          {
+            "chunk_id": "2104.08663::s012::conclusions-and-future-work::c000",
+            "score": 0.7246183,
+            "document_id": "2104.08663",
+            "section_title": "Conclusions and Future Work"
+          },
+          {
+            "chunk_id": "2104.08663::s005::the-beir-benchmark::c000",
+            "score": 0.71817255,
+            "document_id": "2104.08663",
+            "section_title": "The BEIR Benchmark"
+          },
+          {
+            "chunk_id": "2104.08663::s002::related-work-and-background::c000",
+            "score": 0.7066614,
+            "document_id": "2104.08663",
+            "section_title": "Related Work and Background"
+          },
+          {
+            "chunk_id": "2104.08663::s000::abstract::c000",
+            "score": 0.6997535,
+            "document_id": "2104.08663",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2104.08663::s001::introduction::c000",
+            "score": 0.69779235,
+            "document_id": "2104.08663",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2212.10496::s005::preliminaries::c000",
+            "score": 0.6520535,
+            "document_id": "2212.10496",
+            "section_title": "Preliminaries"
+          },
+          {
+            "chunk_id": "2112.01488::s005::out-of-domain-evaluation-in-ir::c000",
+            "score": 0.6463669,
+            "document_id": "2112.01488",
+            "section_title": "Out-of-Domain Evaluation in IR"
+          },
+          {
+            "chunk_id": "2212.10496::s001::introduction::c000",
+            "score": 0.62754047,
+            "document_id": "2212.10496",
+            "section_title": "Introduction"
+          },
+          {
+            "chunk_id": "2212.10496::s003::instructions-following-language-models::c000",
+            "score": 0.6265969,
+            "document_id": "2212.10496",
+            "section_title": "Instructions-Following Language Models"
+          },
+          {
+            "chunk_id": "2212.10496::s000::abstract::c000",
+            "score": 0.61996853,
+            "document_id": "2212.10496",
+            "section_title": "Abstract"
+          },
+          {
+            "chunk_id": "2112.09118::s008::datasets::c000",
+            "score": 0.61826336,
+            "document_id": "2112.09118",
+            "section_title": "Datasets"
+          },
+          {
+            "chunk_id": "2212.03533::s012::evaluation-datasets::c000",
+            "score": 0.6176558,
+            "document_id": "2212.03533",
+            "section_title": "Evaluation Datasets"
+          },
+          {
+            "chunk_id": "2212.10496::s004::methodology::c000",
+            "score": 0.6087719,
+            "document_id": "2212.10496",
+            "section_title": "Methodology"
+          },
+          {
+            "chunk_id": "2104.08663::s010::results-and-analysis::c000",
+            "score": 0.60691774,
+            "document_id": "2104.08663",
+            "section_title": "Results and Analysis"
+          },
+          {
+            "chunk_id": "2405.14831::s006::datasets::c000",
+            "score": 0.60565525,
+            "document_id": "2405.14831",
+            "section_title": "Datasets"
+          },
+          {
+            "chunk_id": "2112.01488::s012::evaluation::c000",
+            "score": 0.6010108,
+            "document_id": "2112.01488",
+            "section_title": "Evaluation"
+          },
+          {
+            "chunk_id": "2104.08663::s007::beir-software-and-framework::c000",
+            "score": 0.597208,
+            "document_id": "2104.08663",
+            "section_title": "BEIR Software and Framework"
+          },
+          {
+            "chunk_id": "2112.09118::s014::evaluation::c000",
+            "score": 0.5936333,
+            "document_id": "2112.09118",
+            "section_title": "Evaluation"
+          },
+          {
+            "chunk_id": "2201.10005::s013::beir-search::c000",
+            "score": 0.59216243,
+            "document_id": "2201.10005",
+            "section_title": "BEIR SEARCH"
+          },
+          {
+            "chunk_id": "2303.07678::s006::main-results::c000",
+            "score": 0.5916181,
+            "document_id": "2303.07678",
+            "section_title": "Main Results"
+          }
+        ]
+      },
+      "retrieval_list_metrics": {
+        "bm25_at_5": {
+          "k": 5,
+          "relevant_found": [
+            "2104.08663::s001::introduction::c000",
+            "2104.08663::s005::the-beir-benchmark::c000"
+          ],
+          "relevant_count": 2,
+          "retrieved_count": 5,
+          "precision": 0.4,
+          "recall": 0.25,
+          "f1": 0.3076923076923077,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        },
+        "dense_at_20": {
+          "k": 20,
+          "relevant_found": [
+            "2104.08663::s000::abstract::c000",
+            "2104.08663::s001::introduction::c000",
+            "2104.08663::s005::the-beir-benchmark::c000",
+            "2104.08663::s010::results-and-analysis::c000",
+            "2201.10005::s013::beir-search::c000"
+          ],
+          "relevant_count": 5,
+          "retrieved_count": 20,
+          "precision": 0.25,
+          "recall": 0.625,
+          "f1": 0.35714285714285715,
+          "metric_status": "measured_against_available_golden_labels",
+          "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+        }
+      }
+    }
+  ],
+  "rrf_ranking_top30": [
+    {
+      "rank": 1,
+      "id": "776ca1d5-bcf4-5511-ba8e-054d7004f6e8",
+      "score": 18.396778,
+      "chunk_id": "2104.08663::s005::the-beir-benchmark::c000",
+      "document_id": "2104.08663",
+      "section_title": "The BEIR Benchmark",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 787,
+      "overlap_prev_tokens": 0,
+      "text": "BEIR aims to provide a one-stop zero-shot evaluation benchmark for all diverse retrieval tasks.To construct a comprehensive evaluation benchmark, the selection methodology is crucial to collect tasks and datasets with desired properties.For BEIR, the methodology is motivated by the following three factors: (i) Diverse tasks: Information retrieval is a versatile task and the lengths of queries and indexed documents can differ between tasks.Sometimes, queries are short, like a keyword, while in other cases, they can be long like a news article.Similarly, indexed documents can sometimes be long, and for other tasks, short like a tweet.(ii) Diverse domains: Retrieval systems should be evaluated in various types of domains.From broad ones like News or Wikipedia, to highly specialized ones such as scientific publications in one particular field.Hence, we include domains which provide a representation of real-world problems and are diverse ranging from generic to specialized.(iii) Task difficulties: Our benchmark is challenging and the difficulty of a task included has to be sufficient.If a task is easily solved by any algorithm, it will not be useful to compare various models used for evaluation.We evaluated several tasks based on existing literature and selected popular tasks which we believe are recently developed, challenging and are not yet fully solved with existing approaches.(iv) Diverse annotation strategies: Creating retrieval datasets are inherently complex and are subject to annotation biases (see Section 6 for details), which hinders a fair comparison of approaches.To reduce the impact of such biases, we selected datasets which have been created in many different ways: Some where annotated by crowd-workers, others by experts, and others are based on the feedback from large online communities. In total, we include 18 English zero-shot evaluation datasets from 9 heterogeneous retrieval tasks.As the majority of the evaluated approaches are trained on the MS MARCO [45] dataset, we also report performances on this dataset, but don't include the outcome in our zero-shot comparison.We would like to refer the reader to Appendix D where we motivate each one of the 9 retrieval tasks and 18 datasets in depth.Examples for each dataset are listed in Table 8.We additionally provide dataset licenses in Appendix E, and links to the datasets in Table 5. Table 1 summarizes the statistics of the datasets provided in BEIR.A majority of datasets contain binary relevancy judgements, i.e. relevant or non-relevant, and a few contain fine-grained relevancy judgements.Some datasets contain few relevant documents for a query (< 2), while other datasets like TREC-COVID [65] can contain up to even 500 relevant documents for a query.Only 8 out of 19 datasets (including MS MARCO) have training data denoting the practical importance for zero-shot retrieval benchmarking.All datasets except ArguAna [67] have short queries (either a single sentence or 2-3 keywords).Figure 1 shows an overview of the tasks and datasets in the BEIR benchmark. Information Retrieval (IR) is ubiquitous, there are lots of datasets available within each task and further even more tasks with retrieval.However, it is not feasible to include all datasets within the benchmark for evaluation.We tried to cover a balanced mixture of a wide range of tasks and datasets and paid importance not to overweight a specific task like question-answering.Future datasets can easily be integrated in BEIR, and existing models can be evaluated on any new dataset quickly.The BEIR website will host an actively maintained leaderboardfoot_0 with all datasets and models.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "gold_match": true
+    },
+    {
+      "rank": 2,
+      "id": "37701277-acaf-5131-b027-3b3849c38af6",
+      "score": 17.700413,
+      "chunk_id": "2104.08663::s012::conclusions-and-future-work::c000",
+      "document_id": "2104.08663",
+      "section_title": "Conclusions and Future Work",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 560,
+      "overlap_prev_tokens": 0,
+      "text": "In this work, we presented BEIR: a heterogeneous benchmark for information retrieval.We provided a broader selection of target tasks ranging from narrow expert domains to open domain datasets.We included nine different retrieval tasks spanning 18 diverse datasets. By open-sourcing BEIR, with a standardized data format and easy-to-adapt code examples for many different retrieval strategies, we take an important steps towards a unified benchmark to evaluate the zero-shot capabilities of retrieval systems.It hopefully steers innovation towards more robust retrieval systems and to new insights which retrieval architectures perform well across tasks and domains. We studied the effectiveness of ten different retrieval models and demonstrate, that in-domain performance cannot predict how well an approach will generalize in a zero-shot setup.Many approaches that outperform BM25 on an in-domain evaluation, perform poorly on the BEIR datasets.Cross-attentional re-ranking, late-interaction ColBERT, and the document expansion technique docT5query performed overall well across the evaluated tasks. Our study on annotation selection bias highlights the challenge of evaluating new models on existing datasets: Even though TREC-COVID is based on the predictions from many systems, contributed by a diverse set of teams, we found largely different Hole@10 rates for the tested systems, negatively affecting non-lexical approaches.Better datasets, that use diverse pooling strategies, are needed for a fair evaluation of retrieval approaches.By integrate a large number of diverse retrieval systems into BEIR, creating such diverse pools becomes significantly simplified.(c) Did you include any new assets either in the supplemental material or as a URL? [Yes] No supplemental material attached to this submission.Further supplemental material can be found in our repository mentioned in the URL.(d) Did you discuss whether and how consent was obtained from people whose data you're using/curating?[N/A] Used datasets provide a specific dataset license, which we follow.(e) Did you discuss whether the data you are using/curating contains personally identifiable information or offensive content?[No] We re-use existing datasets, which most are freely available.Most datasets are from less sensitive sources, like Wikipedia or scientific publications, where don't expect personally identifiable information.Checking for offensive content in more than 50 million documents is difficult and removing it would alter the underlying dataset.by T and test queries for evaluation denoted by Q.We additionally provide dataset website links in Table 5 and intuitive examples in Table 8.We now describe each task and dataset included in the BEIR benchmark below:",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "gold_match": false
+    },
+    {
+      "rank": 3,
+      "id": "5bc6487d-bdc2-5a70-a7a4-94497b470f1d",
+      "score": 15.120277,
+      "chunk_id": "2104.08663::s001::introduction::c000",
+      "document_id": "2104.08663",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1094,
+      "overlap_prev_tokens": 0,
+      "text": "Major natural language processing (NLP) problems rely on a practical and efficient retrieval component as a first step to find relevant information.Challenging problems include open-domain question-answering [8], claim-verification [60], duplicate question detection [78], and many more.Traditionally, retrieval has been dominated by lexical approaches like TF-IDF or BM25 [55].However, these approaches suffer from lexical gap [5] and are able to only retrieve documents containing keywords present within the query.Further, lexical approaches treat queries and documents as bag-of-words by not taking word ordering into consideration. Recently, deep learning and in particular pre-trained Transformer models like BERT [12] have become popular in information retrieval [37].These neural retrieval systems can be used in many fundamentally different ways to improve retrieval performance.We provide an brief overview of the systems in Section 2.1.Many prior work train neural retrieval systems on large datasets like Natural Questions (NQ) [34] (133k training examples) or MS MARCO [45] (533k training examples), which both focus on passage retrieval given a question or short keyword-based query.In most prior work, approaches are afterward evaluated on the same dataset, where significant performance gains over lexical approaches like BM25 are demonstrated [15,31,46].However, creating a large training corpus is often time-consuming and expensive and hence many retrieval systems are applied in a zero-shot setup, with no available training data to train the system.So far, it is unclear how well existing trained neural models will perform for other text domains or textual retrieval tasks.Even more important, it is unclear how well different approaches, like sparse embeddings vs. dense embeddings, generalize to out-of-distribution data. In this work, we present a novel robust and heterogeneous benchmark called BEIR (Benchmarking IR), comprising of 18 retrieval datasets for comparison and evaluation of model generalization.Prior retrieval benchmarks [19,50] have issues of a comparatively narrow evaluation focusing either only on a single task, like question-answering, or on a certain domain.In BEIR, we focus on Diversity, we include nine different retrieval tasks: Fact checking, citation prediction, duplicate question retrieval, argument retrieval, news retrieval, question answering, tweet retrieval, bio-medical IR, and entity retrieval.Further, we include datasets from diverse text domains, datasets that cover broad topics (like Wikipedia) and specialized topics (like COVID-19 publications), different text types (news articles vs. Tweets), datasets of various sizes (3.6k -15M documents), and datasets with different query lengths (average query length between 3 and 192 words) and document lengths (average document length between 11 and 635 words). We use BEIR to evaluate ten diverse retrieval methods from five broad architectures: lexical, sparse, dense, late interaction, and re-ranking.From our analysis, we find that no single approach consistently outperforms other approaches on all datasets.Further, we notice that the in-domain performance of a model does not correlate well with its generalization capabilities: models fine-tuned with identical training data might generalize differently.In terms of efficiency, we find a trade-off between the performances and the computational cost: computationally expensive models, like re-ranking models and late interaction model perform the best.More efficient approaches e.g. based on dense or sparse embeddings can substantially underperform traditional lexical models like BM25.Overall, BM25 remains a strong baseline for zero-shot text retrieval. Finally, we notice that there can be a strong lexical bias present in datasets included within the benchmark, likely as lexical models are pre-dominantly used during the annotation or creation of datasets.This can give an unfair disadvantage to non-lexical approaches.We analyze this for the TREC-COVID [65] dataset: We manually annotate the missing relevance judgements for the tested systems and see a significant performance improvement for non-lexical approaches.Hence, future work requires better unbiased datasets that allow a fair comparison for all types of retrieval systems. With BEIR, we take an important step towards a single and unified benchmark to evaluate the zero-shot capabilities of retrieval systems.It allows to study when and why certain approaches perform well, and hopefully steers innovation to more robust retrieval systems.We release BEIR and an integration of diverse retrieval systems and datasets in a well-documented, easy to use and extensible open-source package.BEIR is model-agnostic, welcomes methods of all kinds, and also allows easy integration of new tasks and datasets.More details are available at https://github.com/UKPLab/beir.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.10263157894736842,
+      "gold_match": true
+    },
+    {
+      "rank": 4,
+      "id": "d54cdbe8-e8bc-5b85-857c-fb1b36053cfa",
+      "score": 17.609726,
+      "chunk_id": "2112.01488::s005::out-of-domain-evaluation-in-ir::c000",
+      "document_id": "2112.01488",
+      "section_title": "Out-of-Domain Evaluation in IR",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 276,
+      "overlap_prev_tokens": 0,
+      "text": "Recent progress in retrieval has mostly focused on large-data evaluation, where many tens of thousands of annotated training queries are associated with the test domain, as in MS MARCO or Natural Questions (Kwiatkowski et al., 2019).In these benchmarks, queries tend to reflect high-popularity topics like movies and athletes in Wikipedia.In practice, user-facing IR and QA applications often pertain to domain-specific corpora, for which little to no training data is available and whose topics are under-represented in large public collections.This out-of-domain regime has received recent attention with the BEIR (Thakur et al., 2021) benchmark.BEIR combines several existing datasets into a heterogeneous suite for \"zero-shot IR\" tasks, spanning bio-medical, financial, and scientific domains.While the BEIR datasets provide a useful testbed, many capture broad semantic relatedness tasks-like citations, counter arguments, or duplicate questions-instead of natural search tasks, or else they focus on high-popularity entities like those in Wikipedia.In §4, we introduce LoTTE, a new dataset for out-of-domain retrieval, exhibiting natural search queries over long-tail topics.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25",
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.10101010101010101,
+      "gold_match": false
+    },
+    {
+      "rank": 5,
+      "id": "d647f344-bd6c-5506-bdc0-2eabd2194bda",
+      "score": 12.49943,
+      "chunk_id": "2210.10634::s003::model-structure::c000",
+      "document_id": "2210.10634",
+      "section_title": "Model structure",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 1260,
+      "overlap_prev_tokens": 0,
+      "text": "Applying T5 on generative tasks (e.g., summarization, translation) is straightforward due to the sequence-to-sequence nature of these tasks.T5 can also be straightforwardly adapted for classification tasks such as sentiment analysis or textual entailment recognition (Raffel et al., 2020).A commonality of these tasks is that the output are text tokens or sequences of text tokens.How to use T5 in a ranking model has not been studied widely because the output are not tokens, but numerical scores used for sorting. Existing work.Nogueira et al. (2020) cast text ranking as classification to fit the T5 model structure.They concatenate each query-document pair into an input sequence and use \"true\" and \"false\" as target tokens to indicate whether they are relevant or not; the T5 model is then finetuned as a text generation task.After the model is fine-tuned, the ranking scores are obtained from the logits of \"true\" and \"false\" by ŷij = e z (true) /(e z (true) + e z (false) ), where z (w) represents the logits of w in the vocabulary V. Figure 1(a) shows this model structure. This existing method only obtains the numerical ranking score as a postprocessing step after the fine-tuning is done.Therefore, the model is not directly fine-tuned as a ranking model but as a text generation or classification model, which may not optimize its ranking performance.We propose to directly obtain the numerical ranking score as the model output.Specifically, we implement two variants based on pretrained T5 models: an encoder-decoder and an encoder-only model.Input sequence.For each candidate document d ij and its query q i , we concatenate them with prefix \"Document:\" and \"Query:\" respectively to construct the input text s ij : s ij = Query: q i Document: d ij The construction of input sequence is similar to Nogueira et al. (2020) except that we do not include the \"Relevant:\" postfix.The postfix does not affect the results in our experiments (Appendix A). Encoder-decoder (EncDec).This model variant is a simple adaptation of the T5 model by using the first output token of the decoder.In this variant, we feed the input into a T5 model and obtain the unnormalized logits z over the entire vocabulary: z = Dense(Dec(Enc(s ij )))(1) Notice that we omit the softmax layer over vocabulary so that the elements in z can be arbitrary real numbers.We also simplify the decoder representation Dec(•, •) into Dec(•) which only takes the output from the encoder as its input, since we do not generate other tokens from the decoder. We then specify a special unused token in T5 vocabulary \"<extra_id_10>\" and take its corresponding unnormalized logits as the ranking score: ŷij = z (<extra_id_10>) (2) where we use the notation z (w) to represent the logits corresponding to the token w ∈ V.The special token can be any other unused token in the vocabulary.An illustration of this model structure can be found in Figure 1(b).While an experiment in (Nogueira et al., 2020) shows that directly using a single token's logit (in their case ŷij = z (true) ) works poorly, notice that a key difference in this work is that the training loss is a ranking loss directly defined on top of the ranking score ŷij , instead of using the original text generation loss for T5 fine-tuning.We will provide more details in Section 4.2. Encoder-only (Enc).Since we do not need to perform autoregressive decoding, the decoder of T5 could be unnecessary.Therefore, we also try an encoder-only variation. We construct the input text s ij in a similar manner and feed them into the T5 encoder.The output of the encoder Enc(s ij ) is a sequence of embedding vectors [e 1 , • • • , e l ] with the same sequence length of the input sequence. [e 1 , • • • , e l ] = Enc(s ij )(3) We use a pooling layer Pool(•) (e.g., using firsttoken's embedding or mean pooling) to aggregate them into a single embedding vector.Then, we apply the dense layer which directly projects the embedding vector to the ranking score ŷij .To formally summarize the encoder-only model: ŷij = Dense(Pool(Enc(s ij )))(4) Figure 1(c) summarizes the proposed model structure.The T5 encoder-only model structure is very similar to BERT.The major difference is that the initial model parameter checkpoint will be from T5 instead of BERT. Remarks.We propose to try the encoder-only structure because it is unclear how important the decoder of T5 is for text ranking tasks, especially when there is abundant labeled data to fine-tune the model.The decoder model structure itself contains attention layers across all the embedding vectors from the output of the encoder, essentially serving as a complicated pooling layer with a lot more parameters.By replacing the decoder with a simple pooling layer in the encoder-only structure, we remove both the potential hidden knowledge learned by the decoder during the pretraining stage of T5, as well as the extra modeling capability of pooling.Comparing the performance between these two model structures can provide some insights on whether they are essential for text ranking tasks.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "gold_match": false
+    },
+    {
+      "rank": 6,
+      "chunk_id": "2112.04426::s027::b-1-4-optional-sharing-of-embedding-matrices::c000",
+      "score": 0.5920678,
+      "document_id": "2112.04426",
+      "section_title": "B.1.4. Optional sharing of embedding matrices",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.0625,
+      "gold_match": false
+    },
+    {
+      "rank": 7,
+      "id": "753d48c2-43d5-5bba-a900-baae601d5c72",
+      "score": 10.923476,
+      "chunk_id": "2401.00368::s000::abstract::c000",
+      "document_id": "2401.00368",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 216,
+      "overlap_prev_tokens": 0,
+      "text": "In this paper, we introduce a novel and simple method for obtaining high-quality text embeddings using only synthetic data and less than 1k training steps.Unlike existing methods that often depend on multi-stage intermediate pretraining with billions of weakly-supervised text pairs, followed by fine-tuning with a few labeled datasets, our method does not require building complex training pipelines or relying on manually collected datasets that are often constrained by task diversity and language coverage.We leverage proprietary LLMs to generate diverse synthetic data for hundreds of thousands of text embedding tasks across 93 languages.We then fine-tune open-source decoder-only LLMs on the synthetic data using standard contrastive loss.Experiments demonstrate that our method achieves strong performance on highly competitive text embedding benchmarks without using any labeled data.Furthermore, when fine-tuned with a mixture of synthetic and labeled data, our model sets new state-of-the-art results on the BEIR and MTEB benchmarks.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "gold_match": false
+    },
+    {
+      "rank": 8,
+      "chunk_id": "2210.07316::s008::supervised-methods::c000",
+      "score": 0.5630804,
+      "document_id": "2210.07316",
+      "section_title": "Supervised methods",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "gold_match": false
+    },
+    {
+      "rank": 9,
+      "id": "14d47ccf-a9e2-5071-b153-cf6d354172d8",
+      "score": 10.8365135,
+      "chunk_id": "2306.07174::s004::residual-sidenet::c000",
+      "document_id": "2306.07174",
+      "section_title": "Residual SideNet",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 509,
+      "overlap_prev_tokens": 0,
+      "text": "SideNet Architecture and Initialization.Here, we again implement SideNet based on Transformer [VSP + 17].Here, the number of decoder layers L in SideNet is equal to the number of layers L ′ in the backbone LLM divided by a reduction factor (a layer reduction factor of 2 throughout this work L ′ = 2L).The weights of each decoder layer in SideNet are initialized from the corresponding pre-trained decoder layer of the backbone LLM with the same depth: Θ l ′ 2 Side = Θ l ′ LLM . As illustrated in Figure 2, the SideNet takes the output of backbone LLM's embedding layer and reuses the language modeling head layer of backbone LLM, which is also frozen during the continual adaption stage.During the memory-augmented adaptation stage, all other parameters of SideNet are updated accordingly based on the training signal.In this way, the lightweight SideNet achieves fast convergence with knowledge transferred from pre-trained parameters. Cross-Network Residual Connections.To tap into knowledge from the pretrained backbone LLM, we resort to proposed cross-network residual connections for fusing representations from the backbone LLM into SideNet.Specifically, we add the difference between output hidden states at 2l-th and (2l -2)-th layers of the backbone LLM as the residual connections to the output hidden states at l-th layer of SideNet.Then, the input to the next (l + 1)-th layer of SideNet is the sum of the original hidden state forwarded through the previous layer f Θ l Side (H l-1 Side ) and the cross-network residual connection of the hidden state difference from the backbone LLM H l Side = f Θ l Side (H l-1 Side ) + (H 2l LLM -H 2l-2 LLM ), ∀l ∈ [1, L],(1) where H 0 is the output of embedding layer.It is worth noting that the residual connections after the self-attention and feed-forward network of a decoder layer [VSP + 17] will be performed as normal in f Θ l Side (H l-1 Side ) and parallel to the proposed cross-network residual connections.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": false
+    },
+    {
+      "rank": 10,
+      "chunk_id": "1706.03762::s020::model-variations::c000",
+      "score": 0.55341256,
+      "document_id": "1706.03762",
+      "section_title": "Model Variations",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": false
+    },
+    {
+      "rank": 11,
+      "chunk_id": "2104.08663::s002::related-work-and-background::c000",
+      "score": 0.7066614,
+      "document_id": "2104.08663",
+      "section_title": "Related Work and Background",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "gold_match": false
+    },
+    {
+      "rank": 12,
+      "id": "567716f1-e1f6-5d1e-a332-c3e61c363c4c",
+      "score": 10.458996,
+      "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "document_id": "2306.07174",
+      "section_title": "Language Models Augmented with Long-Term Memory",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 1267,
+      "overlap_prev_tokens": 0,
+      "text": "Here, we focus on the high-level problem setup and defer more component details to later sections.Given its wide adoption for pretrained LLMs, our LONGMEM model is built on the Transformer architecture [VSP + 17].For LONGMEM, there are three key components: the frozen backbone LLM, SideNet, and Cache Memory Bank.As most existing pretrained LLMs can only take a fix-sized input, only the input segment of a long sequence (e.g., a book) that can fit in the length limit is denoted as the current input as done for most existing autoregressive language models.Those previous segments that can not fit are denoted as previous inputs, which are used for memory augmentations.To tap into the learned knowledge of the pretrained LLM, both previous and current inputs are encoded using the frozen backbone LLM but different representations are extracted.For previous inputs, the key-value pairs from the Transformer self-attention at m-th layer are stored in Cache Memory Bank, whereas the hidden states from each LLM decoder layer for the current inputs are retained and transferred to SideNet.For each current input token, top relevant key-value vector pairs are retrieved as memory augmentations for language modeling.The SideNet module can be viewed as an efficient adaption model that is trained to fuse the current input context and relevant cached previous contexts in the decoupled memory. Formally, for a fix-sized input text sequence {x i } |x| i=1 (the current input), LONGMEM first performs a forward pass using the backbone LLM (marked in Blue in Figure 2) without any gradient calculation.The embedding layer of the backbone LLM first encodes the input {x i } |x| i=1 into embedding space and outputs the initial hidden states, H 0 LLM ∈ R |x|×E , where E is the hidden dimension.Then each successive Transformer decoder layer of the frozen backbone LLM computes the new hidden states using the hidden states from the previous layer, H l ′ LLM = f θ l ′ LLM (H l ′ -1 LLM ), ∀l ′ ∈ [1, L ′ ] and L ′ is the total # layers for the backbone LLM.During the forward pass with the backbone LLM for all previous inputs, the key-value pairs used for self-attention at the m-th Transformer decoder layer are stored in Cached Memory Bank (marked in Orange in Upper-Left corner of Figure2), which are later recalled as memory augmentations for future inputs. Cached Memory Bank is a cached head-wise vector queue Z k , Z v ∈ R H×M ×d , which maintains attention key-value pairs of latest M previous inputs K, V ∈ R H×|x|×d , where H, d denotes the number of attention heads and per-head dimension respectively.After memory retrieval and fusion ( §2.3), the memory bank removes the key-value pairs of the oldest sequences and appends the current sequences to the cached vector bank.Thus such an update mechanism ensures the language modeling causality at the sequences level and enables the memory bank to always keep records of the nearest previous context for the current inputs. After the forward pass with the backbone LLM, the SideNet module then takes all current input hidden states from the backbone LLM {H l ′ LLM } L ′ l ′ =1 and the past key-value pairs in Cached Memory Bank for computing memory-augmented representations.Specifically, our SideNet of LONGMEM consists of (L -1) normal Transformer decoder layers and one special memory-augmented decoder layer.For efficient purposes, we mainly consider the case where #layers L of the SideNet is smaller than that of the backbone LLM, i.e., L < L ′ .Our SideNet encodes H 0 into memory-augmented contextual representation via (L -1) normal Transformer decoder layers and a special memory-augmented layer. The memory-augmented layer is an extension of the vanilla Transformer decoder layer that takes a memory-augmented input, including both top relevant key-value pairs in memory and the hidden states from the current input.Here, the cached key-value pairs are recalled using a token-based memory retrieval module ( §2.3).For each current input token, the memory retrieval module s rt (:) retrieves top-K relevant key-value pairs in the memory bank { k ij , v ij } K j=1 = s rt (x i ). Then SideNet computes the output using the memory-augmented input, H ms Side = f θMem (H ms-1 Side , {{ k ij , v ij } K j=1 } |x| i=1 ), where m s is the layer index where we inject the memory-augmentation layer. Finally, the token probability is computed using the last SideNet hidden states P ( x i |x 1 , • • • , x i-1 ) = softmax(W H L ) , where W is the frozen output embedding weight shared by both the backbone LLM and SideNet.We perform a memory-augmented adaptation training for LONGMEM to utilize the decoupled memory.Following the generative unsupervised pre-training [RNSS18], the training objective of LONGMEM is the standard left-to-right language modeling objective, which maximizes the likelihood of the next token based on the left context: max x∈D |x| i=1 log P (x i |x 1 , • • • , x i-1 ), where x is a randomly sampled sentence from the pre-training text corpus D.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 13,
+      "chunk_id": "1706.03762::s010::embeddings-and-softmax::c000",
+      "score": 0.53571784,
+      "document_id": "1706.03762",
+      "section_title": "Embeddings and Softmax",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": false
+    },
+    {
+      "rank": 14,
+      "chunk_id": "2104.08663::s000::abstract::c000",
+      "score": 0.6997535,
+      "document_id": "2104.08663",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "gold_match": true
+    },
+    {
+      "rank": 15,
+      "id": "ccf995d7-f52f-5218-ac29-8e37a8f19d19",
+      "score": 10.449656,
+      "chunk_id": "1910.10683::s003::model::c000",
+      "document_id": "1910.10683",
+      "section_title": "Model",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 1483,
+      "overlap_prev_tokens": 0,
+      "text": "Early results on transfer learning for NLP leveraged recurrent neural networks (Peters et al., 2018;Howard and Ruder, 2018), but it has recently become more common to use models based on the \"Transformer\" architecture (Vaswani et al., 2017).The Transformer was initially shown to be effective for machine translation, but it has subsequently been used in a wide variety of NLP settings (Radford et al., 2018;Devlin et al., 2018;McCann et al., 2018;Yu et al., 2018).Due to its increasing ubiquity, all of the models we study are based on the Transformer architecture.Apart from the details mentioned below and the variants we explore in Section 3.2, we do not deviate significantly from this architecture as originally proposed.Instead of providing a comprehensive definition of this model, we refer the interested reader to the original paper (Vaswani et al., 2017) or follow-up tutorials 3,4 for a more detailed introduction. The primary building block of the Transformer is self-attention (Cheng et al., 2016).Self-attention is a variant of attention (Graves, 2013;Bahdanau et al., 2015) that processes a sequence by replacing each element by a weighted average of the rest of the sequence.The original Transformer consisted of an encoder-decoder architecture and was intended for sequence-to-sequence (Sutskever et al., 2014;Kalchbrenner et al., 2014) tasks.It has recently also become common to use models consisting of a single Transformer layer stack, with varying forms of self-attention used to produce architectures appropriate for language modeling (Radford et al., 2018;Al-Rfou et al., 2019) or classification and span prediction tasks (Devlin et al., 2018;Yang et al., 2019).We empirically explore these architectural variants in Section 3.2. Overall, our encoder-decoder Transformer implementation closely follows its originallyproposed form (Vaswani et al., 2017).First, an input sequence of tokens is mapped to a sequence of embeddings, which is then passed into the encoder.The encoder consists of a stack of \"blocks\", each of which comprises two subcomponents: a self-attention layer followed by a small feed-forward network.Layer normalization (Ba et al., 2016) is applied to the input of each subcomponent.We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied.After layer normalization, a residual skip connection (He et al., 2016) adds each subcomponent's input to its output.Dropout (Srivastava et al., 2014) is applied within the feed-forward network, on the skip connection, on the attention weights, and at the input and output of the entire stack.The decoder is similar in structure to the encoder except that it includes a standard attention 3. http://nlp.seas.harvard.edu/2018/04/03/attention.html 4. http://jalammar.github.io/illustrated-transformer/mechanism after each self-attention layer that attends to the output of the encoder.The self-attention mechanism in the decoder also uses a form of autoregressive or causal selfattention, which only allows the model to attend to past outputs.The output of the final decoder block is fed into a dense layer with a softmax output, whose weights are shared with the input embedding matrix.All attention mechanisms in the Transformer are split up into independent \"heads\" whose outputs are concatenated before being further processed. Since self-attention is order-independent (i.e. it is an operation on sets), it is common to provide an explicit position signal to the Transformer.While the original Transformer used a sinusoidal position signal or learned position embeddings, it has recently become more common to use relative position embeddings (Shaw et al., 2018;Huang et al., 2018a).Instead of using a fixed embedding for each position, relative position embeddings produce a different learned embedding according to the offset between the \"key\" and \"query\" being compared in the self-attention mechanism.We use a simplified form of position embeddings where each \"embedding\" is simply a scalar that is added to the corresponding logit used for computing the attention weights.For efficiency, we also share the position embedding parameters across all layers in our model, though within a given layer each attention head uses a different learned position embedding.Typically, a fixed number of embeddings are learned, each corresponding to a range of possible key-query offsets.In this work, we use 32 embeddings for all of our models with ranges that increase in size logarithmically up to an offset of 128 beyond which we assign all relative positions to the same embedding.Note that a given layer is insensitive to relative position beyond 128 tokens, but subsequent layers can build a sensitivity to larger offsets by combining local information from previous layers.To summarize, our model is roughly equivalent to the original Transformer proposed by Vaswani et al. (2017) with the exception of removing the Layer Norm bias, placing the layer normalization outside the residual path, and using a different position embedding scheme.Since these architectural changes are orthogonal to the experimental factors we consider in our empirical survey of transfer learning, we leave the ablation of their impact for future work. As part of our study, we experiment with the scalability of these models, i.e. how their performance changes as they are made to have more parameters or layers.Training large models can be non-trivial since they might not fit on a single machine and require a great deal of computation.As a result, we use a combination of model and data parallelism and train models on \"slices\" of Cloud TPU Pods. 5 TPU pods are are multi-rack ML supercomputers that contain 1,024 TPU v3 chips connected via a high-speed 2D mesh interconnect with supporting CPU host machines.We leverage the Mesh TensorFlow library (Shazeer et al., 2018) for ease of implementation of both model parallelism and data parallelism (Krizhevsky, 2014).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_1_bm25"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 16,
+      "chunk_id": "2201.10005::s001::introduction::c000",
+      "score": 0.53153867,
+      "document_id": "2201.10005",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 17,
+      "id": "86957d5b-7cdd-58ae-b21b-20d2f97f3405",
+      "score": 13.943405,
+      "chunk_id": "2212.03533::s001::introduction::c000",
+      "document_id": "2212.03533",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 668,
+      "overlap_prev_tokens": 0,
+      "text": "Text embeddings are low-dimensional vector representations for arbitrary-length texts and play key roles in many NLP tasks such as large-scale retrieval.Compared to the high-dimensional and sparse representations like TF-IDF, text embeddings have the potential to overcome the lexical mismatch issue and facilitate efficient retrieval and matching between texts.It also offers a versatile interface easily consumable by downstream applications. While pre-trained language models such as BERT [17] and GPT [7] can produce transferrable text representations, they are not ideal for tasks such as retrieval and text matching where a singlevector embedding of texts is more desired due to its efficiency and versatility.To obtain better text embeddings, contrastive learning is often the go-to framework to enhance the sequence-level representations from text pairs.Along this line of research, some works are geared towards learning task-specific embeddings.For example, GTR [43] and Sentence-T5 [44] fine-tune pre-trained models with supervised datasets to learn embeddings customized for passage retrieval and semantic textual similarity, respectively.Other works learn unsupervised embeddings from automatically constructed text pairs.Typical methods to construct text pairs include Inverse Close Task (ICT) [9], random cropping [28] and neighboring text spans [41], etc.While such synthetic data are of unlimited quantity, they are often poor in quality and the resulted embeddings fail to match the performance of the classic BM25 baseline without further fine-tuning [40]. In this work, we learn a high-quality general-purpose text embedding termed E5, EmbEddings from bidirEctional Encoder rEpresentations.E5 aims to provide strong off-the-shelf text embeddings suitable for any tasks requiring single-vector representations in both zero-shot or fine-tuned settings.To achieve this goal, instead of relying on limited labeled data or low-quality synthetic text pairs, we contrastively train E5 embeddings from CCPairs, a curated web-scale text pair dataset containing heterogeneous training signals.We construct the CCPairs dataset by combining various semistructured data sources such as CommunityQA, Common Crawl and Scientific papers, and perform aggressive filtering with a consistency-based filter [15] to improve data quality.We choose a simple contrastive learning recipe using in-batch negatives with a large batch-size to train our model.Extensive experiments on both BEIR and MTEB benchmarks demonstrate the effectiveness of the proposed method.On the BEIR zero-shot retrieval benchmark [53], E5 is the first model to outperform the strong BM25 baseline without using any labeled data.When fine-tuned on labeled datasets, the performance can be further improved.Results on 56 datasets from the recently introduced MTEB benchmark [40] show that our E5 base is competitive against GTR xxl and Sentence-T5 xxl , which have 40× more parameters.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "subquery_2_bm25"
+      ],
+      "rrf_score": 0.05,
+      "gold_match": false
+    },
+    {
+      "rank": 18,
+      "chunk_id": "1910.10683::s021::results::c000",
+      "score": 0.529518,
+      "document_id": "1910.10683",
+      "section_title": "Results",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "gold_match": false
+    },
+    {
+      "rank": 19,
+      "chunk_id": "2212.10496::s005::preliminaries::c000",
+      "score": 0.6520535,
+      "document_id": "2212.10496",
+      "section_title": "Preliminaries",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "gold_match": false
+    },
+    {
+      "rank": 20,
+      "chunk_id": "2004.13969::s004::embedding-retrieval-model::c000",
+      "score": 0.5286065,
+      "document_id": "2004.13969",
+      "section_title": "Embedding Retrieval Model",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "gold_match": false
+    },
+    {
+      "rank": 21,
+      "chunk_id": "2112.04426::s033::d-model-ablations::c000",
+      "score": 0.52835953,
+      "document_id": "2112.04426",
+      "section_title": "D. Model ablations",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "gold_match": false
+    },
+    {
+      "rank": 22,
+      "chunk_id": "2212.10496::s001::introduction::c000",
+      "score": 0.62754047,
+      "document_id": "2212.10496",
+      "section_title": "Introduction",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "gold_match": false
+    },
+    {
+      "rank": 23,
+      "chunk_id": "1910.10683::s009::model::c000",
+      "score": 0.52562547,
+      "document_id": "1910.10683",
+      "section_title": "Model",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "gold_match": false
+    },
+    {
+      "rank": 24,
+      "chunk_id": "2212.10496::s003::instructions-following-language-models::c000",
+      "score": 0.6265969,
+      "document_id": "2212.10496",
+      "section_title": "Instructions-Following Language Models",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "gold_match": false
+    },
+    {
+      "rank": 25,
+      "chunk_id": "1706.03762::s004::encoder-and-decoder-stacks::c000",
+      "score": 0.520607,
+      "document_id": "1706.03762",
+      "section_title": "Encoder and Decoder Stacks",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.04,
+      "gold_match": false
+    },
+    {
+      "rank": 26,
+      "chunk_id": "2212.10496::s000::abstract::c000",
+      "score": 0.61996853,
+      "document_id": "2212.10496",
+      "section_title": "Abstract",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.04,
+      "gold_match": false
+    },
+    {
+      "rank": 27,
+      "chunk_id": "2212.10496::s014::hyde-with-fine-tuned-encoder::c000",
+      "score": 0.51773643,
+      "document_id": "2212.10496",
+      "section_title": "HyDE with Fine-tuned Encoder",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "gold_match": false
+    },
+    {
+      "rank": 28,
+      "chunk_id": "2112.09118::s008::datasets::c000",
+      "score": 0.61826336,
+      "document_id": "2112.09118",
+      "section_title": "Datasets",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "gold_match": false
+    },
+    {
+      "rank": 29,
+      "chunk_id": "2402.01613::s002::related-work::c000",
+      "score": 0.51749635,
+      "document_id": "2402.01613",
+      "section_title": "Related Work",
+      "sources": [
+        "subquery_1_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "gold_match": false
+    },
+    {
+      "rank": 30,
+      "chunk_id": "2212.03533::s012::evaluation-datasets::c000",
+      "score": 0.6176558,
+      "document_id": "2212.03533",
+      "section_title": "Evaluation Datasets",
+      "sources": [
+        "subquery_2_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "gold_match": false
+    }
+  ],
+  "recall_at_15": {
+    "k": 15,
+    "golden_found": [
+      "2104.08663::s000::abstract::c000",
+      "2104.08663::s001::introduction::c000",
+      "2104.08663::s005::the-beir-benchmark::c000"
+    ],
+    "golden_missed": [
+      "2104.08663::s010::results-and-analysis::c000",
+      "2104.08663::s010::results-and-analysis::c001",
+      "2201.10005::s000::abstract::c000",
+      "2201.10005::s011::text-search::c000",
+      "2201.10005::s013::beir-search::c000"
+    ],
+    "recall": 0.375,
+    "metric_status": "measured"
+  },
+  "recall_at_30": {
+    "k": 30,
+    "golden_found": [
+      "2104.08663::s000::abstract::c000",
+      "2104.08663::s001::introduction::c000",
+      "2104.08663::s005::the-beir-benchmark::c000"
+    ],
+    "golden_missed": [
+      "2104.08663::s010::results-and-analysis::c000",
+      "2104.08663::s010::results-and-analysis::c001",
+      "2201.10005::s000::abstract::c000",
+      "2201.10005::s011::text-search::c000",
+      "2201.10005::s013::beir-search::c000"
+    ],
+    "recall": 0.375,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 10,
+      "relevant_found": [
+        "2104.08663::s001::introduction::c000",
+        "2104.08663::s005::the-beir-benchmark::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 10,
+      "precision": 0.2,
+      "recall": 0.25,
+      "f1": 0.22222222222222224,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 5,
+      "aggregation": "unique union across all decomposed subqueries"
+    },
+    "dense_at_20_union": {
+      "k": 40,
+      "relevant_found": [
+        "2104.08663::s000::abstract::c000",
+        "2104.08663::s001::introduction::c000",
+        "2104.08663::s005::the-beir-benchmark::c000",
+        "2104.08663::s010::results-and-analysis::c000",
+        "2201.10005::s013::beir-search::c000"
+      ],
+      "relevant_count": 5,
+      "retrieved_count": 40,
+      "precision": 0.125,
+      "recall": 0.625,
+      "f1": 0.20833333333333334,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+      "per_subquery_candidate_depth": 20,
+      "aggregation": "unique union across all decomposed subqueries"
+    }
+  },
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2104.08663::s000::abstract::c000",
+      "2104.08663::s001::introduction::c000",
+      "2104.08663::s005::the-beir-benchmark::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 30,
+    "precision": 0.1,
+    "recall": 0.375,
+    "f1": 0.15789473684210528,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.7559580248098154,
+    "mrr_definition": "reciprocal rank of the first golden chunk within top 30; zero if none",
+    "dcg_definition": "binary-relevance DCG@30: sum(1/log2(rank+1)) for golden chunks"
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.1,
+    "chunk_recall_at_30": 0.375,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.7559580248098154,
+    "chunk_f1_at_30": 0.15789473684210528,
+    "metric_status": "measured_against_available_golden_labels"
+  },
+  "run_provider": "nvidia",
+  "checkpoint_signature": "b0a1626ec01abac29b034f7d920afd119d578143d5c98b12a714842fe4649689",
+  "checkpoint_status": "complete"
+}
