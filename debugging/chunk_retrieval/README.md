@@ -229,7 +229,6 @@ Subqueries and expansion decisions are in the JSON spec. Decisions were phrased 
 - Previous expanded-query baseline: [`expanded_query_retrieval.md`](../../evals/reports/expanded_query_retrieval.md)
 - Per-query reports: [`reports directory`](../../evals/reports/selective_query_decomposition/)
 
-
 ## Test 9 — Selective query decomposition (completed run)
 
 **Why it was run:** Complete the selective-expansion retrieval run after the earlier attempt stopped because the configured Qdrant hostname did not resolve.
@@ -258,6 +257,18 @@ Subqueries and expansion decisions are in the JSON spec. Decisions were phrased 
 - Run status/history: [`selective_query_decomposition_status.md`](../../evals/reports/selective_query_decomposition_status.md)
 - Previous expanded-query baseline: [`expanded_query_retrieval.md`](../../evals/reports/expanded_query_retrieval.md)
 - Per-query reports: [`reports directory`](../../evals/reports/selective_query_decomposition/)
+
+## Test 10 — Runtime selective query decomposition (planned)
+
+**Why it is planned:** Evaluate whether query-only decomposition with selective terminology expansion improves evidence retrieval across the full v3 query sets. It follows the completed seven-query selective-decomposition run and makes the model/provider decision once at startup.
+
+**Input and labels:** Full JSONL records from [`golden_single_paper_v3.jsonl`](../../evals/datasets/golden_single_paper_v3.jsonl) and [`golden_cross_paper_v3.jsonl`](../../evals/datasets/golden_cross_paper_v3.jsonl). Each original query is sent alone to the decomposer; all `gold_chunk_ids` from that exact row are retained and used only after generation for scoring. No label subset is selected.
+
+**Planned retrieval:** Raw BM25@5 and dense@20 for each effective subquery; direct rank-only RRF (`k=15`); unique candidate Recall, Recall@15, and Recall@30. No reranking or answer generation. Reports record the dataset filename, query ID, golden chunk count, corpus version, decomposition output/provider, retrieved evidence, and metrics.
+
+**Status:** Implementation added; no NVIDIA request, local-model inference, or Qdrant retrieval has been run as part of this change. Provider selection is made once at startup; if NVIDIA fails during processing, the current query and all remaining queries use the configured local fallback. This is a planned experiment, not a result.
+
+**Artifacts:** Runner [`decomposed_retrieval_pipeline.py`](../../evals/experiments/decomposed_retrieval_pipeline.py); future summary [`summary.md`](../../evals/reports/decomposed_retrieval_pipeline/summary.md).
 
 ## Next test
 

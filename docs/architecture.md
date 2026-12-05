@@ -19,6 +19,7 @@ flowchart LR
   VE --> VQ[Separate Qdrant visual collection]
   VQ --> FUSE[Optional RRF with text results]
   RR --> FUSE
+  QX[Query decomposition / expansion experiments] -. evaluation only .-> RET
 ```
 
 ## Pipeline stages
@@ -31,6 +32,16 @@ flowchart LR
 6. **Retrieve and rerank:** `retrieval/search.py` supports dense, BM25, and hybrid retrieval; each mode reranks its candidates with a cross-encoder. Optional ColBERT uses its own collection. Optional visual retrieval uses a separate collection and MAX_SIM scoring.
 7. **Fuse and generate:** `scripts/rag_query.py` can select text, visual, or both; the both mode fuses rankings with reciprocal-rank fusion. Answer generation is optional.
 8. **Evaluate:** retrieval evaluators score paper/chunk/visual evidence according to eligible labels. They do not validate generated answer faithfulness.
+
+### Query transformation experiments
+
+Query decomposition and expansion are evaluation experiments, not part of the normal `scripts/query.py` or `scripts/rag_query.py` request path. The experiment runners keep transformed queries separate from the production query interface and compare retrieval evidence against fixed gold chunk labels:
+
+- `evals/experiments/expanded_query_retrieval.py` runs supplied expanded queries through raw BM25 and dense retrieval.
+- `evals/experiments/query_decomposition_rrf.py` and `evals/experiments/selective_query_decomposition.py` retrieve independently for each subquery and merge ranked lists with reciprocal-rank fusion (RRF). The selective runner reads its frozen query specification from `evals/experiments/selective_query_decomposition.json`.
+- These runs report candidate coverage and fused chunk recall. They do not measure answer quality; non-gold retrieved chunks are unjudged, so absence from the gold set is not precision evidence. Some comparisons vary both query wording and the number of retrieval lists, and should be read as diagnostics rather than controlled evidence that one strategy is better. See the [chunk retrieval experiment log](../debugging/chunk_retrieval/README.md) and the [expanded-query vs. decomposition report](../evals/reports/expanded_vs_decomposition.md).
+
+The [runtime query-decomposition prototype](../evals/experiments/decomposed_retrieval_pipeline.py), when used, is also an experimental evaluator path: it submits only the original question to a decomposition model, retrieves for the resulting subqueries, then uses the gold IDs for scoring. It does not establish an automatic query-time feature in the application.
 
 ### Modality selection and routing history
 
