@@ -25,7 +25,7 @@ RagAndEval is a research codebase for comparing RAG retrieval architectures on a
 | DCG@30 | 1.363 |
 | F1@30 | 0.174 |
 
-BM25@5 and Dense@20 union Recall combine results across the generated subqueries; they are not single-query top-5/top-20 baselines. Precision is measured against the available golden labels; retrieved chunks without labels count as non-matches, though they may be unjudged. The corpus contains papers with overlapping topics, terminology, and methods, which can make relevant chunks difficult to distinguish from semantically similar non-gold chunks. The golden dataset may also omit chunks that could reasonably be relevant. These are possible contributing factors and an evaluation limitation, not a demonstrated full explanation for the low precision.
+BM25@5 and Dense@20 union Recall combine results across the generated subqueries; they are not single-query top-5/top-20 baselines. Precision is measured against the available golden labels; retrieved chunks without labels count as non-matches, though they may be unjudged. Because papers in the corpus can share topics, terminology, and methods, retrieval may return semantically similar chunks that are not in the gold set. This could contribute to the low measured Precision@30 and, in turn, F1@30, which combines precision and recall. The golden dataset may also omit chunks that could reasonably be relevant, limiting how completely precision can be judged. These are possible contributing factors and evaluation limitations, not a demonstrated full explanation for the low scores.
 
 ## Quickstart
 
