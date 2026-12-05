@@ -184,6 +184,81 @@ This is diagnostic rather than controlled: the expanded run has one query's BM25
 - Expanded retrieval outputs: [`expanded_query_retrieval.md`](../../evals/reports/expanded_query_retrieval.md)
 - Earlier decomposition outputs: [`query_decomposition_rrf.md`](../../evals/reports/query_decomposition_rrf.md), [`reader_passage_decomposition.md`](../../evals/reports/reader_passage_decomposition.md), [`cross_013_decomposition_live.json`](../../evals/reports/cross_013_decomposition_live.json), [`unsup_vs_sup_retrieval.json`](../../evals/reports/unsup_vs_sup_retrieval.json)
 
+## Test 7 — Selective query decomposition
+
+**Why it was run:** Apply the user-specified selective-expansion rules to the seven expanded-query inputs and prepare a decomposition comparison with the previous single-expanded-query run.
+
+**Decomposition:** The frozen structured spec contains 2–3 independent subqueries per query, with `expand`, `reason`, and `expanded_query` fields. Selected expansions are used as retrieval input; otherwise the original subquery is used. Decisions were phrased from query text without consulting labels or retrieved documents during construction. Earlier experiment outcomes were already known, so this is not a fully blind decomposition test.
+
+**Retrieval status:** The runner validated the seven query records and golden-label sources, then failed on the first BM25 request because the configured Qdrant hostname could not be resolved (`getaddrinfo failed`). The retry with network access approval failed the same way. No new BM25/dense lists or candidate Recall/Recall@15/Recall@30 metrics were produced. Rerun after Qdrant DNS access is restored.
+
+**Artifacts:**
+
+- Frozen JSON specification: [`selective_query_decomposition.json`](../../evals/experiments/selective_query_decomposition.json)
+- Retrieval runner: [`selective_query_decomposition.py`](../../evals/experiments/selective_query_decomposition.py)
+- Run status and rerun command: [`selective_query_decomposition_status.md`](../../evals/reports/selective_query_decomposition_status.md)
+- Existing expanded-query baseline: [`expanded_query_retrieval.md`](../../evals/reports/expanded_query_retrieval.md)
+
+
+## Test 8 — Selective query decomposition (completed run)
+
+**Why it was run:** Complete the selective-expansion retrieval run after the earlier attempt stopped because the configured Qdrant hostname did not resolve.
+
+**Retrieval setup:** For each 2–3 subqueries, retrieve raw BM25@5 and dense@20. Run the expanded form only when selected in the frozen JSON spec; otherwise use the original subquery. Candidate Recall is the unique result union. Direct rank-only RRF (`k=15`) produces Recall@15 and Recall@30. No reranking, answer generation, or raw-score addition.
+
+**Results (expanded-query baseline → selective decomposition):**
+
+| Query ID | Candidate Recall | Recall@15 | Recall@30 |
+| --- | ---: | ---: | ---: |
+| `cross_013` | 0.000 → 0.200 | 0.000 → 0.200 | 0.000 → 0.200 |
+| `unsup_vs_sup_retrieval` | 0.000 → 0.714 | 0.000 → 0.143 | 0.000 → 0.714 |
+| `single_022` | 1.000 → 1.000 | 1.000 → 0.667 | 1.000 → 1.000 |
+| `single_033` | 0.667 → 0.667 | 0.667 → 0.667 | 0.667 → 0.667 |
+| `single_061` | 0.600 → 1.000 | 0.600 → 0.200 | 0.600 → 1.000 |
+| `cross_001` | 0.333 → 0.667 | 0.333 → 0.500 | 0.333 → 0.667 |
+| `cross_009` | 0.600 → 0.600 | 0.400 → 0.600 | 0.600 → 0.600 |
+
+Subqueries and expansion decisions are in the JSON spec. Decisions were phrased from query wording without consulting labels or retrieved documents; earlier experiment outcomes were already known, so this remains a development comparison rather than a fully blind evaluation. The completed run supersedes the failed retrieval status in Test 7; Test 7 is retained as a record of that failed attempt. Precision is unavailable because non-golden results are unjudged.
+
+**Artifacts:**
+
+- Frozen structured specification: [`selective_query_decomposition.json`](../../evals/experiments/selective_query_decomposition.json)
+- Runner: [`selective_query_decomposition.py`](../../evals/experiments/selective_query_decomposition.py)
+- Combined report: [`selective_query_decomposition.md`](../../evals/reports/selective_query_decomposition.md)
+- Run status/history: [`selective_query_decomposition_status.md`](../../evals/reports/selective_query_decomposition_status.md)
+- Previous expanded-query baseline: [`expanded_query_retrieval.md`](../../evals/reports/expanded_query_retrieval.md)
+- Per-query reports: [`reports directory`](../../evals/reports/selective_query_decomposition/)
+
+
+## Test 9 — Selective query decomposition (completed run)
+
+**Why it was run:** Complete the selective-expansion retrieval run after the earlier attempt stopped because the configured Qdrant hostname did not resolve.
+
+**Retrieval setup:** For each 2–3 subqueries, retrieve raw BM25@5 and dense@20. Run the expanded form only when selected in the frozen JSON spec; otherwise use the original subquery. Candidate Recall is the unique result union. Direct rank-only RRF (`k=15`) produces Recall@15 and Recall@30. No reranking, answer generation, or raw-score addition.
+
+**Results (expanded-query baseline → selective decomposition):**
+
+| Query ID | Candidate Recall | Recall@15 | Recall@30 |
+| --- | ---: | ---: | ---: |
+| `cross_013` | 0.000 → 0.200 | 0.000 → 0.200 | 0.000 → 0.200 |
+| `unsup_vs_sup_retrieval` | 0.000 → 0.714 | 0.000 → 0.143 | 0.000 → 0.714 |
+| `single_022` | 1.000 → 1.000 | 1.000 → 0.667 | 1.000 → 1.000 |
+| `single_033` | 0.667 → 0.667 | 0.667 → 0.667 | 0.667 → 0.667 |
+| `single_061` | 0.600 → 1.000 | 0.600 → 0.200 | 0.600 → 1.000 |
+| `cross_001` | 0.333 → 0.667 | 0.333 → 0.500 | 0.333 → 0.667 |
+| `cross_009` | 0.600 → 0.600 | 0.400 → 0.600 | 0.600 → 0.600 |
+
+Subqueries and expansion decisions are in the JSON spec. Decisions were phrased from query wording without consulting labels or retrieved documents; earlier experiment outcomes were already known, so this remains a development comparison rather than a fully blind evaluation. The completed run supersedes the failed retrieval status in Test 7; Test 7 is retained as a record of that failed attempt. Precision is unavailable because non-golden results are unjudged.
+
+**Artifacts:**
+
+- Frozen structured specification: [`selective_query_decomposition.json`](../../evals/experiments/selective_query_decomposition.json)
+- Runner: [`selective_query_decomposition.py`](../../evals/experiments/selective_query_decomposition.py)
+- Combined report: [`selective_query_decomposition.md`](../../evals/reports/selective_query_decomposition.md)
+- Run status/history: [`selective_query_decomposition_status.md`](../../evals/reports/selective_query_decomposition_status.md)
+- Previous expanded-query baseline: [`expanded_query_retrieval.md`](../../evals/reports/expanded_query_retrieval.md)
+- Per-query reports: [`reports directory`](../../evals/reports/selective_query_decomposition/)
+
 ## Next test
 
 Rewrite subqueries for the selected 0%, 20%, about-30%, and 60% queries **without inspecting their gold chunk IDs**. Save the original query, rewritten subqueries, and a note that the gold labels were hidden during writing. Then run the same retrieval configuration and compare original versus decomposed raw candidate coverage and fused top-15 chunk recall for each query. Keep the gold IDs fixed and use them only after query wording is frozen.

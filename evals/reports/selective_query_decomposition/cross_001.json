@@ -1,0 +1,2291 @@
+{
+  "experiment": "selective_query_decomposition",
+  "query_identifier": "cross_001",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "Exact original query record in golden_cross_paper_v3.jsonl",
+  "gold_chunk_ids": [
+    "2005.11401::s000::abstract::c000",
+    "2005.11401::s001::introduction::c000",
+    "2005.11401::s002::rag-sequence-model::c000",
+    "2005.11401::s007::rag-token::c000",
+    "2007.01282::s003::method::c000",
+    "2007.01282::s004::model::c000"
+  ],
+  "golden_chunk_count": 6,
+  "input_query": "In retrieval-augmented open-domain question answering, how do generative readers combine evidence from multiple retrieved Wikipedia documents? How does a latent-variable approach marginalize over retrieved documents by treating the document as a latent variable and combining document-conditioned answer probabilities? How does a fusion-in-decoder (FiD) architecture encode retrieved passages separately and fuse their representations through the decoder's cross-attention mechanism? How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation, conditioning, information sharing and answer generation?",
+  "decomposition_provenance": null,
+  "retrieval_configuration": {
+    "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "fusion": "Direct rank-only RRF over every subquery BM25 and dense list; raw scores are not combined.",
+    "tie_breaking": "stable first-seen order: subquery order, BM25 then dense",
+    "final_k_values": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "baseline_expanded_query": {
+    "candidate_recall": 0.3333333333333333,
+    "candidate_count": 22,
+    "recall_at_15": 0.3333333333333333,
+    "recall_at_30": 0.3333333333333333,
+    "source_report": "evals\\reports\\expanded_query_retrieval\\cross_001.json"
+  },
+  "subqueries": [
+    {
+      "subquery_index": 1,
+      "subquery": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "expand": false,
+      "reason": "Latent-variable marginalization and document-conditioned probabilities are precise technical terms.",
+      "expanded_query": null,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retrieval_lists": {
+        "bm25": {
+          "requested_depth": 5,
+          "result_count": 5,
+          "golden_found": [
+            "2005.11401::s001::introduction::c000",
+            "2005.11401::s002::rag-sequence-model::c000"
+          ],
+          "golden_missed": [
+            "2005.11401::s000::abstract::c000",
+            "2005.11401::s007::rag-token::c000",
+            "2007.01282::s003::method::c000",
+            "2007.01282::s004::model::c000"
+          ],
+          "results": [
+            {
+              "id": "d546d700-4d26-5be4-b014-975316a4b4ac",
+              "score": 35.57775,
+              "chunk_id": "2005.11401::s001::introduction::c000",
+              "document_id": "2005.11401",
+              "section_title": "Introduction",
+              "section_index": 1,
+              "chunk_index": 0,
+              "token_count": 1131,
+              "overlap_prev_tokens": 0,
+              "text": "Pre-trained neural language models have been shown to learn a substantial amount of in-depth knowledge from data [47].They can do so without any access to an external memory, as a parameterized implicit knowledge base [51,52].While this development is exciting, such models do have downsides: They cannot easily expand or revise their memory, can't straightforwardly provide insight into their predictions, and may produce \"hallucinations\" [38].Hybrid models that combine parametric memory with non-parametric (i.e., retrieval-based) memories [20,26,48] can address some of these issues because knowledge can be directly revised and expanded, and accessed knowledge can be inspected and interpreted.REALM [20] and ORQA [31], two recently introduced models that combine masked language models [8] with a differentiable retriever, have shown promising results, Figure 1: Overview of our approach.We combine a pre-trained retriever (Query Encoder + Document Index) with a pre-trained seq2seq model (Generator) and fine-tune end-to-end.For query x, we use Maximum Inner Product Search (MIPS) to find the top-K documents z i .For final prediction y, we treat z as a latent variable and marginalize over seq2seq predictions given different documents. but have only explored open-domain extractive question answering.Here, we bring hybrid parametric and non-parametric memory to the \"workhorse of NLP,\" i.e. sequence-to-sequence (seq2seq) models. We endow pre-trained, parametric-memory generation models with a non-parametric memory through a general-purpose fine-tuning approach which we refer to as retrieval-augmented generation (RAG).We build RAG models where the parametric memory is a pre-trained seq2seq transformer, and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever.We combine these components in a probabilistic model trained end-to-end (Fig. 1).The retriever (Dense Passage Retriever [26], henceforth DPR) provides latent documents conditioned on the input, and the seq2seq model (BART [32]) then conditions on these latent documents together with the input to generate the output.We marginalize the latent documents with a top-K approximation, either on a per-output basis (assuming the same document is responsible for all tokens) or a per-token basis (where different documents are responsible for different tokens).Like T5 [51] or BART, RAG can be fine-tuned on any seq2seq task, whereby both the generator and retriever are jointly learned. There has been extensive previous work proposing architectures to enrich systems with non-parametric memory which are trained from scratch for specific tasks, e.g.memory networks [64,55], stackaugmented networks [25] and memory layers [30].In contrast, we explore a setting where both parametric and non-parametric memory components are pre-trained and pre-loaded with extensive knowledge.Crucially, by using pre-trained access mechanisms, the ability to access knowledge is present without additional training. Our results highlight the benefits of combining parametric and non-parametric memory with generation for knowledge-intensive tasks-tasks that humans could not reasonably be expected to perform without access to an external knowledge source.Our RAG models achieve state-of-the-art results on open Natural Questions [29], WebQuestions [3] and CuratedTrec [2] and strongly outperform recent approaches that use specialised pre-training objectives on TriviaQA [24].Despite these being extractive tasks, we find that unconstrained generation outperforms previous extractive approaches.For knowledge-intensive generation, we experiment with MS-MARCO [1] and Jeopardy question generation, and we find that our models generate responses that are more factual, specific, and diverse than a BART baseline.For FEVER [56] fact verification, we achieve results within 4.3% of state-of-the-art pipeline models which use strong retrieval supervision.Finally, we demonstrate that the non-parametric memory can be replaced to update the models' knowledge as the world changes. 1y θ that generates a current token based on a context of the previous i -1 tokens y 1:i-1 , the original input x and a retrieved passage z. To train the retriever and generator end-to-end, we treat the retrieved document as a latent variable.We propose two models that marginalize over the latent documents in different ways to produce a distribution over generated text.In one approach, RAG-Sequence, the model uses the same document to predict each target token.The second approach, RAG-Token, can predict each target token based on a different document.In the following, we formally introduce both models and then describe the p η and p θ components, as well as the training and decoding procedure.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            },
+            {
+              "id": "2b2a6c83-7616-5ea9-af6d-ba5befdc66e8",
+              "score": 29.34902,
+              "chunk_id": "2005.11401::s002::rag-sequence-model::c000",
+              "document_id": "2005.11401",
+              "section_title": "RAG-Sequence Model",
+              "section_index": 2,
+              "chunk_index": 0,
+              "token_count": 371,
+              "overlap_prev_tokens": 0,
+              "text": "The RAG-Sequence model uses the same retrieved document to generate the complete sequence.Technically, it treats the retrieved document as a single latent variable that is marginalized to get the seq2seq probability p(y|x) via a top-K approximation.Concretely, the top K documents are retrieved using the retriever, and the generator produces the output sequence probability for each document, which are then marginalized, p RAG-Sequence (y|x) ≈ z∈top-k(p(•|x)) p η (z|x)p θ (y|x, z) = z∈top-k(p(•|x)) p η (z|x) N i p θ (y i |x, z, y 1:i-1 ) RAG-Token Model In the RAG-Token model we can draw a different latent document for each target token and marginalize accordingly.This allows the generator to choose content from several documents when producing an answer.Concretely, the top K documents are retrieved using the retriever, and then the generator produces a distribution for the next output token for each document, before marginalizing, and repeating the process with the following output token, Formally, we define: p RAG-Token (y|x) ≈ N i z∈top-k(p(•|x)) p η (z|x)p θ (y i |x, z, y 1:i-1 ) Finally, we note that RAG can be used for sequence classification tasks by considering the target class as a target sequence of length one, in which case RAG-Sequence and RAG-Token are equivalent.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            },
+            {
+              "id": "10175a52-f849-5bf0-9c0f-b665e54e2be9",
+              "score": 27.721401,
+              "chunk_id": "2002.08909::s004::realm-s-generative-process::c000",
+              "document_id": "2002.08909",
+              "section_title": "REALM's generative process",
+              "section_index": 4,
+              "chunk_index": 0,
+              "token_count": 248,
+              "overlap_prev_tokens": 0,
+              "text": "For both pre-training and fine-tuning, REALM takes some input x and learns a distribution p(y | x) over possible outputs y.For pre-training, the task is masked language modeling: x is a sentence from a pre-training corpus X with some tokens masked out, and the model must predict the value of those missing tokens, y.For fine-tuning, the task is Open-QA: x is a question, and y is the answer. REALM decomposes p(y | x) into two steps: retrieve, then predict.Given an input x, we first retrieve possibly helpful documents z from a knowledge corpus Z.We model this as a sample from the distribution p(z | x).Then, we condition on both the retrieved z and the original input x to generate the output y-modeled as p(y | z, x).To obtain the overall likelihood of generating y, we treat z as a latent variable and marginalize over all possible documents z, yielding p(y | x) = z∈Z p(y | z, x) p(z | x). (1)",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            },
+            {
+              "id": "be767984-c965-5284-85db-545a362710a8",
+              "score": 25.178535,
+              "chunk_id": "2005.11401::s018::related-work::c000",
+              "document_id": "2005.11401",
+              "section_title": "Related Work",
+              "section_index": 18,
+              "chunk_index": 0,
+              "token_count": 847,
+              "overlap_prev_tokens": 0,
+              "text": "Single-Task Retrieval Prior work has shown that retrieval improves performance across a variety of NLP tasks when considered in isolation.Such tasks include open-domain question answering [5,29], fact checking [56], fact completion [48], long-form question answering [12], Wikipedia article generation [36], dialogue [41,65,9,13], translation [17], and language modeling [19,27].Our work unifies previous successes in incorporating retrieval into individual tasks, showing that a single retrieval-based architecture is capable of achieving strong performance across several tasks. General-Purpose Architectures for NLP Prior work on general-purpose architectures for NLP tasks has shown great success without the use of retrieval.A single, pre-trained language model has been shown to achieve strong performance on various classification tasks in the GLUE benchmarks [60,61] after fine-tuning [49,8].GPT-2 [50] later showed that a single, left-to-right, pre-trained language model could achieve strong performance across both discriminative and generative tasks.For further improvement, BART [32] and T5 [51,52] propose a single, pre-trained encoder-decoder model that leverages bi-directional attention to achieve stronger performance on discriminative and generative tasks.Our work aims to expand the space of possible tasks with a single, unified architecture, by learning a retrieval module to augment pre-trained, generative language models. Learned Retrieval There is significant work on learning to retrieve documents in information retrieval, more recently with pre-trained, neural language models [44,26] similar to ours.Some work optimizes the retrieval module to aid in a specific, downstream task such as question answering, using search [46], reinforcement learning [6,63,62], or a latent variable approach [31,20] as in our work.These successes leverage different retrieval-based architectures and optimization techniques to achieve strong performance on a single task, while we show that a single retrieval-based architecture can be fine-tuned for strong performance on a variety of tasks. Memory-based Architectures Our document index can be seen as a large external memory for neural networks to attend to, analogous to memory networks [64,55].Concurrent work [14] learns to retrieve a trained embedding for each entity in the input, rather than to retrieve raw text as in our work.Other work improves the ability of dialog models to generate factual text by attending over fact embeddings [15,13].A key feature of our memory is that it is comprised of raw text rather distributed representations, which makes the memory both (i) human-readable, lending a form of interpretability to our model, and (ii) human-writable, enabling us to dynamically update the model's memory by editing the document index.This approach has also been used in knowledge-intensive dialog, where generators have been conditioned on retrieved text directly, albeit obtained via TF-IDF rather than end-to-end learnt retrieval [9]. Retrieve-and-Edit approaches Our method shares some similarities with retrieve-and-edit style approaches, where a similar training input-output pair is retrieved for a given input, and then edited to provide a final output.These approaches have proved successful in a number of domains including Machine Translation [18,22] and Semantic Parsing [21].Our approach does have several differences, including less of emphasis on lightly editing a retrieved item, but on aggregating content from several pieces of retrieved content, as well as learning latent retrieval, and retrieving evidence documents rather than related training pairs.This said, RAG techniques may work well in these settings, and could represent promising future work.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            },
+            {
+              "id": "8a0dc221-085d-5821-a9b5-bc178191b6d7",
+              "score": 23.071207,
+              "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+              "document_id": "2208.03299",
+              "section_title": "Retrieval in natural language processing",
+              "section_index": 13,
+              "chunk_index": 0,
+              "token_count": 1420,
+              "overlap_prev_tokens": 0,
+              "text": "Retrieval for knowledge intensive tasks.Previous work has shown that retrieval improves performance across a variety of tasks such as question answering (Voorhees et al., 1999;Chen et al., 2017;Kwiatkowski et al., 2019), fact checking (Thorne et al., 2018), dialogue (Dinan et al., 2019) or citation recommendation (Petroni et al., 2022).Historically, this information retrieval step was implemented using term-matching methods, such as TF-IDF or BM25 (Jones, 1972;Robertson et al., 1995).For open-domain question answering (Voorhees et al., 1999), documents are often retrieved from Wikipedia (Chen et al., 2017).Recently, dense retrievers based on neural networks have become popular.These usually follow a dual-encoder architecture (Yih et al., 2011;Huang et al., 2013;Shen et al., 2014), where queries and passages are encoded independently as vectors, and relevance is computed using the inner product or Euclidean distance.Popular supervised retrievers include DPR (Karpukhin et al., 2020), which is trained to discriminate the relevant passage among negative passages, and extensions such as ANCE (Xiong et al., 2020) which improved the hard negatives mining process.We refer the reader to Yates et al. (2021) for a survey of dense retrieval techniques. After retrieval, the relevant documents are processed to produce the final output.In open-domain QA, models can extract a span of text from retrieved documents as the answer (Chen et al., 2017;Clark & Gardner, 2018;Wang et al., 2019;Karpukhin et al., 2020), a method inspired by reading comprehension (Richardson, 2013;Rajpurkar et al., 2016).Recently, generating the answer as free-form text, using a seq2seq model conditioned on retrieved documents have become prevalent (Lewis et al., 2020;Izacard & Grave, 2020;Min et al., 2020).These architectures have also been shown to reduce hallucination in dialogue agents (Shuster et al., 2021). Retriever training.The need for expensive query-document annotations for training the retriever can be bypassed, by leveraging signals from the language model, or using unsupervised learning.REALM (Guu et al., 2020) and RAG (Lewis et al., 2020) jointly train the retriever and language model by modelling documents as latent variable, and minimizing the objective with gradient descent.REALM pre-trains end-to-end with an MLM approach but uses an extractive BERT-style model (Devlin et al., 2019).Guu et al. (2020) also explore a query-side finetuning at finetuning time to avoid index refreshes, which is also explored in the context of phrase-based retrieval by Lee et al. (2021b).Izacard & Grave (2020) proposed to use cross-attention scores as supervision with knowledge distillation.Sachan et al. ( 2021) perform joint training of the reader and the retriever by leveraging the perplexity of the output generated by the reader.Sachan et al. (2021) and Lee et al. (2021a) both employ salient span masking to pre-train retrievers, leveraging the perplexity and attention scores from the language model.The inverse cloze task was proposed by Lee et al. (2019) to pre-train dense retrievers in an unsupervised way.Paranjape et al. (2021) propose a method to train retrieval-augmented generators using a second \"informed\" retriever with access to the output, which the test-time retriever can be distilled from, and Hofstätter et al. ( 2022) recently proposed a training set filtering/weighting approach to train stronger retrieval-augmented generators.Izacard et al. (2022) explored different contrastive learning methods to train retrievers, while Ram et al. (2022) used recurring spans within a document to create pseudo-positive query-document pairs.Retrieval-augmented language models.Continuous cache models (Grave et al., 2017b) defines a probability distribution over recent tokens, by computing the similarity between previous and current representations of tokens.This distribution is then interpolated with the distribution of the language model, to improve predictions.Later, the amount of tokens used to compute this distribution was extended to a much larger memory by leveraging approximate nearest neighbors search (Grave et al., 2017a).The related kNN-LM model (Khandelwal et al., 2020) replaced LSTMs by transformer networks, and scaled the memory to billions of tokens, leading to strong performance improvements.More recently, RETRO (Borgeaud et al., 2021) extended these by scaling the retrieval memory to trillions of tokens, and changing the model architecture to take retrieved documents as input. Retrieval-Augmentation with Search Engines.Recently, different works have proposed to train large language models to interact with a search engine, by generating text queries, and using the retrieved documents as additional context (Nakano et al., 2021;Thoppilan et al., 2022;Shuster et al., 2022).In the context of few-shot question answering, Lazaridou et al. (2022) used the question to perform a search query, and retrieved documents are added to the prompt of a large language model performing in-context learning.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            }
+          ]
+        },
+        "dense": {
+          "requested_depth": 20,
+          "result_count": 20,
+          "golden_found": [
+            "2005.11401::s002::rag-sequence-model::c000",
+            "2007.01282::s004::model::c000"
+          ],
+          "golden_missed": [
+            "2005.11401::s000::abstract::c000",
+            "2005.11401::s001::introduction::c000",
+            "2005.11401::s007::rag-token::c000",
+            "2007.01282::s003::method::c000"
+          ],
+          "results": [
+            {
+              "chunk_id": "2005.11401::s002::rag-sequence-model::c000",
+              "score": 0.6635971,
+              "document_id": "2005.11401",
+              "section_title": "RAG-Sequence Model"
+            },
+            {
+              "chunk_id": "2301.12652::s005::input-reformulation::c000",
+              "score": 0.63714755,
+              "document_id": "2301.12652",
+              "section_title": "Input Reformulation"
+            },
+            {
+              "chunk_id": "2301.12652::s007::computing-retrieval-likelihood::c000",
+              "score": 0.6194943,
+              "document_id": "2301.12652",
+              "section_title": "Computing Retrieval Likelihood"
+            },
+            {
+              "chunk_id": "2002.08909::s004::realm-s-generative-process::c000",
+              "score": 0.61393905,
+              "document_id": "2002.08909",
+              "section_title": "REALM's generative process"
+            },
+            {
+              "chunk_id": "2305.06983::s005::notations-and-definitions::c000",
+              "score": 0.6079643,
+              "document_id": "2305.06983",
+              "section_title": "Notations and Definitions"
+            },
+            {
+              "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+              "score": 0.6042585,
+              "document_id": "2004.04906",
+              "section_title": "End-to-end QA System"
+            },
+            {
+              "chunk_id": "2305.06983::s006::single-time-retrieval-augmented-generation::c000",
+              "score": 0.60022485,
+              "document_id": "2305.06983",
+              "section_title": "Single-time Retrieval Augmented Generation"
+            },
+            {
+              "chunk_id": "2005.11401::s005::training::c000",
+              "score": 0.59948957,
+              "document_id": "2005.11401",
+              "section_title": "Training"
+            },
+            {
+              "chunk_id": "2007.01282::s004::model::c000",
+              "score": 0.5948353,
+              "document_id": "2007.01282",
+              "section_title": "Model"
+            },
+            {
+              "chunk_id": "2305.06983::s011::confidence-based-active-retrieval::c000",
+              "score": 0.59483355,
+              "document_id": "2305.06983",
+              "section_title": "Confidence-based Active Retrieval"
+            },
+            {
+              "chunk_id": "2007.01282::s006::conclusion::c000",
+              "score": 0.59400344,
+              "document_id": "2007.01282",
+              "section_title": "Conclusion"
+            },
+            {
+              "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+              "score": 0.59188944,
+              "document_id": "2005.11401",
+              "section_title": "Open-domain Question Answering"
+            },
+            {
+              "chunk_id": "2007.01282::s002::related-work::c000",
+              "score": 0.5912913,
+              "document_id": "2007.01282",
+              "section_title": "Related work"
+            },
+            {
+              "chunk_id": "2007.01282::s001::introduction::c000",
+              "score": 0.5911319,
+              "document_id": "2007.01282",
+              "section_title": "Introduction"
+            },
+            {
+              "chunk_id": "2401.15884::s005::task-formulation::c000",
+              "score": 0.58787763,
+              "document_id": "2401.15884",
+              "section_title": "Task Formulation"
+            },
+            {
+              "chunk_id": "2002.08909::s000::abstract::c000",
+              "score": 0.58453524,
+              "document_id": "2002.08909",
+              "section_title": "Abstract"
+            },
+            {
+              "chunk_id": "2208.03299::s008::attention-distillation-adist::c000",
+              "score": 0.5839603,
+              "document_id": "2208.03299",
+              "section_title": "Attention Distillation (ADist)."
+            },
+            {
+              "chunk_id": "2208.03299::s006::architecture::c000",
+              "score": 0.5828247,
+              "document_id": "2208.03299",
+              "section_title": "Architecture"
+            },
+            {
+              "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+              "score": 0.5805607,
+              "document_id": "2002.08909",
+              "section_title": "Knowledge Retriever"
+            },
+            {
+              "chunk_id": "2007.01282::s000::abstract::c000",
+              "score": 0.5766428,
+              "document_id": "2007.01282",
+              "section_title": "Abstract"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "subquery_index": 2,
+      "subquery": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "expand": false,
+      "reason": "Fusion-in-Decoder and decoder cross-attention already identify the architecture and mechanism precisely.",
+      "expanded_query": null,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retrieval_lists": {
+        "bm25": {
+          "requested_depth": 5,
+          "result_count": 5,
+          "golden_found": [
+            "2007.01282::s004::model::c000"
+          ],
+          "golden_missed": [
+            "2005.11401::s000::abstract::c000",
+            "2005.11401::s001::introduction::c000",
+            "2005.11401::s002::rag-sequence-model::c000",
+            "2005.11401::s007::rag-token::c000",
+            "2007.01282::s003::method::c000"
+          ],
+          "results": [
+            {
+              "id": "59bb78e5-b76d-5c31-8853-e2579045f9f6",
+              "score": 23.517641,
+              "chunk_id": "2007.01282::s004::model::c000",
+              "document_id": "2007.01282",
+              "section_title": "Model",
+              "section_index": 4,
+              "chunk_index": 0,
+              "token_count": 776,
+              "overlap_prev_tokens": 0,
+              "text": "NQ TriviaQA SQuAD Open EM EM EM EM F1 DrQA (Chen et al., 2017) ---29.8-Multi-Passage BERT (Wang et al., 2019) ---53.060.9 Path Retriever (Asai et al., 2020) 31.7 --56.5 63.8 Graph Retriever (Min et al., 2019b) 34.7 55.8 ---Hard EM (Min et al., 2019a) 28.8 50.9 ---ORQA (Lee et al., 2019) 31.3 45.1 -20.2 -REALM (Guu et al., 2020) 40.4 ----DPR (Karpukhin et al., 2020) 41.5 57.9 -36.7 -SpanSeqGen (Min et al., 2020) 42.5 ----RAG (Lewis et al., 2020) 44 Retrieval.For the retrieval of support passages, we consider two methods: BM25 (Robertson et al., 1995) and DPR (Karpukhin et al., 2020).In BM25, passages are represented as bag of words, and the ranking function is based on term and inverse document frequencies.We use the implementation from Apache Lucene 1 with default parameters, and tokenize questions and passages with SpaCy. 2 In DPR, passages and questions are represented as dense vector representations, computed using two BERT networks.The ranking function is the dot product between the query and passage representations.Retrieval is performed using approximate nearest neighbors with the FAISS library. 3 Reading.Our generative model for open domain QA is based on a sequence-to-sequence network, pretrained on unsupervised data, such as T5 or BART (Raffel et al., 2019;Lewis et al., 2019).The model takes as input the question, as well as the support passages, and generates the answer.More precisely, each retrieved passage and its title are concatenated with the question, and processed independently from other passages by the encoder.We add special tokens question:, title: and context: before the question, title and text of each passage.Finally, the decoder performs atten-1 lucene.apache.org 2 spacy.io 3 github.com/facebookresearch/faisstion over the concatenation of the resulting representations of all the retrieved passages.The model thus performs evidence fusion in the decoder only, and we refer to it as Fusion-in-Decoder. By processing passages independently in the encoder, but jointly in the decoder, this method differs from Min et al. (2020) and Lewis et al. (2020).Processing passages independently in the encoder allows to scale to large number of contexts, as it only performs self attention over one context at a time.This means that the computation time of the model grows linearly with the number of passages, instead of quadratically.On the other hand, processing passages jointly in the decoder allows to better aggregate evidence from multiple passages.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            },
+            {
+              "id": "3fc94c97-39e4-5c9f-955f-d74efbe9d067",
+              "score": 20.879276,
+              "chunk_id": "2112.04426::s006::encoding-retrieval-neighbours::c000",
+              "document_id": "2112.04426",
+              "section_title": "Encoding retrieval neighbours.",
+              "section_index": 6,
+              "chunk_index": 0,
+              "token_count": 1544,
+              "overlap_prev_tokens": 0,
+              "text": "For each chunk , the retrieval neighbours Re t( ) are fed into a bi-directional transformer E ncode r, yielding the outputs E ncode r(Re t( ) , ) ∈ ℝ × , where ∈ [1, ] indexes each neighbour.The retrieval encoder is a non-causal transformer.It is conditioned on , the activations of chunk , through cross-attention layers; this allows the representations of the retrieval encoder to be modulated by the retrieving chunk in a differentiable way.More precisely, the encoding of the th neighbour of the th chunk, Re t ( ) , depends on the attended activation (ℎ (-1)+ ) ∈ [1,] ∈ ℝ × of chunk at layer min().All neighbours for all chunks are encoded in parallel, yielding a full encoded set ( ) ∈ [1,], ∈ [1,] ∈ ℝ ××× .We denote ∈ ℝ ×× as the encoded neighbours for chunk ∈ [1, ]. Chunked cross-attention.To perform the Cca operation, we first split a given intermediate acti- vation 𝐻 ∈ ℝ 𝑛×𝑑 into 𝑙-1 attending chunks 𝐻 + 𝑢 (ℎ 𝑢 𝑚+𝑖-1 ) 𝑖∈ [1,𝑚] ∈ ℝ 𝑚×𝑑 𝑢∈ [1,𝑙-1] , as depicted on the right of Fig. 2. + holds the intermediary embeddings of the last token in chunk and of the first -1 tokens in +1 2 .We compute the cross-attention between + and -the encoded retrieval set obtained from chunk .Attention is computed across time and across neighbours simultaneously, as we merge the neighbour and time dimensions of before applying cross-attention.Since there is a notion of alignment between data chunks and retrieval neighbours, we use relative positional encodings as described in §B.1.2. We concatenate the -1 outputs of the per-chunk cross-attentions (each of shape × ) across time, and properly pad the result; we thus form the output activation Cca(, ) ∈ ℝ × .Formally, for each chunk and for each token 𝑖 ∈ [1, 𝑚] we set Cca(𝐻, 𝐸) 𝑢 𝑚+𝑖-1 C a(ℎ 𝑢 𝑚+𝑖-1 , 𝐸 𝑢 ),(3) 2 The last token of chunk is the first to be able to access the retrieved content while maintaining autoregressivity in (1).Hence, there is a one token overlap between chunk = (-1)+ ∈ [1,𝑚] and the corresponding attending chunk 𝐶 + 𝑢 (𝑥 𝑢 𝑚+𝑖-1 ) 𝑖∈ [1,𝑚] . Algorithm 1: Overview of Re t ro model architecture.Hyperparam: and enc , indices of layers with cross-attention in the decoder and encoder respectively Hyperparam: and enc , number of decoder layers and number of encoder layers.Input: ∈ : sequence of tokens.(Re t ( )) 1 : the retrieved neighbours Output: ∈ ℝ × | | : the output logits def Encode r (Re t( ) 1 , ): ( ) ∈ [1,] ← Sp l i t() for ∈ [1, ], ∈ [1, ] do // Encoder shared across neighbours and chunks = E m b enc (Re t( ) ) // May be shared with the decoder E M B for ∈ [1, enc ] do ← At t n enc ( ) // Bi-directional attention if ∈ enc then ← C a enc ( , ) ← Ff w enc ( ) return ← Emb() for ∈ [1, ] do ← At t n() // Causal attention if = min() then // The neighbour E N C O D E R is conditioned with the decoder activations of the last layer before the first cross-attention 𝐸 = E ncode r(Re t(𝐶 𝑢 ) 1 𝑢 𝑙 , 𝐻) if 𝑝 ∈ 𝑃 then 𝐻 ← Cca (𝐻, 𝐸) 𝐻 ← Ff w(𝐻) 𝑂 ← Read (𝐻) where Ca is the cross-attention residual operator over time-concatenated encoded neighbours.We recall that this operator is defined in its simplest version by three parameter matrices ∈ ℝ × , ∈ ℝ × and ∈ ℝ × .For all ℎ ∈ ℝ and ∈ ℝ × , we define C a(ℎ, 𝑌 ) softmax(𝑌 𝐾𝑄 𝑇 ℎ)𝑌𝑉,(4) where the softmax is performed on the second dimension and all products are matrix products.We use multi-head cross-attention, and add positional encodings to the softmax(see §B.1.2). The first -1 tokens cannot attend to any neighbour of a previous chunk; at these positions, we define Cca as the identity, setting Cca(, ) ℎ for all tokens ∈ [1, -1].Finally, the last token ℎ attends to the last retrieval set and we set ℎ C a(ℎ , ) (not shown in Fig. 2).Listing 1 contains a simplified implementation of Cca.Note that chunked cross-attention is autoregressive: the output of Cca at position depends on the sequence from tokens from 0 to that is input to Cca. With Retro models, even though each Cca cross-attention attends only to the neighbours of the preceding chunk Re t( -1 ), the dependencies over previous neighbours are propagated via the self-attention operations.The activations of the th token in the th chunk therefore potentially depend upon the set of all previous neighbours Re t( ) < , without incurring the quadratic cost of cross attending to that set.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            },
+            {
+              "id": "572c3833-224e-5b4e-9354-d8c4759eaa0e",
+              "score": 20.77436,
+              "chunk_id": "2306.07174::s001::introduction::c000",
+              "document_id": "2306.07174",
+              "section_title": "Introduction",
+              "section_index": 1,
+              "chunk_index": 0,
+              "token_count": 1474,
+              "overlap_prev_tokens": 0,
+              "text": "Large language models (LLMs) have revolutionized natural language processing with great successes in advancing the state-of-the-art on various understanding and generation tasks [DCLT19, RWC + 19, LOG + 19, YDY + 19, BMR + 20, RSR + 20].Most LLMs benefit from self-supervised training over large corpora via harvesting knowledge from fix-sized local context, showing emergent abilities, e.g., zero-shot prompting [RWC + 19], in-context learning [BMR + 20], and Chain-of-Thought (CoT) reasoning [WWS + 22].Nevertheless, the input length limit of existing LLMs prevents them from generalizing to real-world scenarios where the capability of processing long-form information beyond a fix-sized session is critical, e.g., long horizontal planning. To address the length limit issue, the most straightforward method is to simply scale up the input context length.For instance, GPT-3 [BMR + 20] increases the input length from 1k of GPT-2 [RWC + 19] to 2k tokens for capturing better long-range dependencies.However, this approach typically incurs computation-intensive training from scratch and the in-context dense attention is still heavily constrained by the quadratic computation complexity of Transformer self-attention [VSP + 17].Another recent line of work [BPC20, ZGD + 20] instead focuses on developing in-context sparse attention to avoid the quadratic cost of self-attention, which still largely requires training from scratch.In contrast, the prominent work, Memorizing Transformer (MemTRM) [WRHS22], approximates in-context Figure 1: Overview of the memory caching and retrieval flow of LONGMEM.The long text sequence is split into fix-length segments, then each segment is forwarded through large language models and the attention key and value vectors of m-th layer are cached into the long-term memory bank.For future inputs, via attention query-key based retrieval, the top-k attention key-value pairs of long-term memory are retrieved and fused into language modeling.sparse attention via dense attention over both in-context tokens and memorized tokens retrieved from a non-differentiable memory for Transformers.Thus, MemTRM scales up the resulting language model to handle up to 65k tokens and achieves substantial perplexity gains in modeling full-length books or long papers.However, MemTRM faces the memory staleness challenge during training due to its coupled memory design, which uses a single model for encoding memory and fusing memory for language modeling.In other words, as the model parameters are updated, cached older representations in memory may have distributional shifts from those from the latest model, thereby limiting the effectiveness of the memory augmentation. In this paper, we propose a framework for Language Models Augmented with Long-Term Memory (LONGMEM), which enables language models to cache long-form previous context or knowledge into the non-differentiable memory bank, and further take advantage of them via a decoupled memory module to address the memory staleness problem.To achieve decoupled memory, we design a novel residual side-network (SideNet).Paired attention keys and values of the previous context are extracted using a frozen backbone LLM into the memory bank.In the memory-augmented layer of the SideNet, the generated attention query of the current input is used to retrieve cached (keys, values) of previous contexts from the memory, and the corresponding memory augmentations are then fused into learned hidden states via a joint-attention mechanism.Furthermore, newly designed cross-network residual connections between the SideNet and the frozen backbone LLM enable better knowledge transfer from the pretrained backbone LLM.By continually training the residual SideNet to retrieve and fuse memory-augmented long-context, the pre-trained LLM can be adapted to leverage long-contextual memory for improved modeling.The detailed memory cache, retrieval and fusion process is illustrated in Figure 1. Our decoupled memory design leads to two main benefits.First, our proposed architecture decouples the process of encoding previous inputs into memory and the process of memory retrieval and fusion by decoupled frozen backbone LLM and SideNet.In this way, the backbone LLM only works as the long-context knowledge encoder, while the residual SideNet works as the memory retriever and reader, which effectively resolves the issue of memory staleness.Second, directly adapting the entire LLM with memory augmentations is computationally inefficient, and also suffers from catastrophic forgetting.As the backbone LLM is frozen during the efficient memory-augmented adaptation stage, LONGMEM can not only tap into the pretrained knowledge but also avoid catastrophic forgetting. LONGMEM is capable of taking various types of long-form text and knowledge into the memory bank based on downstream tasks.Here, we consider two representative cases, language modeling with full-length book contexts, and memory-augmented in-context learning with thousands of task-relevant demonstration examples.Specifically, we evaluate the effectiveness of the proposed LONGMEM on various long-text language modeling, and memory-augmented in-context learning for language understanding.Experimental results demonstrate that our model consistently outperforms the strong baselines in terms of long-text modeling and in-context learning abilities.Our method substantially LLM Decoder Layer SideNet Layer SideNet MemAug Layer Embedding Layer Memory Retrieval and Fusion Memory Fusion Language Model Head LLM Decoder Layer Cached Memory Bank with Key, Value Pairs Token-to-Chunk Retrieval e f g h f g h i Current Inputs Cached Memory Bank with Key, Value Pairs Frozen Layer Trainable Layer Residual Figure 2: Overview of LONGMEM architecture.\"MemAug\" represents Memory-Augmented Layer.improves LLM's long-context language modeling capabilities by -1.38∼-1.62perplexity over different length splits of Gutenberg-2022 corpus.Remarkably, our model achieves the state-of-the-art performance of 40.5% identification accuracy on ChapterBreak, a challenging long-context modeling benchmark, significantly surpassing existing strong x-former baselines.Lastly, with 2k demonstration examples in memory, LONGMEM shows pronounced in-context learning improvements on popular NLU tasks, compared with MemTRM and non-memory-augmented baselines.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            },
+            {
+              "id": "6c5a490d-90f2-53a4-a67d-df69ff392740",
+              "score": 20.21741,
+              "chunk_id": "2112.04426::s011::retrieval-for-language-modelling::c000",
+              "document_id": "2112.04426",
+              "section_title": "Retrieval for language modelling",
+              "section_index": 11,
+              "chunk_index": 0,
+              "token_count": 1716,
+              "overlap_prev_tokens": 0,
+              "text": "Brants et al. (2007) show that scaling the training data to trillions of tokens improves the machine translation performance of -gram models.More recently, GPT-2 (Radford et al., 2019), GPT-3 (Brown et al., 2020), and Jurassic-1 (Lieber et al., 2021) show that scaling up language models leads to massive improvements on many downstream tasks.At the same time, Carlini et al. (2021) demonstrate that large-scale language models can perfectly memorise parts of their training data, suggesting that enhancing models with retrieval may lead to further improvements.However, significant leakage between train and test datasets (Lee et al., 2021;Lewis et al., 2021) makes comparing and evaluating large models trained on large datasets difficult, especially once retrieval capabilities over the training dataset are added. Historically, information retrieval for text relies on inverted index matching such as TF-IDF and BM25 (Robertson and Zaragoza, 2009).Foundational work use latent topic modelling approaches like LDA (Blei et al., 2003) to identify relevant neighbours (Wei and Croft, 2006).Work in machine translation such as Zhang et al. (2018) and Gu et al. (2018) retrieve translation pairs based on edit distance between source sentences and guide the translation output using the closest retrieved target sentences.The retrieval database may also be structured -for example, Ahn et al. (2016) use a symbolic knowledge graph to improve an RNN language model.With the success of deep learning, retrieving systems have partly switched to dense learned representations based on a neural network's activations.Continuous cache (Grave et al., 2017) adds probability mass to tokens for which previous activations resemble the current activation vector, extending the model's context to the local history.NN-LM (Khandelwal et al., 2020) applies this idea to transformers and extends the retrieval database to English Wikipedia, resulting in Table 3 | Comparison of Re t ro with existing retrieval approaches.# Retrieval tokens Granularity Retriever training Retrieval integration Continuous Cache O 10 3 Token Frozen (L ST M) Add to probs NN-LM O 10 9 Token Frozen (Transformer) Add to probs Spal m O 10 9 Token Frozen (Transformer) Gated logits Dp r O 10 9 Prompt Contrastive proxy Extractive QA Realm O 10 9 Prompt End-to-End Prepend to prompt R AG O 10 9 Prompt Fine-tuned Dp r Cross-attention Fi D O 10 9 Prompt Frozen Dp r Cross-attention Em dr 2 O 10 9 Prompt End-to-End (EM) Cross-attention Ret ro (ours) O 10 12 Chunk Frozen (Be rt) Chunked cross-attention substantial improvements on Wikitext103 evaluation.Continuous cache and NN-LM do not modify the underlying neural-network models, but interpolate at inference between the language model's output and distributions computed from retrieved tokens.These methods can therefore be plugged into any model without additional training, although this limits the model's ability to reason about the retrieved text.Spal m (Yogatama et al., 2021) addresses this limitation by adding an extra gating network to post-process the retrieved data; yet most of the network is unaffected by the retrieval during inference. The retrieval representations may be trained directly instead of relying on a pre-trained modelretriever systems have been developed for this purpose, primarily on open-domain question answering.For example, Dp r (Karpukhin et al., 2020) trains two Be rt models (for queries and keys respectively) using a contrastive loss to align the representations of a question and of its answers.Lee et al. (2019) use an inverse cloze task to find semantic representations of passages for retrieval.These works differs from continuous cache and NN-LM in that they embeds passages (or chunks) of text together, as opposed to each token individually.The retriever network is trained in isolation of the downstream task that uses the retrieval data.This potential issue is specifically addressed by Re al m (Guu et al., 2020), which trains the retrieval system end-to-end to maximize the final training cross-entropy.This comes with the extra complexity of searching the database during training and periodically updating the embedding table, severely limiting the scale at which it can operate.R AG (Lewis et al., 2020) and FiD (Izacard and Grave, 2021) build upon Dp r to set the state of the art on question answering benchmarks by training encoder-decoder transformer models.More recently, E m dr 2 (Sachan et al., 2021) extends F i D by using an expectation-maximization algorithm to train the retriever end-to-end and achieves state of the art results compared to similarly sized models. In the open-domain dialogue setting, BlenderBot 2.0 (Komeili et al., 2021) learns to issue textual internet queries, outperforming dense retrieval methods when evaluated on a task measuring how close model responses are to those of humans.This involves collecting a dataset of human dialogues with associated search queries, which limits the scalability of this approach.Hashemi et al. (2020) introduce the Guided Transformer, a modified Transformer similar to Retro, for document retrieval and clarifying question selection.Although effective on question answering and other tasks with strong conditioning, none of these methods are designed to model arbitrary text sequences, in contrast with Retro. Retro shares components with NN-LM and Dp r in that it uses frozen retrieval representations.Retro models longer sequences than QA examples; this requires to reason at a sub-sequence level, and to retrieve different documents for the different chunks of a sequence.Similar to F i D, Ret ro processes the retrieved neighbours separately in the encoder, and assemble them in the chunked cross-attention.This differs from e.g.Re al m, that prepends retrieved documents to the prompt.Using chunks allows for repeated retrieval whilst generating a sequence as opposed to retrieving only once based on the prompt alone.Furthermore, retrieval is done during the whole pre-training process in Retro, and is not simply plugged-in to solve a certain downstream task.Finally, previous methods based on dense query vectors use small models and retrieval datasets with less than 3B tokens (English Wikipedia).Table 3 summarizes the difference of Retro with existing approaches.Bender et al. (2021); Weidinger et al. (2021) highlight several dangers of large language models.Those stem from their ability to memorise training data, their high training cost, the static nature of their training data (Lazaridou et al., 2021), their tendency of amplifying inherent biases in the training data, and their ability to generate toxic language (Gehman et al., 2020).In this section we inspect these dangers, focusing on how retrieval augmented language models may exacerbate or mitigate them.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            },
+            {
+              "id": "a409f350-d406-59b3-b439-56967d63fc6c",
+              "score": 20.136703,
+              "chunk_id": "2112.04426::s033::d-model-ablations::c000",
+              "document_id": "2112.04426",
+              "section_title": "D. Model ablations",
+              "section_index": 33,
+              "chunk_index": 0,
+              "token_count": 1081,
+              "overlap_prev_tokens": 0,
+              "text": "We validate important design choices by evaluating what happens when we do not include them.We use the 247M parameter model for all experiments and we train on a compressed 157 billion token schedule for all ablation experiments.We describe results relative to the default settings presented in the main text and recalled here.We report C4 evaluation loss at the end of the training process, and also compares how the evaluation loss decrease versus the training time, measured relatively to the baseline training time.Results are reported in Fig. 8 and Table 13. Using relative encodings in cross-attention.Using relative encodings in cross-attention, as described in §B.1.2,provides a pure improvement both in the number of steps to reach a given performance and computational efficiency. Conditioning the encoder on the previous chunk.Conditioning the encoder on the previous chunk's intermediate embeddings, as described in §B.1.1,provides a pure improvement both in term of number of steps and computational efficiency. Sharing embeddings.Sharing embeddings across the encoder and the decoder does not affect performance.This motivates us using separate embeddings, as it allows to have a narrower encoder than decoder as we scale up the decoder size. Attending neighbours and their continuation.Re t ro models are trained by attending, for a given chunk, to both the neighbours of the preceding chunk and their continuation in time.We measure how training and evaluating Re t ro models on neighbours only and their continuation only affects performance.Overall, attending to neighbours only provides 22% of the performance improvement due to retrieval in Retro, while attending the future of the neighbours gives 56% of 0.82 0.84 0.86 0.88 C4 eval bits-per-bytes RETRO No CA positional encodings 0.82 0.84 0.86 0.88 RETRO No query conditioning 0.82 0.84 0.86 0.88 RETRO: distinct embeddings Shared embeddings 0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.82 0.84 0.86 0.88 C4 eval bits-per-bytes RETRO: 2 layer encoder 6 layer encoder 0.82 0.84 0.86 0.88 RETRO: 2 training nei. 1 training nei. 4 training nei.0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.8 0.9 1.0 1.1 1.2 RETRO: retrieve [N,F] Neighbours N Continuations F No retrieval 0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.820 0.825 0.830 0.835 0.840 RETRO: CA every 3 from 6 CA top layer (1/12) CA mid layer (6/12) CA top layer (12/12) CA all layers CA every 3 from 1 the performance.Attending to both neighbours and their continuation is the most efficient choice both in term of final performance and training efficiency. Training a deeper encoder.All models in the text use a relatively small Re t ro encoder.We experimented with a 3× deeper encoder.We found that this resulted in a tiny decrease in loss-0.15%at the cost of a larger training time (+20%).Overall, using a shallow encoder is the best choice in term of training efficiency. Training with multiple neighbours.We measure the effect of training on a single retrieved neighbour, as well as training on 4 neighbours (Re t ro uses 2 neighbours in training).Training on a single neighbour results in a large decrease in performance, while training on 4 neighbours does not give substantial performance improvement at the end of training, but induces a large computational overhead.Overall, we find that using 2 neighbours is the best choice in term of training efficiency.Furthermore, evaluation can be done with additional neighbours. Frequency of cross-attention.We measure how the frequency of cross-attention in the decoder affects performance.Overall, attending only once at the top or the bottom layer is a bad choice, while attending once on a mid-depth layer is relatively sound.We choose to have cross-attention every 3 layer as this provides a good trade-off between performance and run-time.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            }
+          ]
+        },
+        "dense": {
+          "requested_depth": 20,
+          "result_count": 20,
+          "golden_found": [
+            "2007.01282::s004::model::c000"
+          ],
+          "golden_missed": [
+            "2005.11401::s000::abstract::c000",
+            "2005.11401::s001::introduction::c000",
+            "2005.11401::s002::rag-sequence-model::c000",
+            "2005.11401::s007::rag-token::c000",
+            "2007.01282::s003::method::c000"
+          ],
+          "results": [
+            {
+              "chunk_id": "2007.01282::s004::model::c000",
+              "score": 0.6900601,
+              "document_id": "2007.01282",
+              "section_title": "Model"
+            },
+            {
+              "chunk_id": "2007.01282::s005::experiments::c000",
+              "score": 0.6793021,
+              "document_id": "2007.01282",
+              "section_title": "Experiments"
+            },
+            {
+              "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+              "score": 0.66844726,
+              "document_id": "2004.04906",
+              "section_title": "End-to-end QA System"
+            },
+            {
+              "chunk_id": "2208.03299::s006::architecture::c000",
+              "score": 0.6668467,
+              "document_id": "2208.03299",
+              "section_title": "Architecture"
+            },
+            {
+              "chunk_id": "2004.04906::s004::overview::c000",
+              "score": 0.64083135,
+              "document_id": "2004.04906",
+              "section_title": "Overview"
+            },
+            {
+              "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+              "score": 0.6395272,
+              "document_id": "2002.08909",
+              "section_title": "Knowledge Retriever"
+            },
+            {
+              "chunk_id": "2004.04906::s000::abstract::c000",
+              "score": 0.6309549,
+              "document_id": "2004.04906",
+              "section_title": "Abstract"
+            },
+            {
+              "chunk_id": "2301.12652::s004::document-retrieval::c000",
+              "score": 0.6213368,
+              "document_id": "2301.12652",
+              "section_title": "Document Retrieval"
+            },
+            {
+              "chunk_id": "2112.04426::s006::encoding-retrieval-neighbours::c000",
+              "score": 0.61403704,
+              "document_id": "2112.04426",
+              "section_title": "Encoding retrieval neighbours."
+            },
+            {
+              "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+              "score": 0.6128944,
+              "document_id": "2004.04906",
+              "section_title": "Dense Passage Retriever (DPR)"
+            },
+            {
+              "chunk_id": "2004.04906::s001::introduction::c000",
+              "score": 0.6079298,
+              "document_id": "2004.04906",
+              "section_title": "Introduction"
+            },
+            {
+              "chunk_id": "2112.04426::s024::b-1-1-feed-forward-architecture::c000",
+              "score": 0.6033356,
+              "document_id": "2112.04426",
+              "section_title": "B.1.1. Feed-forward architecture"
+            },
+            {
+              "chunk_id": "2004.04906::s025::d-joint-training-of-retriever-and-reader::c000",
+              "score": 0.59982544,
+              "document_id": "2004.04906",
+              "section_title": "D Joint Training of Retriever and Reader"
+            },
+            {
+              "chunk_id": "2212.09146::s011::role-of-retriever::c000",
+              "score": 0.596575,
+              "document_id": "2212.09146",
+              "section_title": "Role of Retriever"
+            },
+            {
+              "chunk_id": "2004.04906::s005::training::c000",
+              "score": 0.5952966,
+              "document_id": "2004.04906",
+              "section_title": "Training"
+            },
+            {
+              "chunk_id": "2005.11401::s003::retriever-dpr::c000",
+              "score": 0.5942324,
+              "document_id": "2005.11401",
+              "section_title": "Retriever: DPR"
+            },
+            {
+              "chunk_id": "2208.03299::s037::a-2-1-training-details::c000",
+              "score": 0.58971393,
+              "document_id": "2208.03299",
+              "section_title": "A.2.1 Training Details"
+            },
+            {
+              "chunk_id": "2112.04426::s028::b-2-baseline-to-re-t-ro-model-fine-tuning::c000",
+              "score": 0.5896863,
+              "document_id": "2112.04426",
+              "section_title": "B.2. Baseline to Re t ro model fine-tuning"
+            },
+            {
+              "chunk_id": "2212.09146::s010::retriever-augmented-language-models::c000",
+              "score": 0.5889884,
+              "document_id": "2212.09146",
+              "section_title": "Retriever-Augmented Language Models"
+            },
+            {
+              "chunk_id": "2112.04426::s016::question-answering::c000",
+              "score": 0.58312047,
+              "document_id": "2112.04426",
+              "section_title": "Question answering"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "subquery_index": 3,
+      "subquery": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "expand": false,
+      "reason": "The contrast names both evidence-combination mechanisms precisely; extra terms would be redundant.",
+      "expanded_query": null,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retrieval_lists": {
+        "bm25": {
+          "requested_depth": 5,
+          "result_count": 5,
+          "golden_found": [
+            "2007.01282::s004::model::c000"
+          ],
+          "golden_missed": [
+            "2005.11401::s000::abstract::c000",
+            "2005.11401::s001::introduction::c000",
+            "2005.11401::s002::rag-sequence-model::c000",
+            "2005.11401::s007::rag-token::c000",
+            "2007.01282::s003::method::c000"
+          ],
+          "results": [
+            {
+              "id": "59bb78e5-b76d-5c31-8853-e2579045f9f6",
+              "score": 20.62111,
+              "chunk_id": "2007.01282::s004::model::c000",
+              "document_id": "2007.01282",
+              "section_title": "Model",
+              "section_index": 4,
+              "chunk_index": 0,
+              "token_count": 776,
+              "overlap_prev_tokens": 0,
+              "text": "NQ TriviaQA SQuAD Open EM EM EM EM F1 DrQA (Chen et al., 2017) ---29.8-Multi-Passage BERT (Wang et al., 2019) ---53.060.9 Path Retriever (Asai et al., 2020) 31.7 --56.5 63.8 Graph Retriever (Min et al., 2019b) 34.7 55.8 ---Hard EM (Min et al., 2019a) 28.8 50.9 ---ORQA (Lee et al., 2019) 31.3 45.1 -20.2 -REALM (Guu et al., 2020) 40.4 ----DPR (Karpukhin et al., 2020) 41.5 57.9 -36.7 -SpanSeqGen (Min et al., 2020) 42.5 ----RAG (Lewis et al., 2020) 44 Retrieval.For the retrieval of support passages, we consider two methods: BM25 (Robertson et al., 1995) and DPR (Karpukhin et al., 2020).In BM25, passages are represented as bag of words, and the ranking function is based on term and inverse document frequencies.We use the implementation from Apache Lucene 1 with default parameters, and tokenize questions and passages with SpaCy. 2 In DPR, passages and questions are represented as dense vector representations, computed using two BERT networks.The ranking function is the dot product between the query and passage representations.Retrieval is performed using approximate nearest neighbors with the FAISS library. 3 Reading.Our generative model for open domain QA is based on a sequence-to-sequence network, pretrained on unsupervised data, such as T5 or BART (Raffel et al., 2019;Lewis et al., 2019).The model takes as input the question, as well as the support passages, and generates the answer.More precisely, each retrieved passage and its title are concatenated with the question, and processed independently from other passages by the encoder.We add special tokens question:, title: and context: before the question, title and text of each passage.Finally, the decoder performs atten-1 lucene.apache.org 2 spacy.io 3 github.com/facebookresearch/faisstion over the concatenation of the resulting representations of all the retrieved passages.The model thus performs evidence fusion in the decoder only, and we refer to it as Fusion-in-Decoder. By processing passages independently in the encoder, but jointly in the decoder, this method differs from Min et al. (2020) and Lewis et al. (2020).Processing passages independently in the encoder allows to scale to large number of contexts, as it only performs self attention over one context at a time.This means that the computation time of the model grows linearly with the number of passages, instead of quadratically.On the other hand, processing passages jointly in the decoder allows to better aggregate evidence from multiple passages.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            },
+            {
+              "id": "53ad5e5f-2406-5e07-b82f-9c9cdd467b4b",
+              "score": 15.939625,
+              "chunk_id": "2404.10981::s017::enhancing::c000",
+              "document_id": "2404.10981",
+              "section_title": "Enhancing",
+              "section_index": 17,
+              "chunk_index": 0,
+              "token_count": 1088,
+              "overlap_prev_tokens": 0,
+              "text": "Enhancing methods are strategies aimed at improving the quality and relevance of generated outputs by integrating retrieved content in various ways.These methods differ in how they combine, aggregate, or refine retrieved information, offering multiple approaches to enrich the final output.Broadly, these techniques can be grouped into three categories: enhancing with queries, enhancing with ensemble approaches, and enhancing with feedback loops. Enhance with Query.This approach integrates the retrieved documents with the original query, enabling the generator to leverage both sources in producing the final output.By combining the query with the retrieved content, the generation process ensures that the response remains closely aligned with the user's intent while being enriched by relevant information.The focus here is on the seamless fusion of the query and context, allowing the generated output to maintain both relevance and completeness.For instance, the RETRO [9] model enhances generation by integrating retrieved text chunks with the user's query using a chunked cross-attention mechanism, where relevant information from the retrieved neighbors is directly injected into the generation process.This method involves first retrieving similar document chunks based on the query and then using a crossattention module to align and combine these chunks with the input sequence during generation.In-Context RALM [112] takes a comparable approach, directly prepending the retrieved documents to the input query.In this way, the language model can generate responses conditioned on both the query and the retrieved content without requiring changes to the model's architecture.Both examples illustrate a straightforward yet effective method: concatenating the query and retrieved documents into a single input sequence that the LLMs process together, yielding outputs that are contextually enhanced. Enhance with Ensemble.When multiple sources are synthesized, the generation process can achieve a more coherent and well-rounded response.Rather than relying solely on a single source, this approach aggregates information from various documents, allowing the generator to reconcile conflicting details, blend diverse perspectives, and select the most reliable or comprehensive output.The ensemble process can manifest in different ways: it may involve combining insights from several sources into a unified narrative, or generating multiple candidate outputs and choosing the best one based on criteria like consistency, relevance, or factual accuracy.An instance of this strategy is seen in FiD [58], which encodes multiple retrieved passages independently before fusing them in the decoder to create a coherent answer.By treating each passage separately during encoding and then merging them during decoding, the model effectively combines evidence from multiple sources.Meanwhile, in REPLUG [122], an ensemble approach is adopted where each retrieved document is independently prepended to the query and processed separately.The outputs are then aggregated, with relevance scores guiding the weighting of each document's contribution.Through this process, the model capitalizes on diverse information across several sources, leading to improvements in answer accuracy, coverage, and scalability as more data becomes available. Enhance with Feedback.In contrast to approaches that process retrieved information in a single pass, this method introduces iterative refinement into the generation process by incorporating feedback loops.Initially, the generator produces a draft response, which is then evaluated and adjusted based on feedback mechanisms, such as self-reflection or predefined criteria focused on factual accuracy and fluency.This iterative approach aims to incrementally improve the output by identifying and correcting errors or fine-tuning content to better align with quality standards, ultimately producing a polished and reliable response.PRCA [151] offers an example by positioning itself between the retriever and generator, distilling retrieved information based on feedback from the generator.This distilled information serves as a reward model to guide context optimization, leveraging reinforcement learning and metrics like ROUGE-L scores to iteratively refine which details should be emphasized or downplayed.DSP [73], on the other hand, refines both queries and retrieved passages through a multi-hop retrieval process that incorporates programmatically bootstrapped feedback.Here, the language model generates intermediate queries, retrieves relevant passages, and updates the context in subsequent steps-each stage building on the last to refine the final output.Feedback-driven enhancements are also evident in models like Selfmem [21], which focus on generating self-memory.The model first produces an unbounded pool of outputs and then selects the most relevant one as memory for the next generation, guided by metrics like BLEU or ROUGE.Finally, RECITE [122] integrates feedback by generating multiple recitations from the model's internal knowledge and using self-consistency techniques to aggregate the outputs.By introducing diversity in the recitations and leveraging passage hints during generation, this approach selects the best content through majority voting.Together, these methods demonstrate how feedback loops and iterative refinements can lead to outputs that are not only more accurate but also increasingly coherent and contextually grounded as they evolve.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            },
+            {
+              "id": "aea300bd-ea8a-5c75-b8fb-0a3e874ea673",
+              "score": 15.384857,
+              "chunk_id": "2310.11511::s018::a-self-rag-details::c000",
+              "document_id": "2310.11511",
+              "section_title": "A SELF-RAG DETAILS",
+              "section_index": 18,
+              "chunk_index": 0,
+              "token_count": 661,
+              "overlap_prev_tokens": 0,
+              "text": "A.1 REFLECTION TOKENS. Definitions of reflection tokens.Below, we provide a detailed definition of reflection type and output tokens.The first three aspects will be provided at each segment level, while the final aspect is only given at each output level. • Retrieval-on-demand ( Retrieve ): Given an input and previous-step generation (if applicable), an LM determines whether the continuation requires factual grounding.No indicates retrieval is unnecessary as the sequence does not require factual grounding or may not be enhanced by knowledge retrieval, Yes indicates retrieval is necessary.We additionally have continue to use evidence, which indicates that a model can continue to use the evidence retrieved previously.For instance, a passage may contain rich factual information, and thus SELF-RAG generates multiple segments based on the passage. • Relevant ( ISREL ): Retrieved knowledge may not be always relevant to the input.This aspect indicates whether the evidence provides useful information (Relevant) or not (Irrelevant). • Supported ( ISSUP ): Attribution is the concept of whether the output is fully supported by certain evidence (Menick et al., 2022;Bohnet et al., 2022).This aspect judges how much information in the output is entailed by the evidence.We evaluate attributions in three scale, • Useful ( ISUSE ): Following the definitions from Liu et al. (2023a), we define the perceived utility as whether the response is a helpful and informative answer to the query, independently from whether it is in fact factual or not.This can be also viewed as plausibility in Menick et al. (2022). For usefulness, we use a five-scale evaluation (1 is the lowest and 5 is the highest). Details of GPT-4-based data collections.We use the instruction and demonstration pairs to prompt GPT-4, listed in Section D. Following an official recommendation, we separate instructions and outputs with \"##\".We use the temperature 1 and set the maximum output token counts to be 200.We discard instances where GPT-4 does not follow the designated output formats or output sequences that do not match our expected category names.As a result, we collected 1,2594 for Retrieve , 11,181 for ISSUP , 19,317 for relevance, 3,831 for utility. Manual analysis of the GPT-4 predictions.The authors of this paper manually assess randomly sampled 20 instances for each aspect and check if GPT-4 predictions match their assessments given the same instruction, demonstrations, and test instances.We found our assessments show high agreement with GPT-4 predictions, especially for relevance (95%), retrieval necessity (95%), and the degree of support (90%).Agreement was slightly lower in usefulness (80%), mostly due to the disagreement between 1 and 2 or 4 and 5.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            },
+            {
+              "id": "f632ab95-9af0-5c31-8e1b-dbc5aca23f80",
+              "score": 13.635727,
+              "chunk_id": "2104.08663::s020::d-9-fact-checking::c000",
+              "document_id": "2104.08663",
+              "section_title": "D.9 Fact Checking",
+              "section_index": 20,
+              "chunk_index": 0,
+              "token_count": 247,
+              "overlap_prev_tokens": 0,
+              "text": "Fact checking verifies a claim against a big collection of evidence [60].The task requires knowledge about the claim and reasoning over multiple documents.We consider a sentence-level claim as input and the relevant document passage verifying the claim as output. FEVER [60] The Fact Extraction and VERification dataset is collected to facilitate the automatic fact checking.We utilize the original paper splits as queries Q and retrieve evidences from the pre-processed Wikipedia Abstracts (June 2017 dump) as our corpus T. Climate-FEVER [14] is a dataset for verification of real-world climate claims.We include the original dataset claims as queries Q and retrieve evidences from the same FEVER Wiki corpus T. We manually included few Wikipedia articles (25) missing from our corpus, but present within our relevance judgements. SciFact [68] verifies scientific claims using evidence from the research literature containing scientific paper abstracts.We use the original publicly available dev split from the task containing 300 queries as our test queries Q, and include all documents from the original dataset as our corpus T.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            },
+            {
+              "id": "c7e32013-f180-5388-b6b2-89ed4e3e5a47",
+              "score": 12.743906,
+              "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+              "document_id": "2005.11401",
+              "section_title": "Open-domain Question Answering",
+              "section_index": 13,
+              "chunk_index": 0,
+              "token_count": 340,
+              "overlap_prev_tokens": 0,
+              "text": "Table 1 shows results for RAG along with state-of-the-art models.On all four open-domain QA tasks, RAG sets a new state of the art (only on the T5-comparable split for TQA).RAG combines the generation flexibility of the \"closed-book\" (parametric only) approaches and the performance of \"open-book\" retrieval-based approaches.Unlike REALM and T5+SSM, RAG enjoys strong results without expensive, specialized \"salient span masking\" pre-training [20].It is worth noting that RAG's retriever is initialized using DPR's retriever, which uses retrieval supervision on Natural Questions and TriviaQA.RAG compares favourably to the DPR QA system, which uses a BERT-based \"crossencoder\" to re-rank documents, along with an extractive reader.RAG demonstrates that neither a re-ranker nor extractive reader is necessary for state-of-the-art performance. There are several advantages to generating answers even when it is possible to extract them.Documents with clues about the answer but do not contain the answer verbatim can still contribute towards a correct answer being generated, which is not possible with standard extractive approaches, leading to more effective marginalization over documents.Furthermore, RAG can generate correct answers even when the correct answer is not in any retrieved document, achieving 11.8% accuracy in such cases for NQ, where an extractive model would score 0%.",
+              "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+            }
+          ]
+        },
+        "dense": {
+          "requested_depth": 20,
+          "result_count": 20,
+          "golden_found": [
+            "2005.11401::s002::rag-sequence-model::c000",
+            "2005.11401::s007::rag-token::c000",
+            "2007.01282::s004::model::c000"
+          ],
+          "golden_missed": [
+            "2005.11401::s000::abstract::c000",
+            "2005.11401::s001::introduction::c000",
+            "2007.01282::s003::method::c000"
+          ],
+          "results": [
+            {
+              "chunk_id": "2007.01282::s004::model::c000",
+              "score": 0.5996222,
+              "document_id": "2007.01282",
+              "section_title": "Model"
+            },
+            {
+              "chunk_id": "2007.01282::s005::experiments::c000",
+              "score": 0.5981454,
+              "document_id": "2007.01282",
+              "section_title": "Experiments"
+            },
+            {
+              "chunk_id": "2005.11401::s007::rag-token::c000",
+              "score": 0.5600644,
+              "document_id": "2005.11401",
+              "section_title": "RAG-Token"
+            },
+            {
+              "chunk_id": "2005.11401::s002::rag-sequence-model::c000",
+              "score": 0.55614734,
+              "document_id": "2005.11401",
+              "section_title": "RAG-Sequence Model"
+            },
+            {
+              "chunk_id": "2301.12652::s005::input-reformulation::c000",
+              "score": 0.54482603,
+              "document_id": "2301.12652",
+              "section_title": "Input Reformulation"
+            },
+            {
+              "chunk_id": "2208.03299::s006::architecture::c000",
+              "score": 0.53112644,
+              "document_id": "2208.03299",
+              "section_title": "Architecture"
+            },
+            {
+              "chunk_id": "2007.01282::s000::abstract::c000",
+              "score": 0.52846354,
+              "document_id": "2007.01282",
+              "section_title": "Abstract"
+            },
+            {
+              "chunk_id": "2005.11401::s021::a-implementation-details::c000",
+              "score": 0.5260503,
+              "document_id": "2005.11401",
+              "section_title": "A Implementation Details"
+            },
+            {
+              "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+              "score": 0.51693726,
+              "document_id": "2004.04906",
+              "section_title": "End-to-end QA System"
+            },
+            {
+              "chunk_id": "2005.11401::s016::fact-verification::c000",
+              "score": 0.5150336,
+              "document_id": "2005.11401",
+              "section_title": "Fact Verification"
+            },
+            {
+              "chunk_id": "2005.11401::s026::f-null-document-probabilities::c000",
+              "score": 0.51239866,
+              "document_id": "2005.11401",
+              "section_title": "F Null Document Probabilities"
+            },
+            {
+              "chunk_id": "2005.11401::s005::training::c000",
+              "score": 0.51227665,
+              "document_id": "2005.11401",
+              "section_title": "Training"
+            },
+            {
+              "chunk_id": "2007.01282::s002::related-work::c000",
+              "score": 0.5119933,
+              "document_id": "2007.01282",
+              "section_title": "Related work"
+            },
+            {
+              "chunk_id": "2002.08909::s004::realm-s-generative-process::c000",
+              "score": 0.5103157,
+              "document_id": "2002.08909",
+              "section_title": "REALM's generative process"
+            },
+            {
+              "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+              "score": 0.509899,
+              "document_id": "2005.11401",
+              "section_title": "Open-domain Question Answering"
+            },
+            {
+              "chunk_id": "2004.04906::s020::results::c000",
+              "score": 0.5083241,
+              "document_id": "2004.04906",
+              "section_title": "Results"
+            },
+            {
+              "chunk_id": "2005.11401::s015::jeopardy-question-generation::c000",
+              "score": 0.50717914,
+              "document_id": "2005.11401",
+              "section_title": "Jeopardy Question Generation"
+            },
+            {
+              "chunk_id": "2005.11401::s017::additional-results::c000",
+              "score": 0.50275564,
+              "document_id": "2005.11401",
+              "section_title": "Additional Results"
+            },
+            {
+              "chunk_id": "2208.03299::s008::attention-distillation-adist::c000",
+              "score": 0.49770248,
+              "document_id": "2208.03299",
+              "section_title": "Attention Distillation (ADist)."
+            },
+            {
+              "chunk_id": "2007.01282::s001::introduction::c000",
+              "score": 0.49756506,
+              "document_id": "2007.01282",
+              "section_title": "Introduction"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "raw_results_all_occurrences": [
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "bm25",
+      "original_rank": 1,
+      "chunk_id": "2005.11401::s001::introduction::c000",
+      "raw_score": 35.57775,
+      "gold_match": true,
+      "document_id": "2005.11401",
+      "section_title": "Introduction"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "bm25",
+      "original_rank": 2,
+      "chunk_id": "2005.11401::s002::rag-sequence-model::c000",
+      "raw_score": 29.34902,
+      "gold_match": true,
+      "document_id": "2005.11401",
+      "section_title": "RAG-Sequence Model"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "bm25",
+      "original_rank": 3,
+      "chunk_id": "2002.08909::s004::realm-s-generative-process::c000",
+      "raw_score": 27.721401,
+      "gold_match": false,
+      "document_id": "2002.08909",
+      "section_title": "REALM's generative process"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "bm25",
+      "original_rank": 4,
+      "chunk_id": "2005.11401::s018::related-work::c000",
+      "raw_score": 25.178535,
+      "gold_match": false,
+      "document_id": "2005.11401",
+      "section_title": "Related Work"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "bm25",
+      "original_rank": 5,
+      "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+      "raw_score": 23.071207,
+      "gold_match": false,
+      "document_id": "2208.03299",
+      "section_title": "Retrieval in natural language processing"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 1,
+      "chunk_id": "2005.11401::s002::rag-sequence-model::c000",
+      "raw_score": 0.6635971,
+      "gold_match": true,
+      "document_id": "2005.11401",
+      "section_title": "RAG-Sequence Model"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 2,
+      "chunk_id": "2301.12652::s005::input-reformulation::c000",
+      "raw_score": 0.63714755,
+      "gold_match": false,
+      "document_id": "2301.12652",
+      "section_title": "Input Reformulation"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 3,
+      "chunk_id": "2301.12652::s007::computing-retrieval-likelihood::c000",
+      "raw_score": 0.6194943,
+      "gold_match": false,
+      "document_id": "2301.12652",
+      "section_title": "Computing Retrieval Likelihood"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 4,
+      "chunk_id": "2002.08909::s004::realm-s-generative-process::c000",
+      "raw_score": 0.61393905,
+      "gold_match": false,
+      "document_id": "2002.08909",
+      "section_title": "REALM's generative process"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 5,
+      "chunk_id": "2305.06983::s005::notations-and-definitions::c000",
+      "raw_score": 0.6079643,
+      "gold_match": false,
+      "document_id": "2305.06983",
+      "section_title": "Notations and Definitions"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 6,
+      "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+      "raw_score": 0.6042585,
+      "gold_match": false,
+      "document_id": "2004.04906",
+      "section_title": "End-to-end QA System"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 7,
+      "chunk_id": "2305.06983::s006::single-time-retrieval-augmented-generation::c000",
+      "raw_score": 0.60022485,
+      "gold_match": false,
+      "document_id": "2305.06983",
+      "section_title": "Single-time Retrieval Augmented Generation"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 8,
+      "chunk_id": "2005.11401::s005::training::c000",
+      "raw_score": 0.59948957,
+      "gold_match": false,
+      "document_id": "2005.11401",
+      "section_title": "Training"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 9,
+      "chunk_id": "2007.01282::s004::model::c000",
+      "raw_score": 0.5948353,
+      "gold_match": true,
+      "document_id": "2007.01282",
+      "section_title": "Model"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 10,
+      "chunk_id": "2305.06983::s011::confidence-based-active-retrieval::c000",
+      "raw_score": 0.59483355,
+      "gold_match": false,
+      "document_id": "2305.06983",
+      "section_title": "Confidence-based Active Retrieval"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 11,
+      "chunk_id": "2007.01282::s006::conclusion::c000",
+      "raw_score": 0.59400344,
+      "gold_match": false,
+      "document_id": "2007.01282",
+      "section_title": "Conclusion"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 12,
+      "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+      "raw_score": 0.59188944,
+      "gold_match": false,
+      "document_id": "2005.11401",
+      "section_title": "Open-domain Question Answering"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 13,
+      "chunk_id": "2007.01282::s002::related-work::c000",
+      "raw_score": 0.5912913,
+      "gold_match": false,
+      "document_id": "2007.01282",
+      "section_title": "Related work"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 14,
+      "chunk_id": "2007.01282::s001::introduction::c000",
+      "raw_score": 0.5911319,
+      "gold_match": false,
+      "document_id": "2007.01282",
+      "section_title": "Introduction"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 15,
+      "chunk_id": "2401.15884::s005::task-formulation::c000",
+      "raw_score": 0.58787763,
+      "gold_match": false,
+      "document_id": "2401.15884",
+      "section_title": "Task Formulation"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 16,
+      "chunk_id": "2002.08909::s000::abstract::c000",
+      "raw_score": 0.58453524,
+      "gold_match": false,
+      "document_id": "2002.08909",
+      "section_title": "Abstract"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 17,
+      "chunk_id": "2208.03299::s008::attention-distillation-adist::c000",
+      "raw_score": 0.5839603,
+      "gold_match": false,
+      "document_id": "2208.03299",
+      "section_title": "Attention Distillation (ADist)."
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 18,
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "raw_score": 0.5828247,
+      "gold_match": false,
+      "document_id": "2208.03299",
+      "section_title": "Architecture"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 19,
+      "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+      "raw_score": 0.5805607,
+      "gold_match": false,
+      "document_id": "2002.08909",
+      "section_title": "Knowledge Retriever"
+    },
+    {
+      "subquery_index": 1,
+      "retrieval_query": "How does a latent-variable generative reader marginalize over retrieved documents and combine document-conditioned answer probabilities?",
+      "retriever": "dense",
+      "original_rank": 20,
+      "chunk_id": "2007.01282::s000::abstract::c000",
+      "raw_score": 0.5766428,
+      "gold_match": false,
+      "document_id": "2007.01282",
+      "section_title": "Abstract"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "bm25",
+      "original_rank": 1,
+      "chunk_id": "2007.01282::s004::model::c000",
+      "raw_score": 23.517641,
+      "gold_match": true,
+      "document_id": "2007.01282",
+      "section_title": "Model"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "bm25",
+      "original_rank": 2,
+      "chunk_id": "2112.04426::s006::encoding-retrieval-neighbours::c000",
+      "raw_score": 20.879276,
+      "gold_match": false,
+      "document_id": "2112.04426",
+      "section_title": "Encoding retrieval neighbours."
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "bm25",
+      "original_rank": 3,
+      "chunk_id": "2306.07174::s001::introduction::c000",
+      "raw_score": 20.77436,
+      "gold_match": false,
+      "document_id": "2306.07174",
+      "section_title": "Introduction"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "bm25",
+      "original_rank": 4,
+      "chunk_id": "2112.04426::s011::retrieval-for-language-modelling::c000",
+      "raw_score": 20.21741,
+      "gold_match": false,
+      "document_id": "2112.04426",
+      "section_title": "Retrieval for language modelling"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "bm25",
+      "original_rank": 5,
+      "chunk_id": "2112.04426::s033::d-model-ablations::c000",
+      "raw_score": 20.136703,
+      "gold_match": false,
+      "document_id": "2112.04426",
+      "section_title": "D. Model ablations"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 1,
+      "chunk_id": "2007.01282::s004::model::c000",
+      "raw_score": 0.6900601,
+      "gold_match": true,
+      "document_id": "2007.01282",
+      "section_title": "Model"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 2,
+      "chunk_id": "2007.01282::s005::experiments::c000",
+      "raw_score": 0.6793021,
+      "gold_match": false,
+      "document_id": "2007.01282",
+      "section_title": "Experiments"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 3,
+      "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+      "raw_score": 0.66844726,
+      "gold_match": false,
+      "document_id": "2004.04906",
+      "section_title": "End-to-end QA System"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 4,
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "raw_score": 0.6668467,
+      "gold_match": false,
+      "document_id": "2208.03299",
+      "section_title": "Architecture"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 5,
+      "chunk_id": "2004.04906::s004::overview::c000",
+      "raw_score": 0.64083135,
+      "gold_match": false,
+      "document_id": "2004.04906",
+      "section_title": "Overview"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 6,
+      "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+      "raw_score": 0.6395272,
+      "gold_match": false,
+      "document_id": "2002.08909",
+      "section_title": "Knowledge Retriever"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 7,
+      "chunk_id": "2004.04906::s000::abstract::c000",
+      "raw_score": 0.6309549,
+      "gold_match": false,
+      "document_id": "2004.04906",
+      "section_title": "Abstract"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 8,
+      "chunk_id": "2301.12652::s004::document-retrieval::c000",
+      "raw_score": 0.6213368,
+      "gold_match": false,
+      "document_id": "2301.12652",
+      "section_title": "Document Retrieval"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 9,
+      "chunk_id": "2112.04426::s006::encoding-retrieval-neighbours::c000",
+      "raw_score": 0.61403704,
+      "gold_match": false,
+      "document_id": "2112.04426",
+      "section_title": "Encoding retrieval neighbours."
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 10,
+      "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "raw_score": 0.6128944,
+      "gold_match": false,
+      "document_id": "2004.04906",
+      "section_title": "Dense Passage Retriever (DPR)"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 11,
+      "chunk_id": "2004.04906::s001::introduction::c000",
+      "raw_score": 0.6079298,
+      "gold_match": false,
+      "document_id": "2004.04906",
+      "section_title": "Introduction"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 12,
+      "chunk_id": "2112.04426::s024::b-1-1-feed-forward-architecture::c000",
+      "raw_score": 0.6033356,
+      "gold_match": false,
+      "document_id": "2112.04426",
+      "section_title": "B.1.1. Feed-forward architecture"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 13,
+      "chunk_id": "2004.04906::s025::d-joint-training-of-retriever-and-reader::c000",
+      "raw_score": 0.59982544,
+      "gold_match": false,
+      "document_id": "2004.04906",
+      "section_title": "D Joint Training of Retriever and Reader"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 14,
+      "chunk_id": "2212.09146::s011::role-of-retriever::c000",
+      "raw_score": 0.596575,
+      "gold_match": false,
+      "document_id": "2212.09146",
+      "section_title": "Role of Retriever"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 15,
+      "chunk_id": "2004.04906::s005::training::c000",
+      "raw_score": 0.5952966,
+      "gold_match": false,
+      "document_id": "2004.04906",
+      "section_title": "Training"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 16,
+      "chunk_id": "2005.11401::s003::retriever-dpr::c000",
+      "raw_score": 0.5942324,
+      "gold_match": false,
+      "document_id": "2005.11401",
+      "section_title": "Retriever: DPR"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 17,
+      "chunk_id": "2208.03299::s037::a-2-1-training-details::c000",
+      "raw_score": 0.58971393,
+      "gold_match": false,
+      "document_id": "2208.03299",
+      "section_title": "A.2.1 Training Details"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 18,
+      "chunk_id": "2112.04426::s028::b-2-baseline-to-re-t-ro-model-fine-tuning::c000",
+      "raw_score": 0.5896863,
+      "gold_match": false,
+      "document_id": "2112.04426",
+      "section_title": "B.2. Baseline to Re t ro model fine-tuning"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 19,
+      "chunk_id": "2212.09146::s010::retriever-augmented-language-models::c000",
+      "raw_score": 0.5889884,
+      "gold_match": false,
+      "document_id": "2212.09146",
+      "section_title": "Retriever-Augmented Language Models"
+    },
+    {
+      "subquery_index": 2,
+      "retrieval_query": "How does Fusion-in-Decoder encode retrieved passages and fuse their representations through decoder cross-attention?",
+      "retriever": "dense",
+      "original_rank": 20,
+      "chunk_id": "2112.04426::s016::question-answering::c000",
+      "raw_score": 0.58312047,
+      "gold_match": false,
+      "document_id": "2112.04426",
+      "section_title": "Question answering"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "bm25",
+      "original_rank": 1,
+      "chunk_id": "2007.01282::s004::model::c000",
+      "raw_score": 20.62111,
+      "gold_match": true,
+      "document_id": "2007.01282",
+      "section_title": "Model"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "bm25",
+      "original_rank": 2,
+      "chunk_id": "2404.10981::s017::enhancing::c000",
+      "raw_score": 15.939625,
+      "gold_match": false,
+      "document_id": "2404.10981",
+      "section_title": "Enhancing"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "bm25",
+      "original_rank": 3,
+      "chunk_id": "2310.11511::s018::a-self-rag-details::c000",
+      "raw_score": 15.384857,
+      "gold_match": false,
+      "document_id": "2310.11511",
+      "section_title": "A SELF-RAG DETAILS"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "bm25",
+      "original_rank": 4,
+      "chunk_id": "2104.08663::s020::d-9-fact-checking::c000",
+      "raw_score": 13.635727,
+      "gold_match": false,
+      "document_id": "2104.08663",
+      "section_title": "D.9 Fact Checking"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "bm25",
+      "original_rank": 5,
+      "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+      "raw_score": 12.743906,
+      "gold_match": false,
+      "document_id": "2005.11401",
+      "section_title": "Open-domain Question Answering"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 1,
+      "chunk_id": "2007.01282::s004::model::c000",
+      "raw_score": 0.5996222,
+      "gold_match": true,
+      "document_id": "2007.01282",
+      "section_title": "Model"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 2,
+      "chunk_id": "2007.01282::s005::experiments::c000",
+      "raw_score": 0.5981454,
+      "gold_match": false,
+      "document_id": "2007.01282",
+      "section_title": "Experiments"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 3,
+      "chunk_id": "2005.11401::s007::rag-token::c000",
+      "raw_score": 0.5600644,
+      "gold_match": true,
+      "document_id": "2005.11401",
+      "section_title": "RAG-Token"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 4,
+      "chunk_id": "2005.11401::s002::rag-sequence-model::c000",
+      "raw_score": 0.55614734,
+      "gold_match": true,
+      "document_id": "2005.11401",
+      "section_title": "RAG-Sequence Model"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 5,
+      "chunk_id": "2301.12652::s005::input-reformulation::c000",
+      "raw_score": 0.54482603,
+      "gold_match": false,
+      "document_id": "2301.12652",
+      "section_title": "Input Reformulation"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 6,
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "raw_score": 0.53112644,
+      "gold_match": false,
+      "document_id": "2208.03299",
+      "section_title": "Architecture"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 7,
+      "chunk_id": "2007.01282::s000::abstract::c000",
+      "raw_score": 0.52846354,
+      "gold_match": false,
+      "document_id": "2007.01282",
+      "section_title": "Abstract"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 8,
+      "chunk_id": "2005.11401::s021::a-implementation-details::c000",
+      "raw_score": 0.5260503,
+      "gold_match": false,
+      "document_id": "2005.11401",
+      "section_title": "A Implementation Details"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 9,
+      "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+      "raw_score": 0.51693726,
+      "gold_match": false,
+      "document_id": "2004.04906",
+      "section_title": "End-to-end QA System"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 10,
+      "chunk_id": "2005.11401::s016::fact-verification::c000",
+      "raw_score": 0.5150336,
+      "gold_match": false,
+      "document_id": "2005.11401",
+      "section_title": "Fact Verification"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 11,
+      "chunk_id": "2005.11401::s026::f-null-document-probabilities::c000",
+      "raw_score": 0.51239866,
+      "gold_match": false,
+      "document_id": "2005.11401",
+      "section_title": "F Null Document Probabilities"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 12,
+      "chunk_id": "2005.11401::s005::training::c000",
+      "raw_score": 0.51227665,
+      "gold_match": false,
+      "document_id": "2005.11401",
+      "section_title": "Training"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 13,
+      "chunk_id": "2007.01282::s002::related-work::c000",
+      "raw_score": 0.5119933,
+      "gold_match": false,
+      "document_id": "2007.01282",
+      "section_title": "Related work"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 14,
+      "chunk_id": "2002.08909::s004::realm-s-generative-process::c000",
+      "raw_score": 0.5103157,
+      "gold_match": false,
+      "document_id": "2002.08909",
+      "section_title": "REALM's generative process"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 15,
+      "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+      "raw_score": 0.509899,
+      "gold_match": false,
+      "document_id": "2005.11401",
+      "section_title": "Open-domain Question Answering"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 16,
+      "chunk_id": "2004.04906::s020::results::c000",
+      "raw_score": 0.5083241,
+      "gold_match": false,
+      "document_id": "2004.04906",
+      "section_title": "Results"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 17,
+      "chunk_id": "2005.11401::s015::jeopardy-question-generation::c000",
+      "raw_score": 0.50717914,
+      "gold_match": false,
+      "document_id": "2005.11401",
+      "section_title": "Jeopardy Question Generation"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 18,
+      "chunk_id": "2005.11401::s017::additional-results::c000",
+      "raw_score": 0.50275564,
+      "gold_match": false,
+      "document_id": "2005.11401",
+      "section_title": "Additional Results"
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 19,
+      "chunk_id": "2208.03299::s008::attention-distillation-adist::c000",
+      "raw_score": 0.49770248,
+      "gold_match": false,
+      "document_id": "2208.03299",
+      "section_title": "Attention Distillation (ADist)."
+    },
+    {
+      "subquery_index": 3,
+      "retrieval_query": "How do document-level marginalization and decoder-level passage fusion differ in evidence aggregation?",
+      "retriever": "dense",
+      "original_rank": 20,
+      "chunk_id": "2007.01282::s001::introduction::c000",
+      "raw_score": 0.49756506,
+      "gold_match": false,
+      "document_id": "2007.01282",
+      "section_title": "Introduction"
+    }
+  ],
+  "candidate_summary_before_fusion": {
+    "unique_candidate_count": 52,
+    "golden_found": [
+      "2005.11401::s001::introduction::c000",
+      "2005.11401::s002::rag-sequence-model::c000",
+      "2005.11401::s007::rag-token::c000",
+      "2007.01282::s004::model::c000"
+    ],
+    "golden_missed": [
+      "2005.11401::s000::abstract::c000",
+      "2007.01282::s003::method::c000"
+    ],
+    "candidate_recall": 0.6666666666666666
+  },
+  "rrf_ranking_top30": [
+    {
+      "rank": 1,
+      "chunk_id": "2007.01282::s004::model::c000",
+      "score": 0.5948353,
+      "document_id": "2007.01282",
+      "section_title": "Model",
+      "rrf_score": 0.29166666666666663,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 9,
+          "rrf_contribution": 0.041666666666666664
+        },
+        {
+          "list": "subquery_2_bm25",
+          "rank": 1,
+          "rrf_contribution": 0.0625
+        },
+        {
+          "list": "subquery_2_dense",
+          "rank": 1,
+          "rrf_contribution": 0.0625
+        },
+        {
+          "list": "subquery_3_bm25",
+          "rank": 1,
+          "rrf_contribution": 0.0625
+        },
+        {
+          "list": "subquery_3_dense",
+          "rank": 1,
+          "rrf_contribution": 0.0625
+        }
+      ],
+      "gold_match": true
+    },
+    {
+      "rank": 2,
+      "id": "2b2a6c83-7616-5ea9-af6d-ba5befdc66e8",
+      "score": 29.34902,
+      "chunk_id": "2005.11401::s002::rag-sequence-model::c000",
+      "document_id": "2005.11401",
+      "section_title": "RAG-Sequence Model",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 371,
+      "overlap_prev_tokens": 0,
+      "text": "The RAG-Sequence model uses the same retrieved document to generate the complete sequence.Technically, it treats the retrieved document as a single latent variable that is marginalized to get the seq2seq probability p(y|x) via a top-K approximation.Concretely, the top K documents are retrieved using the retriever, and the generator produces the output sequence probability for each document, which are then marginalized, p RAG-Sequence (y|x) ≈ z∈top-k(p(•|x)) p η (z|x)p θ (y|x, z) = z∈top-k(p(•|x)) p η (z|x) N i p θ (y i |x, z, y 1:i-1 ) RAG-Token Model In the RAG-Token model we can draw a different latent document for each target token and marginalize accordingly.This allows the generator to choose content from several documents when producing an answer.Concretely, the top K documents are retrieved using the retriever, and then the generator produces a distribution for the next output token for each document, before marginalizing, and repeating the process with the following output token, Formally, we define: p RAG-Token (y|x) ≈ N i z∈top-k(p(•|x)) p η (z|x)p θ (y i |x, z, y 1:i-1 ) Finally, we note that RAG can be used for sequence classification tasks by considering the target class as a target sequence of length one, in which case RAG-Sequence and RAG-Token are equivalent.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "rrf_score": 0.17395510835913314,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_bm25",
+          "rank": 2,
+          "rrf_contribution": 0.058823529411764705
+        },
+        {
+          "list": "subquery_1_dense",
+          "rank": 1,
+          "rrf_contribution": 0.0625
+        },
+        {
+          "list": "subquery_3_dense",
+          "rank": 4,
+          "rrf_contribution": 0.05263157894736842
+        }
+      ],
+      "gold_match": true
+    },
+    {
+      "rank": 3,
+      "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+      "score": 0.6042585,
+      "document_id": "2004.04906",
+      "section_title": "End-to-end QA System",
+      "rrf_score": 0.14484126984126983,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 6,
+          "rrf_contribution": 0.047619047619047616
+        },
+        {
+          "list": "subquery_2_dense",
+          "rank": 3,
+          "rrf_contribution": 0.05555555555555555
+        },
+        {
+          "list": "subquery_3_dense",
+          "rank": 9,
+          "rrf_contribution": 0.041666666666666664
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 4,
+      "id": "10175a52-f849-5bf0-9c0f-b665e54e2be9",
+      "score": 27.721401,
+      "chunk_id": "2002.08909::s004::realm-s-generative-process::c000",
+      "document_id": "2002.08909",
+      "section_title": "REALM's generative process",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 248,
+      "overlap_prev_tokens": 0,
+      "text": "For both pre-training and fine-tuning, REALM takes some input x and learns a distribution p(y | x) over possible outputs y.For pre-training, the task is masked language modeling: x is a sentence from a pre-training corpus X with some tokens masked out, and the model must predict the value of those missing tokens, y.For fine-tuning, the task is Open-QA: x is a question, and y is the answer. REALM decomposes p(y | x) into two steps: retrieve, then predict.Given an input x, we first retrieve possibly helpful documents z from a knowledge corpus Z.We model this as a sample from the distribution p(z | x).Then, we condition on both the retrieved z and the original input x to generate the output y-modeled as p(y | z, x).To obtain the overall likelihood of generating y, we treat z as a latent variable and marginalize over all possible documents z, yielding p(y | x) = z∈Z p(y | z, x) p(z | x). (1)",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "rrf_score": 0.1426698931236136,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_bm25",
+          "rank": 3,
+          "rrf_contribution": 0.05555555555555555
+        },
+        {
+          "list": "subquery_1_dense",
+          "rank": 4,
+          "rrf_contribution": 0.05263157894736842
+        },
+        {
+          "list": "subquery_3_dense",
+          "rank": 14,
+          "rrf_contribution": 0.034482758620689655
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 5,
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "score": 0.5828247,
+      "document_id": "2208.03299",
+      "section_title": "Architecture",
+      "rrf_score": 0.13055365686944634,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 18,
+          "rrf_contribution": 0.030303030303030304
+        },
+        {
+          "list": "subquery_2_dense",
+          "rank": 4,
+          "rrf_contribution": 0.05263157894736842
+        },
+        {
+          "list": "subquery_3_dense",
+          "rank": 6,
+          "rrf_contribution": 0.047619047619047616
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 6,
+      "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+      "score": 0.59188944,
+      "document_id": "2005.11401",
+      "section_title": "Open-domain Question Answering",
+      "rrf_score": 0.12037037037037038,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 12,
+          "rrf_contribution": 0.037037037037037035
+        },
+        {
+          "list": "subquery_3_bm25",
+          "rank": 5,
+          "rrf_contribution": 0.05
+        },
+        {
+          "list": "subquery_3_dense",
+          "rank": 15,
+          "rrf_contribution": 0.03333333333333333
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 7,
+      "chunk_id": "2007.01282::s005::experiments::c000",
+      "score": 0.6793021,
+      "document_id": "2007.01282",
+      "section_title": "Experiments",
+      "rrf_score": 0.11764705882352941,
+      "rrf_contributions": [
+        {
+          "list": "subquery_2_dense",
+          "rank": 2,
+          "rrf_contribution": 0.058823529411764705
+        },
+        {
+          "list": "subquery_3_dense",
+          "rank": 2,
+          "rrf_contribution": 0.058823529411764705
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 8,
+      "chunk_id": "2301.12652::s005::input-reformulation::c000",
+      "score": 0.63714755,
+      "document_id": "2301.12652",
+      "section_title": "Input Reformulation",
+      "rrf_score": 0.10882352941176471,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 2,
+          "rrf_contribution": 0.058823529411764705
+        },
+        {
+          "list": "subquery_3_dense",
+          "rank": 5,
+          "rrf_contribution": 0.05
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 9,
+      "id": "3fc94c97-39e4-5c9f-955f-d74efbe9d067",
+      "score": 20.879276,
+      "chunk_id": "2112.04426::s006::encoding-retrieval-neighbours::c000",
+      "document_id": "2112.04426",
+      "section_title": "Encoding retrieval neighbours.",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 1544,
+      "overlap_prev_tokens": 0,
+      "text": "For each chunk , the retrieval neighbours Re t( ) are fed into a bi-directional transformer E ncode r, yielding the outputs E ncode r(Re t( ) , ) ∈ ℝ × , where ∈ [1, ] indexes each neighbour.The retrieval encoder is a non-causal transformer.It is conditioned on , the activations of chunk , through cross-attention layers; this allows the representations of the retrieval encoder to be modulated by the retrieving chunk in a differentiable way.More precisely, the encoding of the th neighbour of the th chunk, Re t ( ) , depends on the attended activation (ℎ (-1)+ ) ∈ [1,] ∈ ℝ × of chunk at layer min().All neighbours for all chunks are encoded in parallel, yielding a full encoded set ( ) ∈ [1,], ∈ [1,] ∈ ℝ ××× .We denote ∈ ℝ ×× as the encoded neighbours for chunk ∈ [1, ]. Chunked cross-attention.To perform the Cca operation, we first split a given intermediate acti- vation 𝐻 ∈ ℝ 𝑛×𝑑 into 𝑙-1 attending chunks 𝐻 + 𝑢 (ℎ 𝑢 𝑚+𝑖-1 ) 𝑖∈ [1,𝑚] ∈ ℝ 𝑚×𝑑 𝑢∈ [1,𝑙-1] , as depicted on the right of Fig. 2. + holds the intermediary embeddings of the last token in chunk and of the first -1 tokens in +1 2 .We compute the cross-attention between + and -the encoded retrieval set obtained from chunk .Attention is computed across time and across neighbours simultaneously, as we merge the neighbour and time dimensions of before applying cross-attention.Since there is a notion of alignment between data chunks and retrieval neighbours, we use relative positional encodings as described in §B.1.2. We concatenate the -1 outputs of the per-chunk cross-attentions (each of shape × ) across time, and properly pad the result; we thus form the output activation Cca(, ) ∈ ℝ × .Formally, for each chunk and for each token 𝑖 ∈ [1, 𝑚] we set Cca(𝐻, 𝐸) 𝑢 𝑚+𝑖-1 C a(ℎ 𝑢 𝑚+𝑖-1 , 𝐸 𝑢 ),(3) 2 The last token of chunk is the first to be able to access the retrieved content while maintaining autoregressivity in (1).Hence, there is a one token overlap between chunk = (-1)+ ∈ [1,𝑚] and the corresponding attending chunk 𝐶 + 𝑢 (𝑥 𝑢 𝑚+𝑖-1 ) 𝑖∈ [1,𝑚] . Algorithm 1: Overview of Re t ro model architecture.Hyperparam: and enc , indices of layers with cross-attention in the decoder and encoder respectively Hyperparam: and enc , number of decoder layers and number of encoder layers.Input: ∈ : sequence of tokens.(Re t ( )) 1 : the retrieved neighbours Output: ∈ ℝ × | | : the output logits def Encode r (Re t( ) 1 , ): ( ) ∈ [1,] ← Sp l i t() for ∈ [1, ], ∈ [1, ] do // Encoder shared across neighbours and chunks = E m b enc (Re t( ) ) // May be shared with the decoder E M B for ∈ [1, enc ] do ← At t n enc ( ) // Bi-directional attention if ∈ enc then ← C a enc ( , ) ← Ff w enc ( ) return ← Emb() for ∈ [1, ] do ← At t n() // Causal attention if = min() then // The neighbour E N C O D E R is conditioned with the decoder activations of the last layer before the first cross-attention 𝐸 = E ncode r(Re t(𝐶 𝑢 ) 1 𝑢 𝑙 , 𝐻) if 𝑝 ∈ 𝑃 then 𝐻 ← Cca (𝐻, 𝐸) 𝐻 ← Ff w(𝐻) 𝑂 ← Read (𝐻) where Ca is the cross-attention residual operator over time-concatenated encoded neighbours.We recall that this operator is defined in its simplest version by three parameter matrices ∈ ℝ × , ∈ ℝ × and ∈ ℝ × .For all ℎ ∈ ℝ and ∈ ℝ × , we define C a(ℎ, 𝑌 ) softmax(𝑌 𝐾𝑄 𝑇 ℎ)𝑌𝑉,(4) where the softmax is performed on the second dimension and all products are matrix products.We use multi-head cross-attention, and add positional encodings to the softmax(see §B.1.2). The first -1 tokens cannot attend to any neighbour of a previous chunk; at these positions, we define Cca as the identity, setting Cca(, ) ℎ for all tokens ∈ [1, -1].Finally, the last token ℎ attends to the last retrieval set and we set ℎ C a(ℎ , ) (not shown in Fig. 2).Listing 1 contains a simplified implementation of Cca.Note that chunked cross-attention is autoregressive: the output of Cca at position depends on the sequence from tokens from 0 to that is input to Cca. With Retro models, even though each Cca cross-attention attends only to the neighbours of the preceding chunk Re t( -1 ), the dependencies over previous neighbours are propagated via the self-attention operations.The activations of the th token in the th chunk therefore potentially depend upon the set of all previous neighbours Re t( ) < , without incurring the quadratic cost of cross attending to that set.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "rrf_score": 0.10049019607843138,
+      "rrf_contributions": [
+        {
+          "list": "subquery_2_bm25",
+          "rank": 2,
+          "rrf_contribution": 0.058823529411764705
+        },
+        {
+          "list": "subquery_2_dense",
+          "rank": 9,
+          "rrf_contribution": 0.041666666666666664
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 10,
+      "chunk_id": "2005.11401::s005::training::c000",
+      "score": 0.59948957,
+      "document_id": "2005.11401",
+      "section_title": "Training",
+      "rrf_score": 0.08051529790660225,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 8,
+          "rrf_contribution": 0.043478260869565216
+        },
+        {
+          "list": "subquery_3_dense",
+          "rank": 12,
+          "rrf_contribution": 0.037037037037037035
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 11,
+      "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+      "score": 0.5805607,
+      "document_id": "2002.08909",
+      "section_title": "Knowledge Retriever",
+      "rrf_score": 0.07703081232492998,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 19,
+          "rrf_contribution": 0.029411764705882353
+        },
+        {
+          "list": "subquery_2_dense",
+          "rank": 6,
+          "rrf_contribution": 0.047619047619047616
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 12,
+      "chunk_id": "2007.01282::s000::abstract::c000",
+      "score": 0.5766428,
+      "document_id": "2007.01282",
+      "section_title": "Abstract",
+      "rrf_score": 0.07402597402597402,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 20,
+          "rrf_contribution": 0.02857142857142857
+        },
+        {
+          "list": "subquery_3_dense",
+          "rank": 7,
+          "rrf_contribution": 0.045454545454545456
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 13,
+      "chunk_id": "2007.01282::s002::related-work::c000",
+      "score": 0.5912913,
+      "document_id": "2007.01282",
+      "section_title": "Related work",
+      "rrf_score": 0.07142857142857142,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 13,
+          "rrf_contribution": 0.03571428571428571
+        },
+        {
+          "list": "subquery_3_dense",
+          "rank": 13,
+          "rrf_contribution": 0.03571428571428571
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 14,
+      "chunk_id": "2007.01282::s001::introduction::c000",
+      "score": 0.5911319,
+      "document_id": "2007.01282",
+      "section_title": "Introduction",
+      "rrf_score": 0.06305418719211822,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 14,
+          "rrf_contribution": 0.034482758620689655
+        },
+        {
+          "list": "subquery_3_dense",
+          "rank": 20,
+          "rrf_contribution": 0.02857142857142857
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 15,
+      "id": "d546d700-4d26-5be4-b014-975316a4b4ac",
+      "score": 35.57775,
+      "chunk_id": "2005.11401::s001::introduction::c000",
+      "document_id": "2005.11401",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1131,
+      "overlap_prev_tokens": 0,
+      "text": "Pre-trained neural language models have been shown to learn a substantial amount of in-depth knowledge from data [47].They can do so without any access to an external memory, as a parameterized implicit knowledge base [51,52].While this development is exciting, such models do have downsides: They cannot easily expand or revise their memory, can't straightforwardly provide insight into their predictions, and may produce \"hallucinations\" [38].Hybrid models that combine parametric memory with non-parametric (i.e., retrieval-based) memories [20,26,48] can address some of these issues because knowledge can be directly revised and expanded, and accessed knowledge can be inspected and interpreted.REALM [20] and ORQA [31], two recently introduced models that combine masked language models [8] with a differentiable retriever, have shown promising results, Figure 1: Overview of our approach.We combine a pre-trained retriever (Query Encoder + Document Index) with a pre-trained seq2seq model (Generator) and fine-tune end-to-end.For query x, we use Maximum Inner Product Search (MIPS) to find the top-K documents z i .For final prediction y, we treat z as a latent variable and marginalize over seq2seq predictions given different documents. but have only explored open-domain extractive question answering.Here, we bring hybrid parametric and non-parametric memory to the \"workhorse of NLP,\" i.e. sequence-to-sequence (seq2seq) models. We endow pre-trained, parametric-memory generation models with a non-parametric memory through a general-purpose fine-tuning approach which we refer to as retrieval-augmented generation (RAG).We build RAG models where the parametric memory is a pre-trained seq2seq transformer, and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever.We combine these components in a probabilistic model trained end-to-end (Fig. 1).The retriever (Dense Passage Retriever [26], henceforth DPR) provides latent documents conditioned on the input, and the seq2seq model (BART [32]) then conditions on these latent documents together with the input to generate the output.We marginalize the latent documents with a top-K approximation, either on a per-output basis (assuming the same document is responsible for all tokens) or a per-token basis (where different documents are responsible for different tokens).Like T5 [51] or BART, RAG can be fine-tuned on any seq2seq task, whereby both the generator and retriever are jointly learned. There has been extensive previous work proposing architectures to enrich systems with non-parametric memory which are trained from scratch for specific tasks, e.g.memory networks [64,55], stackaugmented networks [25] and memory layers [30].In contrast, we explore a setting where both parametric and non-parametric memory components are pre-trained and pre-loaded with extensive knowledge.Crucially, by using pre-trained access mechanisms, the ability to access knowledge is present without additional training. Our results highlight the benefits of combining parametric and non-parametric memory with generation for knowledge-intensive tasks-tasks that humans could not reasonably be expected to perform without access to an external knowledge source.Our RAG models achieve state-of-the-art results on open Natural Questions [29], WebQuestions [3] and CuratedTrec [2] and strongly outperform recent approaches that use specialised pre-training objectives on TriviaQA [24].Despite these being extractive tasks, we find that unconstrained generation outperforms previous extractive approaches.For knowledge-intensive generation, we experiment with MS-MARCO [1] and Jeopardy question generation, and we find that our models generate responses that are more factual, specific, and diverse than a BART baseline.For FEVER [56] fact verification, we achieve results within 4.3% of state-of-the-art pipeline models which use strong retrieval supervision.Finally, we demonstrate that the non-parametric memory can be replaced to update the models' knowledge as the world changes. 1y θ that generates a current token based on a context of the previous i -1 tokens y 1:i-1 , the original input x and a retrieved passage z. To train the retriever and generator end-to-end, we treat the retrieved document as a latent variable.We propose two models that marginalize over the latent documents in different ways to produce a distribution over generated text.In one approach, RAG-Sequence, the model uses the same document to predict each target token.The second approach, RAG-Token, can predict each target token based on a different document.In the following, we formally introduce both models and then describe the p η and p θ components, as well as the training and decoding procedure.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "rrf_score": 0.0625,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_bm25",
+          "rank": 1,
+          "rrf_contribution": 0.0625
+        }
+      ],
+      "gold_match": true
+    },
+    {
+      "rank": 16,
+      "chunk_id": "2208.03299::s008::attention-distillation-adist::c000",
+      "score": 0.5839603,
+      "document_id": "2208.03299",
+      "section_title": "Attention Distillation (ADist).",
+      "rrf_score": 0.06066176470588235,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 17,
+          "rrf_contribution": 0.03125
+        },
+        {
+          "list": "subquery_3_dense",
+          "rank": 19,
+          "rrf_contribution": 0.029411764705882353
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 17,
+      "id": "53ad5e5f-2406-5e07-b82f-9c9cdd467b4b",
+      "score": 15.939625,
+      "chunk_id": "2404.10981::s017::enhancing::c000",
+      "document_id": "2404.10981",
+      "section_title": "Enhancing",
+      "section_index": 17,
+      "chunk_index": 0,
+      "token_count": 1088,
+      "overlap_prev_tokens": 0,
+      "text": "Enhancing methods are strategies aimed at improving the quality and relevance of generated outputs by integrating retrieved content in various ways.These methods differ in how they combine, aggregate, or refine retrieved information, offering multiple approaches to enrich the final output.Broadly, these techniques can be grouped into three categories: enhancing with queries, enhancing with ensemble approaches, and enhancing with feedback loops. Enhance with Query.This approach integrates the retrieved documents with the original query, enabling the generator to leverage both sources in producing the final output.By combining the query with the retrieved content, the generation process ensures that the response remains closely aligned with the user's intent while being enriched by relevant information.The focus here is on the seamless fusion of the query and context, allowing the generated output to maintain both relevance and completeness.For instance, the RETRO [9] model enhances generation by integrating retrieved text chunks with the user's query using a chunked cross-attention mechanism, where relevant information from the retrieved neighbors is directly injected into the generation process.This method involves first retrieving similar document chunks based on the query and then using a crossattention module to align and combine these chunks with the input sequence during generation.In-Context RALM [112] takes a comparable approach, directly prepending the retrieved documents to the input query.In this way, the language model can generate responses conditioned on both the query and the retrieved content without requiring changes to the model's architecture.Both examples illustrate a straightforward yet effective method: concatenating the query and retrieved documents into a single input sequence that the LLMs process together, yielding outputs that are contextually enhanced. Enhance with Ensemble.When multiple sources are synthesized, the generation process can achieve a more coherent and well-rounded response.Rather than relying solely on a single source, this approach aggregates information from various documents, allowing the generator to reconcile conflicting details, blend diverse perspectives, and select the most reliable or comprehensive output.The ensemble process can manifest in different ways: it may involve combining insights from several sources into a unified narrative, or generating multiple candidate outputs and choosing the best one based on criteria like consistency, relevance, or factual accuracy.An instance of this strategy is seen in FiD [58], which encodes multiple retrieved passages independently before fusing them in the decoder to create a coherent answer.By treating each passage separately during encoding and then merging them during decoding, the model effectively combines evidence from multiple sources.Meanwhile, in REPLUG [122], an ensemble approach is adopted where each retrieved document is independently prepended to the query and processed separately.The outputs are then aggregated, with relevance scores guiding the weighting of each document's contribution.Through this process, the model capitalizes on diverse information across several sources, leading to improvements in answer accuracy, coverage, and scalability as more data becomes available. Enhance with Feedback.In contrast to approaches that process retrieved information in a single pass, this method introduces iterative refinement into the generation process by incorporating feedback loops.Initially, the generator produces a draft response, which is then evaluated and adjusted based on feedback mechanisms, such as self-reflection or predefined criteria focused on factual accuracy and fluency.This iterative approach aims to incrementally improve the output by identifying and correcting errors or fine-tuning content to better align with quality standards, ultimately producing a polished and reliable response.PRCA [151] offers an example by positioning itself between the retriever and generator, distilling retrieved information based on feedback from the generator.This distilled information serves as a reward model to guide context optimization, leveraging reinforcement learning and metrics like ROUGE-L scores to iteratively refine which details should be emphasized or downplayed.DSP [73], on the other hand, refines both queries and retrieved passages through a multi-hop retrieval process that incorporates programmatically bootstrapped feedback.Here, the language model generates intermediate queries, retrieves relevant passages, and updates the context in subsequent steps-each stage building on the last to refine the final output.Feedback-driven enhancements are also evident in models like Selfmem [21], which focus on generating self-memory.The model first produces an unbounded pool of outputs and then selects the most relevant one as memory for the next generation, guided by metrics like BLEU or ROUGE.Finally, RECITE [122] integrates feedback by generating multiple recitations from the model's internal knowledge and using self-consistency techniques to aggregate the outputs.By introducing diversity in the recitations and leveraging passage hints during generation, this approach selects the best content through majority voting.Together, these methods demonstrate how feedback loops and iterative refinements can lead to outputs that are not only more accurate but also increasingly coherent and contextually grounded as they evolve.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "rrf_score": 0.058823529411764705,
+      "rrf_contributions": [
+        {
+          "list": "subquery_3_bm25",
+          "rank": 2,
+          "rrf_contribution": 0.058823529411764705
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 18,
+      "chunk_id": "2301.12652::s007::computing-retrieval-likelihood::c000",
+      "score": 0.6194943,
+      "document_id": "2301.12652",
+      "section_title": "Computing Retrieval Likelihood",
+      "rrf_score": 0.05555555555555555,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 3,
+          "rrf_contribution": 0.05555555555555555
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 19,
+      "id": "572c3833-224e-5b4e-9354-d8c4759eaa0e",
+      "score": 20.77436,
+      "chunk_id": "2306.07174::s001::introduction::c000",
+      "document_id": "2306.07174",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1474,
+      "overlap_prev_tokens": 0,
+      "text": "Large language models (LLMs) have revolutionized natural language processing with great successes in advancing the state-of-the-art on various understanding and generation tasks [DCLT19, RWC + 19, LOG + 19, YDY + 19, BMR + 20, RSR + 20].Most LLMs benefit from self-supervised training over large corpora via harvesting knowledge from fix-sized local context, showing emergent abilities, e.g., zero-shot prompting [RWC + 19], in-context learning [BMR + 20], and Chain-of-Thought (CoT) reasoning [WWS + 22].Nevertheless, the input length limit of existing LLMs prevents them from generalizing to real-world scenarios where the capability of processing long-form information beyond a fix-sized session is critical, e.g., long horizontal planning. To address the length limit issue, the most straightforward method is to simply scale up the input context length.For instance, GPT-3 [BMR + 20] increases the input length from 1k of GPT-2 [RWC + 19] to 2k tokens for capturing better long-range dependencies.However, this approach typically incurs computation-intensive training from scratch and the in-context dense attention is still heavily constrained by the quadratic computation complexity of Transformer self-attention [VSP + 17].Another recent line of work [BPC20, ZGD + 20] instead focuses on developing in-context sparse attention to avoid the quadratic cost of self-attention, which still largely requires training from scratch.In contrast, the prominent work, Memorizing Transformer (MemTRM) [WRHS22], approximates in-context Figure 1: Overview of the memory caching and retrieval flow of LONGMEM.The long text sequence is split into fix-length segments, then each segment is forwarded through large language models and the attention key and value vectors of m-th layer are cached into the long-term memory bank.For future inputs, via attention query-key based retrieval, the top-k attention key-value pairs of long-term memory are retrieved and fused into language modeling.sparse attention via dense attention over both in-context tokens and memorized tokens retrieved from a non-differentiable memory for Transformers.Thus, MemTRM scales up the resulting language model to handle up to 65k tokens and achieves substantial perplexity gains in modeling full-length books or long papers.However, MemTRM faces the memory staleness challenge during training due to its coupled memory design, which uses a single model for encoding memory and fusing memory for language modeling.In other words, as the model parameters are updated, cached older representations in memory may have distributional shifts from those from the latest model, thereby limiting the effectiveness of the memory augmentation. In this paper, we propose a framework for Language Models Augmented with Long-Term Memory (LONGMEM), which enables language models to cache long-form previous context or knowledge into the non-differentiable memory bank, and further take advantage of them via a decoupled memory module to address the memory staleness problem.To achieve decoupled memory, we design a novel residual side-network (SideNet).Paired attention keys and values of the previous context are extracted using a frozen backbone LLM into the memory bank.In the memory-augmented layer of the SideNet, the generated attention query of the current input is used to retrieve cached (keys, values) of previous contexts from the memory, and the corresponding memory augmentations are then fused into learned hidden states via a joint-attention mechanism.Furthermore, newly designed cross-network residual connections between the SideNet and the frozen backbone LLM enable better knowledge transfer from the pretrained backbone LLM.By continually training the residual SideNet to retrieve and fuse memory-augmented long-context, the pre-trained LLM can be adapted to leverage long-contextual memory for improved modeling.The detailed memory cache, retrieval and fusion process is illustrated in Figure 1. Our decoupled memory design leads to two main benefits.First, our proposed architecture decouples the process of encoding previous inputs into memory and the process of memory retrieval and fusion by decoupled frozen backbone LLM and SideNet.In this way, the backbone LLM only works as the long-context knowledge encoder, while the residual SideNet works as the memory retriever and reader, which effectively resolves the issue of memory staleness.Second, directly adapting the entire LLM with memory augmentations is computationally inefficient, and also suffers from catastrophic forgetting.As the backbone LLM is frozen during the efficient memory-augmented adaptation stage, LONGMEM can not only tap into the pretrained knowledge but also avoid catastrophic forgetting. LONGMEM is capable of taking various types of long-form text and knowledge into the memory bank based on downstream tasks.Here, we consider two representative cases, language modeling with full-length book contexts, and memory-augmented in-context learning with thousands of task-relevant demonstration examples.Specifically, we evaluate the effectiveness of the proposed LONGMEM on various long-text language modeling, and memory-augmented in-context learning for language understanding.Experimental results demonstrate that our model consistently outperforms the strong baselines in terms of long-text modeling and in-context learning abilities.Our method substantially LLM Decoder Layer SideNet Layer SideNet MemAug Layer Embedding Layer Memory Retrieval and Fusion Memory Fusion Language Model Head LLM Decoder Layer Cached Memory Bank with Key, Value Pairs Token-to-Chunk Retrieval e f g h f g h i Current Inputs Cached Memory Bank with Key, Value Pairs Frozen Layer Trainable Layer Residual Figure 2: Overview of LONGMEM architecture.\"MemAug\" represents Memory-Augmented Layer.improves LLM's long-context language modeling capabilities by -1.38∼-1.62perplexity over different length splits of Gutenberg-2022 corpus.Remarkably, our model achieves the state-of-the-art performance of 40.5% identification accuracy on ChapterBreak, a challenging long-context modeling benchmark, significantly surpassing existing strong x-former baselines.Lastly, with 2k demonstration examples in memory, LONGMEM shows pronounced in-context learning improvements on popular NLU tasks, compared with MemTRM and non-memory-augmented baselines.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "rrf_score": 0.05555555555555555,
+      "rrf_contributions": [
+        {
+          "list": "subquery_2_bm25",
+          "rank": 3,
+          "rrf_contribution": 0.05555555555555555
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 20,
+      "id": "aea300bd-ea8a-5c75-b8fb-0a3e874ea673",
+      "score": 15.384857,
+      "chunk_id": "2310.11511::s018::a-self-rag-details::c000",
+      "document_id": "2310.11511",
+      "section_title": "A SELF-RAG DETAILS",
+      "section_index": 18,
+      "chunk_index": 0,
+      "token_count": 661,
+      "overlap_prev_tokens": 0,
+      "text": "A.1 REFLECTION TOKENS. Definitions of reflection tokens.Below, we provide a detailed definition of reflection type and output tokens.The first three aspects will be provided at each segment level, while the final aspect is only given at each output level. • Retrieval-on-demand ( Retrieve ): Given an input and previous-step generation (if applicable), an LM determines whether the continuation requires factual grounding.No indicates retrieval is unnecessary as the sequence does not require factual grounding or may not be enhanced by knowledge retrieval, Yes indicates retrieval is necessary.We additionally have continue to use evidence, which indicates that a model can continue to use the evidence retrieved previously.For instance, a passage may contain rich factual information, and thus SELF-RAG generates multiple segments based on the passage. • Relevant ( ISREL ): Retrieved knowledge may not be always relevant to the input.This aspect indicates whether the evidence provides useful information (Relevant) or not (Irrelevant). • Supported ( ISSUP ): Attribution is the concept of whether the output is fully supported by certain evidence (Menick et al., 2022;Bohnet et al., 2022).This aspect judges how much information in the output is entailed by the evidence.We evaluate attributions in three scale, • Useful ( ISUSE ): Following the definitions from Liu et al. (2023a), we define the perceived utility as whether the response is a helpful and informative answer to the query, independently from whether it is in fact factual or not.This can be also viewed as plausibility in Menick et al. (2022). For usefulness, we use a five-scale evaluation (1 is the lowest and 5 is the highest). Details of GPT-4-based data collections.We use the instruction and demonstration pairs to prompt GPT-4, listed in Section D. Following an official recommendation, we separate instructions and outputs with \"##\".We use the temperature 1 and set the maximum output token counts to be 200.We discard instances where GPT-4 does not follow the designated output formats or output sequences that do not match our expected category names.As a result, we collected 1,2594 for Retrieve , 11,181 for ISSUP , 19,317 for relevance, 3,831 for utility. Manual analysis of the GPT-4 predictions.The authors of this paper manually assess randomly sampled 20 instances for each aspect and check if GPT-4 predictions match their assessments given the same instruction, demonstrations, and test instances.We found our assessments show high agreement with GPT-4 predictions, especially for relevance (95%), retrieval necessity (95%), and the degree of support (90%).Agreement was slightly lower in usefulness (80%), mostly due to the disagreement between 1 and 2 or 4 and 5.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "rrf_score": 0.05555555555555555,
+      "rrf_contributions": [
+        {
+          "list": "subquery_3_bm25",
+          "rank": 3,
+          "rrf_contribution": 0.05555555555555555
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 21,
+      "chunk_id": "2005.11401::s007::rag-token::c000",
+      "score": 0.5600644,
+      "document_id": "2005.11401",
+      "section_title": "RAG-Token",
+      "rrf_score": 0.05555555555555555,
+      "rrf_contributions": [
+        {
+          "list": "subquery_3_dense",
+          "rank": 3,
+          "rrf_contribution": 0.05555555555555555
+        }
+      ],
+      "gold_match": true
+    },
+    {
+      "rank": 22,
+      "id": "be767984-c965-5284-85db-545a362710a8",
+      "score": 25.178535,
+      "chunk_id": "2005.11401::s018::related-work::c000",
+      "document_id": "2005.11401",
+      "section_title": "Related Work",
+      "section_index": 18,
+      "chunk_index": 0,
+      "token_count": 847,
+      "overlap_prev_tokens": 0,
+      "text": "Single-Task Retrieval Prior work has shown that retrieval improves performance across a variety of NLP tasks when considered in isolation.Such tasks include open-domain question answering [5,29], fact checking [56], fact completion [48], long-form question answering [12], Wikipedia article generation [36], dialogue [41,65,9,13], translation [17], and language modeling [19,27].Our work unifies previous successes in incorporating retrieval into individual tasks, showing that a single retrieval-based architecture is capable of achieving strong performance across several tasks. General-Purpose Architectures for NLP Prior work on general-purpose architectures for NLP tasks has shown great success without the use of retrieval.A single, pre-trained language model has been shown to achieve strong performance on various classification tasks in the GLUE benchmarks [60,61] after fine-tuning [49,8].GPT-2 [50] later showed that a single, left-to-right, pre-trained language model could achieve strong performance across both discriminative and generative tasks.For further improvement, BART [32] and T5 [51,52] propose a single, pre-trained encoder-decoder model that leverages bi-directional attention to achieve stronger performance on discriminative and generative tasks.Our work aims to expand the space of possible tasks with a single, unified architecture, by learning a retrieval module to augment pre-trained, generative language models. Learned Retrieval There is significant work on learning to retrieve documents in information retrieval, more recently with pre-trained, neural language models [44,26] similar to ours.Some work optimizes the retrieval module to aid in a specific, downstream task such as question answering, using search [46], reinforcement learning [6,63,62], or a latent variable approach [31,20] as in our work.These successes leverage different retrieval-based architectures and optimization techniques to achieve strong performance on a single task, while we show that a single retrieval-based architecture can be fine-tuned for strong performance on a variety of tasks. Memory-based Architectures Our document index can be seen as a large external memory for neural networks to attend to, analogous to memory networks [64,55].Concurrent work [14] learns to retrieve a trained embedding for each entity in the input, rather than to retrieve raw text as in our work.Other work improves the ability of dialog models to generate factual text by attending over fact embeddings [15,13].A key feature of our memory is that it is comprised of raw text rather distributed representations, which makes the memory both (i) human-readable, lending a form of interpretability to our model, and (ii) human-writable, enabling us to dynamically update the model's memory by editing the document index.This approach has also been used in knowledge-intensive dialog, where generators have been conditioned on retrieved text directly, albeit obtained via TF-IDF rather than end-to-end learnt retrieval [9]. Retrieve-and-Edit approaches Our method shares some similarities with retrieve-and-edit style approaches, where a similar training input-output pair is retrieved for a given input, and then edited to provide a final output.These approaches have proved successful in a number of domains including Machine Translation [18,22] and Semantic Parsing [21].Our approach does have several differences, including less of emphasis on lightly editing a retrieved item, but on aggregating content from several pieces of retrieved content, as well as learning latent retrieval, and retrieving evidence documents rather than related training pairs.This said, RAG techniques may work well in these settings, and could represent promising future work.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "rrf_score": 0.05263157894736842,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_bm25",
+          "rank": 4,
+          "rrf_contribution": 0.05263157894736842
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 23,
+      "id": "6c5a490d-90f2-53a4-a67d-df69ff392740",
+      "score": 20.21741,
+      "chunk_id": "2112.04426::s011::retrieval-for-language-modelling::c000",
+      "document_id": "2112.04426",
+      "section_title": "Retrieval for language modelling",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 1716,
+      "overlap_prev_tokens": 0,
+      "text": "Brants et al. (2007) show that scaling the training data to trillions of tokens improves the machine translation performance of -gram models.More recently, GPT-2 (Radford et al., 2019), GPT-3 (Brown et al., 2020), and Jurassic-1 (Lieber et al., 2021) show that scaling up language models leads to massive improvements on many downstream tasks.At the same time, Carlini et al. (2021) demonstrate that large-scale language models can perfectly memorise parts of their training data, suggesting that enhancing models with retrieval may lead to further improvements.However, significant leakage between train and test datasets (Lee et al., 2021;Lewis et al., 2021) makes comparing and evaluating large models trained on large datasets difficult, especially once retrieval capabilities over the training dataset are added. Historically, information retrieval for text relies on inverted index matching such as TF-IDF and BM25 (Robertson and Zaragoza, 2009).Foundational work use latent topic modelling approaches like LDA (Blei et al., 2003) to identify relevant neighbours (Wei and Croft, 2006).Work in machine translation such as Zhang et al. (2018) and Gu et al. (2018) retrieve translation pairs based on edit distance between source sentences and guide the translation output using the closest retrieved target sentences.The retrieval database may also be structured -for example, Ahn et al. (2016) use a symbolic knowledge graph to improve an RNN language model.With the success of deep learning, retrieving systems have partly switched to dense learned representations based on a neural network's activations.Continuous cache (Grave et al., 2017) adds probability mass to tokens for which previous activations resemble the current activation vector, extending the model's context to the local history.NN-LM (Khandelwal et al., 2020) applies this idea to transformers and extends the retrieval database to English Wikipedia, resulting in Table 3 | Comparison of Re t ro with existing retrieval approaches.# Retrieval tokens Granularity Retriever training Retrieval integration Continuous Cache O 10 3 Token Frozen (L ST M) Add to probs NN-LM O 10 9 Token Frozen (Transformer) Add to probs Spal m O 10 9 Token Frozen (Transformer) Gated logits Dp r O 10 9 Prompt Contrastive proxy Extractive QA Realm O 10 9 Prompt End-to-End Prepend to prompt R AG O 10 9 Prompt Fine-tuned Dp r Cross-attention Fi D O 10 9 Prompt Frozen Dp r Cross-attention Em dr 2 O 10 9 Prompt End-to-End (EM) Cross-attention Ret ro (ours) O 10 12 Chunk Frozen (Be rt) Chunked cross-attention substantial improvements on Wikitext103 evaluation.Continuous cache and NN-LM do not modify the underlying neural-network models, but interpolate at inference between the language model's output and distributions computed from retrieved tokens.These methods can therefore be plugged into any model without additional training, although this limits the model's ability to reason about the retrieved text.Spal m (Yogatama et al., 2021) addresses this limitation by adding an extra gating network to post-process the retrieved data; yet most of the network is unaffected by the retrieval during inference. The retrieval representations may be trained directly instead of relying on a pre-trained modelretriever systems have been developed for this purpose, primarily on open-domain question answering.For example, Dp r (Karpukhin et al., 2020) trains two Be rt models (for queries and keys respectively) using a contrastive loss to align the representations of a question and of its answers.Lee et al. (2019) use an inverse cloze task to find semantic representations of passages for retrieval.These works differs from continuous cache and NN-LM in that they embeds passages (or chunks) of text together, as opposed to each token individually.The retriever network is trained in isolation of the downstream task that uses the retrieval data.This potential issue is specifically addressed by Re al m (Guu et al., 2020), which trains the retrieval system end-to-end to maximize the final training cross-entropy.This comes with the extra complexity of searching the database during training and periodically updating the embedding table, severely limiting the scale at which it can operate.R AG (Lewis et al., 2020) and FiD (Izacard and Grave, 2021) build upon Dp r to set the state of the art on question answering benchmarks by training encoder-decoder transformer models.More recently, E m dr 2 (Sachan et al., 2021) extends F i D by using an expectation-maximization algorithm to train the retriever end-to-end and achieves state of the art results compared to similarly sized models. In the open-domain dialogue setting, BlenderBot 2.0 (Komeili et al., 2021) learns to issue textual internet queries, outperforming dense retrieval methods when evaluated on a task measuring how close model responses are to those of humans.This involves collecting a dataset of human dialogues with associated search queries, which limits the scalability of this approach.Hashemi et al. (2020) introduce the Guided Transformer, a modified Transformer similar to Retro, for document retrieval and clarifying question selection.Although effective on question answering and other tasks with strong conditioning, none of these methods are designed to model arbitrary text sequences, in contrast with Retro. Retro shares components with NN-LM and Dp r in that it uses frozen retrieval representations.Retro models longer sequences than QA examples; this requires to reason at a sub-sequence level, and to retrieve different documents for the different chunks of a sequence.Similar to F i D, Ret ro processes the retrieved neighbours separately in the encoder, and assemble them in the chunked cross-attention.This differs from e.g.Re al m, that prepends retrieved documents to the prompt.Using chunks allows for repeated retrieval whilst generating a sequence as opposed to retrieving only once based on the prompt alone.Furthermore, retrieval is done during the whole pre-training process in Retro, and is not simply plugged-in to solve a certain downstream task.Finally, previous methods based on dense query vectors use small models and retrieval datasets with less than 3B tokens (English Wikipedia).Table 3 summarizes the difference of Retro with existing approaches.Bender et al. (2021); Weidinger et al. (2021) highlight several dangers of large language models.Those stem from their ability to memorise training data, their high training cost, the static nature of their training data (Lazaridou et al., 2021), their tendency of amplifying inherent biases in the training data, and their ability to generate toxic language (Gehman et al., 2020).In this section we inspect these dangers, focusing on how retrieval augmented language models may exacerbate or mitigate them.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "rrf_score": 0.05263157894736842,
+      "rrf_contributions": [
+        {
+          "list": "subquery_2_bm25",
+          "rank": 4,
+          "rrf_contribution": 0.05263157894736842
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 24,
+      "id": "f632ab95-9af0-5c31-8e1b-dbc5aca23f80",
+      "score": 13.635727,
+      "chunk_id": "2104.08663::s020::d-9-fact-checking::c000",
+      "document_id": "2104.08663",
+      "section_title": "D.9 Fact Checking",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 247,
+      "overlap_prev_tokens": 0,
+      "text": "Fact checking verifies a claim against a big collection of evidence [60].The task requires knowledge about the claim and reasoning over multiple documents.We consider a sentence-level claim as input and the relevant document passage verifying the claim as output. FEVER [60] The Fact Extraction and VERification dataset is collected to facilitate the automatic fact checking.We utilize the original paper splits as queries Q and retrieve evidences from the pre-processed Wikipedia Abstracts (June 2017 dump) as our corpus T. Climate-FEVER [14] is a dataset for verification of real-world climate claims.We include the original dataset claims as queries Q and retrieve evidences from the same FEVER Wiki corpus T. We manually included few Wikipedia articles (25) missing from our corpus, but present within our relevance judgements. SciFact [68] verifies scientific claims using evidence from the research literature containing scientific paper abstracts.We use the original publicly available dev split from the task containing 300 queries as our test queries Q, and include all documents from the original dataset as our corpus T.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "rrf_score": 0.05263157894736842,
+      "rrf_contributions": [
+        {
+          "list": "subquery_3_bm25",
+          "rank": 4,
+          "rrf_contribution": 0.05263157894736842
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 25,
+      "id": "8a0dc221-085d-5821-a9b5-bc178191b6d7",
+      "score": 23.071207,
+      "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+      "document_id": "2208.03299",
+      "section_title": "Retrieval in natural language processing",
+      "section_index": 13,
+      "chunk_index": 0,
+      "token_count": 1420,
+      "overlap_prev_tokens": 0,
+      "text": "Retrieval for knowledge intensive tasks.Previous work has shown that retrieval improves performance across a variety of tasks such as question answering (Voorhees et al., 1999;Chen et al., 2017;Kwiatkowski et al., 2019), fact checking (Thorne et al., 2018), dialogue (Dinan et al., 2019) or citation recommendation (Petroni et al., 2022).Historically, this information retrieval step was implemented using term-matching methods, such as TF-IDF or BM25 (Jones, 1972;Robertson et al., 1995).For open-domain question answering (Voorhees et al., 1999), documents are often retrieved from Wikipedia (Chen et al., 2017).Recently, dense retrievers based on neural networks have become popular.These usually follow a dual-encoder architecture (Yih et al., 2011;Huang et al., 2013;Shen et al., 2014), where queries and passages are encoded independently as vectors, and relevance is computed using the inner product or Euclidean distance.Popular supervised retrievers include DPR (Karpukhin et al., 2020), which is trained to discriminate the relevant passage among negative passages, and extensions such as ANCE (Xiong et al., 2020) which improved the hard negatives mining process.We refer the reader to Yates et al. (2021) for a survey of dense retrieval techniques. After retrieval, the relevant documents are processed to produce the final output.In open-domain QA, models can extract a span of text from retrieved documents as the answer (Chen et al., 2017;Clark & Gardner, 2018;Wang et al., 2019;Karpukhin et al., 2020), a method inspired by reading comprehension (Richardson, 2013;Rajpurkar et al., 2016).Recently, generating the answer as free-form text, using a seq2seq model conditioned on retrieved documents have become prevalent (Lewis et al., 2020;Izacard & Grave, 2020;Min et al., 2020).These architectures have also been shown to reduce hallucination in dialogue agents (Shuster et al., 2021). Retriever training.The need for expensive query-document annotations for training the retriever can be bypassed, by leveraging signals from the language model, or using unsupervised learning.REALM (Guu et al., 2020) and RAG (Lewis et al., 2020) jointly train the retriever and language model by modelling documents as latent variable, and minimizing the objective with gradient descent.REALM pre-trains end-to-end with an MLM approach but uses an extractive BERT-style model (Devlin et al., 2019).Guu et al. (2020) also explore a query-side finetuning at finetuning time to avoid index refreshes, which is also explored in the context of phrase-based retrieval by Lee et al. (2021b).Izacard & Grave (2020) proposed to use cross-attention scores as supervision with knowledge distillation.Sachan et al. ( 2021) perform joint training of the reader and the retriever by leveraging the perplexity of the output generated by the reader.Sachan et al. (2021) and Lee et al. (2021a) both employ salient span masking to pre-train retrievers, leveraging the perplexity and attention scores from the language model.The inverse cloze task was proposed by Lee et al. (2019) to pre-train dense retrievers in an unsupervised way.Paranjape et al. (2021) propose a method to train retrieval-augmented generators using a second \"informed\" retriever with access to the output, which the test-time retriever can be distilled from, and Hofstätter et al. ( 2022) recently proposed a training set filtering/weighting approach to train stronger retrieval-augmented generators.Izacard et al. (2022) explored different contrastive learning methods to train retrievers, while Ram et al. (2022) used recurring spans within a document to create pseudo-positive query-document pairs.Retrieval-augmented language models.Continuous cache models (Grave et al., 2017b) defines a probability distribution over recent tokens, by computing the similarity between previous and current representations of tokens.This distribution is then interpolated with the distribution of the language model, to improve predictions.Later, the amount of tokens used to compute this distribution was extended to a much larger memory by leveraging approximate nearest neighbors search (Grave et al., 2017a).The related kNN-LM model (Khandelwal et al., 2020) replaced LSTMs by transformer networks, and scaled the memory to billions of tokens, leading to strong performance improvements.More recently, RETRO (Borgeaud et al., 2021) extended these by scaling the retrieval memory to trillions of tokens, and changing the model architecture to take retrieved documents as input. Retrieval-Augmentation with Search Engines.Recently, different works have proposed to train large language models to interact with a search engine, by generating text queries, and using the retrieved documents as additional context (Nakano et al., 2021;Thoppilan et al., 2022;Shuster et al., 2022).In the context of few-shot question answering, Lazaridou et al. (2022) used the question to perform a search query, and retrieved documents are added to the prompt of a large language model performing in-context learning.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "rrf_score": 0.05,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_bm25",
+          "rank": 5,
+          "rrf_contribution": 0.05
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 26,
+      "chunk_id": "2305.06983::s005::notations-and-definitions::c000",
+      "score": 0.6079643,
+      "document_id": "2305.06983",
+      "section_title": "Notations and Definitions",
+      "rrf_score": 0.05,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 5,
+          "rrf_contribution": 0.05
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 27,
+      "id": "a409f350-d406-59b3-b439-56967d63fc6c",
+      "score": 20.136703,
+      "chunk_id": "2112.04426::s033::d-model-ablations::c000",
+      "document_id": "2112.04426",
+      "section_title": "D. Model ablations",
+      "section_index": 33,
+      "chunk_index": 0,
+      "token_count": 1081,
+      "overlap_prev_tokens": 0,
+      "text": "We validate important design choices by evaluating what happens when we do not include them.We use the 247M parameter model for all experiments and we train on a compressed 157 billion token schedule for all ablation experiments.We describe results relative to the default settings presented in the main text and recalled here.We report C4 evaluation loss at the end of the training process, and also compares how the evaluation loss decrease versus the training time, measured relatively to the baseline training time.Results are reported in Fig. 8 and Table 13. Using relative encodings in cross-attention.Using relative encodings in cross-attention, as described in §B.1.2,provides a pure improvement both in the number of steps to reach a given performance and computational efficiency. Conditioning the encoder on the previous chunk.Conditioning the encoder on the previous chunk's intermediate embeddings, as described in §B.1.1,provides a pure improvement both in term of number of steps and computational efficiency. Sharing embeddings.Sharing embeddings across the encoder and the decoder does not affect performance.This motivates us using separate embeddings, as it allows to have a narrower encoder than decoder as we scale up the decoder size. Attending neighbours and their continuation.Re t ro models are trained by attending, for a given chunk, to both the neighbours of the preceding chunk and their continuation in time.We measure how training and evaluating Re t ro models on neighbours only and their continuation only affects performance.Overall, attending to neighbours only provides 22% of the performance improvement due to retrieval in Retro, while attending the future of the neighbours gives 56% of 0.82 0.84 0.86 0.88 C4 eval bits-per-bytes RETRO No CA positional encodings 0.82 0.84 0.86 0.88 RETRO No query conditioning 0.82 0.84 0.86 0.88 RETRO: distinct embeddings Shared embeddings 0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.82 0.84 0.86 0.88 C4 eval bits-per-bytes RETRO: 2 layer encoder 6 layer encoder 0.82 0.84 0.86 0.88 RETRO: 2 training nei. 1 training nei. 4 training nei.0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.8 0.9 1.0 1.1 1.2 RETRO: retrieve [N,F] Neighbours N Continuations F No retrieval 0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.820 0.825 0.830 0.835 0.840 RETRO: CA every 3 from 6 CA top layer (1/12) CA mid layer (6/12) CA top layer (12/12) CA all layers CA every 3 from 1 the performance.Attending to both neighbours and their continuation is the most efficient choice both in term of final performance and training efficiency. Training a deeper encoder.All models in the text use a relatively small Re t ro encoder.We experimented with a 3× deeper encoder.We found that this resulted in a tiny decrease in loss-0.15%at the cost of a larger training time (+20%).Overall, using a shallow encoder is the best choice in term of training efficiency. Training with multiple neighbours.We measure the effect of training on a single retrieved neighbour, as well as training on 4 neighbours (Re t ro uses 2 neighbours in training).Training on a single neighbour results in a large decrease in performance, while training on 4 neighbours does not give substantial performance improvement at the end of training, but induces a large computational overhead.Overall, we find that using 2 neighbours is the best choice in term of training efficiency.Furthermore, evaluation can be done with additional neighbours. Frequency of cross-attention.We measure how the frequency of cross-attention in the decoder affects performance.Overall, attending only once at the top or the bottom layer is a bad choice, while attending once on a mid-depth layer is relatively sound.We choose to have cross-attention every 3 layer as this provides a good trade-off between performance and run-time.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "rrf_score": 0.05,
+      "rrf_contributions": [
+        {
+          "list": "subquery_2_bm25",
+          "rank": 5,
+          "rrf_contribution": 0.05
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 28,
+      "chunk_id": "2004.04906::s004::overview::c000",
+      "score": 0.64083135,
+      "document_id": "2004.04906",
+      "section_title": "Overview",
+      "rrf_score": 0.05,
+      "rrf_contributions": [
+        {
+          "list": "subquery_2_dense",
+          "rank": 5,
+          "rrf_contribution": 0.05
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 29,
+      "chunk_id": "2305.06983::s006::single-time-retrieval-augmented-generation::c000",
+      "score": 0.60022485,
+      "document_id": "2305.06983",
+      "section_title": "Single-time Retrieval Augmented Generation",
+      "rrf_score": 0.045454545454545456,
+      "rrf_contributions": [
+        {
+          "list": "subquery_1_dense",
+          "rank": 7,
+          "rrf_contribution": 0.045454545454545456
+        }
+      ],
+      "gold_match": false
+    },
+    {
+      "rank": 30,
+      "chunk_id": "2004.04906::s000::abstract::c000",
+      "score": 0.6309549,
+      "document_id": "2004.04906",
+      "section_title": "Abstract",
+      "rrf_score": 0.045454545454545456,
+      "rrf_contributions": [
+        {
+          "list": "subquery_2_dense",
+          "rank": 7,
+          "rrf_contribution": 0.045454545454545456
+        }
+      ],
+      "gold_match": false
+    }
+  ],
+  "recall_at_15": {
+    "k": 15,
+    "golden_found": [
+      "2005.11401::s001::introduction::c000",
+      "2005.11401::s002::rag-sequence-model::c000",
+      "2007.01282::s004::model::c000"
+    ],
+    "golden_missed": [
+      "2005.11401::s000::abstract::c000",
+      "2005.11401::s007::rag-token::c000",
+      "2007.01282::s003::method::c000"
+    ],
+    "recall": 0.5,
+    "golden_final_ranks": {
+      "2005.11401::s000::abstract::c000": null,
+      "2005.11401::s001::introduction::c000": 15,
+      "2005.11401::s002::rag-sequence-model::c000": 2,
+      "2005.11401::s007::rag-token::c000": 21,
+      "2007.01282::s003::method::c000": null,
+      "2007.01282::s004::model::c000": 1
+    }
+  },
+  "recall_at_30": {
+    "k": 30,
+    "golden_found": [
+      "2005.11401::s001::introduction::c000",
+      "2005.11401::s002::rag-sequence-model::c000",
+      "2005.11401::s007::rag-token::c000",
+      "2007.01282::s004::model::c000"
+    ],
+    "golden_missed": [
+      "2005.11401::s000::abstract::c000",
+      "2007.01282::s003::method::c000"
+    ],
+    "recall": 0.6666666666666666,
+    "golden_final_ranks": {
+      "2005.11401::s000::abstract::c000": null,
+      "2005.11401::s001::introduction::c000": 15,
+      "2005.11401::s002::rag-sequence-model::c000": 2,
+      "2005.11401::s007::rag-token::c000": 21,
+      "2007.01282::s003::method::c000": null,
+      "2007.01282::s004::model::c000": 1
+    }
+  },
+  "golden_chunks_lost_at_15": [
+    "2005.11401::s007::rag-token::c000"
+  ],
+  "golden_chunks_lost_at_30": []
+}
