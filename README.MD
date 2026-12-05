@@ -7,6 +7,7 @@ RagAndEval is a research codebase for comparing RAG retrieval architectures on a
 - Text ingestion, chunking, Qwen embeddings, Qdrant indexing, dense/BM25/hybrid retrieval, and cross-encoder reranking are implemented.
 - Optional ColBERT text retrieval and ColPali-family visual retrieval are available as separate retrieval paths.
 - Retrieval evaluation exists; answer generation is optional, but there is no validated answer-quality or faithfulness evaluation.
+- The runtime query-decomposition run reports macro chunk Precision@30 of 10.2% and Recall@30 of 67.3% across 394 reviewed queries with nonempty chunk labels. These are matches against the available golden labels. Because the corpus contains papers with overlapping topics, terminology, and methods, some non-gold chunks may still be semantically similar; the golden set may also omit chunks that could reasonably be relevant. These are possible contributors and evaluation limitations, not a demonstrated full explanation for the low precision. See the [decomposition report](evals/reports/decomposed_retrieval_pipeline/summary.md).
 - The default reranker is BGE reranker v2 M3, configured for 2,048-token query/chunk pairs in float16 with inference batch size 1. This is a memory-conscious configuration, not a measured quality improvement.
 - Saved benchmark reports are tied to specific datasets, corpus versions, and settings. Treat them as run artifacts, not general rankings.
 - Qdrant currently stores dense vectors as float32. Quantization is a planned comparison, not an implemented Qdrant feature.
