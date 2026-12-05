@@ -7,10 +7,25 @@ RagAndEval is a research codebase for comparing RAG retrieval architectures on a
 - Text ingestion, chunking, Qwen embeddings, Qdrant indexing, dense/BM25/hybrid retrieval, and cross-encoder reranking are implemented.
 - Optional ColBERT text retrieval and ColPali-family visual retrieval are available as separate retrieval paths.
 - Retrieval evaluation exists; answer generation is optional, but there is no validated answer-quality or faithfulness evaluation.
-- The runtime query-decomposition run reports macro chunk Precision@30 of 10.2% and Recall@30 of 67.3% across 394 reviewed queries with nonempty chunk labels. These are matches against the available golden labels. Because the corpus contains papers with overlapping topics, terminology, and methods, some non-gold chunks may still be semantically similar; the golden set may also omit chunks that could reasonably be relevant. These are possible contributors and evaluation limitations, not a demonstrated full explanation for the low precision. See the [decomposition report](evals/reports/decomposed_retrieval_pipeline/summary.md).
+- The runtime query-decomposition run covers 398 v3 queries; 394 have reviewed, nonempty chunk labels and are included in these macro averages. See the [full report](evals/reports/decomposed_retrieval_pipeline/summary.md).
 - The default reranker is BGE reranker v2 M3, configured for 2,048-token query/chunk pairs in float16 with inference batch size 1. This is a memory-conscious configuration, not a measured quality improvement.
 - Saved benchmark reports are tied to specific datasets, corpus versions, and settings. Treat them as run artifacts, not general rankings.
 - Qdrant currently stores dense vectors as float32. Quantization is a planned comparison, not an implemented Qdrant feature.
+
+### Query-decomposition metrics
+
+| Metric | Macro average over 394 eligible queries |
+|---|---:|
+| BM25@5 union Recall | 40.7% |
+| Dense@20 union Recall | 70.1% |
+| Combined candidate Recall | 73.3% |
+| Chunk Precision@30 | 10.2% |
+| Chunk Recall@30 | 67.3% |
+| MRR@30 | 0.582 |
+| DCG@30 | 1.363 |
+| F1@30 | 0.174 |
+
+BM25@5 and Dense@20 union Recall combine results across the generated subqueries; they are not single-query top-5/top-20 baselines. Precision is measured against the available golden labels; retrieved chunks without labels count as non-matches, though they may be unjudged. The corpus contains papers with overlapping topics, terminology, and methods, which can make relevant chunks difficult to distinguish from semantically similar non-gold chunks. The golden dataset may also omit chunks that could reasonably be relevant. These are possible contributing factors and an evaluation limitation, not a demonstrated full explanation for the low precision.
 
 ## Quickstart
 
