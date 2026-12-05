@@ -143,6 +143,47 @@ Precision was not calculated: the evaluation labels golden relevant chunks but d
 - Combined results and analysis: [`query_decomposition_rrf.md`](../../evals/reports/query_decomposition_rrf.md)
 - Individual raw-result and fusion reports: [`single_033`](../../evals/reports/query_decomposition_rrf/single_033.json), [`single_061`](../../evals/reports/query_decomposition_rrf/single_061.json), [`cross_001`](../../evals/reports/query_decomposition_rrf/cross_001.json), [`cross_009`](../../evals/reports/query_decomposition_rrf/cross_009.json)
 
+
+## Test 5 — Expanded query retrieval
+
+**Why it was run:** Replace the short original wording with the seven user-supplied expanded queries and measure raw candidate coverage plus RRF chunk Recall@15 and Recall@30.
+
+**Retrieval setup:** Each expanded query was run independently with raw BM25@5 and dense@20, without reranking or answer generation. Candidate Recall uses the unique union of those two lists. Rank-only RRF with `k=15` combines the lists for top-15 and top-30 recall. Since the raw pool contains at most 25 occurrences, top 30 covers the full candidate union.
+
+**Results:**
+
+| Query ID | Candidate Recall | Recall@15 | Recall@30 |
+| --- | ---: | ---: | ---: |
+| `cross_013` | 0.000 | 0.000 | 0.000 |
+| `unsup_vs_sup_retrieval` | 0.000 | 0.000 | 0.000 |
+| `single_022` | 1.000 | 1.000 | 1.000 |
+| `single_033` | 0.667 | 0.667 | 0.667 |
+| `single_061` | 0.600 | 0.600 | 0.600 |
+| `cross_001` | 0.333 | 0.333 | 0.333 |
+| `cross_009` | 0.600 | 0.400 | 0.600 |
+
+The `cross_013` expansion is explicitly gold-informed. For the other supplied expansions, whether the wording was written before inspecting labels is unspecified. The unsupervised-versus-supervised query has no exact v3 dataset record; its seven IDs are reused from this log's Test 2 and are identified as post-run labels. Other queries use all gold IDs from their exact v3 records. Precision is not calculated because non-golden results are unjudged rather than labeled irrelevant.
+
+**Artifacts:**
+
+- Runner: [`expanded_query_retrieval.py`](../../evals/experiments/expanded_query_retrieval.py)
+- Combined report: [`expanded_query_retrieval.md`](../../evals/reports/expanded_query_retrieval.md)
+- Per-query raw results and rankings: [`reports directory`](../../evals/reports/expanded_query_retrieval/)
+
+## Test 6 — Expanded queries versus decomposition
+
+**Why it was run:** Compare whether one longer expanded query retrieves the same golden evidence as multiple independently retrieved decomposed queries.
+
+**Result:** Expanded wording had higher Recall@15 for `single_022` (1.000 vs. 0.667), `single_033` (0.667 vs. 0.333), and `single_061` (0.600 vs. 0.400). Decomposition had higher Recall@15 for `cross_013` (0.400 vs. 0.000) and the unsupervised-vs-supervised retriever query (0.286 vs. 0.000). `cross_001` tied at 0.333. For `cross_009`, both candidate unions reached 0.600 Recall, but expanded-query RRF retained 2/5 gold chunks at rank 15 versus 3/5 for decomposition.
+
+This is diagnostic rather than controlled: the expanded run has one query's BM25@5 and dense@20 lists, while decomposition unions several query lists. RRF `k` also differed in the earlier `cross_013` and retriever-training runs (60 rather than 15). The `cross_013` expansion is gold-informed; leakage status for the other user-supplied expansions is unspecified. The retriever-training query reuses the seven labels supplied after its earlier run; the other queries use their v3 dataset labels. Precision and answer quality were not evaluated.
+
+**Artifacts:**
+
+- Side-by-side analysis: [`expanded_vs_decomposition.md`](../../evals/reports/expanded_vs_decomposition.md)
+- Expanded retrieval outputs: [`expanded_query_retrieval.md`](../../evals/reports/expanded_query_retrieval.md)
+- Earlier decomposition outputs: [`query_decomposition_rrf.md`](../../evals/reports/query_decomposition_rrf.md), [`reader_passage_decomposition.md`](../../evals/reports/reader_passage_decomposition.md), [`cross_013_decomposition_live.json`](../../evals/reports/cross_013_decomposition_live.json), [`unsup_vs_sup_retrieval.json`](../../evals/reports/unsup_vs_sup_retrieval.json)
+
 ## Next test
 
 Rewrite subqueries for the selected 0%, 20%, about-30%, and 60% queries **without inspecting their gold chunk IDs**. Save the original query, rewritten subqueries, and a note that the gold labels were hidden during writing. Then run the same retrieval configuration and compare original versus decomposed raw candidate coverage and fused top-15 chunk recall for each query. Keep the gold IDs fixed and use them only after query wording is frozen.
