@@ -77,7 +77,7 @@ DENSE_K = 20
 RRF_K = 15
 REPORT_DIR = ROOT / "evals/reports/expanded_query_retrieval"
 SUMMARY_PATH = ROOT / "evals/reports/expanded_query_retrieval.md"
-DEBUG_LOG = ROOT / "debugging/chunk_retrieval/README.md"
+DEBUG_LOG = ROOT / "docs/experiments/chunk-retrieval-investigations.md"
 
 
 def golden_record(item: dict[str, Any]) -> dict[str, Any] | None:
@@ -187,7 +187,7 @@ def make_report(
         "dataset_filename": item["dataset"],
         "label_provenance": (
             f"Exact query_id/query record in {item['dataset']}"
-            if record else "Seven gold chunk IDs recorded in debugging/chunk_retrieval/README.md after the earlier retrieval run; standalone query has no exact dataset record."
+            if record else "Seven gold chunk IDs recorded in docs/experiments/chunk-retrieval-investigations.md after the earlier retrieval run; standalone query has no exact dataset record."
         ),
         "original_query": item["original_query"],
         "expanded_query": query,

@@ -67,6 +67,10 @@ This set scores ColPali visual-region recall. Its rows have no gold text chunks 
 
 The default embedding and local generation paths target CUDA. Model size, VRAM, RAM, disk, and CUDA compatibility affect feasibility; consult [hardware and reproducibility](docs/hardware-and-reproducibility.md) before running large jobs.
 
+## Repository layout
+
+See [the repository layout guide](docs/repository-layout.md) for the source, data, evaluation, and local artifact directories.
+
 ## Documentation
 
 - [Architecture](docs/architecture.md) · [Design decisions](docs/design-decisions.md) · [Evaluation methodology](docs/evaluation-methodology.md)
