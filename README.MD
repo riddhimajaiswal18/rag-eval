@@ -47,7 +47,8 @@ uv run python scripts/ingest_corpus.py
 uv run python scripts/rag_query.py "Why combine a parametric language model with an external non-parametric index for knowledge-intensive tasks instead of relying on model weights alone?" --mode text --text-mode hybrid --text-top-k 30
 ```
 
-`rag_query.py` streams the generated answer to the terminal by default after retrieval completes and prints answer-generation latency after each answer. It supports NVIDIA, Gemini, and local generation providers; set `GENERATION_PROVIDER` and any corresponding API-key/model variables in the process environment (the scripts do not load `.env` automatically). With no cloud provider keys configured, auto mode uses the local model and requires CUDA. The answer uses retrieved evidence and includes its source IDs. Use `--no-stream` to wait for the complete answer before printing the JSON result, or `--no-generate` to return retrieved evidence only. Each run records `generation_ms` with query and evidence IDs in `outputs/rag_runs.jsonl`; saved-report generation records answer latency without counting retrieval time. The lower-level `scripts/query.py` command remains available for retrieval-only JSON output.
+`rag_query.py` streams the generated answer to the terminal by default after retrieval completes and prints answer-generation latency after each answer. It supports NVIDIA, Gemini, and local generation providers; set `GENERATION_PROVIDER` and any corresponding API-key/model variables in the process environment (the scripts do not load `.env` automatically). In `auto` mode, configured hosted providers are used when available; otherwise the default local model is `Qwen/Qwen3-VL-2B-Instruct`, which requires CUDA. `--answer-model` can override the model. The answer uses retrieved evidence and includes its source IDs. Each run writes a full JSON record, including retrieved chunk text and metadata, to a unique file under `outputs/llm_generated_ans/`; the terminal prints that file's path. Use `--no-stream` to wait for the complete answer before printing, `--no-generate` to save and report retrieved evidence without generating an answer, or `--show-details` to also print the full record. `outputs/rag_runs.jsonl` keeps the compact latency and evidence-ID log. The lower-level `scripts/query.py` command remains available for retrieval-only JSON output.
+The answer-generation cap is 550 new tokens across providers. It is a maximum, not a target; longer answers can take longer to generate.
 
 ### Run the pipeline with `start.ps1`
 
@@ -74,21 +75,21 @@ The default run processes the configured corpus and may take a long time. `-Limi
 
 `-EvaluateOnly` requires the active index and evaluates at text@10, visual@5, and fused@10, writing `evals/reports/multimodal_retrieval_comparison_v3.json`. `-Serve` prints its health-check URL when ready; in another PowerShell window, send a streamed query with `uv run python scripts/rag_query.py "your question" --mode text --server http://127.0.0.1:8765`. The server window must remain open while it handles queries. After ingestion, the script also prints retrieval and streamed-answer commands.
 
-To test streamed answer generation from the saved retrieval results for `single_004` (uses its saved RRF ranking plus the local chunk cache; it does not query Qdrant again):
+Example questions:
+
+- Two methods use LLM-generated summaries to answer questions needing whole-document understanding; one clusters chunks into a tree, the other builds an entity graph with communities. How do they differ?
+- Extending effective context of an LLM with an external structure: how does retrieving from a summary tree compare with a cached key-value memory?
+- Extending context beyond a fixed window: how does reusing the previous segment's hidden states compare with a retrievable memory bank?
+- If a one-shot similarity retriever cannot fetch all statements needed for multi-step reasoning, how does interleaving retrieval with reasoning help?
+- What problem with retrieving a fixed number of passages for every input motivates retrieving on demand and critiquing the output? **Recorded answer-generation latency: 114.424 s** using local Qwen3-VL-2B-Instruct with 30 saved chunks. This one run includes local model setup/loading and excludes retrieval time.
+
+To stream an answer from a saved per-query retrieval report and local chunk cache, pass the report file. The question and ranked evidence are read from the report, so this does not make a new Qdrant retrieval:
 
 ```powershell
-uv run python scripts/rag_query.py --retrieval-report evals/reports/decomposed_retrieval_pipeline/single_004.json --query-id single_004 --saved-top-k 30
+uv run python scripts/rag_query.py --retrieval-report "<path-to-per-query-report.json>" --saved-top-k 30
 ```
 
-For another saved per-query report, pass its report file and matching query ID. This requires the corresponding chunk files under `preprocessing/data/chunks/` and a configured answer provider, but does not require Qdrant access. Without `--retrieval-report`, `rag_query.py` performs a new live retrieval.
-
-Other example questions:
-
-- Why combine a parametric language model with an external non-parametric index for knowledge-intensive tasks instead of relying on model weights alone?
-- In the corrective retrieval approach, what does the lightweight retrieval evaluator do, and which actions can its output trigger?
-- How does the tree-organized retrieval method build its hierarchy from a document's chunks?
-- Two methods make RAG robust to poor retrieval: one has the generator itself emit critique tokens, another uses a separate evaluator with web-search fallback. How do the mechanisms differ?
-- How can a retrieval-quality signal be both used operationally to trigger correction and defined as an evaluation metric?
+This requires the corresponding chunk files under `preprocessing/data/chunks/` and a configured answer provider, but does not require Qdrant access. Without `--retrieval-report`, `rag_query.py` performs a new live retrieval.
 
 Run the golden retrieval evaluator with the same Qdrant settings:
 

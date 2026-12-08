@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
+import hashlib
 import json
 import httpx
 import sys
@@ -15,7 +17,7 @@ if str(ROOT) not in sys.path:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("query", nargs="?", help="Question to retrieve live, or omit when using --retrieval-report.")
+    parser.add_argument("query", nargs="?", help="Question to retrieve live, or to confirm the question in --retrieval-report.")
     parser.add_argument("--mode", choices=("both", "text", "visual"), default="both")
     parser.add_argument("--text-mode", choices=("dense", "bm25", "hybrid", "colbert"), default="hybrid")
     parser.add_argument("--top-k", type=int, help="Compatibility override for all retrieval K values.")
@@ -35,39 +37,46 @@ def main() -> None:
                         help="Number of saved ranked chunks to use (default: 30).")
     parser.add_argument("--no-generate", action="store_true", help="Return fused evidence without loading the answer VLM")
     parser.add_argument("--no-stream", action="store_true", help="Wait for the complete answer before printing output")
+    parser.add_argument("--show-details", action="store_true",
+                        help="Also print retrieved chunks and run metadata after the answer")
     args = parser.parse_args()
     if args.retrieval_report:
-        if args.query or args.server or args.no_generate:
-            parser.error("saved-report mode takes its query from the report and does not support --server or --no-generate")
-        if not args.query_id:
-            parser.error("--query-id is required with --retrieval-report")
+        if args.server or args.no_generate:
+            parser.error("saved-report mode does not support --server or --no-generate")
         if args.saved_top_k < 1:
             parser.error("--saved-top-k must be positive")
-        query, evidence = _load_saved_evidence(args.retrieval_report, args.query_id, args.saved_top_k, parser)
+        query, evidence, saved_query_id = _load_saved_evidence(
+            args.retrieval_report, args.query_id, args.saved_top_k, parser
+        )
+        if args.query and args.query.strip() != query.strip():
+            parser.error("the supplied question must exactly match the question stored in the saved report")
         from generation.local_answer import LocalAnswerer
         print(f"Generating from {len(evidence)} saved chunks; no new Qdrant retrieval will run.", flush=True)
         answerer = LocalAnswerer(args.answer_model, provider=args.answer_provider)
         if args.no_stream:
             generation = answerer.answer(query, evidence)
+            print("\nAnswer:\n" + generation.get("answer", ""), flush=True)
         else:
             print("\nAnswer (streaming):\n", end="", flush=True)
             generation = answerer.answer(
                 query, evidence, on_token=lambda token: print(token, end="", flush=True)
             )
-            print("\n\n[Generation metadata and saved evidence IDs]", flush=True)
-            generation.pop("answer", None)
+            print("\n", flush=True)
         generation_ms = generation.get("generation_ms")
         if generation_ms is not None:
             print(f"Answer generation latency: {generation_ms:.3f} ms", flush=True)
-        _log_saved_generation(args.query_id, query, args.retrieval_report, evidence, generation)
-        print(json.dumps({
-            "query_id": args.query_id,
+        detailed_result = {
             "query": query,
             "retrieval_report": str(args.retrieval_report),
             "evidence_count": len(evidence),
-            "evidence_ids": [item["chunk_id"] for item in evidence],
+            "evidence": evidence,
             "generation": generation,
-        }, ensure_ascii=False, indent=2))
+        }
+        details_file = _save_detailed_result(detailed_result, "saved_report")
+        print(f"Full retrieved chunks and metadata saved to: {details_file}", flush=True)
+        _log_saved_generation(saved_query_id, query, args.retrieval_report, evidence, generation, details_file)
+        if args.show_details:
+            print(json.dumps(detailed_result, ensure_ascii=False, indent=2))
         return
     if not args.query:
         parser.error("provide a query or pass --retrieval-report with --query-id")
@@ -113,17 +122,29 @@ def main() -> None:
             request.pop("stream")
             print("\nAnswer (streaming):\n", end="", flush=True)
             result = run_rag(**request, on_answer_token=lambda token: print(token, end="", flush=True))
-            print("\n\n[Retrieved evidence and generation metadata]", flush=True)
-            result.get("generation", {}).pop("answer", None)
+            print("\n", flush=True)
         else:
             request.pop("stream")
             result = run_rag(**request)
-    generation_ms = result.get("generation", {}).get("generation_ms")
+    details_file = _save_detailed_result(result, "qdrant" if not args.server else "server")
+    print(f"Full retrieved chunks and metadata saved to: {details_file}", flush=True)
+    generation = result.get("generation") or {}
+    if generation:
+        if args.no_stream:
+            print("\nAnswer:\n" + generation.get("answer", ""), flush=True)
+        generation_ms = generation.get("generation_ms")
+    else:
+        generation_ms = None
     if generation_ms is None:
         generation_ms = result.get("cost", {}).get("generation_ms")
     if generation_ms is not None:
         print(f"\nAnswer generation latency: {generation_ms:.3f} ms", flush=True)
-    print(json.dumps(result, ensure_ascii=False, indent=2))
+    if args.show_details:
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+    elif not generation:
+        print(f"Retrieved {result.get('evidence_count', 0)} chunks. See {details_file} for their text and metadata.", flush=True)
+    elif request.get("stream"):
+        generation.pop("answer", None)
 
 
 def _stream_server_response(endpoint: str, request: dict, parser: argparse.ArgumentParser) -> dict:
@@ -147,14 +168,15 @@ def _stream_server_response(endpoint: str, request: dict, parser: argparse.Argum
                 event = "message"
     if result is None:
         parser.exit(1, "RAG server closed its stream before returning a result.\n")
-    print("\n\n[Retrieved evidence and generation metadata]", flush=True)
-    result.get("generation", {}).pop("answer", None)
+    print("\n", flush=True)
     return result
 
 
-def _load_saved_evidence(report_path: Path, query_id: str, top_k: int,
-                         parser: argparse.ArgumentParser) -> tuple[str, list[dict]]:
+def _load_saved_evidence(report_path: Path, query_id: str | None, top_k: int,
+                         parser: argparse.ArgumentParser) -> tuple[str, list[dict], str]:
     if report_path.is_dir():
+        if not query_id:
+            parser.error("a report filename or --query-id is required when --retrieval-report is a directory")
         report_path = report_path / f"{query_id}.json"
     if not report_path.is_file():
         parser.error(f"retrieval report not found: {report_path}")
@@ -162,8 +184,11 @@ def _load_saved_evidence(report_path: Path, query_id: str, top_k: int,
         report = json.loads(report_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         parser.error(f"could not read retrieval report {report_path}: {exc}")
-    if report.get("query_identifier") != query_id:
-        parser.error(f"report query ID is {report.get('query_identifier')!r}, expected {query_id!r}")
+    report_query_id = report.get("query_identifier")
+    if not isinstance(report_query_id, str) or not report_query_id:
+        parser.error("report must contain its query_identifier field")
+    if query_id and report_query_id != query_id:
+        parser.error(f"report query ID is {report_query_id!r}, expected {query_id!r}")
     query = report.get("original_query")
     ranking = report.get("rrf_ranking_top30")
     if not isinstance(query, str) or not isinstance(ranking, list) or not ranking:
@@ -198,11 +223,29 @@ def _load_saved_evidence(report_path: Path, query_id: str, top_k: int,
             "score": hit.get("score"),
             "rrf_score": hit.get("rrf_score"),
         })
-    return query, evidence
+    return query, evidence, report_query_id
+
+
+def _save_detailed_result(result: dict, retrieval_source: str) -> str:
+    now = datetime.now(timezone.utc)
+    query = str(result.get("query", ""))
+    digest = hashlib.sha256(query.encode("utf-8")).hexdigest()[:10]
+    details_dir = ROOT / "outputs" / "llm_generated_ans"
+    details_dir.mkdir(parents=True, exist_ok=True)
+    details_path = details_dir / f"{now.strftime('%Y%m%dT%H%M%S_%fZ')}_{digest}.json"
+    payload = {
+        "timestamp_utc": now.isoformat(timespec="milliseconds").replace("+00:00", "Z"),
+        "retrieval_source": retrieval_source,
+        **result,
+    }
+    temporary_path = details_path.with_suffix(".json.tmp")
+    temporary_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    temporary_path.replace(details_path)
+    return str(details_path.relative_to(ROOT))
 
 
 def _log_saved_generation(query_id: str, query: str, report_path: Path,
-                          evidence: list[dict], generation: dict) -> None:
+                          evidence: list[dict], generation: dict, details_file: str) -> None:
     generation_ms = generation.get("generation_ms")
     run_log = ROOT / "outputs" / "rag_runs.jsonl"
     run_log.parent.mkdir(parents=True, exist_ok=True)
@@ -218,6 +261,7 @@ def _log_saved_generation(query_id: str, query: str, report_path: Path,
             "generation_provider": generation.get("generation_provider"),
             "generation_model": generation.get("generation_model"),
             "generation_ms": generation_ms,
+            "details_file": details_file,
             "latency_scope": "answer generation only; saved retrieval excluded",
         }, ensure_ascii=False) + "\n")
 
