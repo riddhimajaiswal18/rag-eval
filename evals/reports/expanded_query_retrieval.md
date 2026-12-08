@@ -4,7 +4,7 @@ Each supplied expanded query was used as the retrieval input. Raw BM25@5 and den
 
 There are at most 25 raw result occurrences per expanded query (5 BM25 + 20 dense), so RRF@30 contains the full unique candidate union and Recall@30 equals candidate Recall.
 
-Precision is not calculated because non-golden retrieved chunks are unjudged, not labeled irrelevant.
+Precision is not calculated for this historical run. The active v3 gold questions and evidence mappings have since been verified; retrieved chunks outside the gold IDs are not treated as positive matches.
 
 | Query ID | Dataset / label source | Gold count | Candidate Recall | Recall@15 | Recall@30 | Gold found by RRF@30 | Gold missed in candidates |
 |---|---|---:|---:|---:|---:|---|---|

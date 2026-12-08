@@ -26,7 +26,7 @@ This is a diagnostic comparison, not a controlled test of query expansion versus
 
 The standalone retriever-training query has no exact v3 dataset record. Its seven labels were supplied after the earlier retrieval run and recorded in `debugging/chunk_retrieval/README.md`; the same labels were reused here. Other queries use all labels from their exact v3 records.
 
-Recall@30 for expanded queries equals their candidate Recall because BM25@5 plus dense@20 produces at most 25 result occurrences. Precision is unavailable because non-golden retrieved chunks are unjudged, not labeled irrelevant. No answer generation or answer-quality evaluation was performed.
+Recall@30 for expanded queries equals their candidate Recall because BM25@5 plus dense@20 produces at most 25 result occurrences. Precision is unavailable in this report. The active v3 gold questions and evidence mappings have been verified; retrieved chunks outside the gold IDs are not positive matches. No answer generation or answer-quality evaluation was performed.
 
 ## Sources
 

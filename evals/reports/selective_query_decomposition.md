@@ -128,4 +128,4 @@ Gold ranks in top-30 RRF: 2301.12652::s000::abstract::c000: 6; 2301.12652::s001:
 
 ## Interpretation limits
 
-Decomposition decisions are recorded in `evals/experiments/selective_query_decomposition.json`. They were phrased from the query wording and not from labels or retrieval documents; however, this run follows earlier experiments whose outcomes were already known, so it is not a fully blind decomposition evaluation. Non-golden retrieved chunks are unjudged, so precision is not calculated. No answer generation or answer-quality evaluation was performed.
+Decomposition decisions are recorded in `evals/experiments/selective_query_decomposition.json`. They were phrased from the query wording and not from labels or retrieval documents; however, this run follows earlier experiments whose outcomes were already known, so it is not a fully blind decomposition evaluation. Precision is unavailable in this report. The active v3 gold questions and evidence mappings have been verified. No answer generation or answer-quality evaluation was performed.

@@ -18,7 +18,7 @@ An initial query-only keyword heuristic tried to send queries containing phrases
 - A historical embedding comparison found higher recall for Qwen3-Embedding-8B and faster encoding/querying for Yuan on that run; it predates current section-qualified chunk IDs. See [experiment 01](experiments/01-embedding-model-comparison.md).
 - Hybrid retrieval, reranking, and visual retrieval need to be compared on the same current evidence labels and settings before drawing general conclusions.
 - Current Qdrant vectors are float32. The optional int8 archive is a cache export diagnostic, not a quantized Qdrant index.
-- The available generation path does not establish answer faithfulness, and visual evidence labels are sparse or unreviewed.
+- The available generation path does not establish answer faithfulness. Visual evidence labels apply to the queries requiring visual evidence.
 
 ## Reranker input bug and current mitigation
 

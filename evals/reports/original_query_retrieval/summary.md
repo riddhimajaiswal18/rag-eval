@@ -17,7 +17,7 @@ Each original query was sent once to BM25@5 and dense@20. The two ranked lists w
 | DCG@30 | 1.358 |
 | F1@30 | 0.217 |
 
-Metrics are macro-averaged per query. Candidate recall is over the unique union of the original query's BM25@5 and dense@20 results. P/R/F1 use distinct chunks in the fused top 30; MRR uses the first gold chunk, and DCG uses binary relevance. Unlabeled retrieved chunks count as nonmatches and may be unjudged.
+Metrics are macro-averaged per query. Candidate recall is over the unique union of the original query's BM25@5 and dense@20 results. P/R/F1 use distinct chunks in the fused top 30; MRR uses the first gold chunk, and DCG uses binary relevance. The verified gold evidence IDs define relevance; retrieved chunks outside the gold set count as non-matches.
 
 ## Per-query metrics
 

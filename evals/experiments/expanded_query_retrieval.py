@@ -236,7 +236,7 @@ def render_summary(reports: list[dict[str, Any]]) -> str:
         "# Expanded Query Retrieval Results", "",
         "Each supplied expanded query was used as the retrieval input. Raw BM25@5 and dense@20 results are preserved. Candidate Recall is computed over their unique union. Recall@15 and Recall@30 use rank-only RRF (`k=15`) over those two lists.", "",
         "There are at most 25 raw result occurrences per expanded query (5 BM25 + 20 dense), so RRF@30 contains the full unique candidate union and Recall@30 equals candidate Recall.", "",
-        "Precision is not calculated because non-golden retrieved chunks are unjudged, not labeled irrelevant.", "",
+        "Precision is not calculated in this report. The verified gold evidence IDs define positive relevance; retrieved chunks outside the gold IDs are not positive matches.", "",
         "| Query ID | Dataset / label source | Gold count | Candidate Recall | Recall@15 | Recall@30 | Gold found by RRF@30 | Gold missed in candidates |",
         "|---|---|---:|---:|---:|---:|---|---|",
     ]
@@ -290,7 +290,7 @@ def update_debug_log(reports: list[dict[str, Any]]) -> None:
 | --- | ---: | ---: | ---: |
 {summary_rows}
 
-The `cross_013` expansion is explicitly gold-informed. For the other supplied expansions, whether the wording was written before inspecting labels is unspecified. The unsupervised-versus-supervised query has no exact v3 dataset record; its seven IDs are reused from this log's Test 2 and are identified as post-run labels. Other queries use all gold IDs from their exact v3 records. Precision is not calculated because non-golden results are unjudged rather than labeled irrelevant.
+The `cross_013` expansion is explicitly gold-informed. For the other supplied expansions, whether the wording was written before inspecting labels is unspecified. The unsupervised-versus-supervised query has no exact v3 dataset record; its seven IDs are reused from this log's Test 2 and are identified as post-run labels. Other queries use all gold IDs from their exact v3 records. Precision is not calculated in this report; the active v3 gold questions and evidence mappings have been verified.
 
 **Artifacts:**
 

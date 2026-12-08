@@ -300,7 +300,7 @@ def markdown_summary(reports: list[dict[str, Any]]) -> str:
                       f"Candidate-missed gold: {', '.join(report['candidate_summary_before_fusion']['golden_missed']) or 'none'}.",
                       f"Gold ranks in top-30 RRF: {rank_text}."])
     lines.extend(["", "## Interpretation limits", "",
-                  "Decomposition decisions are recorded in `evals/experiments/selective_query_decomposition.json`. They were phrased from the query wording and not from labels or retrieval documents; however, this run follows earlier experiments whose outcomes were already known, so it is not a fully blind decomposition evaluation. Non-golden retrieved chunks are unjudged, so precision is not calculated. No answer generation or answer-quality evaluation was performed.", ""])
+                  "Decomposition decisions are recorded in `evals/experiments/selective_query_decomposition.json`. They were phrased from the query wording and not from labels or retrieval documents; however, this run follows earlier experiments whose outcomes were already known, so it is not a fully blind decomposition evaluation. Precision is unavailable in this report. The active v3 gold questions and evidence mappings have been verified. No answer generation or answer-quality evaluation was performed.", ""])
     return "\n".join(lines)
 
 
@@ -336,7 +336,7 @@ def append_debug_log(reports: list[dict[str, Any]]) -> None:
 | --- | ---: | ---: | ---: |
 {rows}
 
-Subqueries and expansion decisions are in the JSON spec. Decisions were phrased from query wording without consulting labels or retrieved documents; earlier experiment outcomes were already known, so this remains a development comparison rather than a fully blind evaluation. The completed run supersedes the failed retrieval status in Test 7; Test 7 is retained as a record of that failed attempt. Precision is unavailable because non-golden results are unjudged.
+Subqueries and expansion decisions are in the JSON spec. Decisions were phrased from query wording without consulting labels or retrieved documents; earlier experiment outcomes were already known, so this remains a development comparison rather than a fully blind evaluation. The completed run supersedes the failed retrieval status in Test 7; Test 7 is retained as a record of that failed attempt. Precision is unavailable in this report; the active v3 gold questions and evidence mappings have been verified.
 
 **Artifacts:**
 

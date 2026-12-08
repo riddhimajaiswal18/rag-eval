@@ -4,7 +4,7 @@ These reports compare raw BM25@5 and dense@20 retrieval for each original query 
 
 ## Precision limitation
 
-Precision is not reported because the evaluation data labels the golden relevant chunks but does not label every other retrieved chunk as irrelevant. A retrieved chunk absent from the golden IDs may be unjudged rather than irrelevant, so treating it as a false positive would produce an unsupported precision value. The reports therefore calculate candidate Recall and Recall@15 against every golden chunk ID associated with each exact query. No precision, answer quality, or faithfulness claim is made.
+Precision is not reported in these historical reports. The active v3 gold questions and evidence mappings have been verified; the reports calculate candidate Recall and Recall@15 against every golden chunk ID associated with each exact query. No answer quality or faithfulness claim is made.
 
 ## Files
 

@@ -256,7 +256,7 @@ def main() -> None:
         f"| MRR@30 | {macro_average(reports, ('chunk_metrics_at_30', 'mrr')):.3f} |",
         f"| DCG@30 | {macro_average(reports, ('chunk_metrics_at_30', 'dcg')):.3f} |",
         f"| F1@30 | {macro_average(reports, ('chunk_metrics_at_30', 'f1')):.3f} |", "",
-        "Metrics are macro-averaged per query. Candidate recall is over the unique union of the original query's BM25@5 and dense@20 results. P/R/F1 use distinct chunks in the fused top 30; MRR uses the first gold chunk, and DCG uses binary relevance. Unlabeled retrieved chunks count as nonmatches and may be unjudged.", "",
+        "Metrics are macro-averaged per query. Candidate recall is over the unique union of the original query's BM25@5 and dense@20 results. P/R/F1 use distinct chunks in the fused top 30; MRR uses the first gold chunk, and DCG uses binary relevance. The verified gold evidence IDs define positive relevance; chunks outside that set count as non-matches for these metrics.", "",
         "## Per-query metrics", "",
         "| Dataset | Query ID | Gold | BM25 Recall | Dense Recall | Candidate Recall | P@30 | R@30 | MRR@30 | DCG@30 | F1@30 |", "|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
     ]

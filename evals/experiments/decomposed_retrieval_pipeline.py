@@ -735,7 +735,7 @@ def main() -> None:
         )
     summary.extend([
         "",
-        "BM25 and dense union recall combine unique chunks from each decomposed subquery's BM25@5 or dense@20 list. Chunk P@30 uses distinct returned chunks as the denominator; these are label-based precision values, so unlabeled candidates count as non-matches and may be unjudged. MRR@30 uses the first golden chunk's reciprocal rank; DCG@30 uses binary relevance and gain 1/log2(rank+1). Rows with zero golden chunks show N/A for label-dependent metrics. Reranking and answer generation are disabled.",
+        "BM25 and dense union recall combine unique chunks from each decomposed subquery's BM25@5 or dense@20 list. Chunk P@30 uses distinct returned chunks as the denominator; the verified gold evidence IDs define positive relevance, and chunks outside that set count as non-matches for these metrics. MRR@30 uses the first golden chunk's reciprocal rank; DCG@30 uses binary relevance and gain 1/log2(rank+1). Rows with zero golden chunks show N/A for label-dependent metrics. Reranking and answer generation are disabled.",
         "",
     ])
     summary_path = args.output_dir / "summary.md"

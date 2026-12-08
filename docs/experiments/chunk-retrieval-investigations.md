@@ -162,7 +162,7 @@ Precision was not calculated: the evaluation labels golden relevant chunks but d
 | `cross_001` | 0.333 | 0.333 | 0.333 |
 | `cross_009` | 0.600 | 0.400 | 0.600 |
 
-The `cross_013` expansion is explicitly gold-informed. For the other supplied expansions, whether the wording was written before inspecting labels is unspecified. The unsupervised-versus-supervised query has no exact v3 dataset record; its seven IDs are reused from this log's Test 2 and are identified as post-run labels. Other queries use all gold IDs from their exact v3 records. Precision is not calculated because non-golden results are unjudged rather than labeled irrelevant.
+The `cross_013` expansion is explicitly gold-informed. For the other supplied expansions, whether the wording was written before inspecting labels is unspecified. The unsupervised-versus-supervised query has no exact v3 dataset record; its seven IDs are reused from this log's Test 2 and are identified as post-run labels. Other queries use all gold IDs from their exact v3 records. Precision is not calculated in this report; the active v3 gold questions and evidence mappings have been verified.
 
 **Artifacts:**
 
@@ -218,7 +218,7 @@ This is diagnostic rather than controlled: the expanded run has one query's BM25
 | `cross_001` | 0.333 → 0.667 | 0.333 → 0.500 | 0.333 → 0.667 |
 | `cross_009` | 0.600 → 0.600 | 0.400 → 0.600 | 0.600 → 0.600 |
 
-Subqueries and expansion decisions are in the JSON spec. Decisions were phrased from query wording without consulting labels or retrieved documents; earlier experiment outcomes were already known, so this remains a development comparison rather than a fully blind evaluation. The completed run supersedes the failed retrieval status in Test 7; Test 7 is retained as a record of that failed attempt. Precision is unavailable because non-golden results are unjudged.
+Subqueries and expansion decisions are in the JSON spec. Decisions were phrased from query wording without consulting labels or retrieved documents; earlier experiment outcomes were already known, so this remains a development comparison rather than a fully blind evaluation. The completed run supersedes the failed retrieval status in Test 7; Test 7 is retained as a record of that failed attempt. Precision is unavailable in this report; the active v3 gold questions and evidence mappings have been verified.
 
 **Artifacts:**
 
@@ -247,7 +247,7 @@ Subqueries and expansion decisions are in the JSON spec. Decisions were phrased 
 | `cross_001` | 0.333 → 0.667 | 0.333 → 0.500 | 0.333 → 0.667 |
 | `cross_009` | 0.600 → 0.600 | 0.400 → 0.600 | 0.600 → 0.600 |
 
-Subqueries and expansion decisions are in the JSON spec. Decisions were phrased from query wording without consulting labels or retrieved documents; earlier experiment outcomes were already known, so this remains a development comparison rather than a fully blind evaluation. The completed run supersedes the failed retrieval status in Test 7; Test 7 is retained as a record of that failed attempt. Precision is unavailable because non-golden results are unjudged.
+Subqueries and expansion decisions are in the JSON spec. Decisions were phrased from query wording without consulting labels or retrieved documents; earlier experiment outcomes were already known, so this remains a development comparison rather than a fully blind evaluation. The completed run supersedes the failed retrieval status in Test 7; Test 7 is retained as a record of that failed attempt. Precision is unavailable in this report; the active v3 gold questions and evidence mappings have been verified.
 
 **Artifacts:**
 

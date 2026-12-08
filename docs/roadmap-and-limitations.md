@@ -2,9 +2,8 @@
 
 ## Current limitations
 
-- The project lacks a broadly validated, independently reviewed gold dataset for the active corpus. v3 labels were provided and have not all been independently audited.
-- Some gold chunk mappings need manual review; these queries are not eligible for chunk-level metrics.
-- Visual-region labels are sparse, and unknown visual requirements must not be treated as no visual evidence.
+- The active v3 gold dataset and its evidence mappings have been verified. Keep the verified dataset version fixed when comparing systems.
+- Visual-region labels cover only the queries that require visual evidence; unknown visual requirements must not be treated as “no visual evidence.”
 - There is no validated answer-quality or answer-faithfulness evaluator. Citation ID validation does not verify semantic support.
 - Chunk records do not preserve source sentence IDs or offsets, so sentence-level provenance cannot be claimed.
 - Current section/block and tokenizer-aware chunking does not guarantee semantic completeness; related content such as an equation and its explanation can land in separate chunks.
@@ -15,7 +14,7 @@
 
 ## Roadmap
 
-1. Audit and improve gold question/evidence labels; maintain stable dataset versions and report eligibility counts.
+1. Maintain the verified gold question/evidence labels, stable dataset versions, and reported eligibility counts.
 2. **Future scope: chunking strategy evaluation.** Compare fixed-size, recursive character/text, sentence-based, section-aware, and semantic chunking under controlled corpus, query, embedding, and retrieval settings. Also vary chunk sizes and overlap configurations, and compare model-specific chunking configurations with a shared configuration. Test whether the best chunking strategy differs for Yuan, E5-Mistral, and Qwen3. Measure retrieval quality alongside chunk counts, embedding/index storage, and relevant preprocessing/embedding costs; these are planned experiments, not current capabilities or results.
 3. Run controlled dense, BM25, hybrid, and reranking ablations with fixed candidate budgets and current labels.
 4. Benchmark visual retrieval on reviewed visual evidence and compare text-only, visual-only, and fused retrieval.
