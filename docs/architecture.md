@@ -13,7 +13,7 @@ flowchart LR
   RET --> RR[Cross-encoder reranker]
   RR --> EV[Retrieved evidence]
   EV --> EVAL[Retrieval evaluation]
-  EV --> GEN[Optional answer generation]
+  EV --> GEN[Evidence-grounded answer generation, streamed in rag_query]
   PDF --> VR[Optional visual-region crops]
   VR --> VE[ColQwen3 visual vectors]
   VE --> VQ[Separate Qdrant visual collection]
@@ -30,7 +30,7 @@ flowchart LR
 4. **Embed:** `preprocessing/embeddings.py` maintains a resumable Qwen3-Embedding-8B cache. The model is loaded in 4-bit mode; saved vectors are float32.
 5. **Index:** `retrieval/qdrant_setup.py` validates cache alignment and uploads dense vectors and payloads to Qdrant. A text payload index supports BM25 queries. Current dense vectors are unquantized float32.
 6. **Retrieve and rerank:** `retrieval/search.py` supports dense, BM25, and hybrid retrieval; each mode reranks its candidates with a cross-encoder. Optional ColBERT uses its own collection. Optional visual retrieval uses a separate collection and MAX_SIM scoring.
-7. **Fuse and generate:** `scripts/rag_query.py` can select text, visual, or both; the both mode fuses rankings with reciprocal-rank fusion. Answer generation is optional.
+7. **Fuse and generate:** `scripts/rag_query.py` can select text, visual, or both; the both mode fuses rankings with reciprocal-rank fusion. It generates an evidence-grounded answer by default and streams generated text to the terminal. `--retrieval-report` with `--query-id` instead loads saved ranked chunk IDs and hydrates their text from the local chunk cache, skipping fresh retrieval. `--no-generate` returns live-retrieval evidence without loading the answer model; `--no-stream` waits for the complete answer before printing the result. The lower-level `scripts/query.py` remains retrieval-only.
 8. **Evaluate:** retrieval evaluators score paper/chunk/visual evidence according to eligible labels. They do not validate generated answer faithfulness.
 
 ### Query transformation experiments
@@ -53,7 +53,7 @@ The current query path takes an explicit `text`, `visual`, or `both` selection; 
 |---|---|
 | Full text ingestion | `scripts/ingest_corpus.py` |
 | Query retrieval | `scripts/query.py` |
-| RAG query with optional generation | `scripts/rag_query.py` |
+| RAG query with streamed answer generation | `scripts/rag_query.py` |
 | Golden retrieval evaluation | `evals/evaluate_golden_retrieval.py` |
 | Visual region extraction/indexing | `scripts/extract_visual_regions.py`, `scripts/index_visual_regions.py` |
 | ColBERT index | `scripts/index_colbert.py` |

@@ -6,7 +6,7 @@ import json
 import time
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from generation.local_answer import LocalAnswerer
 from retrieval import qdrant_setup
@@ -94,6 +94,7 @@ def run_rag(
     dense_candidate_limit: int = 5,
     bm25_candidate_limit: int = 5,
     log: bool = True,
+    on_answer_token: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
     if mode not in {"both", "text", "visual"}:
         raise ValueError("mode must be both, text, or visual")
@@ -158,7 +159,9 @@ def run_rag(
         "cost": cost,
     }
     if generate:
-        generation = _get_answerer(answer_model, answer_provider).answer(query, evidence)
+        generation = _get_answerer(answer_model, answer_provider).answer(
+            query, evidence, on_token=on_answer_token
+        )
         payload["generation"] = generation
         cost.update({key: value for key, value in generation.items()
                      if key.startswith("generation_")})

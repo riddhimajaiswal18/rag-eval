@@ -7,6 +7,7 @@ import os
 import random
 import re
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -113,27 +114,41 @@ class LocalAnswerer:
         path = (ROOT / str(crop_uri)).resolve()
         return path if path.is_file() else None
 
-    def _nvidia(self, prompt: str) -> tuple[str, str]:
+    def _nvidia(self, prompt: str, on_token: Callable[[str], None] | None = None) -> tuple[str, str]:
         key = os.getenv("NVIDIA_API_KEY")
         if not key:
             raise RuntimeError("NVIDIA_API_KEY is not configured")
         model = self.model_name or os.getenv("NVIDIA_GENERATION_MODEL", DEFAULT_NVIDIA_MODEL)
-        response = httpx.post(
-            os.getenv("NVIDIA_API_BASE", "https://integrate.api.nvidia.com/v1").rstrip("/") + "/chat/completions",
-            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
-            json={"model": model, "messages": [
+        request = {"model": model, "messages": [
                 {"role": "system", "content": SYSTEM_PROMPT},
                 {"role": "user", "content": prompt},
             ],
-                  "max_tokens": self.max_new_tokens, "temperature": 0, "stream": False},
-            timeout=120.0,
-        )
-        if response.is_error:
-            raise RuntimeError(f"NVIDIA HTTP {response.status_code}: {response.text[:1200]}")
-        body = response.json()
-        return body["choices"][0]["message"]["content"].strip(), model
+                  "max_tokens": self.max_new_tokens, "temperature": 0, "stream": on_token is not None}
+        url = os.getenv("NVIDIA_API_BASE", "https://integrate.api.nvidia.com/v1").rstrip("/") + "/chat/completions"
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        if on_token is None:
+            response = httpx.post(url, headers=headers, json=request, timeout=120.0)
+            if response.is_error:
+                raise RuntimeError(f"NVIDIA HTTP {response.status_code}: {response.text[:1200]}")
+            return response.json()["choices"][0]["message"]["content"].strip(), model
+        pieces = []
+        with httpx.stream("POST", url, headers=headers, json=request, timeout=120.0) as response:
+            if response.is_error:
+                raise RuntimeError(f"NVIDIA HTTP {response.status_code}: {response.read().decode('utf-8', 'replace')[:1200]}")
+            for line in response.iter_lines():
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if not data or data == "[DONE]":
+                    continue
+                delta = httpx.Response(200, content=data).json().get("choices", [{}])[0].get("delta", {}).get("content")
+                if delta:
+                    pieces.append(delta)
+                    on_token(delta)
+        return "".join(pieces).strip(), model
 
-    def _gemini(self, prompt: str, evidence: list[dict[str, Any]]) -> tuple[str, str, int]:
+    def _gemini(self, prompt: str, evidence: list[dict[str, Any]],
+                on_token: Callable[[str], None] | None = None) -> tuple[str, str, int]:
         key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
         if not key:
             raise RuntimeError("GEMINI_API_KEY (or GOOGLE_API_KEY) is not configured")
@@ -153,20 +168,45 @@ class LocalAnswerer:
             parts.append({"inline_data": {"mime_type": mime_type,
                                           "data": base64.b64encode(path.read_bytes()).decode("ascii")}})
             image_count += 1
-        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:" + (
+            "streamGenerateContent?alt=sse" if on_token is not None else "generateContent"
+        )
         body = {
                 "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
                 "contents": [{"role": "user", "parts": parts}],
                 "generationConfig": {"temperature": 0, "maxOutputTokens": self.max_new_tokens}}
         read_timeout = float(os.getenv("GEMINI_READ_TIMEOUT_SECONDS", "300"))
+        if on_token is not None:
+            pieces_text = []
+            try:
+                with httpx.stream(
+                    "POST", endpoint, headers={"x-goog-api-key": key}, json=body,
+                    timeout=httpx.Timeout(connect=20.0, read=read_timeout, write=30.0, pool=20.0),
+                ) as response:
+                    if response.is_error:
+                        raise RuntimeError(f"Gemini HTTP {response.status_code}: {response.read().decode('utf-8', 'replace')[:1200]}")
+                    for line in response.iter_lines():
+                        if not line.startswith("data:"):
+                            continue
+                        payload = line[5:].strip()
+                        if not payload:
+                            continue
+                        piece = "".join(p.get("text", "") for p in httpx.Response(200, content=payload).json()
+                                       .get("candidates", [{}])[0].get("content", {}).get("parts", []))
+                        if piece:
+                            pieces_text.append(piece)
+                            on_token(piece)
+                return "".join(pieces_text).strip(), model, image_count
+            except Exception as exc:
+                if pieces_text:
+                    raise RuntimeError(f"Gemini streaming failed after partial output: {exc}") from exc
+                raise
         response = None
         last_error: Exception | None = None
         for attempt in range(3):
             try:
-                response = httpx.post(
-                    endpoint, headers={"x-goog-api-key": key}, json=body,
-                    timeout=httpx.Timeout(connect=20.0, read=read_timeout, write=30.0, pool=20.0),
-                )
+                response = httpx.post(endpoint, headers={"x-goog-api-key": key}, json=body,
+                                      timeout=httpx.Timeout(connect=20.0, read=read_timeout, write=30.0, pool=20.0))
                 if response.status_code not in {429, 500, 502, 503, 504} or attempt == 2:
                     break
                 last_error = RuntimeError(f"Gemini HTTP {response.status_code}: {response.text[:1200]}")
@@ -219,7 +259,8 @@ class LocalAnswerer:
         except ImportError:
             pass
 
-    def _local(self, prompt: str, evidence: list[dict[str, Any]]) -> tuple[str, str, int, int | None, int]:
+    def _local(self, prompt: str, evidence: list[dict[str, Any]],
+               on_token: Callable[[str], None] | None = None) -> tuple[str, str, int, int | None, int]:
         import torch
         from PIL import Image
 
@@ -249,15 +290,42 @@ class LocalAnswerer:
         input_tokens = int(inputs["input_ids"].numel())
         if torch.cuda.is_available():
             torch.cuda.reset_peak_memory_stats()
-        with torch.inference_mode():
-            output = self.local_model.generate(**inputs, max_new_tokens=self.max_new_tokens, do_sample=False)
-        generated = output[:, inputs["input_ids"].shape[1]:]
-        answer = self.processor.batch_decode(generated, skip_special_tokens=True,
-                                             clean_up_tokenization_spaces=False)[0].strip()
+        if on_token is None:
+            with torch.inference_mode():
+                output = self.local_model.generate(**inputs, max_new_tokens=self.max_new_tokens, do_sample=False)
+            generated = output[:, inputs["input_ids"].shape[1]:]
+            answer = self.processor.batch_decode(generated, skip_special_tokens=True,
+                                                 clean_up_tokenization_spaces=False)[0].strip()
+        else:
+            from threading import Thread
+            from transformers import TextIteratorStreamer
+            streamer = TextIteratorStreamer(self.processor.tokenizer, skip_prompt=True, skip_special_tokens=True,
+                                            clean_up_tokenization_spaces=False)
+            failures: list[BaseException] = []
+            def generate() -> None:
+                try:
+                    with torch.inference_mode():
+                        self.local_model.generate(**inputs, max_new_tokens=self.max_new_tokens,
+                                                  do_sample=False, streamer=streamer)
+                except BaseException as exc:
+                    failures.append(exc)
+                    streamer.end()
+            worker = Thread(target=generate, daemon=True)
+            worker.start()
+            pieces = []
+            for piece in streamer:
+                if piece:
+                    pieces.append(piece)
+                    on_token(piece)
+            worker.join()
+            if failures:
+                raise failures[0]
+            answer = "".join(pieces).strip()
         peak = int(torch.cuda.max_memory_allocated()) if torch.cuda.is_available() else None
         return answer, model, image_count, input_tokens, peak
 
-    def answer(self, query: str, evidence: list[dict[str, Any]], max_visual_images: int = 3) -> dict[str, Any]:
+    def answer(self, query: str, evidence: list[dict[str, Any]], max_visual_images: int = 3,
+               on_token: Callable[[str], None] | None = None) -> dict[str, Any]:
         del max_visual_images  # Kept for compatibility; providers currently cap images at three.
         prompt, sources = self._format_evidence(query, evidence)
         configured = self.provider
@@ -285,18 +353,26 @@ class LocalAnswerer:
                 providers.append("gemini")
 
         failures = []
+        streamed_output = False
+        def emit(token: str) -> None:
+            nonlocal streamed_output
+            streamed_output = True
+            if on_token is not None:
+                on_token(token)
         for provider in providers:
             started = time.perf_counter()
             try:
                 input_tokens = None
                 peak_memory = None
                 if provider == "nvidia":
-                    answer, model = self._nvidia(prompt)
+                    answer, model = self._nvidia(prompt, emit if on_token is not None else None)
                     image_count = 0
                 elif provider == "gemini":
-                    answer, model, image_count = self._gemini(prompt, evidence)
+                    answer, model, image_count = self._gemini(prompt, evidence, emit if on_token is not None else None)
                 else:
-                    answer, model, image_count, input_tokens, peak_memory = self._local(prompt, evidence)
+                    answer, model, image_count, input_tokens, peak_memory = self._local(
+                        prompt, evidence, emit if on_token is not None else None
+                    )
                     self._offload_local()
                 answer, citation_validation = self._validate_citations(answer, sources)
                 elapsed = round((time.perf_counter() - started) * 1000, 3)
@@ -312,5 +388,7 @@ class LocalAnswerer:
                 }
             except Exception as exc:
                 failures.append({"provider": provider, "error": str(exc)})
+                if streamed_output:
+                    raise RuntimeError(f"Answer streaming stopped after partial output from {provider}: {exc}") from exc
         details = "; ".join(f"{item['provider']}: {item['error']}" for item in failures)
         raise RuntimeError(f"All configured answer generation providers failed ({details})")

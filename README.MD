@@ -6,7 +6,7 @@ rag-eval is a research codebase for comparing RAG retrieval architectures on a f
 
 - Text ingestion, chunking, Qwen embeddings, Qdrant indexing, dense/BM25/hybrid retrieval, and cross-encoder reranking are implemented.
 - Optional ColBERT text retrieval and ColPali-family visual retrieval are available as separate retrieval paths.
-- Retrieval evaluation exists; answer generation is optional, but there is no validated answer-quality or faithfulness evaluation.
+- `scripts/rag_query.py` retrieves evidence and generates an evidence-grounded LLM answer by default, streaming answer text as it arrives. There is no validated answer-quality or faithfulness evaluation.
 - The runtime query-decomposition run covers 398 v3 queries; 394 have reviewed, nonempty chunk labels and are included in these macro averages. See the [full report](evals/reports/decomposed_retrieval_pipeline/summary.md).
 - The default reranker is BGE reranker v2 M3, configured for 2,048-token query/chunk pairs in float16 with inference batch size 1. This is a memory-conscious configuration, not a measured quality improvement.
 - Saved benchmark reports are tied to specific datasets, corpus versions, and settings. Treat them as run artifacts, not general rankings.
@@ -44,13 +44,56 @@ uv sync
 $env:QDRANT_URL = "https://your-cluster-url"
 $env:QDRANT_API_KEY = "your-qdrant-key"
 uv run python scripts/ingest_corpus.py
-uv run python scripts/query.py "your question" --mode hybrid --limit 10
+uv run python scripts/rag_query.py "Why combine a parametric language model with an external non-parametric index for knowledge-intensive tasks instead of relying on model weights alone?" --mode text --text-mode hybrid --text-top-k 30
 ```
+
+`rag_query.py` streams the generated answer to the terminal by default after retrieval completes and prints answer-generation latency after each answer. It supports NVIDIA, Gemini, and local generation providers; set `GENERATION_PROVIDER` and any corresponding API-key/model variables in the process environment (the scripts do not load `.env` automatically). With no cloud provider keys configured, auto mode uses the local model and requires CUDA. The answer uses retrieved evidence and includes its source IDs. Use `--no-stream` to wait for the complete answer before printing the JSON result, or `--no-generate` to return retrieved evidence only. Each run records `generation_ms` with query and evidence IDs in `outputs/rag_runs.jsonl`; saved-report generation records answer latency without counting retrieval time. The lower-level `scripts/query.py` command remains available for retrieval-only JSON output.
+
+### Run the pipeline with `start.ps1`
+
+From the repository root in PowerShell, `start.ps1` orchestrates corpus acquisition, chunking, embedding, and Qdrant indexing. `uv sync` creates the `.venv` that the script uses. Set `QDRANT_URL` and `QDRANT_API_KEY` in the current PowerShell session before running pipeline, evaluation, or server modes; `start.ps1` does not load `.env` automatically.
+
+```powershell
+$env:QDRANT_URL = "https://your-cluster-url"
+$env:QDRANT_API_KEY = "your-qdrant-key"
+.\start.ps1
+```
+
+The default run processes the configured corpus and may take a long time. `-Limit N` limits the downloader to its first N configured papers; chunking, embedding, and indexing then operate on the local corpus/cache, so it is not an end-to-end subset evaluation. Common options:
+
+```powershell
+.\start.ps1 -Limit 5                    # Download/extract the first five configured papers; later stages use local artifacts
+.\start.ps1 -Force                      # Re-extract source text and refresh GROBID TEI/chunks
+.\start.ps1 -ArxivSource extracted-text # Chunk extracted text without requiring uncached GROBID TEI
+.\start.ps1 -DownloadOnly -Limit 5      # Download PDFs only; no Qdrant credentials are needed
+.\start.ps1 -EvaluateOnly               # Evaluate the existing Qdrant index
+.\start.ps1 -EvaluateRetrieval          # Ingest, then run the retrieval evaluation
+.\start.ps1 -WithVisual                 # Also extract, embed, and index visual regions
+.\start.ps1 -Serve                      # Start the persistent RAG server only
+```
+
+`-EvaluateOnly` requires the active index and evaluates at text@10, visual@5, and fused@10, writing `evals/reports/multimodal_retrieval_comparison_v3.json`. `-Serve` prints its health-check URL when ready; in another PowerShell window, send a streamed query with `uv run python scripts/rag_query.py "your question" --mode text --server http://127.0.0.1:8765`. The server window must remain open while it handles queries. After ingestion, the script also prints retrieval and streamed-answer commands.
+
+To test streamed answer generation from the saved retrieval results for `single_004` (uses its saved RRF ranking plus the local chunk cache; it does not query Qdrant again):
+
+```powershell
+uv run python scripts/rag_query.py --retrieval-report evals/reports/decomposed_retrieval_pipeline/single_004.json --query-id single_004 --saved-top-k 30
+```
+
+For another saved per-query report, pass its report file and matching query ID. This requires the corresponding chunk files under `preprocessing/data/chunks/` and a configured answer provider, but does not require Qdrant access. Without `--retrieval-report`, `rag_query.py` performs a new live retrieval.
+
+Other example questions:
+
+- Why combine a parametric language model with an external non-parametric index for knowledge-intensive tasks instead of relying on model weights alone?
+- In the corrective retrieval approach, what does the lightweight retrieval evaluator do, and which actions can its output trigger?
+- How does the tree-organized retrieval method build its hierarchy from a document's chunks?
+- Two methods make RAG robust to poor retrieval: one has the generator itself emit critique tokens, another uses a separate evaluator with web-search fallback. How do the mechanisms differ?
+- How can a retrieval-quality signal be both used operationally to trigger correction and defined as an evaluation metric?
 
 Run the golden retrieval evaluator with the same Qdrant settings:
 
 ```powershell
-uv run python evals/evaluate_golden_retrieval.py evals/datasets/golden_single_paper_v3.jsonl evals/datasets/golden_cross_paper_v3.jsonl --mode hybrid --k 10 --output evals/reports/golden_hybrid_v3.json
+uv run python evals/evaluate_golden_retrieval.py evals/datasets/golden_single_paper_v3.jsonl evals/datasets/golden_cross_paper_v3.jsonl --mode hybrid --k 30 --output evals/reports/golden_hybrid_v3.json
 ```
 
 To measure the no-decomposition baseline on the same reviewed v3 chunk-label queries used by the decomposition report, run each original query once through BM25@5 and dense@20:

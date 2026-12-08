@@ -19,7 +19,7 @@ SECRET_ENV_VARS = ("QDRANT_API_KEY", "NVIDIA_API_KEY", "GEMINI_API_KEY", "GOOGLE
 ALLOWED_FIELDS = {
     "query", "top_k", "text_top_k", "visual_top_k", "fused_top_k",
     "dense_candidate_limit", "bm25_candidate_limit", "mode", "text_mode",
-    "generate", "answer_model", "answer_provider",
+    "generate", "answer_model", "answer_provider", "stream",
 }
 
 
@@ -51,6 +51,25 @@ class QueryHandler(BaseHTTPRequestHandler):
             if not isinstance(body.get("query"), str) or not body["query"].strip():
                 raise ValueError("query must be a non-empty string")
             print("Processing RAG query; the first query may load model weights.", flush=True)
+            streaming = bool(body.pop("stream", False))
+            if streaming:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                self.send_header("Cache-Control", "no-cache")
+                self.send_header("Connection", "close")
+                self.end_headers()
+                def send_event(name: str, value: Any) -> None:
+                    encoded = json.dumps(value, ensure_ascii=False)
+                    self.wfile.write(f"event: {name}\ndata: {encoded}\n\n".encode("utf-8"))
+                    self.wfile.flush()
+                try:
+                    result = run_rag(**body, on_answer_token=lambda token: send_event("token", token))
+                    send_event("result", result)
+                except Exception as exc:
+                    message = _redact_secrets(str(exc))
+                    print(f"RAG query failed (stream): {type(exc).__name__}: {message}", flush=True)
+                    send_event("error", message)
+                return
             result = run_rag(**body)
             payload = json.dumps(result, ensure_ascii=False).encode("utf-8")
             self.send_response(200)

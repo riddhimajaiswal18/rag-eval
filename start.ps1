@@ -19,6 +19,9 @@ $ErrorActionPreference = 'Stop'
 if ($SkipDownload -and $DownloadOnly) {
     throw 'Use either -SkipDownload or -DownloadOnly, not both.'
 }
+if ($Force -and $DownloadOnly) {
+    throw '-Force refreshes extracted text and chunk artifacts; it cannot be used with -DownloadOnly.'
+}
 if ($EvaluateOnly -and $EvaluateRetrieval) {
     throw 'Use -EvaluateOnly to evaluate the existing index, or -EvaluateRetrieval to evaluate after ingestion, not both.'
 }
@@ -41,16 +44,19 @@ if (-not (Test-Path $python)) {
     throw "Project Python environment not found at $python. Create it with uv sync before running the pipeline."
 }
 
-$missingSettings = @('QDRANT_URL', 'QDRANT_API_KEY') | Where-Object {
-    [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_, 'Process'))
-}
-if ($missingSettings.Count -gt 0) {
-    throw "Set the required process environment variables before starting: $($missingSettings -join ', '). .env files are not loaded automatically."
-}
-$env:QDRANT_URL = $env:QDRANT_URL.Trim()
-$env:QDRANT_API_KEY = $env:QDRANT_API_KEY.Trim()
-if ([string]::IsNullOrWhiteSpace($env:QDRANT_COLLECTION)) {
-    $env:QDRANT_COLLECTION = 'qwen3_embeddings'
+$needsQdrant = -not $DownloadOnly
+if ($needsQdrant) {
+    $missingSettings = @('QDRANT_URL', 'QDRANT_API_KEY') | Where-Object {
+        [string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($_, 'Process'))
+    }
+    if ($missingSettings.Count -gt 0) {
+        throw "Set the required process environment variables before starting: $($missingSettings -join ', '). .env files are not loaded automatically."
+    }
+    $env:QDRANT_URL = $env:QDRANT_URL.Trim()
+    $env:QDRANT_API_KEY = $env:QDRANT_API_KEY.Trim()
+    if ([string]::IsNullOrWhiteSpace($env:QDRANT_COLLECTION)) {
+        $env:QDRANT_COLLECTION = 'qwen3_embeddings'
+    }
 }
 
 function Invoke-PipelineScript {
@@ -103,9 +109,15 @@ if ($Force) { $downloadArguments += '--force' }
 if ($SkipDownload) { $downloadArguments += '--skip-download' }
 if ($DownloadOnly) { $downloadArguments += '--download-only' }
 Invoke-PipelineScript 'download_corpus\download_pdfs.py' -ScriptArguments $downloadArguments
+if ($DownloadOnly) {
+    Write-Host 'PDF download finished. Text extraction, chunking, embedding, and indexing were skipped.'
+    return
+}
 
 Write-Host 'Step 2/4: Chunking the corpus (GROBID is needed only when TEI files are missing)...'
-Invoke-PipelineScript 'preprocessing\chunking.py' -ScriptArguments @('--source', $ArxivSource)
+$chunkArguments = @('--source', $ArxivSource)
+if ($Force -and $ArxivSource -eq 'grobid') { $chunkArguments += '--overwrite' }
+Invoke-PipelineScript 'preprocessing\chunking.py' -ScriptArguments $chunkArguments
 
 $pdfIds = @(
     Get-ChildItem -LiteralPath $pdfDir -Filter '*.pdf' -File -ErrorAction SilentlyContinue |
@@ -144,4 +156,4 @@ if ($WithVisual) {
 
 Write-Host 'Corpus ingestion finished.'
 Write-Host 'Text retrieval: .\.venv\Scripts\python.exe scripts\query.py'
-Write-Host 'Text, visual, or combined retrieval with answer generation: .\.venv\Scripts\python.exe scripts\rag_query.py "your question" --mode both'
+Write-Host 'Streamed text RAG answer: .\.venv\Scripts\python.exe scripts\rag_query.py "your question" --mode text --text-mode hybrid --text-top-k 30'
