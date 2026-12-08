@@ -1,0 +1,602 @@
+{
+  "query_identifier": "cross_119",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_119 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "ANN indexes serve double duty in training and serving: which index type suits such mining?",
+  "gold_chunk_ids": [
+    "1603.09320::s000::abstract::c000",
+    "1603.09320::s001::introduction::c000",
+    "1603.09320::s016::discussion::c000",
+    "2007.00808::s001::introduction::c000",
+    "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "83ba316e-cb25-5b5a-baf6-cbd4502d6b70",
+        "score": 20.0537,
+        "chunk_id": "2004.13969::s006::retrieval-with-clear::c000",
+        "document_id": "2004.13969",
+        "section_title": "Retrieval with CLEAR",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 272,
+        "overlap_prev_tokens": 0,
+        "text": "clear retrieves from the lexical and embedding index respectively, taking the union of the resulting candidates, and sorts using a final retrieval score: a weighted average of lexical matching and neural embedding scores: s clear (q, d) = λ test s lex (q, d) + s emb (q, d)(8) We give clear the flexibility to take different λ train and λ test values.Though both are used for interpolating scores from different retrieval models, they have different interpretations.Training λ train serves as a global control over the residual based margin.On the other hand, testing λ test controls the contribution from the two retrieval components.clear achieves low retrieval latency by having each of the two retrieval models adopt optimized search algorithms and data structures.For the lexical retrieval model, clear index the entire collection with a typical inverted index.For the embedding retrieval model, clear pre-computes all document embeddings and indexes them with fast MIPS indexes such as FAISS [15] or SCANN [12], which can scale to millions of candidates with millisecond latency.As a result, clear can serve as a first-stage, full-collection retriever.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "70f55cb6-332e-5b89-80f7-228d122739fc",
+        "score": 16.887802,
+        "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+        "document_id": "2007.00808",
+        "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 666,
+        "overlap_prev_tokens": 0,
+        "text": "Our analyses show the importance, if not necessity, to construct negatives globally from the corpus.In this section, we propose Approximate nearest neighbor Negative Contrastive Estimation, (ANCE), which selects negatives from the entire corpus using an asynchronously updated ANN index. ANCE samples negatives from the top retrieved documents via the DR model from the ANN index: θ * = argmin θ q d + ∈D + d -∈D - ANCE l(f (q, d + ), f (q, d -)),(13) with D - ANCE = ANN f (q,d) \\ D + and ANN f (q,d) the top retrieved documents by f () from the ANN index.By definition, D - ANCE are the hardest negatives for the current DR model: D - ANCE ≈ D - * .In theory, these more informative negatives have higher training loss, higher upper bound on the gradient norms, and will improve training convergence. ANCE can be used to train any dense retrieval model.For simplicity, we use a simple set up in recent research (Luan et al., 2020) with BERT Siamese/Dual Encoder (shared between q and d), dot product similarity, and negative log likelihood (NLL) loss. Asynchronous Index Refresh: During stochastic training, the DR model f () is updated each minibatch.Maintaining an update-to-date ANN index to select fresh ANCE negatives is challenging, as the index update requires two operations: 1) Inference: refresh the representations of all documents in the corpus with an updated DR model; 2) Index: rebuild the ANN index using updated representations.Although Index is efficient (Johnson et al., 2019), Inference is too expensive to compute per batch as it requires a forward pass on the entire corpus which is much bigger than the training batch. Thus we implement an asynchronous index refresh similar to Guu et al. (2020), and update the ANN index once every m batches, i.e., with checkpoint f k .As illustrated in Fig. 2, besides the Trainer, we run an Inferencer that takes the latest checkpoint (e.g., f k ) and recomputes the encodings of the entire corpus.In parallel, the Trainer continues its stochastic learning using D - f k-1 from ANN f k-1 . Once the corpus is re-encoded, Inferencer updates the ANN index (ANN f k ) and feed it to the Trainer. In this process, the ANCE negatives (D - ANCE ) are asynchronously updated to \"catch up\" with the stochastic training.The gap between the ANN index and the DR model optimization depends on the allocation of computing resources between Trainer and Inferencer.Appendix A.3 shows an 1:1 GPU split is sufficient to minimize the influence of this gap.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "da223c3c-ad9d-5405-b51f-2a6f8b157313",
+        "score": 15.774718,
+        "chunk_id": "2405.07437::s012::a-structure-of-rag-system::c000",
+        "document_id": "2405.07437",
+        "section_title": "A Structure of RAG System",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 825,
+        "overlap_prev_tokens": 0,
+        "text": "A.1 Retrieval Component The retrieval component of RAG systems in Figure 1 can be categorized into three types: sparse retrieval, dense retrieval [77], and web search engine.The standard for evaluation is the output of relevant documents with numerical scores or rankings. Before the introduction of neural networks, sparse retrievals are widely used for retrieving relative text content.Methods like TF-IDF [46] and BM25 [47] rely on keyword matching and word frequency but may miss semantically relevant documents without keyword overlap. By leveraging deep learning models such as BERT [9], dense retrieval can capture the semantic meaning of texts, which allows them to find relevant documents even when keyword overlap is minimal.This is crucial for complex queries that require a contextual understanding to retrieve accurate information.With advanced fusion structure for queries and documents [28] and the more efficient implementation of K-Nearest Neighbors (KNN) [51], Approximate Nearest Neighbor (ANN) [12,25] search techniques, dense retrieval methods have become practical for large-scale use. Web search engine employs the complex online search engine to provide relevant documents, such as Google Search [18], Bing Search [40], DuckDuckGo [13].RAG systems can traverse the web's extensive information, potentially returning a more diverse and semantically relevant set of documents via the API of the search provider.The black box of the search engine and the expense of large-scale search are not affordable sometimes. It is observed that dense retrieval techniques, particularly those leveraging embeddings, stand out as the preferred choice within the RAG ecosystem.These methods are frequently employed in tandem with sparse retrieval strategies, creating a hybrid approach that balances precision and breadth in information retrieval.Moreover, the adoption of sophisticated web search engines for benchmark assessment underscores their growing significance in enhancing the robustness and comprehensiveness of evaluations. Indexing The indexing component processes and indexes document collections, such as HuggingFace datasets or Wikipedia pages.Chunking before indexing can improve retrieval by limiting similarity scores to individual chunks, as semantic embedding is less accurate for long articles, and desired content is often brief [32].Index creation is designed for fast and efficient search.For example, the inverted index for sparse retrieval and the ANN index for dense retrieval. Sparse Retrieval involves calculating IDF for each term and storing values in a database for quick look-up and scoring when queried. Dense Retrieval encodes documents into dense vectors using a pre-trained language model like BERT.These vectors are then indexed using an Approximate Nearest Neighbor (ANN) search technique, like graph-based Hierarchical Navigable Small World (HNSW) or Inverted File Index (IVF) [12].This process allows for the efficient retrieval of \"closed\" items by given predefined distance metrics. Search This step is responsible for retrieving relevant documents based on a given query.Queries are submitted using the respective API to retrieve relevant documents for web search engine retrieval.For local resources, the query component is responsible for formatting the query in the format required by different sparse or dense retrieval methods.Then, the query is submitted to the retrieval system, which returns a set of relevant documents along with their scores. In both local and web-based scenarios, an optional reranker can be employed to refine the ranking of retrieved documents further.The reranker usually comprises a more complex and larger model that considers additional features of the documents and the given query.These additional features often include the semantic relationship between the query and the document content, document importance or popularity, and other custom measures specific to the information need at hand.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5305d598-4ed7-57e7-8318-fabec3fd8809",
+        "score": 14.639247,
+        "chunk_id": "2107.05720::s002::related-works::c000",
+        "document_id": "2107.05720",
+        "section_title": "RELATED WORKS",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 797,
+        "overlap_prev_tokens": 0,
+        "text": "Dense retrieval based on BERT Siamese models [22] has become the standard approach for candidate generation in Question Answering and IR [8,10,12,15,25].While the backbone of these models remains the same, recent works highlight the critical aspects of the training strategy to obtain state-of-the-art results, ranging from improved negative sampling [8,25] to distillation [11,15].ColBERT [13] pushes things further: the postponed token-level interactions allow to efficiently apply the model for first-stage retrieval, benefiting of the effectiveness of modeling fine-grained interactions, at the cost of storing embeddings for each (sub)term -raising concerns about the actual scalability of the approach for large collections.To the best of our knowledge, very few studies have discussed the impact of using approximate nearest neighbors arXiv:2107.05720v1[cs.IR] 12 Jul 2021 (ANN) search on IR metrics [2,23].Due to the moderate size of the MS MARCO collection, results are usually reported with an exact, brute-force search, therefore giving no indication on the effective computing cost. An alternative to dense indexes is term-based ones.Building on standard BOW models, Zamani et al. first introduced SNRM [28]: the model embeds documents and queries in a sparse high-dimensional latent space by means of ℓ 1 regularization on representations.However, SNRM effectiveness remains limited and its efficiency has been questioned [20].More recently, there have been attempts to transfer the knowledge from pre-trained LM to sparse approaches.Based on BERT, DeepCT [4][5][6] focused on learning contextualized term weights in the full vocabulary space -akin to BOW term weights.However, as the vocabulary associated with a document remains the same, this type of approach does not solve the vocabulary mismatch, as acknowledged by the use of query expansion for retrieval [4].A first solution to this problem consists in expanding documents using generative approaches such as doc2query [19] and docTTTTTquery [18] to predict expansion words for documents.The document expansion adds new terms to documents -hence fighting the vocabulary mismatch -as well as repeats existing terms, implicitly performing re-weighting by boosting important terms.These methods are however limited by the way they are trained (predicting queries), which is indirect in nature and limit their progress.A second solution to this problem, that has been chosen by recent works such as [1,16,29], is to estimate the importance of each term of the vocabulary implied by each term of the document, i.e. to compute an interaction matrix between the document or query tokens and all the tokens from the vocabulary.This is followed by an aggregation mechanism (roughly sum for SparTerm [1], max for EPIC [16] and SPARTA [29]), that allows to compute an importance weight for each term of the vocabulary, for the full document or query.However, EPIC and SPARTA (document) representations are not sparse enough by construction -unless resorting on top- pooling -contrary to SparTerm, for which fast retrieval is thus possible.Furthermore, the latter does not include (like SNRM) an explicit sparsity regularization, which hinders its performance.Our SPLADE model relies on such regularization, as well as other key changes, that boost both the efficiency and the effectiveness of this type of models.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "a9c3a732-07e4-5ec7-a105-53b9a0395a2a",
+        "score": 13.679177,
+        "chunk_id": "2208.03299::s026::open-domain-question-answering-results::c000",
+        "document_id": "2208.03299",
+        "section_title": "Open-domain Question Answering Results",
+        "section_index": 26,
+        "chunk_index": 0,
+        "token_count": 531,
+        "overlap_prev_tokens": 0,
+        "text": "Next we evaluate Atlas on two open-domain question answering benchmarks: NaturalQuestions and TriviaQA.We compare to prior work, both in a few-shot setting using 64 examples, and using the full training set, and report results in Table 8.On these benchmarks, which require high-degree of memorisation, we clearly see the benefits of retrieval-augmentation.Atlas-11B obtains state-of-the-art results on 64-shot question answering, for both NaturalQuestions and TriviaQA.In particular, it outperforms significantly larger models, such as PaLM, or models that required significantly more training compute such as Chinchilla.When using the full training set, Atlas also obtains state-of-the-art results, for example improving the accuracy on NaturalQuestions from 55.9% to 60.4%.This result is obtained using an index comprised of CCNet and the December 2021 Wikipedia corpora, our default setting for the index.In section 5.2 we consider using indexes composed of Wikipedia corpus archived at different dates, and demonstrate an additional +3.6% on NaturalQuestions when using an index which is temporally matched to NaturalQuestions.We report performance as a function of model size as well as detailed hyperparameters in Appendix A.2. Atlas also compares favorably to recent work exploring retrieval-augmented few-shot question answering with very large models.Lazaridou et al. (2022) explore NaturalQuestions in a 15-shot setup using Gopher, augmenting questions with 50 passages retrieved using Google Search.This method consists of generating 4 candidate answers from each retrieved passages, and then re-ranking using either a score inspired by RAG (Lewis et al., 2020) or a more expensive approach.This method (not shown in our tables) achieves exact match scores of 32.7% (RAG) and 38.4% (Ensemble), requiring 50 (RAG) or 450 (Ensemble) forward passes of Gopher-280B per test-time question.Atlas, using the same 15 training examples and 50 passages achieves 38.7 EM, despite having 25× fewer parameters, and requiring comparatively negligible compute.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+        "score": 0.5591669,
+        "document_id": "2007.00808",
+        "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION"
+      },
+      {
+        "chunk_id": "2002.08909::s008::implementing-asynchronous-mips-refreshes::c000",
+        "score": 0.48860097,
+        "document_id": "2002.08909",
+        "section_title": "Implementing asynchronous MIPS refreshes"
+      },
+      {
+        "chunk_id": "2208.03299::s010::efficient-retriever-fine-tuning::c000",
+        "score": 0.48816234,
+        "document_id": "2208.03299",
+        "section_title": "Efficient retriever fine-tuning"
+      },
+      {
+        "chunk_id": "2405.07437::s012::a-structure-of-rag-system::c000",
+        "score": 0.4863494,
+        "document_id": "2405.07437",
+        "section_title": "A Structure of RAG System"
+      },
+      {
+        "chunk_id": "2404.10981::s010::indexing::c000",
+        "score": 0.48537916,
+        "document_id": "2404.10981",
+        "section_title": "Indexing"
+      },
+      {
+        "chunk_id": "2405.14831::s034::input::c000",
+        "score": 0.4805454,
+        "document_id": "2405.14831",
+        "section_title": "Input:"
+      },
+      {
+        "chunk_id": "1702.08734::s016::multi-gpu-parallelism::c000",
+        "score": 0.47368515,
+        "document_id": "1702.08734",
+        "section_title": "Multi-GPU parallelism"
+      },
+      {
+        "chunk_id": "2405.14831::s005::detailed-methodology::c000",
+        "score": 0.4684297,
+        "document_id": "2405.14831",
+        "section_title": "Detailed Methodology"
+      },
+      {
+        "chunk_id": "2002.08909::s007::training::c000",
+        "score": 0.4662984,
+        "document_id": "2002.08909",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2301.12652::s010::asynchronous-update-of-the-datastore-index::c000",
+        "score": 0.4658537,
+        "document_id": "2301.12652",
+        "section_title": "Asynchronous Update of the Datastore Index"
+      },
+      {
+        "chunk_id": "2205.13147::s019::e-image-retrieval::c000",
+        "score": 0.4602215,
+        "document_id": "2205.13147",
+        "section_title": "E Image Retrieval"
+      },
+      {
+        "chunk_id": "2405.14831::s002::hipporag::c000",
+        "score": 0.4565598,
+        "document_id": "2405.14831",
+        "section_title": "HippoRAG"
+      },
+      {
+        "chunk_id": "2404.10981::s006::2-2::c000",
+        "score": 0.45451504,
+        "document_id": "2404.10981",
+        "section_title": "2.2."
+      },
+      {
+        "chunk_id": "2005.11401::s022::c-training-setup-details::c000",
+        "score": 0.4502359,
+        "document_id": "2005.11401",
+        "section_title": "C Training setup Details"
+      },
+      {
+        "chunk_id": "1603.09320::s016::discussion::c000",
+        "score": 0.44904786,
+        "document_id": "1603.09320",
+        "section_title": "DISCUSSION"
+      },
+      {
+        "chunk_id": "2112.01488::s010::indexing::c000",
+        "score": 0.44690382,
+        "document_id": "2112.01488",
+        "section_title": "Indexing"
+      },
+      {
+        "chunk_id": "1702.08734::s012::computation-layout::c000",
+        "score": 0.44651192,
+        "document_id": "1702.08734",
+        "section_title": "COMPUTATION LAYOUT"
+      },
+      {
+        "chunk_id": "2208.03299::s011::full-index-update::c000",
+        "score": 0.44641507,
+        "document_id": "2208.03299",
+        "section_title": "Full index update."
+      },
+      {
+        "chunk_id": "2208.03299::s031::index-compression::c000",
+        "score": 0.4449206,
+        "document_id": "2208.03299",
+        "section_title": "Index Compression"
+      },
+      {
+        "chunk_id": "1908.10396::s003::methods-for-accelerating-mips::c000",
+        "score": 0.44211036,
+        "document_id": "1908.10396",
+        "section_title": "Methods for accelerating MIPS"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.2,
+      "f1": 0.20000000000000004,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1603.09320::s016::discussion::c000",
+        "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.4,
+      "f1": 0.16000000000000003,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [
+      "1603.09320::s016::discussion::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+    ],
+    "golden_missed": [
+      "1603.09320::s000::abstract::c000",
+      "1603.09320::s001::introduction::c000",
+      "2007.00808::s001::introduction::c000"
+    ],
+    "recall": 0.4,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "70f55cb6-332e-5b89-80f7-228d122739fc",
+      "score": 16.887802,
+      "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+      "document_id": "2007.00808",
+      "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 666,
+      "overlap_prev_tokens": 0,
+      "text": "Our analyses show the importance, if not necessity, to construct negatives globally from the corpus.In this section, we propose Approximate nearest neighbor Negative Contrastive Estimation, (ANCE), which selects negatives from the entire corpus using an asynchronously updated ANN index. ANCE samples negatives from the top retrieved documents via the DR model from the ANN index: θ * = argmin θ q d + ∈D + d -∈D - ANCE l(f (q, d + ), f (q, d -)),(13) with D - ANCE = ANN f (q,d) \\ D + and ANN f (q,d) the top retrieved documents by f () from the ANN index.By definition, D - ANCE are the hardest negatives for the current DR model: D - ANCE ≈ D - * .In theory, these more informative negatives have higher training loss, higher upper bound on the gradient norms, and will improve training convergence. ANCE can be used to train any dense retrieval model.For simplicity, we use a simple set up in recent research (Luan et al., 2020) with BERT Siamese/Dual Encoder (shared between q and d), dot product similarity, and negative log likelihood (NLL) loss. Asynchronous Index Refresh: During stochastic training, the DR model f () is updated each minibatch.Maintaining an update-to-date ANN index to select fresh ANCE negatives is challenging, as the index update requires two operations: 1) Inference: refresh the representations of all documents in the corpus with an updated DR model; 2) Index: rebuild the ANN index using updated representations.Although Index is efficient (Johnson et al., 2019), Inference is too expensive to compute per batch as it requires a forward pass on the entire corpus which is much bigger than the training batch. Thus we implement an asynchronous index refresh similar to Guu et al. (2020), and update the ANN index once every m batches, i.e., with checkpoint f k .As illustrated in Fig. 2, besides the Trainer, we run an Inferencer that takes the latest checkpoint (e.g., f k ) and recomputes the encodings of the entire corpus.In parallel, the Trainer continues its stochastic learning using D - f k-1 from ANN f k-1 . Once the corpus is re-encoded, Inferencer updates the ANN index (ANN f k ) and feed it to the Trainer. In this process, the ANCE negatives (D - ANCE ) are asynchronously updated to \"catch up\" with the stochastic training.The gap between the ANN index and the DR model optimization depends on the allocation of computing resources between Trainer and Inferencer.Appendix A.3 shows an 1:1 GPU split is sufficient to minimize the influence of this gap.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "da223c3c-ad9d-5405-b51f-2a6f8b157313",
+      "score": 15.774718,
+      "chunk_id": "2405.07437::s012::a-structure-of-rag-system::c000",
+      "document_id": "2405.07437",
+      "section_title": "A Structure of RAG System",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 825,
+      "overlap_prev_tokens": 0,
+      "text": "A.1 Retrieval Component The retrieval component of RAG systems in Figure 1 can be categorized into three types: sparse retrieval, dense retrieval [77], and web search engine.The standard for evaluation is the output of relevant documents with numerical scores or rankings. Before the introduction of neural networks, sparse retrievals are widely used for retrieving relative text content.Methods like TF-IDF [46] and BM25 [47] rely on keyword matching and word frequency but may miss semantically relevant documents without keyword overlap. By leveraging deep learning models such as BERT [9], dense retrieval can capture the semantic meaning of texts, which allows them to find relevant documents even when keyword overlap is minimal.This is crucial for complex queries that require a contextual understanding to retrieve accurate information.With advanced fusion structure for queries and documents [28] and the more efficient implementation of K-Nearest Neighbors (KNN) [51], Approximate Nearest Neighbor (ANN) [12,25] search techniques, dense retrieval methods have become practical for large-scale use. Web search engine employs the complex online search engine to provide relevant documents, such as Google Search [18], Bing Search [40], DuckDuckGo [13].RAG systems can traverse the web's extensive information, potentially returning a more diverse and semantically relevant set of documents via the API of the search provider.The black box of the search engine and the expense of large-scale search are not affordable sometimes. It is observed that dense retrieval techniques, particularly those leveraging embeddings, stand out as the preferred choice within the RAG ecosystem.These methods are frequently employed in tandem with sparse retrieval strategies, creating a hybrid approach that balances precision and breadth in information retrieval.Moreover, the adoption of sophisticated web search engines for benchmark assessment underscores their growing significance in enhancing the robustness and comprehensiveness of evaluations. Indexing The indexing component processes and indexes document collections, such as HuggingFace datasets or Wikipedia pages.Chunking before indexing can improve retrieval by limiting similarity scores to individual chunks, as semantic embedding is less accurate for long articles, and desired content is often brief [32].Index creation is designed for fast and efficient search.For example, the inverted index for sparse retrieval and the ANN index for dense retrieval. Sparse Retrieval involves calculating IDF for each term and storing values in a database for quick look-up and scoring when queried. Dense Retrieval encodes documents into dense vectors using a pre-trained language model like BERT.These vectors are then indexed using an Approximate Nearest Neighbor (ANN) search technique, like graph-based Hierarchical Navigable Small World (HNSW) or Inverted File Index (IVF) [12].This process allows for the efficient retrieval of \"closed\" items by given predefined distance metrics. Search This step is responsible for retrieving relevant documents based on a given query.Queries are submitted using the respective API to retrieve relevant documents for web search engine retrieval.For local resources, the query component is responsible for formatting the query in the format required by different sparse or dense retrieval methods.Then, the query is submitted to the retrieval system, which returns a set of relevant documents along with their scores. In both local and web-based scenarios, an optional reranker can be employed to refine the ranking of retrieved documents further.The reranker usually comprises a more complex and larger model that considers additional features of the documents and the given query.These additional features often include the semantic relationship between the query and the document content, document importance or popularity, and other custom measures specific to the information need at hand.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10818713450292397,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "83ba316e-cb25-5b5a-baf6-cbd4502d6b70",
+      "score": 20.0537,
+      "chunk_id": "2004.13969::s006::retrieval-with-clear::c000",
+      "document_id": "2004.13969",
+      "section_title": "Retrieval with CLEAR",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 272,
+      "overlap_prev_tokens": 0,
+      "text": "clear retrieves from the lexical and embedding index respectively, taking the union of the resulting candidates, and sorts using a final retrieval score: a weighted average of lexical matching and neural embedding scores: s clear (q, d) = λ test s lex (q, d) + s emb (q, d)(8) We give clear the flexibility to take different λ train and λ test values.Though both are used for interpolating scores from different retrieval models, they have different interpretations.Training λ train serves as a global control over the residual based margin.On the other hand, testing λ test controls the contribution from the two retrieval components.clear achieves low retrieval latency by having each of the two retrieval models adopt optimized search algorithms and data structures.For the lexical retrieval model, clear index the entire collection with a typical inverted index.For the embedding retrieval model, clear pre-computes all document embeddings and indexes them with fast MIPS indexes such as FAISS [15] or SCANN [12], which can scale to millions of candidates with millisecond latency.As a result, clear can serve as a first-stage, full-collection retriever.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s008::implementing-asynchronous-mips-refreshes::c000",
+      "score": 0.48860097,
+      "document_id": "2002.08909",
+      "section_title": "Implementing asynchronous MIPS refreshes",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s010::efficient-retriever-fine-tuning::c000",
+      "score": 0.48816234,
+      "document_id": "2208.03299",
+      "section_title": "Efficient retriever fine-tuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "5305d598-4ed7-57e7-8318-fabec3fd8809",
+      "score": 14.639247,
+      "chunk_id": "2107.05720::s002::related-works::c000",
+      "document_id": "2107.05720",
+      "section_title": "RELATED WORKS",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 797,
+      "overlap_prev_tokens": 0,
+      "text": "Dense retrieval based on BERT Siamese models [22] has become the standard approach for candidate generation in Question Answering and IR [8,10,12,15,25].While the backbone of these models remains the same, recent works highlight the critical aspects of the training strategy to obtain state-of-the-art results, ranging from improved negative sampling [8,25] to distillation [11,15].ColBERT [13] pushes things further: the postponed token-level interactions allow to efficiently apply the model for first-stage retrieval, benefiting of the effectiveness of modeling fine-grained interactions, at the cost of storing embeddings for each (sub)term -raising concerns about the actual scalability of the approach for large collections.To the best of our knowledge, very few studies have discussed the impact of using approximate nearest neighbors arXiv:2107.05720v1[cs.IR] 12 Jul 2021 (ANN) search on IR metrics [2,23].Due to the moderate size of the MS MARCO collection, results are usually reported with an exact, brute-force search, therefore giving no indication on the effective computing cost. An alternative to dense indexes is term-based ones.Building on standard BOW models, Zamani et al. first introduced SNRM [28]: the model embeds documents and queries in a sparse high-dimensional latent space by means of ℓ 1 regularization on representations.However, SNRM effectiveness remains limited and its efficiency has been questioned [20].More recently, there have been attempts to transfer the knowledge from pre-trained LM to sparse approaches.Based on BERT, DeepCT [4][5][6] focused on learning contextualized term weights in the full vocabulary space -akin to BOW term weights.However, as the vocabulary associated with a document remains the same, this type of approach does not solve the vocabulary mismatch, as acknowledged by the use of query expansion for retrieval [4].A first solution to this problem consists in expanding documents using generative approaches such as doc2query [19] and docTTTTTquery [18] to predict expansion words for documents.The document expansion adds new terms to documents -hence fighting the vocabulary mismatch -as well as repeats existing terms, implicitly performing re-weighting by boosting important terms.These methods are however limited by the way they are trained (predicting queries), which is indirect in nature and limit their progress.A second solution to this problem, that has been chosen by recent works such as [1,16,29], is to estimate the importance of each term of the vocabulary implied by each term of the document, i.e. to compute an interaction matrix between the document or query tokens and all the tokens from the vocabulary.This is followed by an aggregation mechanism (roughly sum for SparTerm [1], max for EPIC [16] and SPARTA [29]), that allows to compute an importance weight for each term of the vocabulary, for the full document or query.However, EPIC and SPARTA (document) representations are not sparse enough by construction -unless resorting on top- pooling -contrary to SparTerm, for which fast retrieval is thus possible.Furthermore, the latter does not include (like SNRM) an explicit sparsity regularization, which hinders its performance.Our SPLADE model relies on such regularization, as well as other key changes, that boost both the efficiency and the effectiveness of this type of models.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "a9c3a732-07e4-5ec7-a105-53b9a0395a2a",
+      "score": 13.679177,
+      "chunk_id": "2208.03299::s026::open-domain-question-answering-results::c000",
+      "document_id": "2208.03299",
+      "section_title": "Open-domain Question Answering Results",
+      "section_index": 26,
+      "chunk_index": 0,
+      "token_count": 531,
+      "overlap_prev_tokens": 0,
+      "text": "Next we evaluate Atlas on two open-domain question answering benchmarks: NaturalQuestions and TriviaQA.We compare to prior work, both in a few-shot setting using 64 examples, and using the full training set, and report results in Table 8.On these benchmarks, which require high-degree of memorisation, we clearly see the benefits of retrieval-augmentation.Atlas-11B obtains state-of-the-art results on 64-shot question answering, for both NaturalQuestions and TriviaQA.In particular, it outperforms significantly larger models, such as PaLM, or models that required significantly more training compute such as Chinchilla.When using the full training set, Atlas also obtains state-of-the-art results, for example improving the accuracy on NaturalQuestions from 55.9% to 60.4%.This result is obtained using an index comprised of CCNet and the December 2021 Wikipedia corpora, our default setting for the index.In section 5.2 we consider using indexes composed of Wikipedia corpus archived at different dates, and demonstrate an additional +3.6% on NaturalQuestions when using an index which is temporally matched to NaturalQuestions.We report performance as a function of model size as well as detailed hyperparameters in Appendix A.2. Atlas also compares favorably to recent work exploring retrieval-augmented few-shot question answering with very large models.Lazaridou et al. (2022) explore NaturalQuestions in a 15-shot setup using Gopher, augmenting questions with 50 passages retrieved using Google Search.This method consists of generating 4 candidate answers from each retrieved passages, and then re-ranking using either a score inspired by RAG (Lewis et al., 2020) or a more expensive approach.This method (not shown in our tables) achieves exact match scores of 32.7% (RAG) and 38.4% (Ensemble), requiring 50 (RAG) or 450 (Ensemble) forward passes of Gopher-280B per test-time question.Atlas, using the same 15 training examples and 50 passages achieves 38.7 EM, despite having 25× fewer parameters, and requiring comparatively negligible compute.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s010::indexing::c000",
+      "score": 0.48537916,
+      "document_id": "2404.10981",
+      "section_title": "Indexing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s034::input::c000",
+      "score": 0.4805454,
+      "document_id": "2405.14831",
+      "section_title": "Input:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s016::multi-gpu-parallelism::c000",
+      "score": 0.47368515,
+      "document_id": "1702.08734",
+      "section_title": "Multi-GPU parallelism",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s005::detailed-methodology::c000",
+      "score": 0.4684297,
+      "document_id": "2405.14831",
+      "section_title": "Detailed Methodology",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s007::training::c000",
+      "score": 0.4662984,
+      "document_id": "2002.08909",
+      "section_title": "Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s010::asynchronous-update-of-the-datastore-index::c000",
+      "score": 0.4658537,
+      "document_id": "2301.12652",
+      "section_title": "Asynchronous Update of the Datastore Index",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.13147::s019::e-image-retrieval::c000",
+      "score": 0.4602215,
+      "document_id": "2205.13147",
+      "section_title": "E Image Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s002::hipporag::c000",
+      "score": 0.4565598,
+      "document_id": "2405.14831",
+      "section_title": "HippoRAG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s006::2-2::c000",
+      "score": 0.45451504,
+      "document_id": "2404.10981",
+      "section_title": "2.2.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2005.11401::s022::c-training-setup-details::c000",
+      "score": 0.4502359,
+      "document_id": "2005.11401",
+      "section_title": "C Training setup Details",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1603.09320::s016::discussion::c000",
+      "score": 0.44904786,
+      "document_id": "1603.09320",
+      "section_title": "DISCUSSION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2112.01488::s010::indexing::c000",
+      "score": 0.44690382,
+      "document_id": "2112.01488",
+      "section_title": "Indexing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s012::computation-layout::c000",
+      "score": 0.44651192,
+      "document_id": "1702.08734",
+      "section_title": "COMPUTATION LAYOUT",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s011::full-index-update::c000",
+      "score": 0.44641507,
+      "document_id": "2208.03299",
+      "section_title": "Full index update.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s031::index-compression::c000",
+      "score": 0.4449206,
+      "document_id": "2208.03299",
+      "section_title": "Index Compression",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s003::methods-for-accelerating-mips::c000",
+      "score": 0.44211036,
+      "document_id": "1908.10396",
+      "section_title": "Methods for accelerating MIPS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1603.09320::s016::discussion::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 23,
+    "precision": 0.08695652173913043,
+    "recall": 0.4,
+    "f1": 0.14285714285714285,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.2354089133666382
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.08695652173913043,
+    "chunk_recall_at_30": 0.4,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.2354089133666382,
+    "chunk_f1_at_30": 0.14285714285714285
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "189a8c356f8199c2bbbf7e016e7fec0194648fe23c0521c7a9270c008b89adcf",
+  "checkpoint_status": "complete"
+}

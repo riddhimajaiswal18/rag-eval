@@ -1,0 +1,568 @@
+{
+  "query_identifier": "single_105",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_105 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "What are segment-level recurrence and relative positional encoding in this language model?",
+  "gold_chunk_ids": [
+    "1901.02860::s001::introduction::c000",
+    "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+    "1901.02860::s006::relative-positional-encodings::c000"
+  ],
+  "golden_chunk_count": 3,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "1ccb8aa3-dc16-54ff-af0e-02887f55da7a",
+        "score": 31.879265,
+        "chunk_id": "1901.02860::s008::ablation-study::c000",
+        "document_id": "1901.02860",
+        "section_title": "Ablation Study",
+        "section_index": 8,
+        "chunk_index": 0,
+        "token_count": 660,
+        "overlap_prev_tokens": 0,
+        "text": "We conduct two sets of ablation studies to examine the effects of two proposed techniques used in Transformer-XL: the recurrence mechanism and the new positional encoding scheme. The first study is performed on WikiText-103, which requires modeling long-term dependency.The results are reported in Table 6.Among the compared encoding schemes, Shaw et al. ( 2018) is relative, while Vaswani et al. (2017) and Al-Rfou et al. ( 2018) are absolute.\"Full\" and \"half\" losses refer to applying a cross entropy loss to all or the recent half positions in the segment.We found that absolute encodings only work well with half losses because half losses exclude positions with very short attention lengths during training for better generalization.Table 6 shows that both the recurrence mechanism and our encoding scheme are necessary to achieve the best performance, as well as generalizing to longer attention sequences during evaluation time.Although the backpropagation length during training is only 128, with the two techniques the attention length can be increased to 640 at test time.In the standard setting with 151M parameters, the perplexity decreases as the attention length increases. Since the recurrence mechanism costs additional memory, we also compare Transformer-XL with baselines under the same GPU memory constraints.As shown in Table 10 in Appendix A, despite using a shorter backpropagation length, Transformer-XL remains superior to the baselines. The second study targets at isolating the effects of resolving the context fragmentation problem from the benefit of capturing longer context length.In order to achieve this goal, we deliberately choose a dataset that does not require longterm dependency, so that any improvement from establishing the recurrence can be attributed to solving the context fragmentation.Specifically, we perform this controlled experiment on the One Billion Word dataset, which can only benefit from removing the context fragmentation.We train a 20-layer Transformer-XL with ∼0.3B parameters for 400K steps.As shown in Table 7, using segment-level recurrence substantially improves performance even when long-term dependency is not needed, which is consistent with our previous discussion that the recurrence mechanism resolves the context fragmentation problem.Moreover, our relative positional encodings is also superior to Shaw et al. (2018) on short sequences.Khandelwal et al. (2018) proposed a method to evaluate the Effective Context Length (ECL) of a sequence model.ECL is the longest length to which increasing the context span would lead to a gain more than a threshold.However, ECL ignores the fact that it is harder to get improvement when a model already achieves a lower perplexity using only a shorter context, and thus it is not suitable for fair comparison among multiple models.We instead propose a new metric Table 9: Slowdown in terms of running time during evaluation.Evaluation is based on per-token time on one GPU.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "387e516e-c7af-57c8-87a7-5d79bb247859",
+        "score": 31.747332,
+        "chunk_id": "1901.02860::s001::introduction::c000",
+        "document_id": "1901.02860",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 901,
+        "overlap_prev_tokens": 0,
+        "text": "Language modeling is among the important problems that require modeling long-term dependency, with successful applications such as unsupervised pretraining (Dai and Le, 2015;Peters et al., 2018;Radford et al., 2018;Devlin et al., 2018).However, it has been a challenge to equip neural networks with the capability to model long-term dependency in sequential data.Recurrent neural networks (RNNs), in particular Long Short-Term Memory (LSTM) networks (Hochreiter and Schmidhuber, 1997), have been a standard solution to language modeling and obtained strong results on multiple benchmarks.Despite the wide adaption, RNNs are difficult to optimize due to gradient vanishing and explosion (Hochreiter et al., 2001), and the introduction of gating in LSTMs and the gradient clipping technique (Graves, 2013) might not be sufficient to fully address this issue.Empirically, previous work has found that LSTM language models use 200 context words on average (Khandelwal et al., 2018), indicating room for further improvement. On the other hand, the direct connections between long-distance word pairs baked in attention mechanisms might ease optimization and enable the learning of long-term dependency (Bahdanau et al., 2014;Vaswani et al., 2017).Recently, Al-Rfou et al. (2018) designed a set of auxiliary losses to train deep Transformer networks for character-level language modeling, which outperform LSTMs by a large margin.Despite the success, the LM training in Al-Rfou et al. (2018) is performed on separated fixed-length segments of a few hundred characters, without any information flow across segments.As a consequence of the fixed context length, the model cannot capture any longer-term dependency beyond the predefined context length.In addition, the fixed-length segments are created by selecting a consecutive chunk of symbols without respecting the sentence or any other semantic boundary.Hence, the model lacks necessary contextual information needed to well predict the first few symbols, leading to inefficient optimization and inferior performance.We refer to this problem as context fragmentation. To address the aforementioned limitations of fixed-length contexts, we propose a new architecture called Transformer-XL (meaning extra long).We introduce the notion of recurrence into our arXiv:1901.02860v3 [cs.LG] 2 Jun 2019 deep self-attention network.In particular, instead of computing the hidden states from scratch for each new segment, we reuse the hidden states obtained in previous segments.The reused hidden states serve as memory for the current segment, which builds up a recurrent connection between the segments.As a result, modeling very longterm dependency becomes possible because information can be propagated through the recurrent connections.Meanwhile, passing information from the previous segment can also resolve the problem of context fragmentation.More importantly, we show the necessity of using relative positional encodings rather than absolute ones, in order to enable state reuse without causing temporal confusion.Hence, as an additional technical contribution, we introduce a simple but more effective relative positional encoding formulation that generalizes to attention lengths longer than the one observed during training. Transformer-XL obtained strong results on five datasets, varying from word-level to characterlevel language modeling.Transformer-XL is also able to generate relatively coherent long text articles with thousands of tokens (see Appendix E), trained on only 100M tokens. Our main technical contributions include introducing the notion of recurrence in a purely selfattentive model and deriving a novel positional encoding scheme.These two techniques form a complete set of solutions, as any one of them alone does not address the issue of fixed-length contexts.Transformer-XL is the first self-attention model that achieves substantially better results than RNNs on both character-level and word-level language modeling.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "aa68490b-44d5-5121-a35f-59dfbf29c692",
+        "score": 27.365046,
+        "chunk_id": "1901.02860::s006::relative-positional-encodings::c000",
+        "document_id": "1901.02860",
+        "section_title": "Relative Positional Encodings",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 1720,
+        "overlap_prev_tokens": 0,
+        "text": "While we found the idea presented in the previous subsection very appealing, there is a crucial technical challenge we haven't solved in or-der to reuse the hidden states.That is, how can we keep the positional information coherent when we reuse the states?Recall that, in the standard Transformer, the information of sequence order is provided by a set of positional encodings, denoted as U ∈ R Lmax×d , where the i-th row U i corresponds to the i-th absolute position within a segment and L max prescribes the maximum possible length to be modeled.Then, the actual input to the Transformer is the element-wise addition of the word embeddings and the positional encodings.If we simply adapt this positional encoding to our recurrence mechanism, the hidden state sequence would be computed schematically by hτ+1 = f (hτ , Es τ +1 + U1:L) hτ = f (hτ-1, Es τ + U1:L), where E sτ ∈ R L×d is the word embedding sequence of s τ , and f represents a transformation function.Notice that, both E sτ and E s τ +1 are associated with the same positional encoding U 1:L .As a result, the model has no information to distinguish the positional difference between x τ,j and x τ +1,j for any j = 1, . . ., L, resulting in a sheer performance loss. In order to avoid this failure mode, the fundamental idea is to only encode the relative positional information in the hidden states.Conceptually, the positional encoding gives the model a temporal clue or \"bias\" about how information should be gathered, i.e., where to attend.For the same purpose, instead of incorporating bias statically into the initial embedding, one can inject the same information into the attention score of each layer.More importantly, it is more intuitive and generalizable to define the temporal bias in a relative manner.For instance, when a query vector q τ,i attends on the key vectors k τ,≤i , it does not need to know the absolute position of each key vector to identify the temporal order of the segment.Instead, it suffices to know the relative distance between each key vector k τ,j and itself q τ,i , i.e. i -j.Practically, one can create a set of relative posi-tional encodings R ∈ R Lmax×d , where the i-th row R i indicates a relative distance of i between two positions.By injecting the relative distance dynamically into the attention score, the query vector can easily distinguish the representations of x τ,j and x τ +1,j from their different distances, making the state reuse mechanism feasible.Meanwhile, we won't lose any temporal information, as the absolute position can be recovered recursively from relative distances. Previously, the idea of relative positional encodings has been explored in the context of machine translation (Shaw et al., 2018) and music generation (Huang et al., 2018).Here, we offer a different derivation, arriving at a new form of relative positional encodings, which not only has a one-to-one correspondence to its absolute counterpart but also enjoys much better generalization empirically (see Section 4).Firstly, in the standard Transformer (Vaswani et al., 2017), the attention score between query q i and key vector k j within the same segment can be decomposed as A abs i,j = E x i W q W k Ex j (a) + E x i W q W k Uj (b) + U i W q W k Ex j (c) + U i W q W k Uj (d) . Following the idea of only relying on relative positional information, we propose to reparameterize the four terms as follows A rel i,j = E x i W q W k,E Ex j (a) + E x i W q W k,R Ri-j (b) + u W k,E Ex j (c) + v W k,R Ri-j(d) . • The first change we make is to replace all appearances of the absolute positional embedding U j for computing key vectors in term (b) and (d) with its relative counterpart R i-j .This essentially reflects the prior that only the relative distance matters for where to attend.Note that R is a sinusoid encoding matrix (Vaswani et al., 2017) without learnable parameters. • Secondly, we introduce a trainable parameter u ∈ R d to replace the query U i W q in term (c).In this case, since the query vector is the same for all query positions, it suggests that the attentive bias towards different words should remain the same regardless of the query position.With a similar reasoning, a trainable parameter v ∈ R d is added to substitute U i W q in term (d). • Finally, we deliberately separate the two weight matrices W k,E and W k,R for producing the content-based key vectors and location-based key vectors respectively.Under the new parameterization, each term has an intuitive meaning: term (a) represents contentbased addressing, term (b) captures a contentdependent positional bias, term (c) governs a global content bias, and (d) encodes a global positional bias. In comparison, the formulation in Shaw et al. (2018) only has terms (a) and (b), dropping the two bias terms (c) and (d).Moreover, Shaw et al. (2018) merge the multiplication W k R into a single trainable matrix R, which abandons the inductive bias built into the original sinusoid positional encoding (Vaswani et al., 2017).In contrast, our relative positional embedding R adapts the sinusoid formulation.As a benefit of the inductive bias, a model trained on a memory of some certain length can automatically generalize to a memory several times longer during evaluation. Equipping the recurrence mechanism with our proposed relative positional embedding, we finally arrive at the Transformer-XL architecture.For completeness, we summarize the computational procedure for a N -layer Transformer-XL with a single attention head here.For n = 1, . . ., N : h n-1 τ = SG(m n-1 τ ) • h n-1 τ q n τ , k n τ , v n τ = h n-1 τ W n q , h n-1 τ W n k,E , h n-1 τ W n v A n τ,i,j = q n τ,i k n τ,j + q n τ,i W n k,R Ri-j + u kτ,j + v W n k,R Ri-j a n τ = Masked-Softmax(A n τ )v n τ o n τ = LayerNorm(Linear(a n τ ) + h n-1 τ ) h n τ = Positionwise-Feed-Forward(o n τ ) with h 0 τ := E sτ defined as the word embedding sequence.In addition, it is worth mentioning that a naive way to compute A requires computing W n k,R R i-j for all pairs (i, j), whose cost is quadratic w.r.t. the sequence length.However, noticing that the value of i -j only ranges from zero to the sequence length, we show a simple computation procedure in Appendix B, which reduces the cost to be linear w.r.t. the sequence length.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "b10946c7-db1d-5db2-9e1c-97949c8d333d",
+        "score": 26.766626,
+        "chunk_id": "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+        "document_id": "1901.02860",
+        "section_title": "Segment-Level Recurrence with State Reuse",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 1061,
+        "overlap_prev_tokens": 0,
+        "text": "To address the limitations of using a fixed-length context, we propose to introduce a recurrence mechanism to the Transformer architecture.During training, the hidden state sequence computed for the previous segment is fixed and cached to be reused as an extended context when the model processes the next new segment, as shown in Fig. 2a.Although the gradient still remains within a segment, this additional input allows the network to exploit information in the history, leading to an ability of modeling longer-term dependency and avoiding context fragmentation.Formally, let the two consecutive segments of length L be s τ = [x τ,1 , • • • , x τ,L ] and s τ +1 = [x τ +1,1 , • • • , x τ +1,L ] respectively.Denoting the n-th layer hidden state sequence produced for the τ -th segment s τ by h n τ ∈ R L×d , where d is the hidden dimension.Then, the n-th layer hidden state for segment s τ +1 is produced (schematically) as follows, h n-1 τ +1 = SG(h n-1 τ ) • h n-1 τ +1 , q n τ +1 , k n τ +1 , v n τ +1 = h n-1 τ +1 W q , h n-1 τ +1 W k , h n-1 τ +1 W v , h n τ +1 = Transformer-Layer (q n τ +1 , k n τ +1 , v n τ +1 ) . where the function SG(•) stands for stop-gradient, the notation [h u • h v ] indicates the concatenation of two hidden sequences along the length dimension, and W • denotes model parameters.Compared to the standard Transformer, the critical difference lies in that the key k n τ +1 and value v n τ +1 are conditioned on the extended context h n-1 τ +1 and hence h n-1 τ cached from the previous segment.We emphasize this particular design by the green paths in Fig. 2a. With this recurrence mechanism applied to every two consecutive segments of a corpus, it essentially creates a segment-level recurrence in the hidden states.As a result, the effective context being utilized can go way beyond just two segments.However, notice that the recurrent dependency between h n τ +1 and h n-1 τ shifts one layer downwards x1 x2 x4 x3 x8 x5 x6 x7 New Segment x12 x9 x10 x11 Fixed (No Grad) x1 x2 x4 x3 x8 x5 x6 x7 Fixed (No Grad) New Segment (a) Training phase.x1 x2 x4 x3 x8 x5 x6 x7 x12 x9 x10 x11 Extended Context (b) Evaluation phase.per-segment, which differs from the same-layer recurrence in conventional RNN-LMs.Consequently, the largest possible dependency length grows linearly w.r.t. the number of layers as well as the segment length, i.e., O(N × L), as visualized by the shaded area in Fig. 2b.This is analogous to truncated BPTT (Mikolov et al., 2010), a technique developed for training RNN-LMs.However, different from truncated BPTT, our method caches a sequence of hidden states instead of the last one, and should be applied together with the relative positional encoding technique described in Section 3.3.Besides achieving extra long context and resolving fragmentation, another benefit that comes with the recurrence scheme is significantly faster evaluation.Specifically, during evaluation, the representations from the previous segments can be reused instead of being computed from scratch as in the case of the vanilla model.In our experiments on enwiki8, Transformer-XL is up to 1,800+ times faster than the vanilla model during evaluation (see Section 4). Finally, notice that the recurrence scheme does not need to be restricted to only the previous segment.In theory, we can cache as many previous segments as the GPU memory allows, and reuse all of them as the extra context when processing the current segment.Thus, we can cache a predefined length-M old hidden states spanning (possibly) multiple segments, and refer to them as the memory m n τ ∈ R M ×d , due to a clear connection to the memory augmented neural networks (Graves et al., 2014;Weston et al., 2014).In our experiments, we set M equal to the segment length during training, and increase it by multiple times during evaluation.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "47ed6497-ec91-53c6-b2e0-fd477509b41c",
+        "score": 25.125263,
+        "chunk_id": "1706.03762::s011::positional-encoding::c000",
+        "document_id": "1706.03762",
+        "section_title": "Positional Encoding",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 352,
+        "overlap_prev_tokens": 0,
+        "text": "Since our model contains no recurrence and no convolution, in order for the model to make use of the order of the sequence, we must inject some information about the relative or absolute position of the tokens in the sequence.To this end, we add \"positional encodings\" to the input embeddings at the bottoms of the encoder and decoder stacks.The positional encodings have the same dimension d model as the embeddings, so that the two can be summed.There are many choices of positional encodings, learned and fixed [9]. In this work, we use sine and cosine functions of different frequencies: P E (pos,2i) = sin(pos/10000 2i/dmodel ) P E (pos,2i+1) = cos(pos/10000 2i/dmodel ) where pos is the position and i is the dimension.That is, each dimension of the positional encoding corresponds to a sinusoid.The wavelengths form a geometric progression from 2π to 10000 • 2π.We chose this function because we hypothesized it would allow the model to easily learn to attend by relative positions, since for any fixed offset k, P E pos+k can be represented as a linear function of P E pos . We also experimented with using learned positional embeddings [9] instead, and found that the two versions produced nearly identical results (see Table 3 row (E)).We chose the sinusoidal version because it may allow the model to extrapolate to sequence lengths longer than the ones encountered during training.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "1901.02860::s006::relative-positional-encodings::c000",
+        "score": 0.69329023,
+        "document_id": "1901.02860",
+        "section_title": "Relative Positional Encodings"
+      },
+      {
+        "chunk_id": "1706.03762::s011::positional-encoding::c000",
+        "score": 0.68635845,
+        "document_id": "1706.03762",
+        "section_title": "Positional Encoding"
+      },
+      {
+        "chunk_id": "1901.02860::s001::introduction::c000",
+        "score": 0.6452805,
+        "document_id": "1901.02860",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+        "score": 0.64036334,
+        "document_id": "1901.02860",
+        "section_title": "Segment-Level Recurrence with State Reuse"
+      },
+      {
+        "chunk_id": "1901.02860::s008::ablation-study::c000",
+        "score": 0.6154443,
+        "document_id": "1901.02860",
+        "section_title": "Ablation Study"
+      },
+      {
+        "chunk_id": "1901.02860::s000::abstract::c000",
+        "score": 0.59087753,
+        "document_id": "1901.02860",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "1901.02860::s009::relative-effective-context-length::c000",
+        "score": 0.5897363,
+        "document_id": "1901.02860",
+        "section_title": "Relative Effective Context Length"
+      },
+      {
+        "chunk_id": "1706.03762::s004::encoder-and-decoder-stacks::c000",
+        "score": 0.57318187,
+        "document_id": "1706.03762",
+        "section_title": "Encoder and Decoder Stacks"
+      },
+      {
+        "chunk_id": "1901.02860::s004::vanilla-transformer-language-models::c000",
+        "score": 0.56740177,
+        "document_id": "1901.02860",
+        "section_title": "Vanilla Transformer Language Models"
+      },
+      {
+        "chunk_id": "1910.10683::s003::model::c000",
+        "score": 0.55894065,
+        "document_id": "1910.10683",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "1706.03762::s010::embeddings-and-softmax::c000",
+        "score": 0.5542986,
+        "document_id": "1706.03762",
+        "section_title": "Embeddings and Softmax"
+      },
+      {
+        "chunk_id": "2402.01613::s007::rotary-positional-embeddings::c000",
+        "score": 0.5499246,
+        "document_id": "2402.01613",
+        "section_title": "Rotary Positional Embeddings"
+      },
+      {
+        "chunk_id": "1910.10683::s017::language-model::c000",
+        "score": 0.54828584,
+        "document_id": "1910.10683",
+        "section_title": "Language model"
+      },
+      {
+        "chunk_id": "2309.06180::s003::transformer-based-large-language-models::c000",
+        "score": 0.5467411,
+        "document_id": "2309.06180",
+        "section_title": "Transformer-Based Large Language Models"
+      },
+      {
+        "chunk_id": "1706.03762::s001::introduction::c000",
+        "score": 0.54064614,
+        "document_id": "1706.03762",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "1706.03762::s009::position-wise-feed-forward-networks::c000",
+        "score": 0.5374937,
+        "document_id": "1706.03762",
+        "section_title": "Position-wise Feed-Forward Networks"
+      },
+      {
+        "chunk_id": "1910.10683::s056::d-18-wmt-english-to-romanian::c002",
+        "score": 0.53278863,
+        "document_id": "1910.10683",
+        "section_title": "D.18 WMT English to Romanian"
+      },
+      {
+        "chunk_id": "1706.03762::s003::model-architecture::c000",
+        "score": 0.52869344,
+        "document_id": "1706.03762",
+        "section_title": "Model Architecture"
+      },
+      {
+        "chunk_id": "1706.03762::s002::background::c000",
+        "score": 0.52468884,
+        "document_id": "1706.03762",
+        "section_title": "Background"
+      },
+      {
+        "chunk_id": "1901.02860::s012::b-efficient-computation-of-the-attention-with-relative-positional-embedding::c000",
+        "score": 0.5204402,
+        "document_id": "1901.02860",
+        "section_title": "B Efficient Computation of the Attention with Relative Positional Embedding"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "1901.02860::s001::introduction::c000",
+        "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+        "1901.02860::s006::relative-positional-encodings::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 5,
+      "precision": 0.6,
+      "recall": 1.0,
+      "f1": 0.7499999999999999,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1901.02860::s001::introduction::c000",
+        "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+        "1901.02860::s006::relative-positional-encodings::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 1.0,
+      "f1": 0.2608695652173913,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 20,
+    "golden_found": [
+      "1901.02860::s001::introduction::c000",
+      "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+      "1901.02860::s006::relative-positional-encodings::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "aa68490b-44d5-5121-a35f-59dfbf29c692",
+      "score": 27.365046,
+      "chunk_id": "1901.02860::s006::relative-positional-encodings::c000",
+      "document_id": "1901.02860",
+      "section_title": "Relative Positional Encodings",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 1720,
+      "overlap_prev_tokens": 0,
+      "text": "While we found the idea presented in the previous subsection very appealing, there is a crucial technical challenge we haven't solved in or-der to reuse the hidden states.That is, how can we keep the positional information coherent when we reuse the states?Recall that, in the standard Transformer, the information of sequence order is provided by a set of positional encodings, denoted as U ∈ R Lmax×d , where the i-th row U i corresponds to the i-th absolute position within a segment and L max prescribes the maximum possible length to be modeled.Then, the actual input to the Transformer is the element-wise addition of the word embeddings and the positional encodings.If we simply adapt this positional encoding to our recurrence mechanism, the hidden state sequence would be computed schematically by hτ+1 = f (hτ , Es τ +1 + U1:L) hτ = f (hτ-1, Es τ + U1:L), where E sτ ∈ R L×d is the word embedding sequence of s τ , and f represents a transformation function.Notice that, both E sτ and E s τ +1 are associated with the same positional encoding U 1:L .As a result, the model has no information to distinguish the positional difference between x τ,j and x τ +1,j for any j = 1, . . ., L, resulting in a sheer performance loss. In order to avoid this failure mode, the fundamental idea is to only encode the relative positional information in the hidden states.Conceptually, the positional encoding gives the model a temporal clue or \"bias\" about how information should be gathered, i.e., where to attend.For the same purpose, instead of incorporating bias statically into the initial embedding, one can inject the same information into the attention score of each layer.More importantly, it is more intuitive and generalizable to define the temporal bias in a relative manner.For instance, when a query vector q τ,i attends on the key vectors k τ,≤i , it does not need to know the absolute position of each key vector to identify the temporal order of the segment.Instead, it suffices to know the relative distance between each key vector k τ,j and itself q τ,i , i.e. i -j.Practically, one can create a set of relative posi-tional encodings R ∈ R Lmax×d , where the i-th row R i indicates a relative distance of i between two positions.By injecting the relative distance dynamically into the attention score, the query vector can easily distinguish the representations of x τ,j and x τ +1,j from their different distances, making the state reuse mechanism feasible.Meanwhile, we won't lose any temporal information, as the absolute position can be recovered recursively from relative distances. Previously, the idea of relative positional encodings has been explored in the context of machine translation (Shaw et al., 2018) and music generation (Huang et al., 2018).Here, we offer a different derivation, arriving at a new form of relative positional encodings, which not only has a one-to-one correspondence to its absolute counterpart but also enjoys much better generalization empirically (see Section 4).Firstly, in the standard Transformer (Vaswani et al., 2017), the attention score between query q i and key vector k j within the same segment can be decomposed as A abs i,j = E x i W q W k Ex j (a) + E x i W q W k Uj (b) + U i W q W k Ex j (c) + U i W q W k Uj (d) . Following the idea of only relying on relative positional information, we propose to reparameterize the four terms as follows A rel i,j = E x i W q W k,E Ex j (a) + E x i W q W k,R Ri-j (b) + u W k,E Ex j (c) + v W k,R Ri-j(d) . • The first change we make is to replace all appearances of the absolute positional embedding U j for computing key vectors in term (b) and (d) with its relative counterpart R i-j .This essentially reflects the prior that only the relative distance matters for where to attend.Note that R is a sinusoid encoding matrix (Vaswani et al., 2017) without learnable parameters. • Secondly, we introduce a trainable parameter u ∈ R d to replace the query U i W q in term (c).In this case, since the query vector is the same for all query positions, it suggests that the attentive bias towards different words should remain the same regardless of the query position.With a similar reasoning, a trainable parameter v ∈ R d is added to substitute U i W q in term (d). • Finally, we deliberately separate the two weight matrices W k,E and W k,R for producing the content-based key vectors and location-based key vectors respectively.Under the new parameterization, each term has an intuitive meaning: term (a) represents contentbased addressing, term (b) captures a contentdependent positional bias, term (c) governs a global content bias, and (d) encodes a global positional bias. In comparison, the formulation in Shaw et al. (2018) only has terms (a) and (b), dropping the two bias terms (c) and (d).Moreover, Shaw et al. (2018) merge the multiplication W k R into a single trainable matrix R, which abandons the inductive bias built into the original sinusoid positional encoding (Vaswani et al., 2017).In contrast, our relative positional embedding R adapts the sinusoid formulation.As a benefit of the inductive bias, a model trained on a memory of some certain length can automatically generalize to a memory several times longer during evaluation. Equipping the recurrence mechanism with our proposed relative positional embedding, we finally arrive at the Transformer-XL architecture.For completeness, we summarize the computational procedure for a N -layer Transformer-XL with a single attention head here.For n = 1, . . ., N : h n-1 τ = SG(m n-1 τ ) • h n-1 τ q n τ , k n τ , v n τ = h n-1 τ W n q , h n-1 τ W n k,E , h n-1 τ W n v A n τ,i,j = q n τ,i k n τ,j + q n τ,i W n k,R Ri-j + u kτ,j + v W n k,R Ri-j a n τ = Masked-Softmax(A n τ )v n τ o n τ = LayerNorm(Linear(a n τ ) + h n-1 τ ) h n τ = Positionwise-Feed-Forward(o n τ ) with h 0 τ := E sτ defined as the word embedding sequence.In addition, it is worth mentioning that a naive way to compute A requires computing W n k,R R i-j for all pairs (i, j), whose cost is quadratic w.r.t. the sequence length.However, noticing that the value of i -j only ranges from zero to the sequence length, we show a simple computation procedure in Appendix B, which reduces the cost to be linear w.r.t. the sequence length.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11805555555555555,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "387e516e-c7af-57c8-87a7-5d79bb247859",
+      "score": 31.747332,
+      "chunk_id": "1901.02860::s001::introduction::c000",
+      "document_id": "1901.02860",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 901,
+      "overlap_prev_tokens": 0,
+      "text": "Language modeling is among the important problems that require modeling long-term dependency, with successful applications such as unsupervised pretraining (Dai and Le, 2015;Peters et al., 2018;Radford et al., 2018;Devlin et al., 2018).However, it has been a challenge to equip neural networks with the capability to model long-term dependency in sequential data.Recurrent neural networks (RNNs), in particular Long Short-Term Memory (LSTM) networks (Hochreiter and Schmidhuber, 1997), have been a standard solution to language modeling and obtained strong results on multiple benchmarks.Despite the wide adaption, RNNs are difficult to optimize due to gradient vanishing and explosion (Hochreiter et al., 2001), and the introduction of gating in LSTMs and the gradient clipping technique (Graves, 2013) might not be sufficient to fully address this issue.Empirically, previous work has found that LSTM language models use 200 context words on average (Khandelwal et al., 2018), indicating room for further improvement. On the other hand, the direct connections between long-distance word pairs baked in attention mechanisms might ease optimization and enable the learning of long-term dependency (Bahdanau et al., 2014;Vaswani et al., 2017).Recently, Al-Rfou et al. (2018) designed a set of auxiliary losses to train deep Transformer networks for character-level language modeling, which outperform LSTMs by a large margin.Despite the success, the LM training in Al-Rfou et al. (2018) is performed on separated fixed-length segments of a few hundred characters, without any information flow across segments.As a consequence of the fixed context length, the model cannot capture any longer-term dependency beyond the predefined context length.In addition, the fixed-length segments are created by selecting a consecutive chunk of symbols without respecting the sentence or any other semantic boundary.Hence, the model lacks necessary contextual information needed to well predict the first few symbols, leading to inefficient optimization and inferior performance.We refer to this problem as context fragmentation. To address the aforementioned limitations of fixed-length contexts, we propose a new architecture called Transformer-XL (meaning extra long).We introduce the notion of recurrence into our arXiv:1901.02860v3 [cs.LG] 2 Jun 2019 deep self-attention network.In particular, instead of computing the hidden states from scratch for each new segment, we reuse the hidden states obtained in previous segments.The reused hidden states serve as memory for the current segment, which builds up a recurrent connection between the segments.As a result, modeling very longterm dependency becomes possible because information can be propagated through the recurrent connections.Meanwhile, passing information from the previous segment can also resolve the problem of context fragmentation.More importantly, we show the necessity of using relative positional encodings rather than absolute ones, in order to enable state reuse without causing temporal confusion.Hence, as an additional technical contribution, we introduce a simple but more effective relative positional encoding formulation that generalizes to attention lengths longer than the one observed during training. Transformer-XL obtained strong results on five datasets, varying from word-level to characterlevel language modeling.Transformer-XL is also able to generate relatively coherent long text articles with thousands of tokens (see Appendix E), trained on only 100M tokens. Our main technical contributions include introducing the notion of recurrence in a purely selfattentive model and deriving a novel positional encoding scheme.These two techniques form a complete set of solutions, as any one of them alone does not address the issue of fixed-length contexts.Transformer-XL is the first self-attention model that achieves substantially better results than RNNs on both character-level and word-level language modeling.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11437908496732026,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "1ccb8aa3-dc16-54ff-af0e-02887f55da7a",
+      "score": 31.879265,
+      "chunk_id": "1901.02860::s008::ablation-study::c000",
+      "document_id": "1901.02860",
+      "section_title": "Ablation Study",
+      "section_index": 8,
+      "chunk_index": 0,
+      "token_count": 660,
+      "overlap_prev_tokens": 0,
+      "text": "We conduct two sets of ablation studies to examine the effects of two proposed techniques used in Transformer-XL: the recurrence mechanism and the new positional encoding scheme. The first study is performed on WikiText-103, which requires modeling long-term dependency.The results are reported in Table 6.Among the compared encoding schemes, Shaw et al. ( 2018) is relative, while Vaswani et al. (2017) and Al-Rfou et al. ( 2018) are absolute.\"Full\" and \"half\" losses refer to applying a cross entropy loss to all or the recent half positions in the segment.We found that absolute encodings only work well with half losses because half losses exclude positions with very short attention lengths during training for better generalization.Table 6 shows that both the recurrence mechanism and our encoding scheme are necessary to achieve the best performance, as well as generalizing to longer attention sequences during evaluation time.Although the backpropagation length during training is only 128, with the two techniques the attention length can be increased to 640 at test time.In the standard setting with 151M parameters, the perplexity decreases as the attention length increases. Since the recurrence mechanism costs additional memory, we also compare Transformer-XL with baselines under the same GPU memory constraints.As shown in Table 10 in Appendix A, despite using a shorter backpropagation length, Transformer-XL remains superior to the baselines. The second study targets at isolating the effects of resolving the context fragmentation problem from the benefit of capturing longer context length.In order to achieve this goal, we deliberately choose a dataset that does not require longterm dependency, so that any improvement from establishing the recurrence can be attributed to solving the context fragmentation.Specifically, we perform this controlled experiment on the One Billion Word dataset, which can only benefit from removing the context fragmentation.We train a 20-layer Transformer-XL with ∼0.3B parameters for 400K steps.As shown in Table 7, using segment-level recurrence substantially improves performance even when long-term dependency is not needed, which is consistent with our previous discussion that the recurrence mechanism resolves the context fragmentation problem.Moreover, our relative positional encodings is also superior to Shaw et al. (2018) on short sequences.Khandelwal et al. (2018) proposed a method to evaluate the Effective Context Length (ECL) of a sequence model.ECL is the longest length to which increasing the context span would lead to a gain more than a threshold.However, ECL ignores the fact that it is harder to get improvement when a model already achieves a lower perplexity using only a shorter context, and thus it is not suitable for fair comparison among multiple models.We instead propose a new metric Table 9: Slowdown in terms of running time during evaluation.Evaluation is based on per-token time on one GPU.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1125,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "47ed6497-ec91-53c6-b2e0-fd477509b41c",
+      "score": 25.125263,
+      "chunk_id": "1706.03762::s011::positional-encoding::c000",
+      "document_id": "1706.03762",
+      "section_title": "Positional Encoding",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 352,
+      "overlap_prev_tokens": 0,
+      "text": "Since our model contains no recurrence and no convolution, in order for the model to make use of the order of the sequence, we must inject some information about the relative or absolute position of the tokens in the sequence.To this end, we add \"positional encodings\" to the input embeddings at the bottoms of the encoder and decoder stacks.The positional encodings have the same dimension d model as the embeddings, so that the two can be summed.There are many choices of positional encodings, learned and fixed [9]. In this work, we use sine and cosine functions of different frequencies: P E (pos,2i) = sin(pos/10000 2i/dmodel ) P E (pos,2i+1) = cos(pos/10000 2i/dmodel ) where pos is the position and i is the dimension.That is, each dimension of the positional encoding corresponds to a sinusoid.The wavelengths form a geometric progression from 2π to 10000 • 2π.We chose this function because we hypothesized it would allow the model to easily learn to attend by relative positions, since for any fixed offset k, P E pos+k can be represented as a linear function of P E pos . We also experimented with using learned positional embeddings [9] instead, and found that the two versions produced nearly identical results (see Table 3 row (E)).We chose the sinusoidal version because it may allow the model to extrapolate to sequence lengths longer than the ones encountered during training.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10882352941176471,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "b10946c7-db1d-5db2-9e1c-97949c8d333d",
+      "score": 26.766626,
+      "chunk_id": "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+      "document_id": "1901.02860",
+      "section_title": "Segment-Level Recurrence with State Reuse",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 1061,
+      "overlap_prev_tokens": 0,
+      "text": "To address the limitations of using a fixed-length context, we propose to introduce a recurrence mechanism to the Transformer architecture.During training, the hidden state sequence computed for the previous segment is fixed and cached to be reused as an extended context when the model processes the next new segment, as shown in Fig. 2a.Although the gradient still remains within a segment, this additional input allows the network to exploit information in the history, leading to an ability of modeling longer-term dependency and avoiding context fragmentation.Formally, let the two consecutive segments of length L be s τ = [x τ,1 , • • • , x τ,L ] and s τ +1 = [x τ +1,1 , • • • , x τ +1,L ] respectively.Denoting the n-th layer hidden state sequence produced for the τ -th segment s τ by h n τ ∈ R L×d , where d is the hidden dimension.Then, the n-th layer hidden state for segment s τ +1 is produced (schematically) as follows, h n-1 τ +1 = SG(h n-1 τ ) • h n-1 τ +1 , q n τ +1 , k n τ +1 , v n τ +1 = h n-1 τ +1 W q , h n-1 τ +1 W k , h n-1 τ +1 W v , h n τ +1 = Transformer-Layer (q n τ +1 , k n τ +1 , v n τ +1 ) . where the function SG(•) stands for stop-gradient, the notation [h u • h v ] indicates the concatenation of two hidden sequences along the length dimension, and W • denotes model parameters.Compared to the standard Transformer, the critical difference lies in that the key k n τ +1 and value v n τ +1 are conditioned on the extended context h n-1 τ +1 and hence h n-1 τ cached from the previous segment.We emphasize this particular design by the green paths in Fig. 2a. With this recurrence mechanism applied to every two consecutive segments of a corpus, it essentially creates a segment-level recurrence in the hidden states.As a result, the effective context being utilized can go way beyond just two segments.However, notice that the recurrent dependency between h n τ +1 and h n-1 τ shifts one layer downwards x1 x2 x4 x3 x8 x5 x6 x7 New Segment x12 x9 x10 x11 Fixed (No Grad) x1 x2 x4 x3 x8 x5 x6 x7 Fixed (No Grad) New Segment (a) Training phase.x1 x2 x4 x3 x8 x5 x6 x7 x12 x9 x10 x11 Extended Context (b) Evaluation phase.per-segment, which differs from the same-layer recurrence in conventional RNN-LMs.Consequently, the largest possible dependency length grows linearly w.r.t. the number of layers as well as the segment length, i.e., O(N × L), as visualized by the shaded area in Fig. 2b.This is analogous to truncated BPTT (Mikolov et al., 2010), a technique developed for training RNN-LMs.However, different from truncated BPTT, our method caches a sequence of hidden states instead of the last one, and should be applied together with the relative positional encoding technique described in Section 3.3.Besides achieving extra long context and resolving fragmentation, another benefit that comes with the recurrence scheme is significantly faster evaluation.Specifically, during evaluation, the representations from the previous segments can be reused instead of being computed from scratch as in the case of the vanilla model.In our experiments on enwiki8, Transformer-XL is up to 1,800+ times faster than the vanilla model during evaluation (see Section 4). Finally, notice that the recurrence scheme does not need to be restricted to only the previous segment.In theory, we can cache as many previous segments as the GPU memory allows, and reuse all of them as the extra context when processing the current segment.Thus, we can cache a predefined length-M old hidden states spanning (possibly) multiple segments, and refer to them as the memory m n τ ∈ R M ×d , due to a clear connection to the memory augmented neural networks (Graves et al., 2014;Weston et al., 2014).In our experiments, we set M equal to the segment length during training, and increase it by multiple times during evaluation.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10526315789473684,
+      "rank": 5,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1901.02860::s000::abstract::c000",
+      "score": 0.59087753,
+      "document_id": "1901.02860",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1901.02860::s009::relative-effective-context-length::c000",
+      "score": 0.5897363,
+      "document_id": "1901.02860",
+      "section_title": "Relative Effective Context Length",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s004::encoder-and-decoder-stacks::c000",
+      "score": 0.57318187,
+      "document_id": "1706.03762",
+      "section_title": "Encoder and Decoder Stacks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1901.02860::s004::vanilla-transformer-language-models::c000",
+      "score": 0.56740177,
+      "document_id": "1901.02860",
+      "section_title": "Vanilla Transformer Language Models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s003::model::c000",
+      "score": 0.55894065,
+      "document_id": "1910.10683",
+      "section_title": "Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s010::embeddings-and-softmax::c000",
+      "score": 0.5542986,
+      "document_id": "1706.03762",
+      "section_title": "Embeddings and Softmax",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.01613::s007::rotary-positional-embeddings::c000",
+      "score": 0.5499246,
+      "document_id": "2402.01613",
+      "section_title": "Rotary Positional Embeddings",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s017::language-model::c000",
+      "score": 0.54828584,
+      "document_id": "1910.10683",
+      "section_title": "Language model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s003::transformer-based-large-language-models::c000",
+      "score": 0.5467411,
+      "document_id": "2309.06180",
+      "section_title": "Transformer-Based Large Language Models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s001::introduction::c000",
+      "score": 0.54064614,
+      "document_id": "1706.03762",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s009::position-wise-feed-forward-networks::c000",
+      "score": 0.5374937,
+      "document_id": "1706.03762",
+      "section_title": "Position-wise Feed-Forward Networks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s056::d-18-wmt-english-to-romanian::c002",
+      "score": 0.53278863,
+      "document_id": "1910.10683",
+      "section_title": "D.18 WMT English to Romanian",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s003::model-architecture::c000",
+      "score": 0.52869344,
+      "document_id": "1706.03762",
+      "section_title": "Model Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s002::background::c000",
+      "score": 0.52468884,
+      "document_id": "1706.03762",
+      "section_title": "Background",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1901.02860::s012::b-efficient-computation-of-the-attention-with-relative-positional-embedding::c000",
+      "score": 0.5204402,
+      "document_id": "1901.02860",
+      "section_title": "B Efficient Computation of the Attention with Relative Positional Embedding",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 20,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1901.02860::s001::introduction::c000",
+      "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+      "1901.02860::s006::relative-positional-encodings::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 20,
+    "precision": 0.15,
+    "recall": 1.0,
+    "f1": 0.2608695652173913,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.0177825608059994
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.15,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.0177825608059994,
+    "chunk_f1_at_30": 0.2608695652173913
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "140eaa303265cacbec031044e77a49b61f674f09f7f8d5dc11780efc0e2a4ee5",
+  "checkpoint_status": "complete"
+}

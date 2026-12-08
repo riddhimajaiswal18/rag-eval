@@ -1,0 +1,585 @@
+{
+  "query_identifier": "cross_179",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_179 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Improving a reranker should improve which retrieval metric, and how can it be measured?",
+  "gold_chunk_ids": [
+    "2210.10634::s000::abstract::c000",
+    "2210.10634::s004::training::c000",
+    "2210.10634::s007::results::c000",
+    "2408.08067::s009::retriever-metrics::c000"
+  ],
+  "golden_chunk_count": 4,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "4dcb547a-4f68-56b7-8f13-3df7f8a5c95a",
+        "score": 19.455086,
+        "chunk_id": "2004.13969::s012::case-study-the-goods-and-the-new-challenges::c000",
+        "document_id": "2004.13969",
+        "section_title": "Case Study: The Goods and the new Challenges",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 611,
+        "overlap_prev_tokens": 0,
+        "text": "In this section, we take a more in-depth look into clear through case studies.We first examine how BM25 ranking changes after being complemented by the dense embedding retrieval in clear, then turn to investigate why the lower part of clear's candidates are challenging for BERT rerankers.Table 4: Challenging non-relevant documents retrieved only by clear, not by BM25, through semantic matching.We show in clear initial candidate list ranking as well as after BERT reranking. In Table 3, we show three example queries to which the clear brings huge retrieval performance improvement.We see that in all three queries, critical query terms, weather, government and jabodatek, have no exact match in the relevant document, leading to failures in exact match only BM25 system.clear solves this problem, complementing exact matching with high-level semantic matching.As a result, \"weather\" can match with document content \"sunny, rain, wind\" and \"government\" with document content \"attorny, law clerk\".In the third query, spelling mismatch between query term \"jabodatek\" and document term \"Jabodetabek\" is also handled. While clear improves relevant documents' rankings in the candidate list, it also brings in new forms of non-relevant documents that are not retrieved by lexical retrievers like BM25, and affects downstream rerankers.In Table 4, we show three queries and three corresponding false positive documents retrieved by clear, which are not retrieved by BM25.Unlike in BM25, where false positives mostly share surface text similarity with the query, in the case of clear, the false positives can be documents that are topically related but not relevant.In the first two queries, clear mistakenly performs soft spell matches, while in the third one critical concept \"thai people\" is ignored. Such retrieval mistakes further affect the performance of downstream BERT reranker.As BERT also performs semantic level matching without explicit exact token matching to ground, the rerankers can amplify such semantically related only mistakes.As can be seen in Table 4, those false positive documents reside in the middle or at the bottom of the full candidate list of clear.With BERT reranker, however, their rankings go to the top.In general, clear goes beyond exact lexical matching to rely on semantic level matching.While improving initial retrieval, it also inevitably brings in semantically related false positives.Such false positives are inherently more challenging for state-of-the-art neural reranker and require more robust and discriminative rerankers.We believe this also creates new challenges for future research to improve neural rerankers.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "a2c8c5af-7e37-55f7-a8aa-a6785e69bded",
+        "score": 17.960001,
+        "chunk_id": "2004.13969::s007::experimental-methodology::c000",
+        "document_id": "2004.13969",
+        "section_title": "Experimental Methodology",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 1288,
+        "overlap_prev_tokens": 0,
+        "text": "Dataset and Metrics We use the MS MARCO passage ranking dataset [27], a widely-used ad-hoc retrieval benchmark with 8.8 millions passages.The training set contains 0.5 million pairs of queries and relevant passages, where each query on average has one relevant passagefoot_0 .We used two evaluation query sets with different characteristics: -MS MARCO Dev Queries is the MS MARCO dataset's official dev set, which has been widely used in prior research [28,8].It has 6,980 queries.Most of the queries have only 1 document judged relevant; the labels are binary.MRR@10 is used to evaluate the performance on this query set following [27]. We also report the Recall of the top 1,000 retrieved (R@1k), an important metric for first-stage retrieval.-TREC2019 DL Queries is the official evaluation query set used in the TREC 2019 Deep Learning Track shared task [6].It contains 43 queries that are manually judged by NIST assessors with 4-level relevance labels, allowing us to understand the models' behavior on queries with multiple, graded relevance judgments (on average 94 relevant documents per query).NDCG@10, MAP@1k and R@1k are used to evaluate this query set's accuracy, following the shared task. Compared Systems We compare clear retrieval with several first-stage lexical retrieval systems that adopt different techniques such as traditional BM25, deep learning augmented index and/or pseudo relevance feedback. -BM25 [32]: A widely-used off-the-shelf lexical-based retrieval baseline. -DeepCT [8]: A state-of-the-art first-stage neural retrieval model.It uses BERT to estimate term importance based on context; in turn these contextaware term weights are used by BM25 to replace tf in Equation 1. -BM25+RM3: RM3 [20] is a popular query expansion technique.It adds related terms to the query to compensate for the vocabulary gap between queries and documents.BM25+RM3 has been proven to be strong [22]. -DeepCT+RM3: [7] shows that using DeepCT term weights with RM3 can further improve upon BM25+RM3. In addition, we also compare with an embedding only model, BERT-Siamese: This is a BERT-based embedding retrieval model without any explicit lexical matching signals, as described in subsection 3.2.Note that although BERT embedding retrieval models have been tested on several question-answering tasks [21,13,4], their effectiveness for ad hoc retrieval remains to be studied. Pipeline Systems To investigate how the introduction of clear will affect the final ranking in state-of-the-art pipeline systems, we introduce two pipeline setups. -BM25+BERT reranker: this is a state-of-the-art pipelined retrieval system.It uses BM25 for first-stage retrieval, and reranks the top candidates using a BERT reranker [28].Both the bert-base and the bert-large reranker provided by [28] are explored.Note that BERT rerankers use a very deep self-attentive architecture whose computation cost limits its usage to only the reranking stage.-clear+BERT reranker: a similar pipelined retrieval system that uses clear as the first-stage retreiever, followed by a BERT reranker (bert-base or bert-large reranker from [28]). Setup Lexical retrieval systems, including BM25, BM25+RM3, and deep lexical systems DeepCT and DeepCT+RM3, build upon Anserini [38].We set k 1 and b in BM25 and DeepCT using values recommended by [8], which has stronger performance than the default values.The hyper-parameters in RM3 are found through a simple parameter sweep using 2-fold cross-validation in terms of MRR@10 and NDCG@10; the hyper-parameters include the number of feedback documents and the number of feedback terms (both searched over {5, 10, • • • , 50}), and the feedback coefficient (searched over {0.1, 0.2, • • • , 0.9}). Our neural models were built on top of the HuggingFace [37] implementation of BERT.We initialized our models with bert-base-uncased, as our hardware did not allow fine-tuning bert-large models.For training, we use the 0.5M pairs of queries and relevant documents.At each training step, we randomly sample one negative document from the top 1,000 documents retrieved by BM25.We train our neural models for 8 epochs on one RTX 2080 Ti GPU; training more steps did not improve performance.We set ξ = 1 in Eq. 6.We fixed λ train = 0.1 in the experiments.For λ test , we searched over {0, 1, 0.2, • • • , 0.9} on 500 training queries, finding 0.5 to be the most robust.Models are trained using the Adam optimizer [17] with learning rate 2 × 10 -5 , and batch size 28.In pipelined systems, we use BERT rerankers released by Nogueira et al. [28].Statistical significance was tested using the permutation test with p < 0.05.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "d98533d2-02ff-5a82-8b02-222a24527584",
+        "score": 16.49279,
+        "chunk_id": "2312.10997::s027::b-rag-robustness::c000",
+        "document_id": "2312.10997",
+        "section_title": "B. RAG Robustness",
+        "section_index": 27,
+        "chunk_index": 0,
+        "token_count": 198,
+        "overlap_prev_tokens": 0,
+        "text": "The presence of noise or contradictory information during retrieval can detrimentally affect RAG's output quality.This situation is figuratively referred to as \"Misinformation can be worse than no information at all\".Improving RAG's resistance to such adversarial or counterfactual inputs is gaining research momentum and has become a key performance metric [48], [50], [82].Cuconasu et al. [54] analyze which type of documents should be retrieved, evaluate the relevance of the documents to the prompt, their position, and the number included in the context.The research findings reveal that including irrelevant documents can unexpectedly increase accuracy by over 30%, contradicting the initial assumption of reduced quality.These results underscore the importance of developing specialized strategies to integrate retrieval with language generation models, highlighting the need for further research and exploration into the robustness of RAG.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "07c3cc8b-7fe1-5e43-92f5-cce20e16b7e1",
+        "score": 16.463343,
+        "chunk_id": "2404.10981::s015::re-ranking::c000",
+        "document_id": "2404.10981",
+        "section_title": "Re-Ranking",
+        "section_index": 15,
+        "chunk_index": 0,
+        "token_count": 923,
+        "overlap_prev_tokens": 0,
+        "text": "As retrieval mechanisms often return a large number of potentially relevant documents, re-ranking methods are employed to reorder these documents, prioritizing those most likely to contribute meaningfully to the final output.By leveraging various strategies, including unsupervised techniques, supervised learning, and data augmentation, re-ranking aims to optimize the alignment between the retrieved content and the desired response, thereby improving the overall effectiveness of RAG systems [165]. Unsupervised Re-ranking.Unsupervised re-rankers do not rely on labeled data for training.They use strategies such as pointwise, listwise, or pairwise methods to rank documents based on LLM outputs without the need for supervised fine-tuning.For example, In-Context RALM [112] employs a zero-shot approach where an off-the-shelf language model is used to re-rank the top-k documents retrieved by a BM25 retriever.This process involves selecting the document that maximizes the likelihood of the generated text, effectively using the LM's semantic understanding to improve document relevance without requiring additional supervised training.The paper also explores training a dedicated re-ranker using self-supervised learning to further enhance the selection of relevant documents, demonstrating that training a re-ranker with domain-specific data can be more effective than zero-shot re-ranking. Supervised Re-ranking.Supervised re-rankers involve fine-tuning LLMs on specific ranking datasets.This category can be further divided into models like BERT that process query-document pairs to compute relevance scores, models like T5 that treat ranking as a generation task and use generated tokens to determine relevance, and models like RankLLaMA [95] that employ a prompt-based approach, focusing on the last token's representation for relevance calculation [165].For instance, the re-ranker in Re2G [40] is based on a BERT model trained on labeled data (such as MS MARCO) and fine-tuned to improve the relevance ranking of retrieved documents.FiD-Light [47] employs a supervised approach where the model is fine-tuned on specific datasets to learn how to re-rank passages effectively using source pointers during autoregressive text generation.The model uses a listwise auto-regressive re-ranking mechanism, trained to identify and re-rank relevant passages based on the output generated during the text generation process.GenRT [148] utilizes a combination of an encoder to capture global list-level features and a sequential decoder to reorder documents based on relevance.The model is trained to learn relevance scores through supervised learning, guided by labeled relevance data, ensuring that the most pertinent documents are prioritized in the final reranked list.Furthermore, ITER-RETGEN [121] proposes using a more capable re-ranker, which has access to model generations, to distill knowledge into a dense retriever.This knowledge distillation process optimizes the query encoder of the dense retriever, enabling it to better capture the semantic relevance of documents relative to the task input. Data Augmentation for Re-ranking.Data augmentation for re-rankers focuses on enhancing the training process by generating additional training data, such as pseudo-relevance labels, using LLMs.This data augmentation provides more varied training examples, which helps improve the performance of re-ranking models.For example, DKS-RAC [53] introduces methods like Dense Knowledge Similarity (DKS) and Retriever as Answer Classifier (RAC), which focus on improving the retrieval process by incorporating rich answer encodings.These methods involve generating additional training signals or utilizing enriched data representations to improve the retrieval and ranking of documents.Additionally, the PROMPTAGATOR [27] framework utilizes synthetic data generated through LLM-based query generation to enhance the training of the reranker.This data augmentation approach allows the re-ranker to refine candidate passages more effectively, using a cross-attention model trained on these additional examples to boost retrieval accuracy.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "521821f4-4311-5d72-9f33-1f5a4a1f2a8a",
+        "score": 15.882014,
+        "chunk_id": "2402.03216::s009::multi-lingual-retrieval::c000",
+        "document_id": "2402.03216",
+        "section_title": "Multi-Lingual Retrieval",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 915,
+        "overlap_prev_tokens": 0,
+        "text": "We evaluate the multi-lingual retrieval performance with MIRACL (Zhang et al., 2023c), which consists of ad-hoc retrieval tasks in 18 languages.Each task is made up of query and passage presented in the same language.Following the official benchmark, we evaluate our method using Pyserini (Lin et al., 2021), and use nDCG@10 as the primary evaluation metric (Recall@100 is also measured and reported in Appendix C.1).Specifically, for the dense method (denoted as Dense), we first use it to generate the embeddings of the corpus and then build the dense index for searching top-1000 candidates with Faiss.For the sparse method (denoted as Sparse), we first use it to generate the weights of the corpus and then build the sparse index for searching top-1000 candidates with Lucene.For the multi-vector method (denoted as Multi-vec), considering its heavy cost, we use it as reranker to re-rank the top-200 candidates from dense method.For the hybrid retrieval of dense method and sparse method (denoted as Dense+Sparse), we set w 1 = 1, w 2 = 0.3 and w 3 = 0 in equation( 1) to re-rank the union set of top-1000 candidates from Dense and top-1000 candidate from Sparse.For the hybrid retrieval of all three methods (denoted as All), we set w 1 = 1, w 2 = 0.3 and w 3 = 1 in equation( 1) to re-rank the top-200 candidates from Dense.We incorporate the following baselines in our experiment: the lexical retrieval method: BM25 (Robertson and Zaragoza, 2009); the dense retrieval methods: mDPR 3 (Zhang et al., 2023b), mContriever 4 (Izacard et al., 2022), mE5 large (Wang et al., 2022) and E5 mistral-7b (Wang et al., 2023).To make the BM25 and M3 more comparable, in the experiment, we use the same tokenizer as M3 (i.e., the tokenizer of XLM-Roberta) for BM25.Using the same vocabulary from XLM-Roberta can also ensure that both approaches have the same retrieval latency.The results of BM25 with different tokenizers are shown in Appendix C.2.We also make a comparison with Text-Embedding-3-Large(abbreviated as OpenAI-3), which was recently released by OpenAI 5 . We can make the following observations according to the experiment result in Table 1.Firstly, M3-Embedding already achieves a superior retrieval performance with only its dense retrieval functionality (Dense).It not only outperforms other baseline methods in the average performance, but also maintains a consistent empirical advantage in most of individual languages.Even compared with E5 mistral-7b , which leverages a much larger Mistral-7B model as the text encoder and specifically trained with English data, our method is able to produce a similar result in English and notably higher results in the other languages.Besides, the sparse retrieval functionality (Sparse) is also effectively trained by M3-Embedding, as it outper- Table 2: Cross-lingual retrieval performance on MKQA (measured by Recall@100). forms the typical BM25 methods in all languages.We can also observe the additional improvement from multi-vector retrieval, which relies on finegrained interactions between query and passage's embeddings to compute the relevance score.Finally, the collaboration of dense and sparse method (Dense+Sparse) leads to a further improvement over each individual method, and the collaboration of all three methods (All) brings forth the best performance.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2004.13969::s011::impacts-of-clear-on-reranking::c000",
+        "score": 0.64957124,
+        "document_id": "2004.13969",
+        "section_title": "Impacts of clear on Reranking"
+      },
+      {
+        "chunk_id": "2104.08663::s008::evaluation-metric::c000",
+        "score": 0.62169635,
+        "document_id": "2104.08663",
+        "section_title": "Evaluation Metric"
+      },
+      {
+        "chunk_id": "2104.08663::s004::re-ranking-based::c000",
+        "score": 0.6174816,
+        "document_id": "2104.08663",
+        "section_title": "Re-ranking-based"
+      },
+      {
+        "chunk_id": "2404.10981::s015::re-ranking::c000",
+        "score": 0.594072,
+        "document_id": "2404.10981",
+        "section_title": "Re-Ranking"
+      },
+      {
+        "chunk_id": "2504.14891::s011::precision-t-p-t-p-fp::c000",
+        "score": 0.5896236,
+        "document_id": "2504.14891",
+        "section_title": "Precision = T P T P + FP"
+      },
+      {
+        "chunk_id": "2404.10981::s008::2-2-3::c000",
+        "score": 0.58664566,
+        "document_id": "2404.10981",
+        "section_title": "2.2.3"
+      },
+      {
+        "chunk_id": "2504.14891::s008::ir-related-metrics::c000",
+        "score": 0.58583355,
+        "document_id": "2504.14891",
+        "section_title": "IR-related Metrics"
+      },
+      {
+        "chunk_id": "2004.13969::s008::results-and-discussion::c000",
+        "score": 0.584905,
+        "document_id": "2004.13969",
+        "section_title": "Results and Discussion"
+      },
+      {
+        "chunk_id": "2404.10981::s020::retrieval-based-aspect::c000",
+        "score": 0.58255935,
+        "document_id": "2404.10981",
+        "section_title": "Retrieval-based Aspect"
+      },
+      {
+        "chunk_id": "2408.08067::s007::ragchecker-metrics::c000",
+        "score": 0.5800208,
+        "document_id": "2408.08067",
+        "section_title": "RAGCHECKER Metrics"
+      },
+      {
+        "chunk_id": "2408.08067::s009::retriever-metrics::c000",
+        "score": 0.57503974,
+        "document_id": "2408.08067",
+        "section_title": "Retriever Metrics"
+      },
+      {
+        "chunk_id": "2212.09146::s016::evaluation-metrics::c000",
+        "score": 0.57383794,
+        "document_id": "2212.09146",
+        "section_title": "Evaluation Metrics"
+      },
+      {
+        "chunk_id": "2004.13969::s012::case-study-the-goods-and-the-new-challenges::c000",
+        "score": 0.5722612,
+        "document_id": "2004.13969",
+        "section_title": "Case Study: The Goods and the new Challenges"
+      },
+      {
+        "chunk_id": "2210.10634::s005::evaluation::c000",
+        "score": 0.5692521,
+        "document_id": "2210.10634",
+        "section_title": "Evaluation"
+      },
+      {
+        "chunk_id": "2408.08067::s016::suggestions-to-rag-builders::c000",
+        "score": 0.56773025,
+        "document_id": "2408.08067",
+        "section_title": "Suggestions to RAG Builders"
+      },
+      {
+        "chunk_id": "2401.15884::s016::accuracy-of-the-retrieval-evaluator::c000",
+        "score": 0.5655165,
+        "document_id": "2401.15884",
+        "section_title": "Accuracy of the Retrieval Evaluator"
+      },
+      {
+        "chunk_id": "2004.12832::s014::end-to-end-top-k-retrieval::c000",
+        "score": 0.56290925,
+        "document_id": "2004.12832",
+        "section_title": "End-to-end Top-k Retrieval"
+      },
+      {
+        "chunk_id": "2005.11401::s017::additional-results::c000",
+        "score": 0.5604337,
+        "document_id": "2005.11401",
+        "section_title": "Additional Results"
+      },
+      {
+        "chunk_id": "2408.08067::s008::overall-metrics::c000",
+        "score": 0.5601102,
+        "document_id": "2408.08067",
+        "section_title": "Overall Metrics"
+      },
+      {
+        "chunk_id": "2004.13969::s007::experimental-methodology::c000",
+        "score": 0.55943924,
+        "document_id": "2004.13969",
+        "section_title": "Experimental Methodology"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2408.08067::s009::retriever-metrics::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 20,
+      "precision": 0.05,
+      "recall": 0.25,
+      "f1": 0.08333333333333334,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "2408.08067::s009::retriever-metrics::c000"
+    ],
+    "golden_missed": [
+      "2210.10634::s000::abstract::c000",
+      "2210.10634::s004::training::c000",
+      "2210.10634::s007::results::c000"
+    ],
+    "recall": 0.25,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "07c3cc8b-7fe1-5e43-92f5-cce20e16b7e1",
+      "score": 16.463343,
+      "chunk_id": "2404.10981::s015::re-ranking::c000",
+      "document_id": "2404.10981",
+      "section_title": "Re-Ranking",
+      "section_index": 15,
+      "chunk_index": 0,
+      "token_count": 923,
+      "overlap_prev_tokens": 0,
+      "text": "As retrieval mechanisms often return a large number of potentially relevant documents, re-ranking methods are employed to reorder these documents, prioritizing those most likely to contribute meaningfully to the final output.By leveraging various strategies, including unsupervised techniques, supervised learning, and data augmentation, re-ranking aims to optimize the alignment between the retrieved content and the desired response, thereby improving the overall effectiveness of RAG systems [165]. Unsupervised Re-ranking.Unsupervised re-rankers do not rely on labeled data for training.They use strategies such as pointwise, listwise, or pairwise methods to rank documents based on LLM outputs without the need for supervised fine-tuning.For example, In-Context RALM [112] employs a zero-shot approach where an off-the-shelf language model is used to re-rank the top-k documents retrieved by a BM25 retriever.This process involves selecting the document that maximizes the likelihood of the generated text, effectively using the LM's semantic understanding to improve document relevance without requiring additional supervised training.The paper also explores training a dedicated re-ranker using self-supervised learning to further enhance the selection of relevant documents, demonstrating that training a re-ranker with domain-specific data can be more effective than zero-shot re-ranking. Supervised Re-ranking.Supervised re-rankers involve fine-tuning LLMs on specific ranking datasets.This category can be further divided into models like BERT that process query-document pairs to compute relevance scores, models like T5 that treat ranking as a generation task and use generated tokens to determine relevance, and models like RankLLaMA [95] that employ a prompt-based approach, focusing on the last token's representation for relevance calculation [165].For instance, the re-ranker in Re2G [40] is based on a BERT model trained on labeled data (such as MS MARCO) and fine-tuned to improve the relevance ranking of retrieved documents.FiD-Light [47] employs a supervised approach where the model is fine-tuned on specific datasets to learn how to re-rank passages effectively using source pointers during autoregressive text generation.The model uses a listwise auto-regressive re-ranking mechanism, trained to identify and re-rank relevant passages based on the output generated during the text generation process.GenRT [148] utilizes a combination of an encoder to capture global list-level features and a sequential decoder to reorder documents based on relevance.The model is trained to learn relevance scores through supervised learning, guided by labeled relevance data, ensuring that the most pertinent documents are prioritized in the final reranked list.Furthermore, ITER-RETGEN [121] proposes using a more capable re-ranker, which has access to model generations, to distill knowledge into a dense retriever.This knowledge distillation process optimizes the query encoder of the dense retriever, enabling it to better capture the semantic relevance of documents relative to the task input. Data Augmentation for Re-ranking.Data augmentation for re-rankers focuses on enhancing the training process by generating additional training data, such as pseudo-relevance labels, using LLMs.This data augmentation provides more varied training examples, which helps improve the performance of re-ranking models.For example, DKS-RAC [53] introduces methods like Dense Knowledge Similarity (DKS) and Retriever as Answer Classifier (RAC), which focus on improving the retrieval process by incorporating rich answer encodings.These methods involve generating additional training signals or utilizing enriched data representations to improve the retrieval and ranking of documents.Additionally, the PROMPTAGATOR [27] framework utilizes synthetic data generated through LLM-based query generation to enhance the training of the reranker.This data augmentation approach allows the re-ranker to refine candidate passages more effectively, using a cross-attention model trained on these additional examples to boost retrieval accuracy.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10526315789473684,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "4dcb547a-4f68-56b7-8f13-3df7f8a5c95a",
+      "score": 19.455086,
+      "chunk_id": "2004.13969::s012::case-study-the-goods-and-the-new-challenges::c000",
+      "document_id": "2004.13969",
+      "section_title": "Case Study: The Goods and the new Challenges",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 611,
+      "overlap_prev_tokens": 0,
+      "text": "In this section, we take a more in-depth look into clear through case studies.We first examine how BM25 ranking changes after being complemented by the dense embedding retrieval in clear, then turn to investigate why the lower part of clear's candidates are challenging for BERT rerankers.Table 4: Challenging non-relevant documents retrieved only by clear, not by BM25, through semantic matching.We show in clear initial candidate list ranking as well as after BERT reranking. In Table 3, we show three example queries to which the clear brings huge retrieval performance improvement.We see that in all three queries, critical query terms, weather, government and jabodatek, have no exact match in the relevant document, leading to failures in exact match only BM25 system.clear solves this problem, complementing exact matching with high-level semantic matching.As a result, \"weather\" can match with document content \"sunny, rain, wind\" and \"government\" with document content \"attorny, law clerk\".In the third query, spelling mismatch between query term \"jabodatek\" and document term \"Jabodetabek\" is also handled. While clear improves relevant documents' rankings in the candidate list, it also brings in new forms of non-relevant documents that are not retrieved by lexical retrievers like BM25, and affects downstream rerankers.In Table 4, we show three queries and three corresponding false positive documents retrieved by clear, which are not retrieved by BM25.Unlike in BM25, where false positives mostly share surface text similarity with the query, in the case of clear, the false positives can be documents that are topically related but not relevant.In the first two queries, clear mistakenly performs soft spell matches, while in the third one critical concept \"thai people\" is ignored. Such retrieval mistakes further affect the performance of downstream BERT reranker.As BERT also performs semantic level matching without explicit exact token matching to ground, the rerankers can amplify such semantically related only mistakes.As can be seen in Table 4, those false positive documents reside in the middle or at the bottom of the full candidate list of clear.With BERT reranker, however, their rankings go to the top.In general, clear goes beyond exact lexical matching to rely on semantic level matching.While improving initial retrieval, it also inevitably brings in semantically related false positives.Such false positives are inherently more challenging for state-of-the-art neural reranker and require more robust and discriminative rerankers.We believe this also creates new challenges for future research to improve neural rerankers.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09821428571428571,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "a2c8c5af-7e37-55f7-a8aa-a6785e69bded",
+      "score": 17.960001,
+      "chunk_id": "2004.13969::s007::experimental-methodology::c000",
+      "document_id": "2004.13969",
+      "section_title": "Experimental Methodology",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 1288,
+      "overlap_prev_tokens": 0,
+      "text": "Dataset and Metrics We use the MS MARCO passage ranking dataset [27], a widely-used ad-hoc retrieval benchmark with 8.8 millions passages.The training set contains 0.5 million pairs of queries and relevant passages, where each query on average has one relevant passagefoot_0 .We used two evaluation query sets with different characteristics: -MS MARCO Dev Queries is the MS MARCO dataset's official dev set, which has been widely used in prior research [28,8].It has 6,980 queries.Most of the queries have only 1 document judged relevant; the labels are binary.MRR@10 is used to evaluate the performance on this query set following [27]. We also report the Recall of the top 1,000 retrieved (R@1k), an important metric for first-stage retrieval.-TREC2019 DL Queries is the official evaluation query set used in the TREC 2019 Deep Learning Track shared task [6].It contains 43 queries that are manually judged by NIST assessors with 4-level relevance labels, allowing us to understand the models' behavior on queries with multiple, graded relevance judgments (on average 94 relevant documents per query).NDCG@10, MAP@1k and R@1k are used to evaluate this query set's accuracy, following the shared task. Compared Systems We compare clear retrieval with several first-stage lexical retrieval systems that adopt different techniques such as traditional BM25, deep learning augmented index and/or pseudo relevance feedback. -BM25 [32]: A widely-used off-the-shelf lexical-based retrieval baseline. -DeepCT [8]: A state-of-the-art first-stage neural retrieval model.It uses BERT to estimate term importance based on context; in turn these contextaware term weights are used by BM25 to replace tf in Equation 1. -BM25+RM3: RM3 [20] is a popular query expansion technique.It adds related terms to the query to compensate for the vocabulary gap between queries and documents.BM25+RM3 has been proven to be strong [22]. -DeepCT+RM3: [7] shows that using DeepCT term weights with RM3 can further improve upon BM25+RM3. In addition, we also compare with an embedding only model, BERT-Siamese: This is a BERT-based embedding retrieval model without any explicit lexical matching signals, as described in subsection 3.2.Note that although BERT embedding retrieval models have been tested on several question-answering tasks [21,13,4], their effectiveness for ad hoc retrieval remains to be studied. Pipeline Systems To investigate how the introduction of clear will affect the final ranking in state-of-the-art pipeline systems, we introduce two pipeline setups. -BM25+BERT reranker: this is a state-of-the-art pipelined retrieval system.It uses BM25 for first-stage retrieval, and reranks the top candidates using a BERT reranker [28].Both the bert-base and the bert-large reranker provided by [28] are explored.Note that BERT rerankers use a very deep self-attentive architecture whose computation cost limits its usage to only the reranking stage.-clear+BERT reranker: a similar pipelined retrieval system that uses clear as the first-stage retreiever, followed by a BERT reranker (bert-base or bert-large reranker from [28]). Setup Lexical retrieval systems, including BM25, BM25+RM3, and deep lexical systems DeepCT and DeepCT+RM3, build upon Anserini [38].We set k 1 and b in BM25 and DeepCT using values recommended by [8], which has stronger performance than the default values.The hyper-parameters in RM3 are found through a simple parameter sweep using 2-fold cross-validation in terms of MRR@10 and NDCG@10; the hyper-parameters include the number of feedback documents and the number of feedback terms (both searched over {5, 10, • • • , 50}), and the feedback coefficient (searched over {0.1, 0.2, • • • , 0.9}). Our neural models were built on top of the HuggingFace [37] implementation of BERT.We initialized our models with bert-base-uncased, as our hardware did not allow fine-tuning bert-large models.For training, we use the 0.5M pairs of queries and relevant documents.At each training step, we randomly sample one negative document from the top 1,000 documents retrieved by BM25.We train our neural models for 8 epochs on one RTX 2080 Ti GPU; training more steps did not improve performance.We set ξ = 1 in Eq. 6.We fixed λ train = 0.1 in the experiments.For λ test , we searched over {0, 1, 0.2, • • • , 0.9} on 500 training queries, finding 0.5 to be the most robust.Models are trained using the Adam optimizer [17] with learning rate 2 × 10 -5 , and batch size 28.In pipelined systems, we use BERT rerankers released by Nogueira et al. [28].Statistical significance was tested using the permutation test with p < 0.05.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08739495798319327,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s011::impacts-of-clear-on-reranking::c000",
+      "score": 0.64957124,
+      "document_id": "2004.13969",
+      "section_title": "Impacts of clear on Reranking",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08663::s008::evaluation-metric::c000",
+      "score": 0.62169635,
+      "document_id": "2104.08663",
+      "section_title": "Evaluation Metric",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "d98533d2-02ff-5a82-8b02-222a24527584",
+      "score": 16.49279,
+      "chunk_id": "2312.10997::s027::b-rag-robustness::c000",
+      "document_id": "2312.10997",
+      "section_title": "B. RAG Robustness",
+      "section_index": 27,
+      "chunk_index": 0,
+      "token_count": 198,
+      "overlap_prev_tokens": 0,
+      "text": "The presence of noise or contradictory information during retrieval can detrimentally affect RAG's output quality.This situation is figuratively referred to as \"Misinformation can be worse than no information at all\".Improving RAG's resistance to such adversarial or counterfactual inputs is gaining research momentum and has become a key performance metric [48], [50], [82].Cuconasu et al. [54] analyze which type of documents should be retrieved, evaluate the relevance of the documents to the prompt, their position, and the number included in the context.The research findings reveal that including irrelevant documents can unexpectedly increase accuracy by over 30%, contradicting the initial assumption of reduced quality.These results underscore the importance of developing specialized strategies to integrate retrieval with language generation models, highlighting the need for further research and exploration into the robustness of RAG.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08663::s004::re-ranking-based::c000",
+      "score": 0.6174816,
+      "document_id": "2104.08663",
+      "section_title": "Re-ranking-based",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "id": "521821f4-4311-5d72-9f33-1f5a4a1f2a8a",
+      "score": 15.882014,
+      "chunk_id": "2402.03216::s009::multi-lingual-retrieval::c000",
+      "document_id": "2402.03216",
+      "section_title": "Multi-Lingual Retrieval",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 915,
+      "overlap_prev_tokens": 0,
+      "text": "We evaluate the multi-lingual retrieval performance with MIRACL (Zhang et al., 2023c), which consists of ad-hoc retrieval tasks in 18 languages.Each task is made up of query and passage presented in the same language.Following the official benchmark, we evaluate our method using Pyserini (Lin et al., 2021), and use nDCG@10 as the primary evaluation metric (Recall@100 is also measured and reported in Appendix C.1).Specifically, for the dense method (denoted as Dense), we first use it to generate the embeddings of the corpus and then build the dense index for searching top-1000 candidates with Faiss.For the sparse method (denoted as Sparse), we first use it to generate the weights of the corpus and then build the sparse index for searching top-1000 candidates with Lucene.For the multi-vector method (denoted as Multi-vec), considering its heavy cost, we use it as reranker to re-rank the top-200 candidates from dense method.For the hybrid retrieval of dense method and sparse method (denoted as Dense+Sparse), we set w 1 = 1, w 2 = 0.3 and w 3 = 0 in equation( 1) to re-rank the union set of top-1000 candidates from Dense and top-1000 candidate from Sparse.For the hybrid retrieval of all three methods (denoted as All), we set w 1 = 1, w 2 = 0.3 and w 3 = 1 in equation( 1) to re-rank the top-200 candidates from Dense.We incorporate the following baselines in our experiment: the lexical retrieval method: BM25 (Robertson and Zaragoza, 2009); the dense retrieval methods: mDPR 3 (Zhang et al., 2023b), mContriever 4 (Izacard et al., 2022), mE5 large (Wang et al., 2022) and E5 mistral-7b (Wang et al., 2023).To make the BM25 and M3 more comparable, in the experiment, we use the same tokenizer as M3 (i.e., the tokenizer of XLM-Roberta) for BM25.Using the same vocabulary from XLM-Roberta can also ensure that both approaches have the same retrieval latency.The results of BM25 with different tokenizers are shown in Appendix C.2.We also make a comparison with Text-Embedding-3-Large(abbreviated as OpenAI-3), which was recently released by OpenAI 5 . We can make the following observations according to the experiment result in Table 1.Firstly, M3-Embedding already achieves a superior retrieval performance with only its dense retrieval functionality (Dense).It not only outperforms other baseline methods in the average performance, but also maintains a consistent empirical advantage in most of individual languages.Even compared with E5 mistral-7b , which leverages a much larger Mistral-7B model as the text encoder and specifically trained with English data, our method is able to produce a similar result in English and notably higher results in the other languages.Besides, the sparse retrieval functionality (Sparse) is also effectively trained by M3-Embedding, as it outper- Table 2: Cross-lingual retrieval performance on MKQA (measured by Recall@100). forms the typical BM25 methods in all languages.We can also observe the additional improvement from multi-vector retrieval, which relies on finegrained interactions between query and passage's embeddings to compute the relevance score.Finally, the collaboration of dense and sparse method (Dense+Sparse) leads to a further improvement over each individual method, and the collaboration of all three methods (All) brings forth the best performance.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2504.14891::s011::precision-t-p-t-p-fp::c000",
+      "score": 0.5896236,
+      "document_id": "2504.14891",
+      "section_title": "Precision = T P T P + FP",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s008::2-2-3::c000",
+      "score": 0.58664566,
+      "document_id": "2404.10981",
+      "section_title": "2.2.3",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2504.14891::s008::ir-related-metrics::c000",
+      "score": 0.58583355,
+      "document_id": "2504.14891",
+      "section_title": "IR-related Metrics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s008::results-and-discussion::c000",
+      "score": 0.584905,
+      "document_id": "2004.13969",
+      "section_title": "Results and Discussion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s020::retrieval-based-aspect::c000",
+      "score": 0.58255935,
+      "document_id": "2404.10981",
+      "section_title": "Retrieval-based Aspect",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s007::ragchecker-metrics::c000",
+      "score": 0.5800208,
+      "document_id": "2408.08067",
+      "section_title": "RAGCHECKER Metrics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s009::retriever-metrics::c000",
+      "score": 0.57503974,
+      "document_id": "2408.08067",
+      "section_title": "Retriever Metrics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 15,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2212.09146::s016::evaluation-metrics::c000",
+      "score": 0.57383794,
+      "document_id": "2212.09146",
+      "section_title": "Evaluation Metrics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.10634::s005::evaluation::c000",
+      "score": 0.5692521,
+      "document_id": "2210.10634",
+      "section_title": "Evaluation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s016::suggestions-to-rag-builders::c000",
+      "score": 0.56773025,
+      "document_id": "2408.08067",
+      "section_title": "Suggestions to RAG Builders",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.15884::s016::accuracy-of-the-retrieval-evaluator::c000",
+      "score": 0.5655165,
+      "document_id": "2401.15884",
+      "section_title": "Accuracy of the Retrieval Evaluator",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s014::end-to-end-top-k-retrieval::c000",
+      "score": 0.56290925,
+      "document_id": "2004.12832",
+      "section_title": "End-to-end Top-k Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2005.11401::s017::additional-results::c000",
+      "score": 0.5604337,
+      "document_id": "2005.11401",
+      "section_title": "Additional Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s008::overall-metrics::c000",
+      "score": 0.5601102,
+      "document_id": "2408.08067",
+      "section_title": "Overall Metrics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2408.08067::s009::retriever-metrics::c000"
+    ],
+    "relevant_count": 1,
+    "retrieved_count": 22,
+    "precision": 0.045454545454545456,
+    "recall": 0.25,
+    "f1": 0.07692307692307693,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.06666666666666667,
+    "dcg": 0.25
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.045454545454545456,
+    "chunk_recall_at_30": 0.25,
+    "mrr_at_30": 0.06666666666666667,
+    "dcg_at_30": 0.25,
+    "chunk_f1_at_30": 0.07692307692307693
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "dae15d8477e8164b5b1ac75496c1b8ace93dc81878dac749c8fe0d14d1b23786",
+  "checkpoint_status": "complete"
+}

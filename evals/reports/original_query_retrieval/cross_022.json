@@ -1,0 +1,610 @@
+{
+  "query_identifier": "cross_022",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_022 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How did negative sampling for dense retrievers evolve from in-batch plus BM25 negatives to global negatives mined from the model itself?",
+  "gold_chunk_ids": [
+    "2004.04906::s005::training::c000",
+    "2004.04906::s012::ablation-study-on-model-training::c000",
+    "2004.04906::s014::in-batch-negative-training::c000",
+    "2007.00808::s000::abstract::c000",
+    "2007.00808::s001::introduction::c000",
+    "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "3e49fc9d-6bff-5338-b548-a66e0433fa87",
+        "score": 32.168972,
+        "chunk_id": "2007.00808::s001::introduction::c000",
+        "document_id": "2007.00808",
+        "section_title": "INTRODUCTION",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1140,
+        "overlap_prev_tokens": 0,
+        "text": "Many language systems rely on text retrieval as their first step to find relevant information.For example, search ranking (Nogueira & Cho, 2019), open domain question answering (OpenQA) (Chen et al., 2017), and fact verification (Thorne et al., 2018) all first retrieve relevant documents for their later stage reranking, machine reading, and reasoning models.All these later-stage models enjoy the advancements of deep learning techniques (Rajpurkar et al., 2016;Wang et al., 2018), while, the first stage retrieval still mainly relies on matching discrete bag-of-words, e.g., BM25, which has become the bottleneck of many systems (Nogueira & Cho, 2019;Luan et al., 2020;Zhao et al., 2020). Dense Retrieval (DR) aims to overcome the sparse retrieval bottleneck by matching texts in a continuous representation space learned via deep neural networks (Lee et al., 2019;Karpukhin et al., 2020;Luan et al., 2020).It has many desired properties: fully learnable representation, easy integration with pretraining, and efficiency support from approximate nearest neighbor (ANN) search (Johnson et al., 2019).These make dense retrieval an intriguing potential choice to fundamentally overcome some intrinsic limitations of sparse retrieval, for example, vocabulary mismatch (Croft et al., 2010). A key challenge in DR is to construct proper negative instances during its representation learning (Karpukhin et al., 2020).Unlike in reranking where negatives are naturally the irrelevant documents from previous retrieval stages, in first stage retrieval, DR models have to distinguish relevant documents from all irrelevant ones in the entire corpus.As illustrated in Fig. 1, these global negatives are quite different from negatives retrieved by sparse models. Recent research explored various ways to construct negative training instances for dense retrieval (Huang et al., 2020;Karpukhin et al., 2020)., e.g., using contrastive learning (Faghri et al., 2017;Oord et al., 2018;He et al., 2019;Chen et al., 2020a) to select hard negatives in current or recent mini-batches.However, as observed in recent research (Karpukhin et al., 2020), the in-batch local negatives, though effective in learning word or visual representations, are not significantly better than spare-retrieved negatives in representation learning for dense retrieval.In addition, the accuracy of dense retrieval models often underperform BM25, especially on documents (Lee et al., 2019;Gao et al., 2020b;Luan et al., 2020).In this paper, we first theoretically analyze the convergence of dense retrieval training with negative sampling.Using the variance reduction framework (Alain et al., 2015;Katharopoulos & Fleuret, 2018), we show that, under conditions commonly met in dense retrieval, local in-batch negatives lead to diminishing gradient norms, resulted in high stochastic gradient variances and slow training convergence -the local negative sampling is the bottleneck of dense retrieval's effectiveness. Based on our analysis, we propose Approximate nearest neighbor Negative Contrastive Estimation (ANCE), a new contrastive representation learning mechanism for dense retrieval.Instead of random or in-batch local negatives, ANCE constructs global negatives using the beingoptimized DR model to retrieve from the entire corpus.This fundamentally aligns the distribution of negative samples in training and of irrelevant documents to separate in testing.From the variance reduction point of view, these ANCE negatives lift the upper bound of per instance gradient norm, reduce the variance of the stochastic gradient estimation, and lead to faster learning convergence. We implement ANCE using an asynchronously updated ANN index of the corpus representation.Similar to Guu et al. (2020), we maintain an Inferencer that parallelly computes the document encodings with a recent checkpoint from the being optimized DR model, and refresh the ANN index used for negative sampling once it finishes, to keep up with the model training.Our experiments demonstrate the advantage of ANCE in three text retrieval scenarios: standard web search (Craswell et al., 2020), OpenQA (Rajpurkar et al., 2016;Kwiatkowski et al., 2019), and in a commercial search engine's retrieval system.We also empirically validate our theory that the gradient norms on ANCE sampled negatives are much bigger than local negatives and thus improve the convergence of dense retrieval models.Our code and trained models are available at https://aka.ms/ance.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "12be9f7e-2e9f-5fc6-87e2-2b092f23c902",
+        "score": 25.533487,
+        "chunk_id": "2007.00808::s012::related-work::c000",
+        "document_id": "2007.00808",
+        "section_title": "RELATED WORK",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 769,
+        "overlap_prev_tokens": 0,
+        "text": "In early research on neural information retrieval (Neu-IR) (Mitra et al., 2018), a common belief was that the interaction models, those that specifically handle term level matches, are more effective though more expensive (Guo et al., 2016;Xiong et al., 2017;Nogueira & Cho, 2019).Many techniques are developed to reduce their cost, for example, distillation (Gao et al., 2020a) and caching (Humeau et al., 2020;Khattab & Zaharia, 2020;MacAvaney et al., 2020).ANCE shows that a properly trained representation-based BERT-Siamese is in fact as effective as the interaction-based BERT ranker.This finding will motivate many new research explorations in Neu-IR. Deep learning has been used to improve various components of sparse retrieval, for example, term weighting (Dai & Callan, 2019b), query expansion (Zheng et al., 2020), and document expansion (Nogueira et al., 2019).Dense Retrieval chooses a different path and conducts retrieval purely in the embedding space via ANN search (Lee et al., 2019;Chang et al., 2020;Karpukhin et al., 2020;Luan et al., 2020).This work demonstrates that a simple dense retrieval system can achieve SOTA accuracy, while also behaves dramatically different from classic retrieval.The recent advancement in dense retrieval may raise a new generation of search systems. Recent research in contrastive representation learning also shows the benefits of sampling negatives from a larger candidate pool.In computer vision, He et al. (2019) decouple the negative sampling pool size with training batch size, by maintaining a negative candidate pool of recent batches and updating their representation with momentum.This enlarged negative pool significantly improves unsupervised visual representation learning (Chen et al., 2020b).A parallel work (Xiong et al., 2020) improves DPR by sampling negatives from a memory bank (Wu et al., 2018) -in which the representations of negative candidates are frozen so more candidates can be stored.Instead of a bigger local pool, ANCE goes all the way along this trajectory and constructs negatives globally from the entire corpus, using an asynchronously updated ANN index. Besides being a real world application itself, dense retrieval is also a core component in many other language systems, for example, to retrieval relevant information for grounded language models (Khandelwal et al., 2019;Guu et al., 2020), extractive/generative QA (Karpukhin et al., 2020;Lewis et al., 2020b), and fact verification (Xiong et al., 2020), or to find paraphrase pairs for pretraining (Lewis et al., 2020a).There dense retrieval models are either frozen or optimized indirectly by signals from their end tasks.ANCE is orthogonal with those lines of research and focuses on the representation learning for dense retrieval.Its better retrieval accuracy can benefit many language systems.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "3c44cefb-42d7-566a-b12e-9d7a9eba6daa",
+        "score": 24.675426,
+        "chunk_id": "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+        "document_id": "2112.09118",
+        "section_title": "Building large set of negative pairs",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 596,
+        "overlap_prev_tokens": 0,
+        "text": "An important aspect of contrastive learning is to sample a large set of negatives.Most standard frameworks differ from each other in terms of how the negatives are handled, and we briefly describe two of them, in-batch negative sampling and MoCo, that we use in this work. Negatives within a batch.A first solution is to generate the negatives by using the other examples from the same batch: each example in a batch is transformed twice to generate positive pairs, and we generate negatives by using the views from the other examples in the batch.We will refer to this technique as \"in-batch negatives\".In that case, the gradient is back-propagated through the representations of both the queries and the keys.A downside of this approach is that it requires extremely large batch sizes to work well Chen et al. ( 2020), with Qu et al. (2021) reporting improvement in the context of information retrieval up to 8192 negatives.This method has been widely used to train information retrieval models with supervised data Chen et al. (2017b); Karpukhin et al. (2020) and was also considered when using ICT to pre-train retrievers by Lee et al. (2019). Negative pairs across batches.An alternative approach is to store representations from previous batches in a queue and use them as negative examples in the loss (Wu et al., 2018).This allows for smaller batch size but slightly changes the loss by making it asymmetric between \"queries\" (one of the view generated from the elements of the current batch), and \"keys\" (the elements stored in the queue).Gradient is only backpropagated through the \"queries\", and the representation of the \"keys\" are considered as fixed.In practice, the features stored in the queue from previous batches comes form previous iterations of the network.This leads to a drop of performance when the network rapidly changes during training.Instead, He et al. (2020) proposed to generate representations of keys from a second network that is updated more slowly.This approach, called MoCo, considers two networks: one for the keys, parametrized by θ k , and one of the query, parametrized by θ q .The parameters of the query network are updated with backpropagation and stochastic gradient descent, similarly to when using in-batch negatives, while the parameters of the key network, or Momentum encoder, is updated from the parameters of the query network by using a exponential moving average: θ k ← mθ k + (1 -m)θ q , (2 ) where m is the momentum parameter that takes its value in [0, 1].",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "2b9e8670-1f8b-55f4-8b68-35e69e8b2125",
+        "score": 24.013412,
+        "chunk_id": "2104.08663::s009::experimental-setup::c000",
+        "document_id": "2104.08663",
+        "section_title": "Experimental Setup",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 1412,
+        "overlap_prev_tokens": 0,
+        "text": "We use BEIR to compare diverse, recent, state-of-the-art retrieval architectures with a focus on transformer-based neural approaches.We evaluate on publicly available pre-trained checkpoints, which we provide in Table 6.Due to the length limitations of transformer-based networks, we use only the first 512 word pieces within all documents in our experiments across all neural architectures. We group the models based on their architecture: (i) lexical, (ii) sparse, (iii) dense, (iv) late-interaction, and (v) re-ranking.Besides the included models, the BEIR benchmark is model agnostic and in future different model configurations can be easily incorporated within the benchmark. (i) Lexical Retrieval: (a) BM25 [55] is a commonly-used bag-of-words retrieval function based on token-matching between two high-dimensional sparse vectors with TF-IDF token weights.We use Anserini [36] with the default Lucene parameters (k=0.9 and b=0.4).We index the title (if available) and passage as separate fields for documents.In our leaderboard, we also tested Elasticsearch BM25 and Anserini + RM3 expansion, but found Anserini BM25 to perform the best. (ii) Sparse Retrieval: (a) DeepCT [11] uses a bert-base-uncased model trained on MS MARCO to learn the term weight frequencies (tf).It generates a pseudo-document with keywords multiplied with the learnt term-frequencies.We use the original setup of Dai and Callan [11] in combination with BM25 with default Anserini parameters which we empirically found to perform better over the tuned MS MARCO parameters.(b) SPARTA [79] computes similarity scores between the non-contextualized query embeddings from BERT with the contextualized document embeddings.These scores can be pre-computed for a given document, which results in a 30k dimensional sparse vector.As the original implementation is not publicly available, we re-implemented the approach.We fine-tune a DistilBERT [56] model on the MS MARCO dataset and use sparse-vectors with 2,000 non-zero entries.(c) DocT5query [47] is a popular document expansion technique using a T5 (base) [52] model trained on MS MARCO to generate synthetic queries and append them to the original document for lexical search.We replicate the setup of Nogueira and Lin [47] and generate 40 queries for each document and use BM25 with default Anserini parameters. (iii) Dense Retrieval: (a) DPR [31] is a two-tower bi-encoder trained with a single BM25 hard negative and in-batch negatives.We found the open-sourced Multi model to perform better over the single NQ model in our setting.The Multi-DPR model is a bert-base-uncased model trained on four QA datasets (including titles): NQ [34], TriviaQA [30], WebQuestions [4] and CuratedTREC [3].(b) ANCE [73] is a bi-encoder constructing hard negatives from an Approximate Nearest Neighbor (ANN) index of the corpus, which in parallel updates to select hard negative training instances during fine-tuning of the model.We use the publicly available RoBERTa [41] model trained on MS MARCO [45] for 600K steps for our experiments.(c) TAS-B [23] is a bi-encoder trained with Balanced Topic Aware Sampling using dual supervision from a cross-encoder and a ColBERT model.The model was trained with a combination of both a pairwise Margin-MSE [24] loss and an in-batch negative loss function.(d) GenQ: is an unsupervised domain-adaption approach for dense retrieval models by training on synthetically generated data.First, we fine-tune a T5 (base) [52] model on MS MARCO for 2 epochs.Then, for a target dataset we generate 5 queries for each document using a combination of top-k and nucleus-sampling (top-k: 25; top-p: 0.95).Due to resource constraints, we cap the maximum number of target documents in each dataset to 100K.For retrieval, we continue to fine-tune the TAS-B model using in-batch negatives on the synthetic queries and document pair data.Note, GenQ creates an independent model for each task. (iv) Late-Interaction: (a) ColBERT [32] encodes and represents the query and passage into a bag of multiple contextualized token embeddings.The late-interactions are aggregated with sum of the max-pooling query term and a dot-product across all passage terms.We use the ColBERT model as a dense-retriever (end-to-end retrieval as defined [32]): first top-k candidates are retrieved using ANN with faiss [29] (faiss depth = 100) and ColBERT re-ranks by computing the late aggregated interactions.We train a bert-base-uncased model, with maximum sequence length of 300 on the MS MARCO dataset for 300K steps. (v) Re-ranking model: (a) BM25 + CE [70] reranks the top-100 retrieved hits from a first-stage BM25 (Anserini) model.We evaluated 14 different cross-attentional re-ranking models that are publicly available on the HuggingFace model hub and found that a 6-layer, 384-h MiniLM [70] cross-encoder model offers the best performance on MS MARCO.The model was trained on MS MARCO using a knowledge distillation setup with an ensemble of three teacher models: BERT-base, BERT-large, and ALBERT-large models following the setup in Hofstätter et al. [24].",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5b1610fd-5db4-50d0-8bd4-33933de11222",
+        "score": 23.910702,
+        "chunk_id": "2112.09118::s021::b-2-hyperparameters-for-multilingual-fine-tuning::c000",
+        "document_id": "2112.09118",
+        "section_title": "B.2 Hyperparameters for multilingual fine-tuning",
+        "section_index": 21,
+        "chunk_index": 0,
+        "token_count": 348,
+        "overlap_prev_tokens": 0,
+        "text": "We fine-tune mContriever using in-batch negatives, AdamW optimizer (Loshchilov & Hutter, 2019), a learning rate of 10 -5 , and a batch size of 1024 samples with a temperature τ of 0.05.On MS MARCO and Mr. TyDi the model is trained for 20k gradient steps.We notice overfitting on NaturalQuestions, and thus reduced the training to 1k gradient steps.We use a warmup of 1000 gradient steps with linear decay afterwards in all cases.Hard negatives are mined on Mr. TyDi with the model trained on MS MARCO.We did not observe significant improvements using hard negatives on MS MARCO and NaturalQuestions. For the fine-tuning on MS MARCO of the models initiliazed from mBERT (resp.XLM-R) without contrastive pre-training, we use a temperature τ of 1 (resp.5).We tried temperatures in {10, 5, 2, 1, 0.1, 0.05} and chose the one leading to the best performance.We observed a decrease in performance for lower temperatures.We fine-tuned mContriever with τ = 0.05 following the temperature used during pre-training.We followed the temperature τ = 0.05 used for the training of Contriever, and did not test other temperatures for the contrastive pre-training of the multilingual model, mContriever.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+        "score": 0.74682236,
+        "document_id": "2007.00808",
+        "section_title": "Inefficacy of Local In-Batch Negatives:"
+      },
+      {
+        "chunk_id": "2007.00808::s002::preliminaries::c000",
+        "score": 0.7312205,
+        "document_id": "2007.00808",
+        "section_title": "PRELIMINARIES"
+      },
+      {
+        "chunk_id": "2007.00808::s001::introduction::c000",
+        "score": 0.724638,
+        "document_id": "2007.00808",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "2007.00808::s000::abstract::c000",
+        "score": 0.6999699,
+        "document_id": "2007.00808",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2303.07678::s004::llm-output::c000",
+        "score": 0.6991505,
+        "document_id": "2303.07678",
+        "section_title": "LLM Output"
+      },
+      {
+        "chunk_id": "2007.00808::s013::conclusion::c000",
+        "score": 0.6963643,
+        "document_id": "2007.00808",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "2007.00808::s010::empirical-analyses-on-training-convergence::c000",
+        "score": 0.6913831,
+        "document_id": "2007.00808",
+        "section_title": "EMPIRICAL ANALYSES ON TRAINING CONVERGENCE"
+      },
+      {
+        "chunk_id": "2007.00808::s012::related-work::c000",
+        "score": 0.68289167,
+        "document_id": "2007.00808",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "2212.10496::s002::related-works::c000",
+        "score": 0.6725639,
+        "document_id": "2212.10496",
+        "section_title": "Related Works"
+      },
+      {
+        "chunk_id": "2004.04906::s005::training::c000",
+        "score": 0.6671299,
+        "document_id": "2004.04906",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+        "score": 0.66496134,
+        "document_id": "2007.00808",
+        "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION"
+      },
+      {
+        "chunk_id": "2007.00808::s003::analyses-on-the-convergence-of-dense-retrieval-training::c000",
+        "score": 0.6647422,
+        "document_id": "2007.00808",
+        "section_title": "ANALYSES ON THE CONVERGENCE OF DENSE RETRIEVAL TRAINING"
+      },
+      {
+        "chunk_id": "2004.04906::s014::in-batch-negative-training::c000",
+        "score": 0.66239375,
+        "document_id": "2004.04906",
+        "section_title": "In-batch negative training"
+      },
+      {
+        "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+        "score": 0.65046364,
+        "document_id": "2004.04906",
+        "section_title": "Experiments: Passage Retrieval"
+      },
+      {
+        "chunk_id": "2112.01488::s008::supervision::c000",
+        "score": 0.6474971,
+        "document_id": "2112.01488",
+        "section_title": "Supervision"
+      },
+      {
+        "chunk_id": "2004.04906::s015::impact-of-gold-passages::c000",
+        "score": 0.64122224,
+        "document_id": "2004.04906",
+        "section_title": "Impact of gold passages"
+      },
+      {
+        "chunk_id": "2301.12652::s009::loss-function::c000",
+        "score": 0.6406151,
+        "document_id": "2301.12652",
+        "section_title": "Loss Function"
+      },
+      {
+        "chunk_id": "2007.00808::s011::discussions::c000",
+        "score": 0.6364415,
+        "document_id": "2007.00808",
+        "section_title": "DISCUSSIONS"
+      },
+      {
+        "chunk_id": "2107.05720::s007::conclusion::c000",
+        "score": 0.63250893,
+        "document_id": "2107.05720",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "2007.00808::s014::bert-siamese-configurations::c000",
+        "score": 0.63088965,
+        "document_id": "2007.00808",
+        "section_title": "BERT-Siamese Configurations:"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2007.00808::s001::introduction::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.16666666666666666,
+      "f1": 0.1818181818181818,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2004.04906::s005::training::c000",
+        "2004.04906::s014::in-batch-negative-training::c000",
+        "2007.00808::s000::abstract::c000",
+        "2007.00808::s001::introduction::c000",
+        "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+      ],
+      "relevant_count": 5,
+      "retrieved_count": 20,
+      "precision": 0.25,
+      "recall": 0.8333333333333334,
+      "f1": 0.3846153846153846,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [
+      "2004.04906::s005::training::c000",
+      "2004.04906::s014::in-batch-negative-training::c000",
+      "2007.00808::s000::abstract::c000",
+      "2007.00808::s001::introduction::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+    ],
+    "golden_missed": [
+      "2004.04906::s012::ablation-study-on-model-training::c000"
+    ],
+    "recall": 0.8333333333333334,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "3e49fc9d-6bff-5338-b548-a66e0433fa87",
+      "score": 32.168972,
+      "chunk_id": "2007.00808::s001::introduction::c000",
+      "document_id": "2007.00808",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1140,
+      "overlap_prev_tokens": 0,
+      "text": "Many language systems rely on text retrieval as their first step to find relevant information.For example, search ranking (Nogueira & Cho, 2019), open domain question answering (OpenQA) (Chen et al., 2017), and fact verification (Thorne et al., 2018) all first retrieve relevant documents for their later stage reranking, machine reading, and reasoning models.All these later-stage models enjoy the advancements of deep learning techniques (Rajpurkar et al., 2016;Wang et al., 2018), while, the first stage retrieval still mainly relies on matching discrete bag-of-words, e.g., BM25, which has become the bottleneck of many systems (Nogueira & Cho, 2019;Luan et al., 2020;Zhao et al., 2020). Dense Retrieval (DR) aims to overcome the sparse retrieval bottleneck by matching texts in a continuous representation space learned via deep neural networks (Lee et al., 2019;Karpukhin et al., 2020;Luan et al., 2020).It has many desired properties: fully learnable representation, easy integration with pretraining, and efficiency support from approximate nearest neighbor (ANN) search (Johnson et al., 2019).These make dense retrieval an intriguing potential choice to fundamentally overcome some intrinsic limitations of sparse retrieval, for example, vocabulary mismatch (Croft et al., 2010). A key challenge in DR is to construct proper negative instances during its representation learning (Karpukhin et al., 2020).Unlike in reranking where negatives are naturally the irrelevant documents from previous retrieval stages, in first stage retrieval, DR models have to distinguish relevant documents from all irrelevant ones in the entire corpus.As illustrated in Fig. 1, these global negatives are quite different from negatives retrieved by sparse models. Recent research explored various ways to construct negative training instances for dense retrieval (Huang et al., 2020;Karpukhin et al., 2020)., e.g., using contrastive learning (Faghri et al., 2017;Oord et al., 2018;He et al., 2019;Chen et al., 2020a) to select hard negatives in current or recent mini-batches.However, as observed in recent research (Karpukhin et al., 2020), the in-batch local negatives, though effective in learning word or visual representations, are not significantly better than spare-retrieved negatives in representation learning for dense retrieval.In addition, the accuracy of dense retrieval models often underperform BM25, especially on documents (Lee et al., 2019;Gao et al., 2020b;Luan et al., 2020).In this paper, we first theoretically analyze the convergence of dense retrieval training with negative sampling.Using the variance reduction framework (Alain et al., 2015;Katharopoulos & Fleuret, 2018), we show that, under conditions commonly met in dense retrieval, local in-batch negatives lead to diminishing gradient norms, resulted in high stochastic gradient variances and slow training convergence -the local negative sampling is the bottleneck of dense retrieval's effectiveness. Based on our analysis, we propose Approximate nearest neighbor Negative Contrastive Estimation (ANCE), a new contrastive representation learning mechanism for dense retrieval.Instead of random or in-batch local negatives, ANCE constructs global negatives using the beingoptimized DR model to retrieve from the entire corpus.This fundamentally aligns the distribution of negative samples in training and of irrelevant documents to separate in testing.From the variance reduction point of view, these ANCE negatives lift the upper bound of per instance gradient norm, reduce the variance of the stochastic gradient estimation, and lead to faster learning convergence. We implement ANCE using an asynchronously updated ANN index of the corpus representation.Similar to Guu et al. (2020), we maintain an Inferencer that parallelly computes the document encodings with a recent checkpoint from the being optimized DR model, and refresh the ANN index used for negative sampling once it finishes, to keep up with the model training.Our experiments demonstrate the advantage of ANCE in three text retrieval scenarios: standard web search (Craswell et al., 2020), OpenQA (Rajpurkar et al., 2016;Kwiatkowski et al., 2019), and in a commercial search engine's retrieval system.We also empirically validate our theory that the gradient norms on ANCE sampled negatives are much bigger than local negatives and thus improve the convergence of dense retrieval models.Our code and trained models are available at https://aka.ms/ance.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11805555555555555,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "12be9f7e-2e9f-5fc6-87e2-2b092f23c902",
+      "score": 25.533487,
+      "chunk_id": "2007.00808::s012::related-work::c000",
+      "document_id": "2007.00808",
+      "section_title": "RELATED WORK",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 769,
+      "overlap_prev_tokens": 0,
+      "text": "In early research on neural information retrieval (Neu-IR) (Mitra et al., 2018), a common belief was that the interaction models, those that specifically handle term level matches, are more effective though more expensive (Guo et al., 2016;Xiong et al., 2017;Nogueira & Cho, 2019).Many techniques are developed to reduce their cost, for example, distillation (Gao et al., 2020a) and caching (Humeau et al., 2020;Khattab & Zaharia, 2020;MacAvaney et al., 2020).ANCE shows that a properly trained representation-based BERT-Siamese is in fact as effective as the interaction-based BERT ranker.This finding will motivate many new research explorations in Neu-IR. Deep learning has been used to improve various components of sparse retrieval, for example, term weighting (Dai & Callan, 2019b), query expansion (Zheng et al., 2020), and document expansion (Nogueira et al., 2019).Dense Retrieval chooses a different path and conducts retrieval purely in the embedding space via ANN search (Lee et al., 2019;Chang et al., 2020;Karpukhin et al., 2020;Luan et al., 2020).This work demonstrates that a simple dense retrieval system can achieve SOTA accuracy, while also behaves dramatically different from classic retrieval.The recent advancement in dense retrieval may raise a new generation of search systems. Recent research in contrastive representation learning also shows the benefits of sampling negatives from a larger candidate pool.In computer vision, He et al. (2019) decouple the negative sampling pool size with training batch size, by maintaining a negative candidate pool of recent batches and updating their representation with momentum.This enlarged negative pool significantly improves unsupervised visual representation learning (Chen et al., 2020b).A parallel work (Xiong et al., 2020) improves DPR by sampling negatives from a memory bank (Wu et al., 2018) -in which the representations of negative candidates are frozen so more candidates can be stored.Instead of a bigger local pool, ANCE goes all the way along this trajectory and constructs negatives globally from the entire corpus, using an asynchronously updated ANN index. Besides being a real world application itself, dense retrieval is also a core component in many other language systems, for example, to retrieval relevant information for grounded language models (Khandelwal et al., 2019;Guu et al., 2020), extractive/generative QA (Karpukhin et al., 2020;Lewis et al., 2020b), and fact verification (Xiong et al., 2020), or to find paraphrase pairs for pretraining (Lewis et al., 2020a).There dense retrieval models are either frozen or optimized indirectly by signals from their end tasks.ANCE is orthogonal with those lines of research and focuses on the representation learning for dense retrieval.Its better retrieval accuracy can benefit many language systems.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10230179028132992,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+      "score": 0.74682236,
+      "document_id": "2007.00808",
+      "section_title": "Inefficacy of Local In-Batch Negatives:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s002::preliminaries::c000",
+      "score": 0.7312205,
+      "document_id": "2007.00808",
+      "section_title": "PRELIMINARIES",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "3c44cefb-42d7-566a-b12e-9d7a9eba6daa",
+      "score": 24.675426,
+      "chunk_id": "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+      "document_id": "2112.09118",
+      "section_title": "Building large set of negative pairs",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 596,
+      "overlap_prev_tokens": 0,
+      "text": "An important aspect of contrastive learning is to sample a large set of negatives.Most standard frameworks differ from each other in terms of how the negatives are handled, and we briefly describe two of them, in-batch negative sampling and MoCo, that we use in this work. Negatives within a batch.A first solution is to generate the negatives by using the other examples from the same batch: each example in a batch is transformed twice to generate positive pairs, and we generate negatives by using the views from the other examples in the batch.We will refer to this technique as \"in-batch negatives\".In that case, the gradient is back-propagated through the representations of both the queries and the keys.A downside of this approach is that it requires extremely large batch sizes to work well Chen et al. ( 2020), with Qu et al. (2021) reporting improvement in the context of information retrieval up to 8192 negatives.This method has been widely used to train information retrieval models with supervised data Chen et al. (2017b); Karpukhin et al. (2020) and was also considered when using ICT to pre-train retrievers by Lee et al. (2019). Negative pairs across batches.An alternative approach is to store representations from previous batches in a queue and use them as negative examples in the loss (Wu et al., 2018).This allows for smaller batch size but slightly changes the loss by making it asymmetric between \"queries\" (one of the view generated from the elements of the current batch), and \"keys\" (the elements stored in the queue).Gradient is only backpropagated through the \"queries\", and the representation of the \"keys\" are considered as fixed.In practice, the features stored in the queue from previous batches comes form previous iterations of the network.This leads to a drop of performance when the network rapidly changes during training.Instead, He et al. (2020) proposed to generate representations of keys from a second network that is updated more slowly.This approach, called MoCo, considers two networks: one for the keys, parametrized by θ k , and one of the query, parametrized by θ q .The parameters of the query network are updated with backpropagation and stochastic gradient descent, similarly to when using in-batch negatives, while the parameters of the key network, or Momentum encoder, is updated from the parameters of the query network by using a exponential moving average: θ k ← mθ k + (1 -m)θ q , (2 ) where m is the momentum parameter that takes its value in [0, 1].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "2b9e8670-1f8b-55f4-8b68-35e69e8b2125",
+      "score": 24.013412,
+      "chunk_id": "2104.08663::s009::experimental-setup::c000",
+      "document_id": "2104.08663",
+      "section_title": "Experimental Setup",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 1412,
+      "overlap_prev_tokens": 0,
+      "text": "We use BEIR to compare diverse, recent, state-of-the-art retrieval architectures with a focus on transformer-based neural approaches.We evaluate on publicly available pre-trained checkpoints, which we provide in Table 6.Due to the length limitations of transformer-based networks, we use only the first 512 word pieces within all documents in our experiments across all neural architectures. We group the models based on their architecture: (i) lexical, (ii) sparse, (iii) dense, (iv) late-interaction, and (v) re-ranking.Besides the included models, the BEIR benchmark is model agnostic and in future different model configurations can be easily incorporated within the benchmark. (i) Lexical Retrieval: (a) BM25 [55] is a commonly-used bag-of-words retrieval function based on token-matching between two high-dimensional sparse vectors with TF-IDF token weights.We use Anserini [36] with the default Lucene parameters (k=0.9 and b=0.4).We index the title (if available) and passage as separate fields for documents.In our leaderboard, we also tested Elasticsearch BM25 and Anserini + RM3 expansion, but found Anserini BM25 to perform the best. (ii) Sparse Retrieval: (a) DeepCT [11] uses a bert-base-uncased model trained on MS MARCO to learn the term weight frequencies (tf).It generates a pseudo-document with keywords multiplied with the learnt term-frequencies.We use the original setup of Dai and Callan [11] in combination with BM25 with default Anserini parameters which we empirically found to perform better over the tuned MS MARCO parameters.(b) SPARTA [79] computes similarity scores between the non-contextualized query embeddings from BERT with the contextualized document embeddings.These scores can be pre-computed for a given document, which results in a 30k dimensional sparse vector.As the original implementation is not publicly available, we re-implemented the approach.We fine-tune a DistilBERT [56] model on the MS MARCO dataset and use sparse-vectors with 2,000 non-zero entries.(c) DocT5query [47] is a popular document expansion technique using a T5 (base) [52] model trained on MS MARCO to generate synthetic queries and append them to the original document for lexical search.We replicate the setup of Nogueira and Lin [47] and generate 40 queries for each document and use BM25 with default Anserini parameters. (iii) Dense Retrieval: (a) DPR [31] is a two-tower bi-encoder trained with a single BM25 hard negative and in-batch negatives.We found the open-sourced Multi model to perform better over the single NQ model in our setting.The Multi-DPR model is a bert-base-uncased model trained on four QA datasets (including titles): NQ [34], TriviaQA [30], WebQuestions [4] and CuratedTREC [3].(b) ANCE [73] is a bi-encoder constructing hard negatives from an Approximate Nearest Neighbor (ANN) index of the corpus, which in parallel updates to select hard negative training instances during fine-tuning of the model.We use the publicly available RoBERTa [41] model trained on MS MARCO [45] for 600K steps for our experiments.(c) TAS-B [23] is a bi-encoder trained with Balanced Topic Aware Sampling using dual supervision from a cross-encoder and a ColBERT model.The model was trained with a combination of both a pairwise Margin-MSE [24] loss and an in-batch negative loss function.(d) GenQ: is an unsupervised domain-adaption approach for dense retrieval models by training on synthetically generated data.First, we fine-tune a T5 (base) [52] model on MS MARCO for 2 epochs.Then, for a target dataset we generate 5 queries for each document using a combination of top-k and nucleus-sampling (top-k: 25; top-p: 0.95).Due to resource constraints, we cap the maximum number of target documents in each dataset to 100K.For retrieval, we continue to fine-tune the TAS-B model using in-batch negatives on the synthetic queries and document pair data.Note, GenQ creates an independent model for each task. (iv) Late-Interaction: (a) ColBERT [32] encodes and represents the query and passage into a bag of multiple contextualized token embeddings.The late-interactions are aggregated with sum of the max-pooling query term and a dot-product across all passage terms.We use the ColBERT model as a dense-retriever (end-to-end retrieval as defined [32]): first top-k candidates are retrieved using ANN with faiss [29] (faiss depth = 100) and ColBERT re-ranks by computing the late aggregated interactions.We train a bert-base-uncased model, with maximum sequence length of 300 on the MS MARCO dataset for 300K steps. (v) Re-ranking model: (a) BM25 + CE [70] reranks the top-100 retrieved hits from a first-stage BM25 (Anserini) model.We evaluated 14 different cross-attentional re-ranking models that are publicly available on the HuggingFace model hub and found that a 6-layer, 384-h MiniLM [70] cross-encoder model offers the best performance on MS MARCO.The model was trained on MS MARCO using a knowledge distillation setup with an ensemble of three teacher models: BERT-base, BERT-large, and ALBERT-large models following the setup in Hofstätter et al. [24].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s000::abstract::c000",
+      "score": 0.6999699,
+      "document_id": "2007.00808",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": true
+    },
+    {
+      "id": "5b1610fd-5db4-50d0-8bd4-33933de11222",
+      "score": 23.910702,
+      "chunk_id": "2112.09118::s021::b-2-hyperparameters-for-multilingual-fine-tuning::c000",
+      "document_id": "2112.09118",
+      "section_title": "B.2 Hyperparameters for multilingual fine-tuning",
+      "section_index": 21,
+      "chunk_index": 0,
+      "token_count": 348,
+      "overlap_prev_tokens": 0,
+      "text": "We fine-tune mContriever using in-batch negatives, AdamW optimizer (Loshchilov & Hutter, 2019), a learning rate of 10 -5 , and a batch size of 1024 samples with a temperature τ of 0.05.On MS MARCO and Mr. TyDi the model is trained for 20k gradient steps.We notice overfitting on NaturalQuestions, and thus reduced the training to 1k gradient steps.We use a warmup of 1000 gradient steps with linear decay afterwards in all cases.Hard negatives are mined on Mr. TyDi with the model trained on MS MARCO.We did not observe significant improvements using hard negatives on MS MARCO and NaturalQuestions. For the fine-tuning on MS MARCO of the models initiliazed from mBERT (resp.XLM-R) without contrastive pre-training, we use a temperature τ of 1 (resp.5).We tried temperatures in {10, 5, 2, 1, 0.1, 0.05} and chose the one leading to the best performance.We observed a decrease in performance for lower temperatures.We fine-tuned mContriever with τ = 0.05 following the temperature used during pre-training.We followed the temperature τ = 0.05 used for the training of Contriever, and did not test other temperatures for the contrastive pre-training of the multilingual model, mContriever.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s004::llm-output::c000",
+      "score": 0.6991505,
+      "document_id": "2303.07678",
+      "section_title": "LLM Output",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s013::conclusion::c000",
+      "score": 0.6963643,
+      "document_id": "2007.00808",
+      "section_title": "CONCLUSION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s010::empirical-analyses-on-training-convergence::c000",
+      "score": 0.6913831,
+      "document_id": "2007.00808",
+      "section_title": "EMPIRICAL ANALYSES ON TRAINING CONVERGENCE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10496::s002::related-works::c000",
+      "score": 0.6725639,
+      "document_id": "2212.10496",
+      "section_title": "Related Works",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s005::training::c000",
+      "score": 0.6671299,
+      "document_id": "2004.04906",
+      "section_title": "Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+      "score": 0.66496134,
+      "document_id": "2007.00808",
+      "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 14,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2007.00808::s003::analyses-on-the-convergence-of-dense-retrieval-training::c000",
+      "score": 0.6647422,
+      "document_id": "2007.00808",
+      "section_title": "ANALYSES ON THE CONVERGENCE OF DENSE RETRIEVAL TRAINING",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s014::in-batch-negative-training::c000",
+      "score": 0.66239375,
+      "document_id": "2004.04906",
+      "section_title": "In-batch negative training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 16,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+      "score": 0.65046364,
+      "document_id": "2004.04906",
+      "section_title": "Experiments: Passage Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.01488::s008::supervision::c000",
+      "score": 0.6474971,
+      "document_id": "2112.01488",
+      "section_title": "Supervision",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s015::impact-of-gold-passages::c000",
+      "score": 0.64122224,
+      "document_id": "2004.04906",
+      "section_title": "Impact of gold passages",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s009::loss-function::c000",
+      "score": 0.6406151,
+      "document_id": "2301.12652",
+      "section_title": "Loss Function",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s011::discussions::c000",
+      "score": 0.6364415,
+      "document_id": "2007.00808",
+      "section_title": "DISCUSSIONS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s007::conclusion::c000",
+      "score": 0.63250893,
+      "document_id": "2107.05720",
+      "section_title": "CONCLUSION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s014::bert-siamese-configurations::c000",
+      "score": 0.63088965,
+      "document_id": "2007.00808",
+      "section_title": "BERT-Siamese Configurations:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2004.04906::s005::training::c000",
+      "2004.04906::s014::in-batch-negative-training::c000",
+      "2007.00808::s000::abstract::c000",
+      "2007.00808::s001::introduction::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+    ],
+    "relevant_count": 5,
+    "retrieved_count": 23,
+    "precision": 0.21739130434782608,
+    "recall": 0.8333333333333334,
+    "f1": 0.3448275862068966,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.0965914352985684
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.21739130434782608,
+    "chunk_recall_at_30": 0.8333333333333334,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.0965914352985684,
+    "chunk_f1_at_30": 0.3448275862068966
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "1701f6f36a4710ac62faaeb8e9d5b0f5fedb414cc6131d7c1fe8cd16f71b2a32",
+  "checkpoint_status": "complete"
+}

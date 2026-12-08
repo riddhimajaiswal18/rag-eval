@@ -1,0 +1,592 @@
+{
+  "query_identifier": "cross_118",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_118 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "In-batch negatives from a contrastive recipe versus global ANN negatives: how do they differ?",
+  "gold_chunk_ids": [
+    "2007.00808::s000::abstract::c000",
+    "2007.00808::s001::introduction::c000",
+    "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+    "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+    "2112.09118::s007::experiments::c000",
+    "2112.09118::s017::ablation-studies::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "3e49fc9d-6bff-5338-b548-a66e0433fa87",
+        "score": 24.334404,
+        "chunk_id": "2007.00808::s001::introduction::c000",
+        "document_id": "2007.00808",
+        "section_title": "INTRODUCTION",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1140,
+        "overlap_prev_tokens": 0,
+        "text": "Many language systems rely on text retrieval as their first step to find relevant information.For example, search ranking (Nogueira & Cho, 2019), open domain question answering (OpenQA) (Chen et al., 2017), and fact verification (Thorne et al., 2018) all first retrieve relevant documents for their later stage reranking, machine reading, and reasoning models.All these later-stage models enjoy the advancements of deep learning techniques (Rajpurkar et al., 2016;Wang et al., 2018), while, the first stage retrieval still mainly relies on matching discrete bag-of-words, e.g., BM25, which has become the bottleneck of many systems (Nogueira & Cho, 2019;Luan et al., 2020;Zhao et al., 2020). Dense Retrieval (DR) aims to overcome the sparse retrieval bottleneck by matching texts in a continuous representation space learned via deep neural networks (Lee et al., 2019;Karpukhin et al., 2020;Luan et al., 2020).It has many desired properties: fully learnable representation, easy integration with pretraining, and efficiency support from approximate nearest neighbor (ANN) search (Johnson et al., 2019).These make dense retrieval an intriguing potential choice to fundamentally overcome some intrinsic limitations of sparse retrieval, for example, vocabulary mismatch (Croft et al., 2010). A key challenge in DR is to construct proper negative instances during its representation learning (Karpukhin et al., 2020).Unlike in reranking where negatives are naturally the irrelevant documents from previous retrieval stages, in first stage retrieval, DR models have to distinguish relevant documents from all irrelevant ones in the entire corpus.As illustrated in Fig. 1, these global negatives are quite different from negatives retrieved by sparse models. Recent research explored various ways to construct negative training instances for dense retrieval (Huang et al., 2020;Karpukhin et al., 2020)., e.g., using contrastive learning (Faghri et al., 2017;Oord et al., 2018;He et al., 2019;Chen et al., 2020a) to select hard negatives in current or recent mini-batches.However, as observed in recent research (Karpukhin et al., 2020), the in-batch local negatives, though effective in learning word or visual representations, are not significantly better than spare-retrieved negatives in representation learning for dense retrieval.In addition, the accuracy of dense retrieval models often underperform BM25, especially on documents (Lee et al., 2019;Gao et al., 2020b;Luan et al., 2020).In this paper, we first theoretically analyze the convergence of dense retrieval training with negative sampling.Using the variance reduction framework (Alain et al., 2015;Katharopoulos & Fleuret, 2018), we show that, under conditions commonly met in dense retrieval, local in-batch negatives lead to diminishing gradient norms, resulted in high stochastic gradient variances and slow training convergence -the local negative sampling is the bottleneck of dense retrieval's effectiveness. Based on our analysis, we propose Approximate nearest neighbor Negative Contrastive Estimation (ANCE), a new contrastive representation learning mechanism for dense retrieval.Instead of random or in-batch local negatives, ANCE constructs global negatives using the beingoptimized DR model to retrieve from the entire corpus.This fundamentally aligns the distribution of negative samples in training and of irrelevant documents to separate in testing.From the variance reduction point of view, these ANCE negatives lift the upper bound of per instance gradient norm, reduce the variance of the stochastic gradient estimation, and lead to faster learning convergence. We implement ANCE using an asynchronously updated ANN index of the corpus representation.Similar to Guu et al. (2020), we maintain an Inferencer that parallelly computes the document encodings with a recent checkpoint from the being optimized DR model, and refresh the ANN index used for negative sampling once it finishes, to keep up with the model training.Our experiments demonstrate the advantage of ANCE in three text retrieval scenarios: standard web search (Craswell et al., 2020), OpenQA (Rajpurkar et al., 2016;Kwiatkowski et al., 2019), and in a commercial search engine's retrieval system.We also empirically validate our theory that the gradient norms on ANCE sampled negatives are much bigger than local negatives and thus improve the convergence of dense retrieval models.Our code and trained models are available at https://aka.ms/ance.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "70f55cb6-332e-5b89-80f7-228d122739fc",
+        "score": 22.367748,
+        "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+        "document_id": "2007.00808",
+        "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 666,
+        "overlap_prev_tokens": 0,
+        "text": "Our analyses show the importance, if not necessity, to construct negatives globally from the corpus.In this section, we propose Approximate nearest neighbor Negative Contrastive Estimation, (ANCE), which selects negatives from the entire corpus using an asynchronously updated ANN index. ANCE samples negatives from the top retrieved documents via the DR model from the ANN index: θ * = argmin θ q d + ∈D + d -∈D - ANCE l(f (q, d + ), f (q, d -)),(13) with D - ANCE = ANN f (q,d) \\ D + and ANN f (q,d) the top retrieved documents by f () from the ANN index.By definition, D - ANCE are the hardest negatives for the current DR model: D - ANCE ≈ D - * .In theory, these more informative negatives have higher training loss, higher upper bound on the gradient norms, and will improve training convergence. ANCE can be used to train any dense retrieval model.For simplicity, we use a simple set up in recent research (Luan et al., 2020) with BERT Siamese/Dual Encoder (shared between q and d), dot product similarity, and negative log likelihood (NLL) loss. Asynchronous Index Refresh: During stochastic training, the DR model f () is updated each minibatch.Maintaining an update-to-date ANN index to select fresh ANCE negatives is challenging, as the index update requires two operations: 1) Inference: refresh the representations of all documents in the corpus with an updated DR model; 2) Index: rebuild the ANN index using updated representations.Although Index is efficient (Johnson et al., 2019), Inference is too expensive to compute per batch as it requires a forward pass on the entire corpus which is much bigger than the training batch. Thus we implement an asynchronous index refresh similar to Guu et al. (2020), and update the ANN index once every m batches, i.e., with checkpoint f k .As illustrated in Fig. 2, besides the Trainer, we run an Inferencer that takes the latest checkpoint (e.g., f k ) and recomputes the encodings of the entire corpus.In parallel, the Trainer continues its stochastic learning using D - f k-1 from ANN f k-1 . Once the corpus is re-encoded, Inferencer updates the ANN index (ANN f k ) and feed it to the Trainer. In this process, the ANCE negatives (D - ANCE ) are asynchronously updated to \"catch up\" with the stochastic training.The gap between the ANN index and the DR model optimization depends on the allocation of computing resources between Trainer and Inferencer.Appendix A.3 shows an 1:1 GPU split is sufficient to minimize the influence of this gap.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "3c44cefb-42d7-566a-b12e-9d7a9eba6daa",
+        "score": 21.34031,
+        "chunk_id": "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+        "document_id": "2112.09118",
+        "section_title": "Building large set of negative pairs",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 596,
+        "overlap_prev_tokens": 0,
+        "text": "An important aspect of contrastive learning is to sample a large set of negatives.Most standard frameworks differ from each other in terms of how the negatives are handled, and we briefly describe two of them, in-batch negative sampling and MoCo, that we use in this work. Negatives within a batch.A first solution is to generate the negatives by using the other examples from the same batch: each example in a batch is transformed twice to generate positive pairs, and we generate negatives by using the views from the other examples in the batch.We will refer to this technique as \"in-batch negatives\".In that case, the gradient is back-propagated through the representations of both the queries and the keys.A downside of this approach is that it requires extremely large batch sizes to work well Chen et al. ( 2020), with Qu et al. (2021) reporting improvement in the context of information retrieval up to 8192 negatives.This method has been widely used to train information retrieval models with supervised data Chen et al. (2017b); Karpukhin et al. (2020) and was also considered when using ICT to pre-train retrievers by Lee et al. (2019). Negative pairs across batches.An alternative approach is to store representations from previous batches in a queue and use them as negative examples in the loss (Wu et al., 2018).This allows for smaller batch size but slightly changes the loss by making it asymmetric between \"queries\" (one of the view generated from the elements of the current batch), and \"keys\" (the elements stored in the queue).Gradient is only backpropagated through the \"queries\", and the representation of the \"keys\" are considered as fixed.In practice, the features stored in the queue from previous batches comes form previous iterations of the network.This leads to a drop of performance when the network rapidly changes during training.Instead, He et al. (2020) proposed to generate representations of keys from a second network that is updated more slowly.This approach, called MoCo, considers two networks: one for the keys, parametrized by θ k , and one of the query, parametrized by θ q .The parameters of the query network are updated with backpropagation and stochastic gradient descent, similarly to when using in-batch negatives, while the parameters of the key network, or Momentum encoder, is updated from the parameters of the query network by using a exponential moving average: θ k ← mθ k + (1 -m)θ q , (2 ) where m is the momentum parameter that takes its value in [0, 1].",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "abd102bd-9043-5729-a9af-e8131c19852c",
+        "score": 20.22549,
+        "chunk_id": "2007.00808::s000::abstract::c000",
+        "document_id": "2007.00808",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 213,
+        "overlap_prev_tokens": 0,
+        "text": "Conducting text retrieval in a dense representation space has many intriguing advantages.Yet the end-to-end learned dense retrieval (DR) often underperforms word-based sparse retrieval.In this paper, we first theoretically show the learning bottleneck of dense retrieval is due to the domination of uninformative negatives sampled locally in batch, which yield diminishing gradient norms, large stochastic gradient variances, and slow learning convergence.We then propose Approximate nearest neighbor Negative Contrastive Learning (ANCE), a learning mechanism that selects hard training negatives globally from the entire corpus, using an asynchronously updated ANN index.Our experiments demonstrate the effectiveness of ANCE on web search, question answering, and in a commercial search environment, showing ANCE dot-product retrieval nearly matches the accuracy of BERT-based cascade IR pipeline, while being 100x more efficient. * Lee and Chenyan contributed equally.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "b3319475-1dcb-5af6-8535-ef664c9b1258",
+        "score": 18.110004,
+        "chunk_id": "2007.00808::s007::benchmarks::c000",
+        "document_id": "2007.00808",
+        "section_title": "Benchmarks:",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 1560,
+        "overlap_prev_tokens": 0,
+        "text": "The web search experiments use the TREC 2019 Deep Learning (DL) Track benchmark (Craswell et al., 2020), a large scale ad hoc retrieval dataset.We follow the official guideline and evaluate mainly in the retrieval setting, but also results when reranking top 100 BM25 candidates. The OpenQA experiments use the Natural Questions (NQ) (Kwiatkowski et al., 2019) and TriviaQA (TQA) (Joshi et al., 2017), following the exact settings from Karpukhin et al. (2020).The metrics are Coverage@20/100, which evaluate whether the Top-20/100 retrieved passages include the answer.We also evaluate whether ANCE's better retrieval can propagate to better answer accuracy, by running the state-of-the-art systems' readers on top of ANCE instead of DPR retrieval.The readers are RAG-Token (Lewis et al., 2020b) on NQ and DPR Reader on TQA, in their suggested settings. We also study the effectiveness of ANCE in the first stage retrieval of a commercial search engine's production system.We change the training of a production-quality DR model to ANCE, and evaluate the offline gains in various corpus sizes, encoding dimensions, and exact/approximate search. Baselines: In TREC DL, we include best runs in relevant categories and refer to Craswell et al. (2020) for more baseline scores.We implement recent DR baselines that use the same BERT-Siamese, but vary in negative construction: random sampling in batch (Rand Neg), random sampling from BM25 top 100 (BM25 Neg) (Lee et al., 2019;Gao et al., 2020b) and the 1:1 combination of BM25 and Random negatives (BM25 + Rand Neg) (Karpukhin et al., 2020;Luan et al., 2020).We also compare with contrastive learning/Noise Contrastive Estimation, which uses hardest negatives in batch (NCE Neg) (Gutmann & Hyvärinen, 2010;Oord et al., 2018;Chen et al., 2020a).In OpenQA, we compare with DPR, BM25, and their combinations (Karpukhin et al., 2020). Implementation Details: In TREC DL, recent research found MARCO passage training labels cleaner (Yan et al., 2019) and BM25 negatives can help train dense retrieval (Karpukhin et al., 2020;Luan et al., 2020).Thus, we include a \"BM25 Warm Up\" setting (BM25 → * ), where the DR models are first trained using MARCO official BM25 Negatives.ANCE is also warmed up by BM25 negatives.All DR models in TREC DL are fine-tuned from RoBERTa base (Liu et al., 2019).In OpenQA, we warm up ANCE using the released DPR checkpoints (Karpukhin et al., 2020). To fit long documents in BERT-Siamese, ANCE uses the two settings from Dai & Callan (2019b), FirstP which uses the first 512 tokens of the document, and MaxP, where the document is split to 512-token passages (maximum 4) and the passage level scores are max-pooled.The max-pooling operation is natively supported in ANN.The ANN search uses the Faiss IndexFlatIP Index (Johnson et al., 2019).We use 1:1 Trainer:Inference GPU allocation, index refreshing per 10k training batches, batch size 8, and gradient accumulation step 2 on 4 GPUs.For each positive, we uniformly sample one negative from ANN top 200.We measured ANCE efficiency using a single 32GB V100 GPU, on a cloud VM with Intel(R) Xeon(R) Platinum 8168 CPU and 650GB of RAM memory. Preprint Table 1: Results in TREC 2019 Deep Learning Track.Results not available are marked as \"n.a.\", not applicable are marked as \"-\".Best results in each category are marked bold.MARCO Dev TREC DL Passage TREC DL Document Passage Retrieval NDCG@10 NDCG@10 MRR@10 Recall@1k Rerank Retrieval Rerank Retrieval Sparse & Cascade IR BM25 0.240 0.814 -0.506 -0.519 Best DeepCT 0.243 n.a.-n.a.-0.554 Best TREC Trad Retrieval 0.240 n.a.-0.554 -0.549 BERT Reranker --0.742 -0.646 -Dense Retrieval Rand Neg 0.261 0.949 0.605 0.552 0.615 0.543 NCE Neg 0.256 0.943 0.602 0.539 0.618 0.542 BM25 Neg 0.299 0.928 0.664 0.591 0.626 0.529 DPR (BM25 + Rand Neg) 0.311 0.952 0.653 0.600 0.629 0.557 BM25 → Rand 0.280 0.948 0.609 0.576 0.637 0.566 BM25 → NCE Neg 0.279 0.942 0.608 0.571 0.638 0.564 BM25 → BM25 + Rand 0.306 0.939 0.648 0.591 0.626 0.540 ANCE (FirstP) 0.330 0.959 0.677 0.648 0.641 0.615 ANCE (MaxP) ----0.6710.628",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+        "score": 0.66458285,
+        "document_id": "2112.09118",
+        "section_title": "Building large set of negative pairs"
+      },
+      {
+        "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+        "score": 0.6056862,
+        "document_id": "2007.00808",
+        "section_title": "Inefficacy of Local In-Batch Negatives:"
+      },
+      {
+        "chunk_id": "2212.03533::s016::impacts-of-batch-size::c000",
+        "score": 0.6025373,
+        "document_id": "2212.03533",
+        "section_title": "Impacts of Batch Size"
+      },
+      {
+        "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+        "score": 0.599509,
+        "document_id": "2007.00808",
+        "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION"
+      },
+      {
+        "chunk_id": "2004.04906::s014::in-batch-negative-training::c000",
+        "score": 0.59677637,
+        "document_id": "2004.04906",
+        "section_title": "In-batch negative training"
+      },
+      {
+        "chunk_id": "2212.03533::s005::contrastive-pre-training-with-unlabeled-data::c000",
+        "score": 0.5942855,
+        "document_id": "2212.03533",
+        "section_title": "Contrastive Pre-training with Unlabeled Data"
+      },
+      {
+        "chunk_id": "2201.10005::s005::training-objective::c000",
+        "score": 0.5892616,
+        "document_id": "2201.10005",
+        "section_title": "Training Objective"
+      },
+      {
+        "chunk_id": "2112.09118::s017::ablation-studies::c000",
+        "score": 0.5773656,
+        "document_id": "2112.09118",
+        "section_title": "Ablation studies"
+      },
+      {
+        "chunk_id": "2112.09118::s007::experiments::c000",
+        "score": 0.57281864,
+        "document_id": "2112.09118",
+        "section_title": "Experiments"
+      },
+      {
+        "chunk_id": "2402.01613::s017::training-modifications::c000",
+        "score": 0.570608,
+        "document_id": "2402.01613",
+        "section_title": "Training Modifications"
+      },
+      {
+        "chunk_id": "2007.00808::s000::abstract::c000",
+        "score": 0.5659128,
+        "document_id": "2007.00808",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2007.00808::s001::introduction::c000",
+        "score": 0.5623399,
+        "document_id": "2007.00808",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "2112.09118::s018::number-of-negative-examples::c000",
+        "score": 0.5560385,
+        "document_id": "2112.09118",
+        "section_title": "Number of negative examples."
+      },
+      {
+        "chunk_id": "2201.10005::s015::effect-of-batch-size::c000",
+        "score": 0.5546597,
+        "document_id": "2201.10005",
+        "section_title": "EFFECT OF BATCH SIZE"
+      },
+      {
+        "chunk_id": "2007.00808::s010::empirical-analyses-on-training-convergence::c000",
+        "score": 0.55244476,
+        "document_id": "2007.00808",
+        "section_title": "EMPIRICAL ANALYSES ON TRAINING CONVERGENCE"
+      },
+      {
+        "chunk_id": "2112.09118::s004::contrastive-learning::c000",
+        "score": 0.5454906,
+        "document_id": "2112.09118",
+        "section_title": "Contrastive learning"
+      },
+      {
+        "chunk_id": "2004.04906::s005::training::c000",
+        "score": 0.5452922,
+        "document_id": "2004.04906",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2402.01613::s006::contrastive-finetuning::c000",
+        "score": 0.5376805,
+        "document_id": "2402.01613",
+        "section_title": "Contrastive Finetuning"
+      },
+      {
+        "chunk_id": "2007.00808::s013::conclusion::c000",
+        "score": 0.53217775,
+        "document_id": "2007.00808",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "2007.00808::s012::related-work::c000",
+        "score": 0.52554923,
+        "document_id": "2007.00808",
+        "section_title": "RELATED WORK"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2007.00808::s000::abstract::c000",
+        "2007.00808::s001::introduction::c000",
+        "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+        "2112.09118::s006::building-large-set-of-negative-pairs::c000"
+      ],
+      "relevant_count": 4,
+      "retrieved_count": 5,
+      "precision": 0.8,
+      "recall": 0.6666666666666666,
+      "f1": 0.7272727272727272,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2007.00808::s000::abstract::c000",
+        "2007.00808::s001::introduction::c000",
+        "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+        "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+        "2112.09118::s007::experiments::c000",
+        "2112.09118::s017::ablation-studies::c000"
+      ],
+      "relevant_count": 6,
+      "retrieved_count": 20,
+      "precision": 0.3,
+      "recall": 1.0,
+      "f1": 0.4615384615384615,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2007.00808::s000::abstract::c000",
+      "2007.00808::s001::introduction::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+      "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+      "2112.09118::s007::experiments::c000",
+      "2112.09118::s017::ablation-studies::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "3c44cefb-42d7-566a-b12e-9d7a9eba6daa",
+      "score": 21.34031,
+      "chunk_id": "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+      "document_id": "2112.09118",
+      "section_title": "Building large set of negative pairs",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 596,
+      "overlap_prev_tokens": 0,
+      "text": "An important aspect of contrastive learning is to sample a large set of negatives.Most standard frameworks differ from each other in terms of how the negatives are handled, and we briefly describe two of them, in-batch negative sampling and MoCo, that we use in this work. Negatives within a batch.A first solution is to generate the negatives by using the other examples from the same batch: each example in a batch is transformed twice to generate positive pairs, and we generate negatives by using the views from the other examples in the batch.We will refer to this technique as \"in-batch negatives\".In that case, the gradient is back-propagated through the representations of both the queries and the keys.A downside of this approach is that it requires extremely large batch sizes to work well Chen et al. ( 2020), with Qu et al. (2021) reporting improvement in the context of information retrieval up to 8192 negatives.This method has been widely used to train information retrieval models with supervised data Chen et al. (2017b); Karpukhin et al. (2020) and was also considered when using ICT to pre-train retrievers by Lee et al. (2019). Negative pairs across batches.An alternative approach is to store representations from previous batches in a queue and use them as negative examples in the loss (Wu et al., 2018).This allows for smaller batch size but slightly changes the loss by making it asymmetric between \"queries\" (one of the view generated from the elements of the current batch), and \"keys\" (the elements stored in the queue).Gradient is only backpropagated through the \"queries\", and the representation of the \"keys\" are considered as fixed.In practice, the features stored in the queue from previous batches comes form previous iterations of the network.This leads to a drop of performance when the network rapidly changes during training.Instead, He et al. (2020) proposed to generate representations of keys from a second network that is updated more slowly.This approach, called MoCo, considers two networks: one for the keys, parametrized by θ k , and one of the query, parametrized by θ q .The parameters of the query network are updated with backpropagation and stochastic gradient descent, similarly to when using in-batch negatives, while the parameters of the key network, or Momentum encoder, is updated from the parameters of the query network by using a exponential moving average: θ k ← mθ k + (1 -m)θ q , (2 ) where m is the momentum parameter that takes its value in [0, 1].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11805555555555555,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "70f55cb6-332e-5b89-80f7-228d122739fc",
+      "score": 22.367748,
+      "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+      "document_id": "2007.00808",
+      "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 666,
+      "overlap_prev_tokens": 0,
+      "text": "Our analyses show the importance, if not necessity, to construct negatives globally from the corpus.In this section, we propose Approximate nearest neighbor Negative Contrastive Estimation, (ANCE), which selects negatives from the entire corpus using an asynchronously updated ANN index. ANCE samples negatives from the top retrieved documents via the DR model from the ANN index: θ * = argmin θ q d + ∈D + d -∈D - ANCE l(f (q, d + ), f (q, d -)),(13) with D - ANCE = ANN f (q,d) \\ D + and ANN f (q,d) the top retrieved documents by f () from the ANN index.By definition, D - ANCE are the hardest negatives for the current DR model: D - ANCE ≈ D - * .In theory, these more informative negatives have higher training loss, higher upper bound on the gradient norms, and will improve training convergence. ANCE can be used to train any dense retrieval model.For simplicity, we use a simple set up in recent research (Luan et al., 2020) with BERT Siamese/Dual Encoder (shared between q and d), dot product similarity, and negative log likelihood (NLL) loss. Asynchronous Index Refresh: During stochastic training, the DR model f () is updated each minibatch.Maintaining an update-to-date ANN index to select fresh ANCE negatives is challenging, as the index update requires two operations: 1) Inference: refresh the representations of all documents in the corpus with an updated DR model; 2) Index: rebuild the ANN index using updated representations.Although Index is efficient (Johnson et al., 2019), Inference is too expensive to compute per batch as it requires a forward pass on the entire corpus which is much bigger than the training batch. Thus we implement an asynchronous index refresh similar to Guu et al. (2020), and update the ANN index once every m batches, i.e., with checkpoint f k .As illustrated in Fig. 2, besides the Trainer, we run an Inferencer that takes the latest checkpoint (e.g., f k ) and recomputes the encodings of the entire corpus.In parallel, the Trainer continues its stochastic learning using D - f k-1 from ANN f k-1 . Once the corpus is re-encoded, Inferencer updates the ANN index (ANN f k ) and feed it to the Trainer. In this process, the ANCE negatives (D - ANCE ) are asynchronously updated to \"catch up\" with the stochastic training.The gap between the ANN index and the DR model optimization depends on the allocation of computing resources between Trainer and Inferencer.Appendix A.3 shows an 1:1 GPU split is sufficient to minimize the influence of this gap.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11145510835913312,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "3e49fc9d-6bff-5338-b548-a66e0433fa87",
+      "score": 24.334404,
+      "chunk_id": "2007.00808::s001::introduction::c000",
+      "document_id": "2007.00808",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1140,
+      "overlap_prev_tokens": 0,
+      "text": "Many language systems rely on text retrieval as their first step to find relevant information.For example, search ranking (Nogueira & Cho, 2019), open domain question answering (OpenQA) (Chen et al., 2017), and fact verification (Thorne et al., 2018) all first retrieve relevant documents for their later stage reranking, machine reading, and reasoning models.All these later-stage models enjoy the advancements of deep learning techniques (Rajpurkar et al., 2016;Wang et al., 2018), while, the first stage retrieval still mainly relies on matching discrete bag-of-words, e.g., BM25, which has become the bottleneck of many systems (Nogueira & Cho, 2019;Luan et al., 2020;Zhao et al., 2020). Dense Retrieval (DR) aims to overcome the sparse retrieval bottleneck by matching texts in a continuous representation space learned via deep neural networks (Lee et al., 2019;Karpukhin et al., 2020;Luan et al., 2020).It has many desired properties: fully learnable representation, easy integration with pretraining, and efficiency support from approximate nearest neighbor (ANN) search (Johnson et al., 2019).These make dense retrieval an intriguing potential choice to fundamentally overcome some intrinsic limitations of sparse retrieval, for example, vocabulary mismatch (Croft et al., 2010). A key challenge in DR is to construct proper negative instances during its representation learning (Karpukhin et al., 2020).Unlike in reranking where negatives are naturally the irrelevant documents from previous retrieval stages, in first stage retrieval, DR models have to distinguish relevant documents from all irrelevant ones in the entire corpus.As illustrated in Fig. 1, these global negatives are quite different from negatives retrieved by sparse models. Recent research explored various ways to construct negative training instances for dense retrieval (Huang et al., 2020;Karpukhin et al., 2020)., e.g., using contrastive learning (Faghri et al., 2017;Oord et al., 2018;He et al., 2019;Chen et al., 2020a) to select hard negatives in current or recent mini-batches.However, as observed in recent research (Karpukhin et al., 2020), the in-batch local negatives, though effective in learning word or visual representations, are not significantly better than spare-retrieved negatives in representation learning for dense retrieval.In addition, the accuracy of dense retrieval models often underperform BM25, especially on documents (Lee et al., 2019;Gao et al., 2020b;Luan et al., 2020).In this paper, we first theoretically analyze the convergence of dense retrieval training with negative sampling.Using the variance reduction framework (Alain et al., 2015;Katharopoulos & Fleuret, 2018), we show that, under conditions commonly met in dense retrieval, local in-batch negatives lead to diminishing gradient norms, resulted in high stochastic gradient variances and slow training convergence -the local negative sampling is the bottleneck of dense retrieval's effectiveness. Based on our analysis, we propose Approximate nearest neighbor Negative Contrastive Estimation (ANCE), a new contrastive representation learning mechanism for dense retrieval.Instead of random or in-batch local negatives, ANCE constructs global negatives using the beingoptimized DR model to retrieve from the entire corpus.This fundamentally aligns the distribution of negative samples in training and of irrelevant documents to separate in testing.From the variance reduction point of view, these ANCE negatives lift the upper bound of per instance gradient norm, reduce the variance of the stochastic gradient estimation, and lead to faster learning convergence. We implement ANCE using an asynchronously updated ANN index of the corpus representation.Similar to Guu et al. (2020), we maintain an Inferencer that parallelly computes the document encodings with a recent checkpoint from the being optimized DR model, and refresh the ANN index used for negative sampling once it finishes, to keep up with the model training.Our experiments demonstrate the advantage of ANCE in three text retrieval scenarios: standard web search (Craswell et al., 2020), OpenQA (Rajpurkar et al., 2016;Kwiatkowski et al., 2019), and in a commercial search engine's retrieval system.We also empirically validate our theory that the gradient norms on ANCE sampled negatives are much bigger than local negatives and thus improve the convergence of dense retrieval models.Our code and trained models are available at https://aka.ms/ance.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09953703703703703,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "id": "abd102bd-9043-5729-a9af-e8131c19852c",
+      "score": 20.22549,
+      "chunk_id": "2007.00808::s000::abstract::c000",
+      "document_id": "2007.00808",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 213,
+      "overlap_prev_tokens": 0,
+      "text": "Conducting text retrieval in a dense representation space has many intriguing advantages.Yet the end-to-end learned dense retrieval (DR) often underperforms word-based sparse retrieval.In this paper, we first theoretically show the learning bottleneck of dense retrieval is due to the domination of uninformative negatives sampled locally in batch, which yield diminishing gradient norms, large stochastic gradient variances, and slow learning convergence.We then propose Approximate nearest neighbor Negative Contrastive Learning (ANCE), a learning mechanism that selects hard training negatives globally from the entire corpus, using an asynchronously updated ANN index.Our experiments demonstrate the effectiveness of ANCE on web search, question answering, and in a commercial search environment, showing ANCE dot-product retrieval nearly matches the accuracy of BERT-based cascade IR pipeline, while being 100x more efficient. * Lee and Chenyan contributed equally.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09109311740890688,
+      "rank": 4,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+      "score": 0.6056862,
+      "document_id": "2007.00808",
+      "section_title": "Inefficacy of Local In-Batch Negatives:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.03533::s016::impacts-of-batch-size::c000",
+      "score": 0.6025373,
+      "document_id": "2212.03533",
+      "section_title": "Impacts of Batch Size",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "b3319475-1dcb-5af6-8535-ef664c9b1258",
+      "score": 18.110004,
+      "chunk_id": "2007.00808::s007::benchmarks::c000",
+      "document_id": "2007.00808",
+      "section_title": "Benchmarks:",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 1560,
+      "overlap_prev_tokens": 0,
+      "text": "The web search experiments use the TREC 2019 Deep Learning (DL) Track benchmark (Craswell et al., 2020), a large scale ad hoc retrieval dataset.We follow the official guideline and evaluate mainly in the retrieval setting, but also results when reranking top 100 BM25 candidates. The OpenQA experiments use the Natural Questions (NQ) (Kwiatkowski et al., 2019) and TriviaQA (TQA) (Joshi et al., 2017), following the exact settings from Karpukhin et al. (2020).The metrics are Coverage@20/100, which evaluate whether the Top-20/100 retrieved passages include the answer.We also evaluate whether ANCE's better retrieval can propagate to better answer accuracy, by running the state-of-the-art systems' readers on top of ANCE instead of DPR retrieval.The readers are RAG-Token (Lewis et al., 2020b) on NQ and DPR Reader on TQA, in their suggested settings. We also study the effectiveness of ANCE in the first stage retrieval of a commercial search engine's production system.We change the training of a production-quality DR model to ANCE, and evaluate the offline gains in various corpus sizes, encoding dimensions, and exact/approximate search. Baselines: In TREC DL, we include best runs in relevant categories and refer to Craswell et al. (2020) for more baseline scores.We implement recent DR baselines that use the same BERT-Siamese, but vary in negative construction: random sampling in batch (Rand Neg), random sampling from BM25 top 100 (BM25 Neg) (Lee et al., 2019;Gao et al., 2020b) and the 1:1 combination of BM25 and Random negatives (BM25 + Rand Neg) (Karpukhin et al., 2020;Luan et al., 2020).We also compare with contrastive learning/Noise Contrastive Estimation, which uses hardest negatives in batch (NCE Neg) (Gutmann & Hyvärinen, 2010;Oord et al., 2018;Chen et al., 2020a).In OpenQA, we compare with DPR, BM25, and their combinations (Karpukhin et al., 2020). Implementation Details: In TREC DL, recent research found MARCO passage training labels cleaner (Yan et al., 2019) and BM25 negatives can help train dense retrieval (Karpukhin et al., 2020;Luan et al., 2020).Thus, we include a \"BM25 Warm Up\" setting (BM25 → * ), where the DR models are first trained using MARCO official BM25 Negatives.ANCE is also warmed up by BM25 negatives.All DR models in TREC DL are fine-tuned from RoBERTa base (Liu et al., 2019).In OpenQA, we warm up ANCE using the released DPR checkpoints (Karpukhin et al., 2020). To fit long documents in BERT-Siamese, ANCE uses the two settings from Dai & Callan (2019b), FirstP which uses the first 512 tokens of the document, and MaxP, where the document is split to 512-token passages (maximum 4) and the passage level scores are max-pooled.The max-pooling operation is natively supported in ANN.The ANN search uses the Faiss IndexFlatIP Index (Johnson et al., 2019).We use 1:1 Trainer:Inference GPU allocation, index refreshing per 10k training batches, batch size 8, and gradient accumulation step 2 on 4 GPUs.For each positive, we uniformly sample one negative from ANN top 200.We measured ANCE efficiency using a single 32GB V100 GPU, on a cloud VM with Intel(R) Xeon(R) Platinum 8168 CPU and 650GB of RAM memory. Preprint Table 1: Results in TREC 2019 Deep Learning Track.Results not available are marked as \"n.a.\", not applicable are marked as \"-\".Best results in each category are marked bold.MARCO Dev TREC DL Passage TREC DL Document Passage Retrieval NDCG@10 NDCG@10 MRR@10 Recall@1k Rerank Retrieval Rerank Retrieval Sparse & Cascade IR BM25 0.240 0.814 -0.506 -0.519 Best DeepCT 0.243 n.a.-n.a.-0.554 Best TREC Trad Retrieval 0.240 n.a.-0.554 -0.549 BERT Reranker --0.742 -0.646 -Dense Retrieval Rand Neg 0.261 0.949 0.605 0.552 0.615 0.543 NCE Neg 0.256 0.943 0.602 0.539 0.618 0.542 BM25 Neg 0.299 0.928 0.664 0.591 0.626 0.529 DPR (BM25 + Rand Neg) 0.311 0.952 0.653 0.600 0.629 0.557 BM25 → Rand 0.280 0.948 0.609 0.576 0.637 0.566 BM25 → NCE Neg 0.279 0.942 0.608 0.571 0.638 0.564 BM25 → BM25 + Rand 0.306 0.939 0.648 0.591 0.626 0.540 ANCE (FirstP) 0.330 0.959 0.677 0.648 0.641 0.615 ANCE (MaxP) ----0.6710.628",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s014::in-batch-negative-training::c000",
+      "score": 0.59677637,
+      "document_id": "2004.04906",
+      "section_title": "In-batch negative training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.03533::s005::contrastive-pre-training-with-unlabeled-data::c000",
+      "score": 0.5942855,
+      "document_id": "2212.03533",
+      "section_title": "Contrastive Pre-training with Unlabeled Data",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s005::training-objective::c000",
+      "score": 0.5892616,
+      "document_id": "2201.10005",
+      "section_title": "Training Objective",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s017::ablation-studies::c000",
+      "score": 0.5773656,
+      "document_id": "2112.09118",
+      "section_title": "Ablation studies",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 11,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2112.09118::s007::experiments::c000",
+      "score": 0.57281864,
+      "document_id": "2112.09118",
+      "section_title": "Experiments",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2402.01613::s017::training-modifications::c000",
+      "score": 0.570608,
+      "document_id": "2402.01613",
+      "section_title": "Training Modifications",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s018::number-of-negative-examples::c000",
+      "score": 0.5560385,
+      "document_id": "2112.09118",
+      "section_title": "Number of negative examples.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s015::effect-of-batch-size::c000",
+      "score": 0.5546597,
+      "document_id": "2201.10005",
+      "section_title": "EFFECT OF BATCH SIZE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s010::empirical-analyses-on-training-convergence::c000",
+      "score": 0.55244476,
+      "document_id": "2007.00808",
+      "section_title": "EMPIRICAL ANALYSES ON TRAINING CONVERGENCE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s004::contrastive-learning::c000",
+      "score": 0.5454906,
+      "document_id": "2112.09118",
+      "section_title": "Contrastive learning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s005::training::c000",
+      "score": 0.5452922,
+      "document_id": "2004.04906",
+      "section_title": "Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.01613::s006::contrastive-finetuning::c000",
+      "score": 0.5376805,
+      "document_id": "2402.01613",
+      "section_title": "Contrastive Finetuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s013::conclusion::c000",
+      "score": 0.53217775,
+      "document_id": "2007.00808",
+      "section_title": "CONCLUSION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s012::related-work::c000",
+      "score": 0.52554923,
+      "document_id": "2007.00808",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2007.00808::s000::abstract::c000",
+      "2007.00808::s001::introduction::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+      "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+      "2112.09118::s007::experiments::c000",
+      "2112.09118::s017::ablation-studies::c000"
+    ],
+    "relevant_count": 6,
+    "retrieved_count": 21,
+    "precision": 0.2857142857142857,
+    "recall": 1.0,
+    "f1": 0.4444444444444445,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 3.1107874117233
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.2857142857142857,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 3.1107874117233,
+    "chunk_f1_at_30": 0.4444444444444445
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "dc6e54fc0a9aad0a62f2669c5400fe29bfe6ab7d9b1814891f00c1eb8b2ed997",
+  "checkpoint_status": "complete"
+}

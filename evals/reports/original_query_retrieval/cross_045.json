@@ -1,0 +1,595 @@
+{
+  "query_identifier": "cross_045",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_045 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How does chunked cross-attention over retrieved neighbours differ from encoding passages separately and fusing them in the decoder?",
+  "gold_chunk_ids": [
+    "2007.01282::s001::introduction::c000",
+    "2007.01282::s003::method::c000",
+    "2007.01282::s004::model::c000",
+    "2112.04426::s002::method::c000",
+    "2112.04426::s006::encoding-retrieval-neighbours::c000",
+    "2112.04426::s026::b-1-3-chunked-cross-attention-implementation::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "3fc94c97-39e4-5c9f-955f-d74efbe9d067",
+        "score": 32.764065,
+        "chunk_id": "2112.04426::s006::encoding-retrieval-neighbours::c000",
+        "document_id": "2112.04426",
+        "section_title": "Encoding retrieval neighbours.",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 1544,
+        "overlap_prev_tokens": 0,
+        "text": "For each chunk , the retrieval neighbours Re t( ) are fed into a bi-directional transformer E ncode r, yielding the outputs E ncode r(Re t( ) , ) ∈ ℝ × , where ∈ [1, ] indexes each neighbour.The retrieval encoder is a non-causal transformer.It is conditioned on , the activations of chunk , through cross-attention layers; this allows the representations of the retrieval encoder to be modulated by the retrieving chunk in a differentiable way.More precisely, the encoding of the th neighbour of the th chunk, Re t ( ) , depends on the attended activation (ℎ (-1)+ ) ∈ [1,] ∈ ℝ × of chunk at layer min().All neighbours for all chunks are encoded in parallel, yielding a full encoded set ( ) ∈ [1,], ∈ [1,] ∈ ℝ ××× .We denote ∈ ℝ ×× as the encoded neighbours for chunk ∈ [1, ]. Chunked cross-attention.To perform the Cca operation, we first split a given intermediate acti- vation 𝐻 ∈ ℝ 𝑛×𝑑 into 𝑙-1 attending chunks 𝐻 + 𝑢 (ℎ 𝑢 𝑚+𝑖-1 ) 𝑖∈ [1,𝑚] ∈ ℝ 𝑚×𝑑 𝑢∈ [1,𝑙-1] , as depicted on the right of Fig. 2. + holds the intermediary embeddings of the last token in chunk and of the first -1 tokens in +1 2 .We compute the cross-attention between + and -the encoded retrieval set obtained from chunk .Attention is computed across time and across neighbours simultaneously, as we merge the neighbour and time dimensions of before applying cross-attention.Since there is a notion of alignment between data chunks and retrieval neighbours, we use relative positional encodings as described in §B.1.2. We concatenate the -1 outputs of the per-chunk cross-attentions (each of shape × ) across time, and properly pad the result; we thus form the output activation Cca(, ) ∈ ℝ × .Formally, for each chunk and for each token 𝑖 ∈ [1, 𝑚] we set Cca(𝐻, 𝐸) 𝑢 𝑚+𝑖-1 C a(ℎ 𝑢 𝑚+𝑖-1 , 𝐸 𝑢 ),(3) 2 The last token of chunk is the first to be able to access the retrieved content while maintaining autoregressivity in (1).Hence, there is a one token overlap between chunk = (-1)+ ∈ [1,𝑚] and the corresponding attending chunk 𝐶 + 𝑢 (𝑥 𝑢 𝑚+𝑖-1 ) 𝑖∈ [1,𝑚] . Algorithm 1: Overview of Re t ro model architecture.Hyperparam: and enc , indices of layers with cross-attention in the decoder and encoder respectively Hyperparam: and enc , number of decoder layers and number of encoder layers.Input: ∈ : sequence of tokens.(Re t ( )) 1 : the retrieved neighbours Output: ∈ ℝ × | | : the output logits def Encode r (Re t( ) 1 , ): ( ) ∈ [1,] ← Sp l i t() for ∈ [1, ], ∈ [1, ] do // Encoder shared across neighbours and chunks = E m b enc (Re t( ) ) // May be shared with the decoder E M B for ∈ [1, enc ] do ← At t n enc ( ) // Bi-directional attention if ∈ enc then ← C a enc ( , ) ← Ff w enc ( ) return ← Emb() for ∈ [1, ] do ← At t n() // Causal attention if = min() then // The neighbour E N C O D E R is conditioned with the decoder activations of the last layer before the first cross-attention 𝐸 = E ncode r(Re t(𝐶 𝑢 ) 1 𝑢 𝑙 , 𝐻) if 𝑝 ∈ 𝑃 then 𝐻 ← Cca (𝐻, 𝐸) 𝐻 ← Ff w(𝐻) 𝑂 ← Read (𝐻) where Ca is the cross-attention residual operator over time-concatenated encoded neighbours.We recall that this operator is defined in its simplest version by three parameter matrices ∈ ℝ × , ∈ ℝ × and ∈ ℝ × .For all ℎ ∈ ℝ and ∈ ℝ × , we define C a(ℎ, 𝑌 ) softmax(𝑌 𝐾𝑄 𝑇 ℎ)𝑌𝑉,(4) where the softmax is performed on the second dimension and all products are matrix products.We use multi-head cross-attention, and add positional encodings to the softmax(see §B.1.2). The first -1 tokens cannot attend to any neighbour of a previous chunk; at these positions, we define Cca as the identity, setting Cca(, ) ℎ for all tokens ∈ [1, -1].Finally, the last token ℎ attends to the last retrieval set and we set ℎ C a(ℎ , ) (not shown in Fig. 2).Listing 1 contains a simplified implementation of Cca.Note that chunked cross-attention is autoregressive: the output of Cca at position depends on the sequence from tokens from 0 to that is input to Cca. With Retro models, even though each Cca cross-attention attends only to the neighbours of the preceding chunk Re t( -1 ), the dependencies over previous neighbours are propagated via the self-attention operations.The activations of the th token in the th chunk therefore potentially depend upon the set of all previous neighbours Re t( ) < , without incurring the quadratic cost of cross attending to that set.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "53ad5e5f-2406-5e07-b82f-9c9cdd467b4b",
+        "score": 31.185175,
+        "chunk_id": "2404.10981::s017::enhancing::c000",
+        "document_id": "2404.10981",
+        "section_title": "Enhancing",
+        "section_index": 17,
+        "chunk_index": 0,
+        "token_count": 1088,
+        "overlap_prev_tokens": 0,
+        "text": "Enhancing methods are strategies aimed at improving the quality and relevance of generated outputs by integrating retrieved content in various ways.These methods differ in how they combine, aggregate, or refine retrieved information, offering multiple approaches to enrich the final output.Broadly, these techniques can be grouped into three categories: enhancing with queries, enhancing with ensemble approaches, and enhancing with feedback loops. Enhance with Query.This approach integrates the retrieved documents with the original query, enabling the generator to leverage both sources in producing the final output.By combining the query with the retrieved content, the generation process ensures that the response remains closely aligned with the user's intent while being enriched by relevant information.The focus here is on the seamless fusion of the query and context, allowing the generated output to maintain both relevance and completeness.For instance, the RETRO [9] model enhances generation by integrating retrieved text chunks with the user's query using a chunked cross-attention mechanism, where relevant information from the retrieved neighbors is directly injected into the generation process.This method involves first retrieving similar document chunks based on the query and then using a crossattention module to align and combine these chunks with the input sequence during generation.In-Context RALM [112] takes a comparable approach, directly prepending the retrieved documents to the input query.In this way, the language model can generate responses conditioned on both the query and the retrieved content without requiring changes to the model's architecture.Both examples illustrate a straightforward yet effective method: concatenating the query and retrieved documents into a single input sequence that the LLMs process together, yielding outputs that are contextually enhanced. Enhance with Ensemble.When multiple sources are synthesized, the generation process can achieve a more coherent and well-rounded response.Rather than relying solely on a single source, this approach aggregates information from various documents, allowing the generator to reconcile conflicting details, blend diverse perspectives, and select the most reliable or comprehensive output.The ensemble process can manifest in different ways: it may involve combining insights from several sources into a unified narrative, or generating multiple candidate outputs and choosing the best one based on criteria like consistency, relevance, or factual accuracy.An instance of this strategy is seen in FiD [58], which encodes multiple retrieved passages independently before fusing them in the decoder to create a coherent answer.By treating each passage separately during encoding and then merging them during decoding, the model effectively combines evidence from multiple sources.Meanwhile, in REPLUG [122], an ensemble approach is adopted where each retrieved document is independently prepended to the query and processed separately.The outputs are then aggregated, with relevance scores guiding the weighting of each document's contribution.Through this process, the model capitalizes on diverse information across several sources, leading to improvements in answer accuracy, coverage, and scalability as more data becomes available. Enhance with Feedback.In contrast to approaches that process retrieved information in a single pass, this method introduces iterative refinement into the generation process by incorporating feedback loops.Initially, the generator produces a draft response, which is then evaluated and adjusted based on feedback mechanisms, such as self-reflection or predefined criteria focused on factual accuracy and fluency.This iterative approach aims to incrementally improve the output by identifying and correcting errors or fine-tuning content to better align with quality standards, ultimately producing a polished and reliable response.PRCA [151] offers an example by positioning itself between the retriever and generator, distilling retrieved information based on feedback from the generator.This distilled information serves as a reward model to guide context optimization, leveraging reinforcement learning and metrics like ROUGE-L scores to iteratively refine which details should be emphasized or downplayed.DSP [73], on the other hand, refines both queries and retrieved passages through a multi-hop retrieval process that incorporates programmatically bootstrapped feedback.Here, the language model generates intermediate queries, retrieves relevant passages, and updates the context in subsequent steps-each stage building on the last to refine the final output.Feedback-driven enhancements are also evident in models like Selfmem [21], which focus on generating self-memory.The model first produces an unbounded pool of outputs and then selects the most relevant one as memory for the next generation, guided by metrics like BLEU or ROUGE.Finally, RECITE [122] integrates feedback by generating multiple recitations from the model's internal knowledge and using self-consistency techniques to aggregate the outputs.By introducing diversity in the recitations and leveraging passage hints during generation, this approach selects the best content through majority voting.Together, these methods demonstrate how feedback loops and iterative refinements can lead to outputs that are not only more accurate but also increasingly coherent and contextually grounded as they evolve.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "a409f350-d406-59b3-b439-56967d63fc6c",
+        "score": 28.19962,
+        "chunk_id": "2112.04426::s033::d-model-ablations::c000",
+        "document_id": "2112.04426",
+        "section_title": "D. Model ablations",
+        "section_index": 33,
+        "chunk_index": 0,
+        "token_count": 1081,
+        "overlap_prev_tokens": 0,
+        "text": "We validate important design choices by evaluating what happens when we do not include them.We use the 247M parameter model for all experiments and we train on a compressed 157 billion token schedule for all ablation experiments.We describe results relative to the default settings presented in the main text and recalled here.We report C4 evaluation loss at the end of the training process, and also compares how the evaluation loss decrease versus the training time, measured relatively to the baseline training time.Results are reported in Fig. 8 and Table 13. Using relative encodings in cross-attention.Using relative encodings in cross-attention, as described in §B.1.2,provides a pure improvement both in the number of steps to reach a given performance and computational efficiency. Conditioning the encoder on the previous chunk.Conditioning the encoder on the previous chunk's intermediate embeddings, as described in §B.1.1,provides a pure improvement both in term of number of steps and computational efficiency. Sharing embeddings.Sharing embeddings across the encoder and the decoder does not affect performance.This motivates us using separate embeddings, as it allows to have a narrower encoder than decoder as we scale up the decoder size. Attending neighbours and their continuation.Re t ro models are trained by attending, for a given chunk, to both the neighbours of the preceding chunk and their continuation in time.We measure how training and evaluating Re t ro models on neighbours only and their continuation only affects performance.Overall, attending to neighbours only provides 22% of the performance improvement due to retrieval in Retro, while attending the future of the neighbours gives 56% of 0.82 0.84 0.86 0.88 C4 eval bits-per-bytes RETRO No CA positional encodings 0.82 0.84 0.86 0.88 RETRO No query conditioning 0.82 0.84 0.86 0.88 RETRO: distinct embeddings Shared embeddings 0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.82 0.84 0.86 0.88 C4 eval bits-per-bytes RETRO: 2 layer encoder 6 layer encoder 0.82 0.84 0.86 0.88 RETRO: 2 training nei. 1 training nei. 4 training nei.0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.8 0.9 1.0 1.1 1.2 RETRO: retrieve [N,F] Neighbours N Continuations F No retrieval 0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.820 0.825 0.830 0.835 0.840 RETRO: CA every 3 from 6 CA top layer (1/12) CA mid layer (6/12) CA top layer (12/12) CA all layers CA every 3 from 1 the performance.Attending to both neighbours and their continuation is the most efficient choice both in term of final performance and training efficiency. Training a deeper encoder.All models in the text use a relatively small Re t ro encoder.We experimented with a 3× deeper encoder.We found that this resulted in a tiny decrease in loss-0.15%at the cost of a larger training time (+20%).Overall, using a shallow encoder is the best choice in term of training efficiency. Training with multiple neighbours.We measure the effect of training on a single retrieved neighbour, as well as training on 4 neighbours (Re t ro uses 2 neighbours in training).Training on a single neighbour results in a large decrease in performance, while training on 4 neighbours does not give substantial performance improvement at the end of training, but induces a large computational overhead.Overall, we find that using 2 neighbours is the best choice in term of training efficiency.Furthermore, evaluation can be done with additional neighbours. Frequency of cross-attention.We measure how the frequency of cross-attention in the decoder affects performance.Overall, attending only once at the top or the bottom layer is a bad choice, while attending once on a mid-depth layer is relatively sound.We choose to have cross-attention every 3 layer as this provides a good trade-off between performance and run-time.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "e5ee654e-d063-5725-bb67-66e3f2290d91",
+        "score": 27.892117,
+        "chunk_id": "2112.04426::s016::question-answering::c000",
+        "document_id": "2112.04426",
+        "section_title": "Question answering",
+        "section_index": 16,
+        "chunk_index": 0,
+        "token_count": 414,
+        "overlap_prev_tokens": 0,
+        "text": "We fine-tune our retrieval models on the Natural Questions (Kwiatkowski et al., 2019) dataset to demonstrate that our retrieval pathway can be used to inject information from arbitrary data sources.We use the versionfoot_2 provided by Izacard and Grave (2021) which is augmented with the retrieved passages from Dp r (Karpukhin et al., 2020).We fine-tune all the weights of our 7.5B pre-trained Re t ro model for 25,000 steps using the top 20 retrieved passages.We format the data as \"question: {question} \\n answer: {answer}\" and left pad the data such that \"answer:\" coincides with the end of the first chunk of 64 tokens and thus aligns with the first retrieving chunk.The model has access to the question via the previous tokens in the sequence as well as the top 20 DPR Wikipedia passages and their titles via the chunked cross-attention mechanism.The exact match scores are shown in Table 5 and the full fine-tuning details are given in §C.4.Our method is competitive with previous approaches such as Re al m, R AG and Dp r, but underperforms the more recent F i D. In contrast with this work, we find that increasing the number of neighbours past 20 does not improve Re t ro performance on this task.We hypothesise that the encoder-decoder structure of T5-the base model in F i D-and the T5 pre-training objective leads to a model that relies more on the encoder output than Re t ro, which is important in the QA setting.To compete with T5-finetuned models, future work should consider ways of forcing Retro to rely further on the retrieval encoder output when producing tokens.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "6c5a490d-90f2-53a4-a67d-df69ff392740",
+        "score": 27.296371,
+        "chunk_id": "2112.04426::s011::retrieval-for-language-modelling::c000",
+        "document_id": "2112.04426",
+        "section_title": "Retrieval for language modelling",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 1716,
+        "overlap_prev_tokens": 0,
+        "text": "Brants et al. (2007) show that scaling the training data to trillions of tokens improves the machine translation performance of -gram models.More recently, GPT-2 (Radford et al., 2019), GPT-3 (Brown et al., 2020), and Jurassic-1 (Lieber et al., 2021) show that scaling up language models leads to massive improvements on many downstream tasks.At the same time, Carlini et al. (2021) demonstrate that large-scale language models can perfectly memorise parts of their training data, suggesting that enhancing models with retrieval may lead to further improvements.However, significant leakage between train and test datasets (Lee et al., 2021;Lewis et al., 2021) makes comparing and evaluating large models trained on large datasets difficult, especially once retrieval capabilities over the training dataset are added. Historically, information retrieval for text relies on inverted index matching such as TF-IDF and BM25 (Robertson and Zaragoza, 2009).Foundational work use latent topic modelling approaches like LDA (Blei et al., 2003) to identify relevant neighbours (Wei and Croft, 2006).Work in machine translation such as Zhang et al. (2018) and Gu et al. (2018) retrieve translation pairs based on edit distance between source sentences and guide the translation output using the closest retrieved target sentences.The retrieval database may also be structured -for example, Ahn et al. (2016) use a symbolic knowledge graph to improve an RNN language model.With the success of deep learning, retrieving systems have partly switched to dense learned representations based on a neural network's activations.Continuous cache (Grave et al., 2017) adds probability mass to tokens for which previous activations resemble the current activation vector, extending the model's context to the local history.NN-LM (Khandelwal et al., 2020) applies this idea to transformers and extends the retrieval database to English Wikipedia, resulting in Table 3 | Comparison of Re t ro with existing retrieval approaches.# Retrieval tokens Granularity Retriever training Retrieval integration Continuous Cache O 10 3 Token Frozen (L ST M) Add to probs NN-LM O 10 9 Token Frozen (Transformer) Add to probs Spal m O 10 9 Token Frozen (Transformer) Gated logits Dp r O 10 9 Prompt Contrastive proxy Extractive QA Realm O 10 9 Prompt End-to-End Prepend to prompt R AG O 10 9 Prompt Fine-tuned Dp r Cross-attention Fi D O 10 9 Prompt Frozen Dp r Cross-attention Em dr 2 O 10 9 Prompt End-to-End (EM) Cross-attention Ret ro (ours) O 10 12 Chunk Frozen (Be rt) Chunked cross-attention substantial improvements on Wikitext103 evaluation.Continuous cache and NN-LM do not modify the underlying neural-network models, but interpolate at inference between the language model's output and distributions computed from retrieved tokens.These methods can therefore be plugged into any model without additional training, although this limits the model's ability to reason about the retrieved text.Spal m (Yogatama et al., 2021) addresses this limitation by adding an extra gating network to post-process the retrieved data; yet most of the network is unaffected by the retrieval during inference. The retrieval representations may be trained directly instead of relying on a pre-trained modelretriever systems have been developed for this purpose, primarily on open-domain question answering.For example, Dp r (Karpukhin et al., 2020) trains two Be rt models (for queries and keys respectively) using a contrastive loss to align the representations of a question and of its answers.Lee et al. (2019) use an inverse cloze task to find semantic representations of passages for retrieval.These works differs from continuous cache and NN-LM in that they embeds passages (or chunks) of text together, as opposed to each token individually.The retriever network is trained in isolation of the downstream task that uses the retrieval data.This potential issue is specifically addressed by Re al m (Guu et al., 2020), which trains the retrieval system end-to-end to maximize the final training cross-entropy.This comes with the extra complexity of searching the database during training and periodically updating the embedding table, severely limiting the scale at which it can operate.R AG (Lewis et al., 2020) and FiD (Izacard and Grave, 2021) build upon Dp r to set the state of the art on question answering benchmarks by training encoder-decoder transformer models.More recently, E m dr 2 (Sachan et al., 2021) extends F i D by using an expectation-maximization algorithm to train the retriever end-to-end and achieves state of the art results compared to similarly sized models. In the open-domain dialogue setting, BlenderBot 2.0 (Komeili et al., 2021) learns to issue textual internet queries, outperforming dense retrieval methods when evaluated on a task measuring how close model responses are to those of humans.This involves collecting a dataset of human dialogues with associated search queries, which limits the scalability of this approach.Hashemi et al. (2020) introduce the Guided Transformer, a modified Transformer similar to Retro, for document retrieval and clarifying question selection.Although effective on question answering and other tasks with strong conditioning, none of these methods are designed to model arbitrary text sequences, in contrast with Retro. Retro shares components with NN-LM and Dp r in that it uses frozen retrieval representations.Retro models longer sequences than QA examples; this requires to reason at a sub-sequence level, and to retrieve different documents for the different chunks of a sequence.Similar to F i D, Ret ro processes the retrieved neighbours separately in the encoder, and assemble them in the chunked cross-attention.This differs from e.g.Re al m, that prepends retrieved documents to the prompt.Using chunks allows for repeated retrieval whilst generating a sequence as opposed to retrieving only once based on the prompt alone.Furthermore, retrieval is done during the whole pre-training process in Retro, and is not simply plugged-in to solve a certain downstream task.Finally, previous methods based on dense query vectors use small models and retrieval datasets with less than 3B tokens (English Wikipedia).Table 3 summarizes the difference of Retro with existing approaches.Bender et al. (2021); Weidinger et al. (2021) highlight several dangers of large language models.Those stem from their ability to memorise training data, their high training cost, the static nature of their training data (Lazaridou et al., 2021), their tendency of amplifying inherent biases in the training data, and their ability to generate toxic language (Gehman et al., 2020).In this section we inspect these dangers, focusing on how retrieval augmented language models may exacerbate or mitigate them.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2112.04426::s006::encoding-retrieval-neighbours::c000",
+        "score": 0.7697489,
+        "document_id": "2112.04426",
+        "section_title": "Encoding retrieval neighbours."
+      },
+      {
+        "chunk_id": "2112.04426::s033::d-model-ablations::c000",
+        "score": 0.6752508,
+        "document_id": "2112.04426",
+        "section_title": "D. Model ablations"
+      },
+      {
+        "chunk_id": "2112.04426::s005::nearest-neighbour-retrieval::c000",
+        "score": 0.6608326,
+        "document_id": "2112.04426",
+        "section_title": "Nearest neighbour retrieval"
+      },
+      {
+        "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+        "score": 0.6474485,
+        "document_id": "2004.04906",
+        "section_title": "End-to-end QA System"
+      },
+      {
+        "chunk_id": "2112.04426::s007::sampling::c000",
+        "score": 0.64735126,
+        "document_id": "2112.04426",
+        "section_title": "Sampling."
+      },
+      {
+        "chunk_id": "2007.01282::s004::model::c000",
+        "score": 0.63128257,
+        "document_id": "2007.01282",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "2208.03299::s006::architecture::c000",
+        "score": 0.62816083,
+        "document_id": "2208.03299",
+        "section_title": "Architecture"
+      },
+      {
+        "chunk_id": "2112.04426::s024::b-1-1-feed-forward-architecture::c000",
+        "score": 0.620838,
+        "document_id": "2112.04426",
+        "section_title": "B.1.1. Feed-forward architecture"
+      },
+      {
+        "chunk_id": "2112.04426::s004::retrieval-enhanced-autoregressive-token-models::c000",
+        "score": 0.61130667,
+        "document_id": "2112.04426",
+        "section_title": "Retrieval-enhanced autoregressive token models"
+      },
+      {
+        "chunk_id": "2112.04426::s025::b-1-2-relative-positional-encoding-in-the-chunked-cross-attention-layer::c000",
+        "score": 0.60943985,
+        "document_id": "2112.04426",
+        "section_title": "B.1.2. Relative positional encoding in the chunked cross-attention layer"
+      },
+      {
+        "chunk_id": "2104.08663::s004::re-ranking-based::c000",
+        "score": 0.6063121,
+        "document_id": "2104.08663",
+        "section_title": "Re-ranking-based"
+      },
+      {
+        "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+        "score": 0.60398924,
+        "document_id": "2306.07174",
+        "section_title": "Memory Retrieval and Fusion"
+      },
+      {
+        "chunk_id": "2004.04906::s004::overview::c000",
+        "score": 0.60303354,
+        "document_id": "2004.04906",
+        "section_title": "Overview"
+      },
+      {
+        "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+        "score": 0.5986223,
+        "document_id": "2002.08909",
+        "section_title": "Knowledge Retriever"
+      },
+      {
+        "chunk_id": "2112.04426::s015::retro-fitting-baseline-models::c000",
+        "score": 0.5947792,
+        "document_id": "2112.04426",
+        "section_title": "Retro-fitting baseline models"
+      },
+      {
+        "chunk_id": "2212.09146::s011::role-of-retriever::c000",
+        "score": 0.5946281,
+        "document_id": "2212.09146",
+        "section_title": "Role of Retriever"
+      },
+      {
+        "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+        "score": 0.59366196,
+        "document_id": "2004.04906",
+        "section_title": "Dense Passage Retriever (DPR)"
+      },
+      {
+        "chunk_id": "2112.04426::s016::question-answering::c000",
+        "score": 0.5863254,
+        "document_id": "2112.04426",
+        "section_title": "Question answering"
+      },
+      {
+        "chunk_id": "2004.04906::s000::abstract::c000",
+        "score": 0.58576435,
+        "document_id": "2004.04906",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2112.04426::s002::method::c000",
+        "score": 0.5855634,
+        "document_id": "2112.04426",
+        "section_title": "Method"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2112.04426::s006::encoding-retrieval-neighbours::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.16666666666666666,
+      "f1": 0.1818181818181818,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2007.01282::s004::model::c000",
+        "2112.04426::s002::method::c000",
+        "2112.04426::s006::encoding-retrieval-neighbours::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.5,
+      "f1": 0.23076923076923075,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "2007.01282::s004::model::c000",
+      "2112.04426::s002::method::c000",
+      "2112.04426::s006::encoding-retrieval-neighbours::c000"
+    ],
+    "golden_missed": [
+      "2007.01282::s001::introduction::c000",
+      "2007.01282::s003::method::c000",
+      "2112.04426::s026::b-1-3-chunked-cross-attention-implementation::c000"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "3fc94c97-39e4-5c9f-955f-d74efbe9d067",
+      "score": 32.764065,
+      "chunk_id": "2112.04426::s006::encoding-retrieval-neighbours::c000",
+      "document_id": "2112.04426",
+      "section_title": "Encoding retrieval neighbours.",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 1544,
+      "overlap_prev_tokens": 0,
+      "text": "For each chunk , the retrieval neighbours Re t( ) are fed into a bi-directional transformer E ncode r, yielding the outputs E ncode r(Re t( ) , ) ∈ ℝ × , where ∈ [1, ] indexes each neighbour.The retrieval encoder is a non-causal transformer.It is conditioned on , the activations of chunk , through cross-attention layers; this allows the representations of the retrieval encoder to be modulated by the retrieving chunk in a differentiable way.More precisely, the encoding of the th neighbour of the th chunk, Re t ( ) , depends on the attended activation (ℎ (-1)+ ) ∈ [1,] ∈ ℝ × of chunk at layer min().All neighbours for all chunks are encoded in parallel, yielding a full encoded set ( ) ∈ [1,], ∈ [1,] ∈ ℝ ××× .We denote ∈ ℝ ×× as the encoded neighbours for chunk ∈ [1, ]. Chunked cross-attention.To perform the Cca operation, we first split a given intermediate acti- vation 𝐻 ∈ ℝ 𝑛×𝑑 into 𝑙-1 attending chunks 𝐻 + 𝑢 (ℎ 𝑢 𝑚+𝑖-1 ) 𝑖∈ [1,𝑚] ∈ ℝ 𝑚×𝑑 𝑢∈ [1,𝑙-1] , as depicted on the right of Fig. 2. + holds the intermediary embeddings of the last token in chunk and of the first -1 tokens in +1 2 .We compute the cross-attention between + and -the encoded retrieval set obtained from chunk .Attention is computed across time and across neighbours simultaneously, as we merge the neighbour and time dimensions of before applying cross-attention.Since there is a notion of alignment between data chunks and retrieval neighbours, we use relative positional encodings as described in §B.1.2. We concatenate the -1 outputs of the per-chunk cross-attentions (each of shape × ) across time, and properly pad the result; we thus form the output activation Cca(, ) ∈ ℝ × .Formally, for each chunk and for each token 𝑖 ∈ [1, 𝑚] we set Cca(𝐻, 𝐸) 𝑢 𝑚+𝑖-1 C a(ℎ 𝑢 𝑚+𝑖-1 , 𝐸 𝑢 ),(3) 2 The last token of chunk is the first to be able to access the retrieved content while maintaining autoregressivity in (1).Hence, there is a one token overlap between chunk = (-1)+ ∈ [1,𝑚] and the corresponding attending chunk 𝐶 + 𝑢 (𝑥 𝑢 𝑚+𝑖-1 ) 𝑖∈ [1,𝑚] . Algorithm 1: Overview of Re t ro model architecture.Hyperparam: and enc , indices of layers with cross-attention in the decoder and encoder respectively Hyperparam: and enc , number of decoder layers and number of encoder layers.Input: ∈ : sequence of tokens.(Re t ( )) 1 : the retrieved neighbours Output: ∈ ℝ × | | : the output logits def Encode r (Re t( ) 1 , ): ( ) ∈ [1,] ← Sp l i t() for ∈ [1, ], ∈ [1, ] do // Encoder shared across neighbours and chunks = E m b enc (Re t( ) ) // May be shared with the decoder E M B for ∈ [1, enc ] do ← At t n enc ( ) // Bi-directional attention if ∈ enc then ← C a enc ( , ) ← Ff w enc ( ) return ← Emb() for ∈ [1, ] do ← At t n() // Causal attention if = min() then // The neighbour E N C O D E R is conditioned with the decoder activations of the last layer before the first cross-attention 𝐸 = E ncode r(Re t(𝐶 𝑢 ) 1 𝑢 𝑙 , 𝐻) if 𝑝 ∈ 𝑃 then 𝐻 ← Cca (𝐻, 𝐸) 𝐻 ← Ff w(𝐻) 𝑂 ← Read (𝐻) where Ca is the cross-attention residual operator over time-concatenated encoded neighbours.We recall that this operator is defined in its simplest version by three parameter matrices ∈ ℝ × , ∈ ℝ × and ∈ ℝ × .For all ℎ ∈ ℝ and ∈ ℝ × , we define C a(ℎ, 𝑌 ) softmax(𝑌 𝐾𝑄 𝑇 ℎ)𝑌𝑉,(4) where the softmax is performed on the second dimension and all products are matrix products.We use multi-head cross-attention, and add positional encodings to the softmax(see §B.1.2). The first -1 tokens cannot attend to any neighbour of a previous chunk; at these positions, we define Cca as the identity, setting Cca(, ) ℎ for all tokens ∈ [1, -1].Finally, the last token ℎ attends to the last retrieval set and we set ℎ C a(ℎ , ) (not shown in Fig. 2).Listing 1 contains a simplified implementation of Cca.Note that chunked cross-attention is autoregressive: the output of Cca at position depends on the sequence from tokens from 0 to that is input to Cca. With Retro models, even though each Cca cross-attention attends only to the neighbours of the preceding chunk Re t( -1 ), the dependencies over previous neighbours are propagated via the self-attention operations.The activations of the th token in the th chunk therefore potentially depend upon the set of all previous neighbours Re t( ) < , without incurring the quadratic cost of cross attending to that set.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "a409f350-d406-59b3-b439-56967d63fc6c",
+      "score": 28.19962,
+      "chunk_id": "2112.04426::s033::d-model-ablations::c000",
+      "document_id": "2112.04426",
+      "section_title": "D. Model ablations",
+      "section_index": 33,
+      "chunk_index": 0,
+      "token_count": 1081,
+      "overlap_prev_tokens": 0,
+      "text": "We validate important design choices by evaluating what happens when we do not include them.We use the 247M parameter model for all experiments and we train on a compressed 157 billion token schedule for all ablation experiments.We describe results relative to the default settings presented in the main text and recalled here.We report C4 evaluation loss at the end of the training process, and also compares how the evaluation loss decrease versus the training time, measured relatively to the baseline training time.Results are reported in Fig. 8 and Table 13. Using relative encodings in cross-attention.Using relative encodings in cross-attention, as described in §B.1.2,provides a pure improvement both in the number of steps to reach a given performance and computational efficiency. Conditioning the encoder on the previous chunk.Conditioning the encoder on the previous chunk's intermediate embeddings, as described in §B.1.1,provides a pure improvement both in term of number of steps and computational efficiency. Sharing embeddings.Sharing embeddings across the encoder and the decoder does not affect performance.This motivates us using separate embeddings, as it allows to have a narrower encoder than decoder as we scale up the decoder size. Attending neighbours and their continuation.Re t ro models are trained by attending, for a given chunk, to both the neighbours of the preceding chunk and their continuation in time.We measure how training and evaluating Re t ro models on neighbours only and their continuation only affects performance.Overall, attending to neighbours only provides 22% of the performance improvement due to retrieval in Retro, while attending the future of the neighbours gives 56% of 0.82 0.84 0.86 0.88 C4 eval bits-per-bytes RETRO No CA positional encodings 0.82 0.84 0.86 0.88 RETRO No query conditioning 0.82 0.84 0.86 0.88 RETRO: distinct embeddings Shared embeddings 0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.82 0.84 0.86 0.88 C4 eval bits-per-bytes RETRO: 2 layer encoder 6 layer encoder 0.82 0.84 0.86 0.88 RETRO: 2 training nei. 1 training nei. 4 training nei.0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.8 0.9 1.0 1.1 1.2 RETRO: retrieve [N,F] Neighbours N Continuations F No retrieval 0.0 0.2 0.4 0.6 0.8 1.0 1.2 Training time (relative to baseline) 0.820 0.825 0.830 0.835 0.840 RETRO: CA every 3 from 6 CA top layer (1/12) CA mid layer (6/12) CA top layer (12/12) CA all layers CA every 3 from 1 the performance.Attending to both neighbours and their continuation is the most efficient choice both in term of final performance and training efficiency. Training a deeper encoder.All models in the text use a relatively small Re t ro encoder.We experimented with a 3× deeper encoder.We found that this resulted in a tiny decrease in loss-0.15%at the cost of a larger training time (+20%).Overall, using a shallow encoder is the best choice in term of training efficiency. Training with multiple neighbours.We measure the effect of training on a single retrieved neighbour, as well as training on 4 neighbours (Re t ro uses 2 neighbours in training).Training on a single neighbour results in a large decrease in performance, while training on 4 neighbours does not give substantial performance improvement at the end of training, but induces a large computational overhead.Overall, we find that using 2 neighbours is the best choice in term of training efficiency.Furthermore, evaluation can be done with additional neighbours. Frequency of cross-attention.We measure how the frequency of cross-attention in the decoder affects performance.Overall, attending only once at the top or the bottom layer is a bad choice, while attending once on a mid-depth layer is relatively sound.We choose to have cross-attention every 3 layer as this provides a good trade-off between performance and run-time.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11437908496732026,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "e5ee654e-d063-5725-bb67-66e3f2290d91",
+      "score": 27.892117,
+      "chunk_id": "2112.04426::s016::question-answering::c000",
+      "document_id": "2112.04426",
+      "section_title": "Question answering",
+      "section_index": 16,
+      "chunk_index": 0,
+      "token_count": 414,
+      "overlap_prev_tokens": 0,
+      "text": "We fine-tune our retrieval models on the Natural Questions (Kwiatkowski et al., 2019) dataset to demonstrate that our retrieval pathway can be used to inject information from arbitrary data sources.We use the versionfoot_2 provided by Izacard and Grave (2021) which is augmented with the retrieved passages from Dp r (Karpukhin et al., 2020).We fine-tune all the weights of our 7.5B pre-trained Re t ro model for 25,000 steps using the top 20 retrieved passages.We format the data as \"question: {question} \\n answer: {answer}\" and left pad the data such that \"answer:\" coincides with the end of the first chunk of 64 tokens and thus aligns with the first retrieving chunk.The model has access to the question via the previous tokens in the sequence as well as the top 20 DPR Wikipedia passages and their titles via the chunked cross-attention mechanism.The exact match scores are shown in Table 5 and the full fine-tuning details are given in §C.4.Our method is competitive with previous approaches such as Re al m, R AG and Dp r, but underperforms the more recent F i D. In contrast with this work, we find that increasing the number of neighbours past 20 does not improve Re t ro performance on this task.We hypothesise that the encoder-decoder structure of T5-the base model in F i D-and the T5 pre-training objective leads to a model that relies more on the encoder output than Re t ro, which is important in the QA setting.To compete with T5-finetuned models, future work should consider ways of forcing Retro to rely further on the retrieval encoder output when producing tokens.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08293460925039872,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "53ad5e5f-2406-5e07-b82f-9c9cdd467b4b",
+      "score": 31.185175,
+      "chunk_id": "2404.10981::s017::enhancing::c000",
+      "document_id": "2404.10981",
+      "section_title": "Enhancing",
+      "section_index": 17,
+      "chunk_index": 0,
+      "token_count": 1088,
+      "overlap_prev_tokens": 0,
+      "text": "Enhancing methods are strategies aimed at improving the quality and relevance of generated outputs by integrating retrieved content in various ways.These methods differ in how they combine, aggregate, or refine retrieved information, offering multiple approaches to enrich the final output.Broadly, these techniques can be grouped into three categories: enhancing with queries, enhancing with ensemble approaches, and enhancing with feedback loops. Enhance with Query.This approach integrates the retrieved documents with the original query, enabling the generator to leverage both sources in producing the final output.By combining the query with the retrieved content, the generation process ensures that the response remains closely aligned with the user's intent while being enriched by relevant information.The focus here is on the seamless fusion of the query and context, allowing the generated output to maintain both relevance and completeness.For instance, the RETRO [9] model enhances generation by integrating retrieved text chunks with the user's query using a chunked cross-attention mechanism, where relevant information from the retrieved neighbors is directly injected into the generation process.This method involves first retrieving similar document chunks based on the query and then using a crossattention module to align and combine these chunks with the input sequence during generation.In-Context RALM [112] takes a comparable approach, directly prepending the retrieved documents to the input query.In this way, the language model can generate responses conditioned on both the query and the retrieved content without requiring changes to the model's architecture.Both examples illustrate a straightforward yet effective method: concatenating the query and retrieved documents into a single input sequence that the LLMs process together, yielding outputs that are contextually enhanced. Enhance with Ensemble.When multiple sources are synthesized, the generation process can achieve a more coherent and well-rounded response.Rather than relying solely on a single source, this approach aggregates information from various documents, allowing the generator to reconcile conflicting details, blend diverse perspectives, and select the most reliable or comprehensive output.The ensemble process can manifest in different ways: it may involve combining insights from several sources into a unified narrative, or generating multiple candidate outputs and choosing the best one based on criteria like consistency, relevance, or factual accuracy.An instance of this strategy is seen in FiD [58], which encodes multiple retrieved passages independently before fusing them in the decoder to create a coherent answer.By treating each passage separately during encoding and then merging them during decoding, the model effectively combines evidence from multiple sources.Meanwhile, in REPLUG [122], an ensemble approach is adopted where each retrieved document is independently prepended to the query and processed separately.The outputs are then aggregated, with relevance scores guiding the weighting of each document's contribution.Through this process, the model capitalizes on diverse information across several sources, leading to improvements in answer accuracy, coverage, and scalability as more data becomes available. Enhance with Feedback.In contrast to approaches that process retrieved information in a single pass, this method introduces iterative refinement into the generation process by incorporating feedback loops.Initially, the generator produces a draft response, which is then evaluated and adjusted based on feedback mechanisms, such as self-reflection or predefined criteria focused on factual accuracy and fluency.This iterative approach aims to incrementally improve the output by identifying and correcting errors or fine-tuning content to better align with quality standards, ultimately producing a polished and reliable response.PRCA [151] offers an example by positioning itself between the retriever and generator, distilling retrieved information based on feedback from the generator.This distilled information serves as a reward model to guide context optimization, leveraging reinforcement learning and metrics like ROUGE-L scores to iteratively refine which details should be emphasized or downplayed.DSP [73], on the other hand, refines both queries and retrieved passages through a multi-hop retrieval process that incorporates programmatically bootstrapped feedback.Here, the language model generates intermediate queries, retrieves relevant passages, and updates the context in subsequent steps-each stage building on the last to refine the final output.Feedback-driven enhancements are also evident in models like Selfmem [21], which focus on generating self-memory.The model first produces an unbounded pool of outputs and then selects the most relevant one as memory for the next generation, guided by metrics like BLEU or ROUGE.Finally, RECITE [122] integrates feedback by generating multiple recitations from the model's internal knowledge and using self-consistency techniques to aggregate the outputs.By introducing diversity in the recitations and leveraging passage hints during generation, this approach selects the best content through majority voting.Together, these methods demonstrate how feedback loops and iterative refinements can lead to outputs that are not only more accurate but also increasingly coherent and contextually grounded as they evolve.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s005::nearest-neighbour-retrieval::c000",
+      "score": 0.6608326,
+      "document_id": "2112.04426",
+      "section_title": "Nearest neighbour retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+      "score": 0.6474485,
+      "document_id": "2004.04906",
+      "section_title": "End-to-end QA System",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "6c5a490d-90f2-53a4-a67d-df69ff392740",
+      "score": 27.296371,
+      "chunk_id": "2112.04426::s011::retrieval-for-language-modelling::c000",
+      "document_id": "2112.04426",
+      "section_title": "Retrieval for language modelling",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 1716,
+      "overlap_prev_tokens": 0,
+      "text": "Brants et al. (2007) show that scaling the training data to trillions of tokens improves the machine translation performance of -gram models.More recently, GPT-2 (Radford et al., 2019), GPT-3 (Brown et al., 2020), and Jurassic-1 (Lieber et al., 2021) show that scaling up language models leads to massive improvements on many downstream tasks.At the same time, Carlini et al. (2021) demonstrate that large-scale language models can perfectly memorise parts of their training data, suggesting that enhancing models with retrieval may lead to further improvements.However, significant leakage between train and test datasets (Lee et al., 2021;Lewis et al., 2021) makes comparing and evaluating large models trained on large datasets difficult, especially once retrieval capabilities over the training dataset are added. Historically, information retrieval for text relies on inverted index matching such as TF-IDF and BM25 (Robertson and Zaragoza, 2009).Foundational work use latent topic modelling approaches like LDA (Blei et al., 2003) to identify relevant neighbours (Wei and Croft, 2006).Work in machine translation such as Zhang et al. (2018) and Gu et al. (2018) retrieve translation pairs based on edit distance between source sentences and guide the translation output using the closest retrieved target sentences.The retrieval database may also be structured -for example, Ahn et al. (2016) use a symbolic knowledge graph to improve an RNN language model.With the success of deep learning, retrieving systems have partly switched to dense learned representations based on a neural network's activations.Continuous cache (Grave et al., 2017) adds probability mass to tokens for which previous activations resemble the current activation vector, extending the model's context to the local history.NN-LM (Khandelwal et al., 2020) applies this idea to transformers and extends the retrieval database to English Wikipedia, resulting in Table 3 | Comparison of Re t ro with existing retrieval approaches.# Retrieval tokens Granularity Retriever training Retrieval integration Continuous Cache O 10 3 Token Frozen (L ST M) Add to probs NN-LM O 10 9 Token Frozen (Transformer) Add to probs Spal m O 10 9 Token Frozen (Transformer) Gated logits Dp r O 10 9 Prompt Contrastive proxy Extractive QA Realm O 10 9 Prompt End-to-End Prepend to prompt R AG O 10 9 Prompt Fine-tuned Dp r Cross-attention Fi D O 10 9 Prompt Frozen Dp r Cross-attention Em dr 2 O 10 9 Prompt End-to-End (EM) Cross-attention Ret ro (ours) O 10 12 Chunk Frozen (Be rt) Chunked cross-attention substantial improvements on Wikitext103 evaluation.Continuous cache and NN-LM do not modify the underlying neural-network models, but interpolate at inference between the language model's output and distributions computed from retrieved tokens.These methods can therefore be plugged into any model without additional training, although this limits the model's ability to reason about the retrieved text.Spal m (Yogatama et al., 2021) addresses this limitation by adding an extra gating network to post-process the retrieved data; yet most of the network is unaffected by the retrieval during inference. The retrieval representations may be trained directly instead of relying on a pre-trained modelretriever systems have been developed for this purpose, primarily on open-domain question answering.For example, Dp r (Karpukhin et al., 2020) trains two Be rt models (for queries and keys respectively) using a contrastive loss to align the representations of a question and of its answers.Lee et al. (2019) use an inverse cloze task to find semantic representations of passages for retrieval.These works differs from continuous cache and NN-LM in that they embeds passages (or chunks) of text together, as opposed to each token individually.The retriever network is trained in isolation of the downstream task that uses the retrieval data.This potential issue is specifically addressed by Re al m (Guu et al., 2020), which trains the retrieval system end-to-end to maximize the final training cross-entropy.This comes with the extra complexity of searching the database during training and periodically updating the embedding table, severely limiting the scale at which it can operate.R AG (Lewis et al., 2020) and FiD (Izacard and Grave, 2021) build upon Dp r to set the state of the art on question answering benchmarks by training encoder-decoder transformer models.More recently, E m dr 2 (Sachan et al., 2021) extends F i D by using an expectation-maximization algorithm to train the retriever end-to-end and achieves state of the art results compared to similarly sized models. In the open-domain dialogue setting, BlenderBot 2.0 (Komeili et al., 2021) learns to issue textual internet queries, outperforming dense retrieval methods when evaluated on a task measuring how close model responses are to those of humans.This involves collecting a dataset of human dialogues with associated search queries, which limits the scalability of this approach.Hashemi et al. (2020) introduce the Guided Transformer, a modified Transformer similar to Retro, for document retrieval and clarifying question selection.Although effective on question answering and other tasks with strong conditioning, none of these methods are designed to model arbitrary text sequences, in contrast with Retro. Retro shares components with NN-LM and Dp r in that it uses frozen retrieval representations.Retro models longer sequences than QA examples; this requires to reason at a sub-sequence level, and to retrieve different documents for the different chunks of a sequence.Similar to F i D, Ret ro processes the retrieved neighbours separately in the encoder, and assemble them in the chunked cross-attention.This differs from e.g.Re al m, that prepends retrieved documents to the prompt.Using chunks allows for repeated retrieval whilst generating a sequence as opposed to retrieving only once based on the prompt alone.Furthermore, retrieval is done during the whole pre-training process in Retro, and is not simply plugged-in to solve a certain downstream task.Finally, previous methods based on dense query vectors use small models and retrieval datasets with less than 3B tokens (English Wikipedia).Table 3 summarizes the difference of Retro with existing approaches.Bender et al. (2021); Weidinger et al. (2021) highlight several dangers of large language models.Those stem from their ability to memorise training data, their high training cost, the static nature of their training data (Lazaridou et al., 2021), their tendency of amplifying inherent biases in the training data, and their ability to generate toxic language (Gehman et al., 2020).In this section we inspect these dangers, focusing on how retrieval augmented language models may exacerbate or mitigate them.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s007::sampling::c000",
+      "score": 0.64735126,
+      "document_id": "2112.04426",
+      "section_title": "Sampling.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.01282::s004::model::c000",
+      "score": 0.63128257,
+      "document_id": "2007.01282",
+      "section_title": "Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "score": 0.62816083,
+      "document_id": "2208.03299",
+      "section_title": "Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s024::b-1-1-feed-forward-architecture::c000",
+      "score": 0.620838,
+      "document_id": "2112.04426",
+      "section_title": "B.1.1. Feed-forward architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s004::retrieval-enhanced-autoregressive-token-models::c000",
+      "score": 0.61130667,
+      "document_id": "2112.04426",
+      "section_title": "Retrieval-enhanced autoregressive token models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s025::b-1-2-relative-positional-encoding-in-the-chunked-cross-attention-layer::c000",
+      "score": 0.60943985,
+      "document_id": "2112.04426",
+      "section_title": "B.1.2. Relative positional encoding in the chunked cross-attention layer",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08663::s004::re-ranking-based::c000",
+      "score": 0.6063121,
+      "document_id": "2104.08663",
+      "section_title": "Re-ranking-based",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+      "score": 0.60398924,
+      "document_id": "2306.07174",
+      "section_title": "Memory Retrieval and Fusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s004::overview::c000",
+      "score": 0.60303354,
+      "document_id": "2004.04906",
+      "section_title": "Overview",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+      "score": 0.5986223,
+      "document_id": "2002.08909",
+      "section_title": "Knowledge Retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s015::retro-fitting-baseline-models::c000",
+      "score": 0.5947792,
+      "document_id": "2112.04426",
+      "section_title": "Retro-fitting baseline models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s011::role-of-retriever::c000",
+      "score": 0.5946281,
+      "document_id": "2212.09146",
+      "section_title": "Role of Retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "score": 0.59366196,
+      "document_id": "2004.04906",
+      "section_title": "Dense Passage Retriever (DPR)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s000::abstract::c000",
+      "score": 0.58576435,
+      "document_id": "2004.04906",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s002::method::c000",
+      "score": 0.5855634,
+      "document_id": "2112.04426",
+      "section_title": "Method",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 22,
+      "gold_match": true
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2007.01282::s004::model::c000",
+      "2112.04426::s002::method::c000",
+      "2112.04426::s006::encoding-retrieval-neighbours::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 22,
+    "precision": 0.13636363636363635,
+    "recall": 0.5,
+    "f1": 0.21428571428571427,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.522094725121485
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.13636363636363635,
+    "chunk_recall_at_30": 0.5,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.522094725121485,
+    "chunk_f1_at_30": 0.21428571428571427
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "e66df160c1ecff4d1a7553e972f180b347c9129d87e80977828bbcbc408b8672",
+  "checkpoint_status": "complete"
+}

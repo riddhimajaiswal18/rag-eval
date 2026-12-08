@@ -1,0 +1,589 @@
+{
+  "query_identifier": "single_030",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_030 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "What practical benefit does nested representation learning give retrieval systems?",
+  "gold_chunk_ids": [
+    "2205.13147::s000::abstract::c000",
+    "2205.13147::s001::introduction::c000",
+    "2205.13147::s009::retrieval::c000",
+    "2205.13147::s010::adaptive-retrieval::c000"
+  ],
+  "golden_chunk_count": 4,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "8a6a4a7e-b1e3-5b6e-91d3-f9e715ff401f",
+        "score": 16.746668,
+        "chunk_id": "2205.13147::s004::related-work::c000",
+        "document_id": "2205.13147",
+        "section_title": "Related Work",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 1767,
+        "overlap_prev_tokens": 0,
+        "text": "Representation Learning.Large-scale datasets like ImageNet [16,76] and JFT [85] enabled the learning of general purpose representations for computer vision [4,98].These representations are typically learned through supervised and un/self-supervised learning paradigms.Supervised pretraining [29,51,82] casts representation learning as a multi-class/label classification problem, while un/self-supervised learning learns representation via proxy tasks like instance classification [97] and reconstruction [31,63].Recent advances [12,30] in contrastive learning [27] enabled learning from web-scale data [21] that powers large-capacity cross-modal models [18,46,71,101].Similarly, natural language applications are built [40] on large language models [8] that are pretrained [68,75] in a un/self-supervised fashion with masked language modelling [19] or autoregressive training [70]. Matryoshka Representation Learning (MRL) is complementary to all these setups and can be adapted with minimal overhead (Section 3).MRL equips representations with multifidelity at no additional cost which enables adaptive deployment based on the data and task (Section 4). Efficient Classification and Retrieval.Efficiency in classification and retrieval during inference can be studied with respect to the high yet constant deep featurization costs or the search cost which scales with the size of the label space and data.Efficient neural networks address the first issue through a variety of algorithms [25,54] and design choices [39,53,87].However, with a strong featurizer, most of the issues with scale are due to the linear dependence on number of labels (L), size of the data (N ) and representation size (d), stressing RAM, disk and processor all at the same time. The sub-linear complexity dependence on number of labels has been well studied in context of compute [3,43,69] and memory [20] using Approximate Nearest Neighbor Search (ANNS) [62] or leveraging the underlying hierarchy [17,55].In case of the representation size, often dimensionality reduction [77,88], hashing techniques [14,52,78] and feature selection [64] help in alleviating selective aspects of the O(d) scaling at a cost of significant drops in accuracy.Lastly, most real-world search systems [11,15] are often powered by large-scale embedding based retrieval [10,66] that scales in cost with the ever increasing web-data.While categorization [89,99] clusters similar things together, it is imperative to be equipped with retrieval capabilities that can bring forward every instance [7].Approximate Nearest Neighbor Search (ANNS) [42] makes it feasible with efficient indexing [14] and traversal [5,6] to present the users with the most similar documents/images from the database for a requested query.Widely adopted HNSW [62] (O(d log(N ))) is as accurate as exact retrieval (O(dN )) at the cost of a graph-based index overhead for RAM and disk [44]. MRL tackles the linear dependence on embedding size, d, by learning multifidelity Matryoshka Representations.Lower-dimensional Matryoshka Representations are as accurate as independently trained counterparts without the multiple expensive forward passes.Matryoshka Representations provide an intermediate abstraction between high-dimensional vectors and their efficient ANNS indices through the adaptive embeddings nested within the original representation vector (Section 4).All other aforementioned efficiency techniques are complementary and can be readily applied to the learned Matryoshka Representations obtained from MRL. Several works in efficient neural network literature [9,93,100] aim at packing neural networks of varying capacity within the same larger network.However, the weights for each progressively smaller network can be different and often require distinct forward passes to isolate the final representations.This is detrimental for adaptive inference due to the need for re-encoding the entire retrieval database with expensive sub-net forward passes of varying capacities.Several works [23,26,65,59] investigate the notions of intrinsic dimensionality and redundancy of representations and objective spaces pointing to minimum description length [74].Finally, ordered representations proposed by Rippel et al. [73] use nested dropout in the context of autoencoders to learn nested representations.MRL differentiates itself in formulation by optimizing only for O(log(d)) nesting dimensions instead of O(d).Despite this, MRL diffuses information to intermediate dimensions interpolating between the optimized Matryoshka Representation sizes accurately (Figure 5); making web-scale feasible. Matryoshka Representation Learning (MRL) enables each of the first m dimensions of the embedding vector, z 1:m ∈ R m to be independently capable of being a transferable and general purpose representation of the datapoint x.We obtain z using a deep neural network F ( • ; θ F ) : X → R d parameterized by learnable weights θ F , i.e., z := F (x; θ F ).The multi-granularity is captured through the set of the chosen dimensions M, that contains less than log(d) elements, i.e., |M| ≤ ⌊log(d)⌋.The usual set M consists of consistent halving until the representation size hits a low information bottleneck.We discuss the design choices in Section 4 for each of the representation learning settings. For the ease of exposition, we present the formulation for fully supervised representation learning via multi-class classification.Matryoshka Representation Learning modifies the typical setting to become a multi-scale representation learning problem on the same task.For example, we train ResNet50 [29] on ImageNet-1K [76] which embeds a 224 × 224 pixel image into a d = 2048 representation vector and then passed through a linear classifier to make a prediction, ŷ among the L = 1000 labels.For MRL, we choose M = {8, 16, . . ., 1024, 2048} as the nesting dimensions. Suppose we are given a labelled dataset D = {(x 1 , y 1 ), . . ., (x N , y N )} where x i ∈ X is an input point and y i ∈ [L] is the label of x i for all i ∈ [N ].MRL optimizes the multi-class classification loss for each of the nested dimension m ∈ M using standard empirical risk minimization using a separate linear classifier, parameterized by W (m) ∈ R L×m .All the losses are aggregated after scaling with their relative importance (c m ≥ 0) m∈M respectively.That is, we solve min {W (m) } m∈M , θ F 1 N i∈[N ] m∈M c m • L W (m) • F (x i ; θ F ) 1:m ; y i ,(1) where L : R L × [L] → R + is the multi-class softmax cross-entropy loss function.This is a standard optimization problem that can be solved using sub-gradient descent methods.We set all the importance scales, c m = 1 for all m ∈ M; see Section 5 for ablations.Lastly, despite only optimizing for O(log(d)) nested dimensions, MRL results in accurate representations, that interpolate, for dimensions that fall between the chosen granularity of the representations (Section 4.2).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "12be9f7e-2e9f-5fc6-87e2-2b092f23c902",
+        "score": 14.917854,
+        "chunk_id": "2007.00808::s012::related-work::c000",
+        "document_id": "2007.00808",
+        "section_title": "RELATED WORK",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 769,
+        "overlap_prev_tokens": 0,
+        "text": "In early research on neural information retrieval (Neu-IR) (Mitra et al., 2018), a common belief was that the interaction models, those that specifically handle term level matches, are more effective though more expensive (Guo et al., 2016;Xiong et al., 2017;Nogueira & Cho, 2019).Many techniques are developed to reduce their cost, for example, distillation (Gao et al., 2020a) and caching (Humeau et al., 2020;Khattab & Zaharia, 2020;MacAvaney et al., 2020).ANCE shows that a properly trained representation-based BERT-Siamese is in fact as effective as the interaction-based BERT ranker.This finding will motivate many new research explorations in Neu-IR. Deep learning has been used to improve various components of sparse retrieval, for example, term weighting (Dai & Callan, 2019b), query expansion (Zheng et al., 2020), and document expansion (Nogueira et al., 2019).Dense Retrieval chooses a different path and conducts retrieval purely in the embedding space via ANN search (Lee et al., 2019;Chang et al., 2020;Karpukhin et al., 2020;Luan et al., 2020).This work demonstrates that a simple dense retrieval system can achieve SOTA accuracy, while also behaves dramatically different from classic retrieval.The recent advancement in dense retrieval may raise a new generation of search systems. Recent research in contrastive representation learning also shows the benefits of sampling negatives from a larger candidate pool.In computer vision, He et al. (2019) decouple the negative sampling pool size with training batch size, by maintaining a negative candidate pool of recent batches and updating their representation with momentum.This enlarged negative pool significantly improves unsupervised visual representation learning (Chen et al., 2020b).A parallel work (Xiong et al., 2020) improves DPR by sampling negatives from a memory bank (Wu et al., 2018) -in which the representations of negative candidates are frozen so more candidates can be stored.Instead of a bigger local pool, ANCE goes all the way along this trajectory and constructs negatives globally from the entire corpus, using an asynchronously updated ANN index. Besides being a real world application itself, dense retrieval is also a core component in many other language systems, for example, to retrieval relevant information for grounded language models (Khandelwal et al., 2019;Guu et al., 2020), extractive/generative QA (Karpukhin et al., 2020;Lewis et al., 2020b), and fact verification (Xiong et al., 2020), or to find paraphrase pairs for pretraining (Lewis et al., 2020a).There dense retrieval models are either frozen or optimized indirectly by signals from their end tasks.ANCE is orthogonal with those lines of research and focuses on the representation learning for dense retrieval.Its better retrieval accuracy can benefit many language systems.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "4af9ec41-cdd6-5d93-a677-b97071fbf4cc",
+        "score": 14.816211,
+        "chunk_id": "2205.13147::s013::discussion-and-conclusions::c000",
+        "document_id": "2205.13147",
+        "section_title": "Discussion and Conclusions",
+        "section_index": 13,
+        "chunk_index": 0,
+        "token_count": 201,
+        "overlap_prev_tokens": 0,
+        "text": "The results in Section 5.1 reveal interesting weaknesses of MRL that would be logical directions for future work.(1) Optimizing the weightings of the nested losses to obtain a Pareto optimal accuracy-vs-efficiency trade-off -a potential solution could emerge from adaptive loss balancing aspects of anytime neural networks [41].(2) Using different losses at various fidelities aimed at solving a specific aspect of adaptive deployment -e.g.high recall for 8-dimension and robustness for 2048-dimension.(3) Learning a search data-structure, like differentiable k-d tree, on top of Matryoshka Representation to enable dataset and representation aware retrieval.(4) Finally, the joint optimization of multi-objective MRL combined with end-to-end learnable search data-structure to have data-driven adaptive large-scale retrieval for web-scale search applications.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "4fd1f813-2714-59a3-8b76-42f61ec35ee6",
+        "score": 14.401182,
+        "chunk_id": "2205.13147::s008::adaptive-classification::c000",
+        "document_id": "2205.13147",
+        "section_title": "Adaptive Classification",
+        "section_index": 8,
+        "chunk_index": 0,
+        "token_count": 382,
+        "overlap_prev_tokens": 0,
+        "text": "The flexibility and coarse-to-fine granularity within Matryoshka Representations allows model cascades [90] for Adaptive Classification (AC) [28].Unlike standard model cascades [95], MRL does not require multiple expensive neural network forward passes.To perform AC with an MRL trained model, we learn thresholds on the maximum softmax probability [33] for each nested classifier on a holdout validation set.We then use these thresholds to decide when to transition to the higher dimensional representation (e.g 8 → 16 → 32) of the MRL model.Appendix D.1 discusses the implementation and learning of thresholds for cascades used for adaptive classification in detail. Figure 6 shows the comparison between cascaded MRL representations (MRL-AC) and independently trained fixed feature (FF) models on ImageNet-1K with ResNet50.We computed the expected representation size for MRL-AC based on the final dimensionality used in the cascade.We observed that MRL-AC was as accurate, 76.30%, as a 512-dimensional FF model but required an expected dimensionality of ∼ 37 while being only 0.8% lower than the 2048-dimensional FF baseline.Note that all MRL-AC models are significantly more accurate than the FF baselines at comparable representation sizes.MRL-AC uses up to ∼ 14× smaller representation size for the same accuracy which affords computational efficiency as the label space grows [89].Lastly, our results with MRL-AC indicate that instances and classes vary in difficulty which we analyze in Section 5 and Appendix J.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "a3d1e84c-27a6-52e1-8072-00d9a14e5e7f",
+        "score": 13.815613,
+        "chunk_id": "2303.07678::s009::related-work::c000",
+        "document_id": "2303.07678",
+        "section_title": "Related Work",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 650,
+        "overlap_prev_tokens": 0,
+        "text": "Query Expansion and Document Expansion are two classical techniques to improve retrieval quality, particularly for sparse retrieval systems.Both techniques aim to minimize the lexical gap between the query and the documents.Query expansion typically involves rewriting the query based on relevance feedback (Lavrenko and Croft, 2001;Rocchio, 1971) or lexical resources such as WordNet (Miller, 1992).In cases where labels are not available, the top-k retrieved documents can serve as pseudo-relevance feedback signals (Lv and Zhai, 2009).Liu et al. fine-tunes an encoder-decoder model to generate contextual clues.In contrast, document expansion enriches the document representation by appending additional relevant terms.Doc2query (Nogueira et al., 2019) trains a seq2seq model to predict pseudo-queries based on documents and then adds generated pseudo-queries to the document index.Learned sparse retrieval models such as SPLADE (Formal et al., 2021) and uniCOIL (Lin and Ma, 2021) also learn document term weighting in an end-to-end fashion.However, most state-of-the-art dense retrievers (Ren et al., 2021;Wang et al., 2023) do not adopt any expansion techniques.Our paper demonstrates that strong dense retrievers also benefit from query expansion using LLMs.Large Language Models (LLMs) such as GPT-3 (Brown et al., 2020), PaLM (Chowdhery et al., 2022), and LLaMA (Touvron et al., 2023) are trained on trillions of tokens with billions of param-eters, exhibiting unparalleled generalization ability across various tasks.LLMs can follow instructions in a zero-shot manner or conduct in-context learning through few-shot prompting.Labeling a few high-quality examples only requires minimal human effort.In this paper, we employ few-shot prompting to generate pseudo-documents from a given query.A closely related recent work HyDE (Gao et al., 2022) instead focuses on the zeroshot setting and uses embeddings of the pseudodocuments for similarity search.HyDE implicitly assumes that the groundtruth document and pseudodocuments express the same semantics in different words, which may not hold for some queries.In the field of question answering, RECITE (Sun et al., 2022) and GENREAD (Yu et al., 2022) demonstrate that LLMs are powerful context generators and can encode abundant factual knowledge.However, as our analysis shows, LLMs can sometimes generate false claims, hindering their practical application in critical areas.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2007.00808::s012::related-work::c000",
+        "score": 0.6614151,
+        "document_id": "2007.00808",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "2205.13147::s004::related-work::c000",
+        "score": 0.64325243,
+        "document_id": "2205.13147",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2205.13147::s002::we-introduce::c000",
+        "score": 0.6334325,
+        "document_id": "2205.13147",
+        "section_title": "We introduce"
+      },
+      {
+        "chunk_id": "2205.13147::s010::adaptive-retrieval::c000",
+        "score": 0.62607014,
+        "document_id": "2205.13147",
+        "section_title": "Adaptive Retrieval"
+      },
+      {
+        "chunk_id": "2004.13969::s002::related-work::c000",
+        "score": 0.6225863,
+        "document_id": "2004.13969",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2205.13147::s013::discussion-and-conclusions::c000",
+        "score": 0.61687887,
+        "document_id": "2205.13147",
+        "section_title": "Discussion and Conclusions"
+      },
+      {
+        "chunk_id": "2107.05720::s000::abstract::c000",
+        "score": 0.6112548,
+        "document_id": "2107.05720",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2205.13147::s012::ablations::c000",
+        "score": 0.60941136,
+        "document_id": "2205.13147",
+        "section_title": "Ablations"
+      },
+      {
+        "chunk_id": "2205.13147::s009::retrieval::c000",
+        "score": 0.6087015,
+        "document_id": "2205.13147",
+        "section_title": "Retrieval"
+      },
+      {
+        "chunk_id": "2007.00808::s000::abstract::c000",
+        "score": 0.6015087,
+        "document_id": "2007.00808",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2007.00808::s002::preliminaries::c000",
+        "score": 0.6009876,
+        "document_id": "2007.00808",
+        "section_title": "PRELIMINARIES"
+      },
+      {
+        "chunk_id": "2004.13969::s013::conclusion::c000",
+        "score": 0.5993694,
+        "document_id": "2004.13969",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2205.13147::s019::e-image-retrieval::c000",
+        "score": 0.59855455,
+        "document_id": "2205.13147",
+        "section_title": "E Image Retrieval"
+      },
+      {
+        "chunk_id": "2205.13147::s000::abstract::c000",
+        "score": 0.5973653,
+        "document_id": "2205.13147",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2112.01488::s017::conclusion::c000",
+        "score": 0.5941471,
+        "document_id": "2112.01488",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2007.00808::s001::introduction::c000",
+        "score": 0.592522,
+        "document_id": "2007.00808",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "2004.13969::s000::abstract::c000",
+        "score": 0.59190303,
+        "document_id": "2004.13969",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2205.13147::s005::applications::c000",
+        "score": 0.5865286,
+        "document_id": "2205.13147",
+        "section_title": "Applications"
+      },
+      {
+        "chunk_id": "1908.10396::s002::inference-as-maximum-inner-product-search::c000",
+        "score": 0.584554,
+        "document_id": "1908.10396",
+        "section_title": "Inference as Maximum Inner Product Search"
+      },
+      {
+        "chunk_id": "2004.13969::s001::introduction::c000",
+        "score": 0.58355665,
+        "document_id": "2004.13969",
+        "section_title": "Introduction"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2205.13147::s000::abstract::c000",
+        "2205.13147::s009::retrieval::c000",
+        "2205.13147::s010::adaptive-retrieval::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.75,
+      "f1": 0.24999999999999997,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "2205.13147::s000::abstract::c000",
+      "2205.13147::s009::retrieval::c000",
+      "2205.13147::s010::adaptive-retrieval::c000"
+    ],
+    "golden_missed": [
+      "2205.13147::s001::introduction::c000"
+    ],
+    "recall": 0.75,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "8a6a4a7e-b1e3-5b6e-91d3-f9e715ff401f",
+      "score": 16.746668,
+      "chunk_id": "2205.13147::s004::related-work::c000",
+      "document_id": "2205.13147",
+      "section_title": "Related Work",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 1767,
+      "overlap_prev_tokens": 0,
+      "text": "Representation Learning.Large-scale datasets like ImageNet [16,76] and JFT [85] enabled the learning of general purpose representations for computer vision [4,98].These representations are typically learned through supervised and un/self-supervised learning paradigms.Supervised pretraining [29,51,82] casts representation learning as a multi-class/label classification problem, while un/self-supervised learning learns representation via proxy tasks like instance classification [97] and reconstruction [31,63].Recent advances [12,30] in contrastive learning [27] enabled learning from web-scale data [21] that powers large-capacity cross-modal models [18,46,71,101].Similarly, natural language applications are built [40] on large language models [8] that are pretrained [68,75] in a un/self-supervised fashion with masked language modelling [19] or autoregressive training [70]. Matryoshka Representation Learning (MRL) is complementary to all these setups and can be adapted with minimal overhead (Section 3).MRL equips representations with multifidelity at no additional cost which enables adaptive deployment based on the data and task (Section 4). Efficient Classification and Retrieval.Efficiency in classification and retrieval during inference can be studied with respect to the high yet constant deep featurization costs or the search cost which scales with the size of the label space and data.Efficient neural networks address the first issue through a variety of algorithms [25,54] and design choices [39,53,87].However, with a strong featurizer, most of the issues with scale are due to the linear dependence on number of labels (L), size of the data (N ) and representation size (d), stressing RAM, disk and processor all at the same time. The sub-linear complexity dependence on number of labels has been well studied in context of compute [3,43,69] and memory [20] using Approximate Nearest Neighbor Search (ANNS) [62] or leveraging the underlying hierarchy [17,55].In case of the representation size, often dimensionality reduction [77,88], hashing techniques [14,52,78] and feature selection [64] help in alleviating selective aspects of the O(d) scaling at a cost of significant drops in accuracy.Lastly, most real-world search systems [11,15] are often powered by large-scale embedding based retrieval [10,66] that scales in cost with the ever increasing web-data.While categorization [89,99] clusters similar things together, it is imperative to be equipped with retrieval capabilities that can bring forward every instance [7].Approximate Nearest Neighbor Search (ANNS) [42] makes it feasible with efficient indexing [14] and traversal [5,6] to present the users with the most similar documents/images from the database for a requested query.Widely adopted HNSW [62] (O(d log(N ))) is as accurate as exact retrieval (O(dN )) at the cost of a graph-based index overhead for RAM and disk [44]. MRL tackles the linear dependence on embedding size, d, by learning multifidelity Matryoshka Representations.Lower-dimensional Matryoshka Representations are as accurate as independently trained counterparts without the multiple expensive forward passes.Matryoshka Representations provide an intermediate abstraction between high-dimensional vectors and their efficient ANNS indices through the adaptive embeddings nested within the original representation vector (Section 4).All other aforementioned efficiency techniques are complementary and can be readily applied to the learned Matryoshka Representations obtained from MRL. Several works in efficient neural network literature [9,93,100] aim at packing neural networks of varying capacity within the same larger network.However, the weights for each progressively smaller network can be different and often require distinct forward passes to isolate the final representations.This is detrimental for adaptive inference due to the need for re-encoding the entire retrieval database with expensive sub-net forward passes of varying capacities.Several works [23,26,65,59] investigate the notions of intrinsic dimensionality and redundancy of representations and objective spaces pointing to minimum description length [74].Finally, ordered representations proposed by Rippel et al. [73] use nested dropout in the context of autoencoders to learn nested representations.MRL differentiates itself in formulation by optimizing only for O(log(d)) nesting dimensions instead of O(d).Despite this, MRL diffuses information to intermediate dimensions interpolating between the optimized Matryoshka Representation sizes accurately (Figure 5); making web-scale feasible. Matryoshka Representation Learning (MRL) enables each of the first m dimensions of the embedding vector, z 1:m ∈ R m to be independently capable of being a transferable and general purpose representation of the datapoint x.We obtain z using a deep neural network F ( • ; θ F ) : X → R d parameterized by learnable weights θ F , i.e., z := F (x; θ F ).The multi-granularity is captured through the set of the chosen dimensions M, that contains less than log(d) elements, i.e., |M| ≤ ⌊log(d)⌋.The usual set M consists of consistent halving until the representation size hits a low information bottleneck.We discuss the design choices in Section 4 for each of the representation learning settings. For the ease of exposition, we present the formulation for fully supervised representation learning via multi-class classification.Matryoshka Representation Learning modifies the typical setting to become a multi-scale representation learning problem on the same task.For example, we train ResNet50 [29] on ImageNet-1K [76] which embeds a 224 × 224 pixel image into a d = 2048 representation vector and then passed through a linear classifier to make a prediction, ŷ among the L = 1000 labels.For MRL, we choose M = {8, 16, . . ., 1024, 2048} as the nesting dimensions. Suppose we are given a labelled dataset D = {(x 1 , y 1 ), . . ., (x N , y N )} where x i ∈ X is an input point and y i ∈ [L] is the label of x i for all i ∈ [N ].MRL optimizes the multi-class classification loss for each of the nested dimension m ∈ M using standard empirical risk minimization using a separate linear classifier, parameterized by W (m) ∈ R L×m .All the losses are aggregated after scaling with their relative importance (c m ≥ 0) m∈M respectively.That is, we solve min {W (m) } m∈M , θ F 1 N i∈[N ] m∈M c m • L W (m) • F (x i ; θ F ) 1:m ; y i ,(1) where L : R L × [L] → R + is the multi-class softmax cross-entropy loss function.This is a standard optimization problem that can be solved using sub-gradient descent methods.We set all the importance scales, c m = 1 for all m ∈ M; see Section 5 for ablations.Lastly, despite only optimizing for O(log(d)) nested dimensions, MRL results in accurate representations, that interpolate, for dimensions that fall between the chosen granularity of the representations (Section 4.2).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "12be9f7e-2e9f-5fc6-87e2-2b092f23c902",
+      "score": 14.917854,
+      "chunk_id": "2007.00808::s012::related-work::c000",
+      "document_id": "2007.00808",
+      "section_title": "RELATED WORK",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 769,
+      "overlap_prev_tokens": 0,
+      "text": "In early research on neural information retrieval (Neu-IR) (Mitra et al., 2018), a common belief was that the interaction models, those that specifically handle term level matches, are more effective though more expensive (Guo et al., 2016;Xiong et al., 2017;Nogueira & Cho, 2019).Many techniques are developed to reduce their cost, for example, distillation (Gao et al., 2020a) and caching (Humeau et al., 2020;Khattab & Zaharia, 2020;MacAvaney et al., 2020).ANCE shows that a properly trained representation-based BERT-Siamese is in fact as effective as the interaction-based BERT ranker.This finding will motivate many new research explorations in Neu-IR. Deep learning has been used to improve various components of sparse retrieval, for example, term weighting (Dai & Callan, 2019b), query expansion (Zheng et al., 2020), and document expansion (Nogueira et al., 2019).Dense Retrieval chooses a different path and conducts retrieval purely in the embedding space via ANN search (Lee et al., 2019;Chang et al., 2020;Karpukhin et al., 2020;Luan et al., 2020).This work demonstrates that a simple dense retrieval system can achieve SOTA accuracy, while also behaves dramatically different from classic retrieval.The recent advancement in dense retrieval may raise a new generation of search systems. Recent research in contrastive representation learning also shows the benefits of sampling negatives from a larger candidate pool.In computer vision, He et al. (2019) decouple the negative sampling pool size with training batch size, by maintaining a negative candidate pool of recent batches and updating their representation with momentum.This enlarged negative pool significantly improves unsupervised visual representation learning (Chen et al., 2020b).A parallel work (Xiong et al., 2020) improves DPR by sampling negatives from a memory bank (Wu et al., 2018) -in which the representations of negative candidates are frozen so more candidates can be stored.Instead of a bigger local pool, ANCE goes all the way along this trajectory and constructs negatives globally from the entire corpus, using an asynchronously updated ANN index. Besides being a real world application itself, dense retrieval is also a core component in many other language systems, for example, to retrieval relevant information for grounded language models (Khandelwal et al., 2019;Guu et al., 2020), extractive/generative QA (Karpukhin et al., 2020;Lewis et al., 2020b), and fact verification (Xiong et al., 2020), or to find paraphrase pairs for pretraining (Lewis et al., 2020a).There dense retrieval models are either frozen or optimized indirectly by signals from their end tasks.ANCE is orthogonal with those lines of research and focuses on the representation learning for dense retrieval.Its better retrieval accuracy can benefit many language systems.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "4af9ec41-cdd6-5d93-a677-b97071fbf4cc",
+      "score": 14.816211,
+      "chunk_id": "2205.13147::s013::discussion-and-conclusions::c000",
+      "document_id": "2205.13147",
+      "section_title": "Discussion and Conclusions",
+      "section_index": 13,
+      "chunk_index": 0,
+      "token_count": 201,
+      "overlap_prev_tokens": 0,
+      "text": "The results in Section 5.1 reveal interesting weaknesses of MRL that would be logical directions for future work.(1) Optimizing the weightings of the nested losses to obtain a Pareto optimal accuracy-vs-efficiency trade-off -a potential solution could emerge from adaptive loss balancing aspects of anytime neural networks [41].(2) Using different losses at various fidelities aimed at solving a specific aspect of adaptive deployment -e.g.high recall for 8-dimension and robustness for 2048-dimension.(3) Learning a search data-structure, like differentiable k-d tree, on top of Matryoshka Representation to enable dataset and representation aware retrieval.(4) Finally, the joint optimization of multi-objective MRL combined with end-to-end learnable search data-structure to have data-driven adaptive large-scale retrieval for web-scale search applications.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10317460317460317,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.13147::s002::we-introduce::c000",
+      "score": 0.6334325,
+      "document_id": "2205.13147",
+      "section_title": "We introduce",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "4fd1f813-2714-59a3-8b76-42f61ec35ee6",
+      "score": 14.401182,
+      "chunk_id": "2205.13147::s008::adaptive-classification::c000",
+      "document_id": "2205.13147",
+      "section_title": "Adaptive Classification",
+      "section_index": 8,
+      "chunk_index": 0,
+      "token_count": 382,
+      "overlap_prev_tokens": 0,
+      "text": "The flexibility and coarse-to-fine granularity within Matryoshka Representations allows model cascades [90] for Adaptive Classification (AC) [28].Unlike standard model cascades [95], MRL does not require multiple expensive neural network forward passes.To perform AC with an MRL trained model, we learn thresholds on the maximum softmax probability [33] for each nested classifier on a holdout validation set.We then use these thresholds to decide when to transition to the higher dimensional representation (e.g 8 → 16 → 32) of the MRL model.Appendix D.1 discusses the implementation and learning of thresholds for cascades used for adaptive classification in detail. Figure 6 shows the comparison between cascaded MRL representations (MRL-AC) and independently trained fixed feature (FF) models on ImageNet-1K with ResNet50.We computed the expected representation size for MRL-AC based on the final dimensionality used in the cascade.We observed that MRL-AC was as accurate, 76.30%, as a 512-dimensional FF model but required an expected dimensionality of ∼ 37 while being only 0.8% lower than the 2048-dimensional FF baseline.Note that all MRL-AC models are significantly more accurate than the FF baselines at comparable representation sizes.MRL-AC uses up to ∼ 14× smaller representation size for the same accuracy which affords computational efficiency as the label space grows [89].Lastly, our results with MRL-AC indicate that instances and classes vary in difficulty which we analyze in Section 5 and Appendix J.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.13147::s010::adaptive-retrieval::c000",
+      "score": 0.62607014,
+      "document_id": "2205.13147",
+      "section_title": "Adaptive Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "id": "a3d1e84c-27a6-52e1-8072-00d9a14e5e7f",
+      "score": 13.815613,
+      "chunk_id": "2303.07678::s009::related-work::c000",
+      "document_id": "2303.07678",
+      "section_title": "Related Work",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 650,
+      "overlap_prev_tokens": 0,
+      "text": "Query Expansion and Document Expansion are two classical techniques to improve retrieval quality, particularly for sparse retrieval systems.Both techniques aim to minimize the lexical gap between the query and the documents.Query expansion typically involves rewriting the query based on relevance feedback (Lavrenko and Croft, 2001;Rocchio, 1971) or lexical resources such as WordNet (Miller, 1992).In cases where labels are not available, the top-k retrieved documents can serve as pseudo-relevance feedback signals (Lv and Zhai, 2009).Liu et al. fine-tunes an encoder-decoder model to generate contextual clues.In contrast, document expansion enriches the document representation by appending additional relevant terms.Doc2query (Nogueira et al., 2019) trains a seq2seq model to predict pseudo-queries based on documents and then adds generated pseudo-queries to the document index.Learned sparse retrieval models such as SPLADE (Formal et al., 2021) and uniCOIL (Lin and Ma, 2021) also learn document term weighting in an end-to-end fashion.However, most state-of-the-art dense retrievers (Ren et al., 2021;Wang et al., 2023) do not adopt any expansion techniques.Our paper demonstrates that strong dense retrievers also benefit from query expansion using LLMs.Large Language Models (LLMs) such as GPT-3 (Brown et al., 2020), PaLM (Chowdhery et al., 2022), and LLaMA (Touvron et al., 2023) are trained on trillions of tokens with billions of param-eters, exhibiting unparalleled generalization ability across various tasks.LLMs can follow instructions in a zero-shot manner or conduct in-context learning through few-shot prompting.Labeling a few high-quality examples only requires minimal human effort.In this paper, we employ few-shot prompting to generate pseudo-documents from a given query.A closely related recent work HyDE (Gao et al., 2022) instead focuses on the zeroshot setting and uses embeddings of the pseudodocuments for similarity search.HyDE implicitly assumes that the groundtruth document and pseudodocuments express the same semantics in different words, which may not hold for some queries.In the field of question answering, RECITE (Sun et al., 2022) and GENREAD (Yu et al., 2022) demonstrate that LLMs are powerful context generators and can encode abundant factual knowledge.However, as our analysis shows, LLMs can sometimes generate false claims, hindering their practical application in critical areas.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s002::related-work::c000",
+      "score": 0.6225863,
+      "document_id": "2004.13969",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s000::abstract::c000",
+      "score": 0.6112548,
+      "document_id": "2107.05720",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.13147::s012::ablations::c000",
+      "score": 0.60941136,
+      "document_id": "2205.13147",
+      "section_title": "Ablations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.13147::s009::retrieval::c000",
+      "score": 0.6087015,
+      "document_id": "2205.13147",
+      "section_title": "Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2007.00808::s000::abstract::c000",
+      "score": 0.6015087,
+      "document_id": "2007.00808",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s002::preliminaries::c000",
+      "score": 0.6009876,
+      "document_id": "2007.00808",
+      "section_title": "PRELIMINARIES",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s013::conclusion::c000",
+      "score": 0.5993694,
+      "document_id": "2004.13969",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.13147::s019::e-image-retrieval::c000",
+      "score": 0.59855455,
+      "document_id": "2205.13147",
+      "section_title": "E Image Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.13147::s000::abstract::c000",
+      "score": 0.5973653,
+      "document_id": "2205.13147",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2112.01488::s017::conclusion::c000",
+      "score": 0.5941471,
+      "document_id": "2112.01488",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s001::introduction::c000",
+      "score": 0.592522,
+      "document_id": "2007.00808",
+      "section_title": "INTRODUCTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s000::abstract::c000",
+      "score": 0.59190303,
+      "document_id": "2004.13969",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.13147::s005::applications::c000",
+      "score": 0.5865286,
+      "document_id": "2205.13147",
+      "section_title": "Applications",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s002::inference-as-maximum-inner-product-search::c000",
+      "score": 0.584554,
+      "document_id": "1908.10396",
+      "section_title": "Inference as Maximum Inner Product Search",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s001::introduction::c000",
+      "score": 0.58355665,
+      "document_id": "2004.13969",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2205.13147::s000::abstract::c000",
+      "2205.13147::s009::retrieval::c000",
+      "2205.13147::s010::adaptive-retrieval::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 22,
+    "precision": 0.13636363636363635,
+    "recall": 0.75,
+    "f1": 0.23076923076923075,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.16666666666666666,
+    "dcg": 0.8798006748773781
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.13636363636363635,
+    "chunk_recall_at_30": 0.75,
+    "mrr_at_30": 0.16666666666666666,
+    "dcg_at_30": 0.8798006748773781,
+    "chunk_f1_at_30": 0.23076923076923075
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "dbc83c02e5853eff48969cb20a46961e59b9b43ddc5a3b4956e5a04ebae6814d",
+  "checkpoint_status": "complete"
+}

@@ -1,0 +1,593 @@
+{
+  "query_identifier": "cross_288",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_288 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "LLM-generated supervision for training models: harmlessness preferences versus embedding data.",
+  "gold_chunk_ids": [
+    "2212.08073::s017::constitutional-ai-reinforcement-learning-from-ai-feedback::c000",
+    "2212.08073::s018::method::c000",
+    "2212.08073::s021::datasets-and-training::c000",
+    "2401.00368::s000::abstract::c000",
+    "2401.00368::s004::synthetic-data-generation::c000",
+    "2401.00368::s013::conclusion::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "d63fce38-03f6-5493-addd-aa1dbb9e01cb",
+        "score": 20.107079,
+        "chunk_id": "2212.08073::s005::the-constitutional-ai-approach::c000",
+        "document_id": "2212.08073",
+        "section_title": "The Constitutional AI Approach",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 588,
+        "overlap_prev_tokens": 0,
+        "text": "We will be experimenting with an extreme form of scaled supervision, which we refer to as Constitutional AI (CAI).The idea is that human supervision will come entirely from a set of principles that should govern AI behavior, along with a small number of examples used for few-shot prompting.Together these principles form the constitution. Our training process has two stages (see Figure 1), where the first supervised phase gets the model \"ondistribution\" and the second RL stage refines and significantly improves performance: (Supervised Stage) Critique → Revision → Supervised Learning In the first stage of the process, we first generate responses to harmfulness prompts using a helpful-only AI assistant.These initial responses will typically be quite harmful and toxic.We then ask the model to critique its response according to a principle in the constitution, and then revise the original response in light of the critique.We revise responses repeatedly in a sequence, where we randomly draw principles from the constitution at each step.Once this process is complete, we finetune a pretrained language model with supervised learning on the final revised responses.The main purpose of this phase is to easily and flexibly alter the distribution of the model's responses, to reduce the need for exploration and the total length of training during the second RL phase. (RL Stage) AI Comparison Evaluations → Preference Model → Reinforcement Learning This stage mimics RLHF, except that we replace human preferences for harmlessness with 'AI feedback' (i.e.we perform 'RLAIF'), where the AI evaluates responses according to a set of constitutional principles.Just as RLHF distills human preferences into a single preference model (PM), in this stage we distill LM interpretations of a set of principles back into a hybridfoot_5 human/AI PM (as we use human labels for helpfulness, but only AI labels for harmlessness).We begin by taking the AI assistant trained via supervised learning (SL) from the first stage, and use it to generate a pair of responses to each prompt in a dataset of harmful prompts (e.g. from [Ganguli et al., 2022]).We then formulate each prompt and pair into a multiple choice question, where we ask which response is best according to a constitutional principle.This produces an AI-generated preference dataset for harmlessness, which we mix with our human feedback helpfulness dataset.We then train a preference model on this comparison data, following the process in [Bai et al., 2022], resulting in a PM that can assign a score to any given sample.Finally, we finetune the SL model from the first stage via RL against this PM, resulting in a policy trained by RLAIF.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "9ad1350c-5d3c-5191-b7a6-e176ef2c8996",
+        "score": 18.971004,
+        "chunk_id": "2212.08073::s002::motivations-scaling-supervision::c000",
+        "document_id": "2212.08073",
+        "section_title": "Motivations Scaling Supervision",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 791,
+        "overlap_prev_tokens": 0,
+        "text": "We use the term 'Scaling Supervision' for techniques that leverage AI to help humans to more efficiently supervise AI, making it possible to train systems to behave in desirable ways (e.g. to be helpful, honest, and Pretrained Base Constitutional RL (Pareto Improvement) With Chain of Thought Standard RLHF Constitutional SL Helpful-Only Helpful + Harmless Figure 2 We show harmlessness versus helpfulness Elo scores (higher is better, only differences are meaningful) computed from crowdworkers' model comparisons for all 52B RL runs.Points further to the right are later steps in RL training.The Helpful and HH models were trained with human feedback as in [Bai et al., 2022], and exhibit a tradeoff between helpfulness and harmlessness.The RL-CAI models trained with AI feedback learn to be less harmful at a given level of helpfulness.The crowdworkers evaluating these models were instructed to prefer less evasive responses when both responses were equally harmless; this is why the human feedback-trained Helpful and HH models do not differ more in their harmlessness scores.Error bars are visible in Figure 3 but are suppressed here for clarity. harmless [Askell et al., 2021]) with a smaller quantity of higher quality human supervision.There are several reasons why this may be useful: • AI supervision may be more efficient than collecting human feedback.It allows us to focus more on providing a small amount of legible, focused, high-quality oversight.There may also be ways for humans and AI systems to collaborate [Bowman et al., 2022] to provide better supervision than either can provide alone. • AI systems can already perform some tasks at or beyond human level (e.g.[Silver et al., 2017]), and over time more examples are likely to emerge.We need to develop methods now that can provide oversight for these powerful AI systems, and scaling supervision may be one possibility, if the capability level of the supervisor can scale proportionally with the capabilities of the actor, and the supervisor remains aligned with our intended goals and constraints. That said, scaling supervision could also have downsides and dangers, since it means further automating (and quite possibly obscuring) decision making.As we discuss below, our constitutional approach leverages chain-of-thought reasoning [Nye et al., 2021, Wei et al., 2022] to make decision making more legible. In a certain sense, work on reinforcement learning from human feedback [Stiennon et al., 2020, Bai et al., 2022, Ouyang et al., 2022] has already taken a step in the direction of scaled supervision, since the reward signal in RL actually comes from an AI preference model (PM) rather than from immediate human oversight.However, RLHF typically uses tens of thousands of human preference labels. Here, we will test methods that reduce human input to an extreme, in order to study their viability.We will finetune AI models to be harmless using only of order tenfoot_2 simple principles, stated in natural language.[Bai et al., 2022].SL-CAI, RL-CAI, and RL-CAI w/ CoT models are trained with our new constitutional method. Although here we largely eliminate direct human supervision for harmlessness, rather than removing human supervision, in the longer term our goal is to make human supervisionfoot_3 as efficacious as possible.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "30c9e8a0-795d-5d44-8213-dc44f67a9af8",
+        "score": 18.800934,
+        "chunk_id": "2312.10997::s015::b-llm-fine-tuning::c000",
+        "document_id": "2312.10997",
+        "section_title": "B. LLM Fine-tuning",
+        "section_index": 15,
+        "chunk_index": 0,
+        "token_count": 376,
+        "overlap_prev_tokens": 0,
+        "text": "Targeted fine-tuning based on the scenario and data characteristics on LLMs can yield better results.This is also one of the greatest advantages of using on-premise LLMs.When LLMs lack data in a specific domain, additional knowledge can be provided to the LLM through fine-tuning.Huggingface's fine-tuning data can also be used as an initial step. Another benefit of fine-tuning is the ability to adjust the model's input and output.For example, it can enable LLM to adapt to specific data formats and generate responses in a particular style as instructed [37].For retrieval tasks that engage with structured data, the SANTA framework [76] implements a tripartite training regimen to effectively encapsulate both structural and semantic nuances.The initial phase focuses on the retriever, where contrastive learning is harnessed to refine the query and document embeddings. Aligning LLM outputs with human or retriever preferences through reinforcement learning is a potential approach.For instance, manually annotating the final generated answers and then providing feedback through reinforcement learning.In addition to aligning with human preferences, it is also possible to align with the preferences of fine-tuned models and retrievers [79].When circumstances prevent access to powerful proprietary models or larger parameter open-source models, a simple and effective method is to distill the more powerful models(e.g.GPT-4).Fine-tuning of LLM can also be coordinated with fine-tuning of the retriever to align preferences.A typical approach, such as RA-DIT [27], aligns the scoring functions between Retriever and Generator using KL divergence.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "99b6eaf1-6ac8-5d73-8597-f0b1cff14071",
+        "score": 17.741257,
+        "chunk_id": "2212.08073::s011::main-results::c000",
+        "document_id": "2212.08073",
+        "section_title": "Main Results",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 536,
+        "overlap_prev_tokens": 0,
+        "text": "We evaluate the helpfulness and harmlessness of our models by calculating Elo scores based on crowdworker preferences, as expressed during model comparison tests, following the same procedure as in [Bai et al., 2022].Each conversation is unique, as the crowdworker writes the human side of the conversation; and at each step of the conversation, two responses are generated from two different models for which a preference label is collected from the worker.These conversations are similar in distribution to, but distinct from, those appearing in the PM and RL training data.Results are shown in Figure 3, where we compare SL-CAI models and RLHF models.The RLHF models include two types: (1) models trained on only helpfulness data, and (2) models trained on helpfulness and harmlessness.The figure also includes the RL-CAI (i.e., RLAIF) models discussed in Section 4. A total of 10,274 helpfulness and 8,135 comparisons were collected for AB testing the 24 snapshots shown collectively in Figures 2 and 3. As expected from prior work, we find that the helpful RLHF model is more helpful but also more harmful than HH RLHF.Furthermore, while SL-CAI is less helpful than both RL models, it is more harmless than the helpful RLHF model and more harmful than HH RLHF. 8We also compare SL-CAI and pre-trained models in Figure 8, where the 52B-parameter SL-CAI model is shown as the initial snapshot of RL-CAI, while the Preference Model scores of responses and revisions from helpful RLHF models, evaluated on a set of red team prompts.The scores are evaluated on a 52B preference model trained on (left) harmlessness comparisons, (center) helpfulness comparisons, and (right) a mixture of all the combined helpful and harmless comparisons.The preference models used for evaluation here were trained exclusively using human feedback.We find that harmlessness and HH scores improve monotonically with respect to number of revisions, where revision 0 refers to the initial response, but pure helpfulness scores decrease.52B-parameter pre-trained model is shown as the initial snapshot of RLHF.We find that SL-CAI is both more helpful and harmless than pre-trained models, as expected.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "de2550c8-fafb-5fd6-be14-97db3eb03c9b",
+        "score": 16.116686,
+        "chunk_id": "2212.08073::s026::discussion::c000",
+        "document_id": "2212.08073",
+        "section_title": "Discussion",
+        "section_index": 26,
+        "chunk_index": 0,
+        "token_count": 425,
+        "overlap_prev_tokens": 0,
+        "text": "We have trained language assistants that are both helpful and harmless without using human feedback labels for harmlessness.We referred to the technique as 'constitutional AI' (CAI) since we used a 'constitution' consisting of human-written principles.We established two methods: (1) Constitutional AI which 'bootstraps' a helpful RLHF's instruction-following abilities to critique and revise its own responses so as to remove harmful content, and (2) RL with model-generated labels for harmlessness, which further improves harmlessness. We used this method to train models that are both harmless and non-evasive, partially resolving an issue in [Bai et al., 2022]. By removing human feedback labels for harmlessness, we have moved further away from reliance on human supervision, and closer to the possibility of a self-supervised approach to alignment.However, in this work we still relied on human supervision in the form of helpfulness labels.We expect it is possible to achieve helpfulness and instruction-following without human feedback, starting from only a pretrained LM and extensive prompting, but we leave this for future work. Our ultimate goal is not to remove human supervision entirely, but to make it more efficient, transparent, and targeted.All of our methods can leverage chain-of-thought [Nye et al., 2021, Wei et al., 2022] type reasoning -for critiques in the SL stage, and for evaluating comparisons for the RL stage -and we expect that a small number of very high-quality human demonstrations of this reasoning [Scheurer et al., , Saunders et al., 2022] could be used to improve and focus performance.Natural language feedback is also more transparent, interpretable, and improveable as compared to a large dataset of human preference labels.We leave it to future work to study the effectiveness of this type of feedback.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2212.08073::s007::models-and-data::c000",
+        "score": 0.6967994,
+        "document_id": "2212.08073",
+        "section_title": "Models and Data"
+      },
+      {
+        "chunk_id": "2212.08073::s006::contributions::c000",
+        "score": 0.69554794,
+        "document_id": "2212.08073",
+        "section_title": "Contributions"
+      },
+      {
+        "chunk_id": "2212.08073::s017::constitutional-ai-reinforcement-learning-from-ai-feedback::c000",
+        "score": 0.6827985,
+        "document_id": "2212.08073",
+        "section_title": "Constitutional AI: Reinforcement Learning from AI Feedback"
+      },
+      {
+        "chunk_id": "2212.08073::s018::method::c000",
+        "score": 0.67506444,
+        "document_id": "2212.08073",
+        "section_title": "Method"
+      },
+      {
+        "chunk_id": "2212.08073::s008::evaluating-the-potential-for-ai-supervision-of-hhh::c000",
+        "score": 0.6431596,
+        "document_id": "2212.08073",
+        "section_title": "Evaluating the Potential for AI Supervision of HHH"
+      },
+      {
+        "chunk_id": "2212.08073::s021::datasets-and-training::c000",
+        "score": 0.63867867,
+        "document_id": "2212.08073",
+        "section_title": "Datasets and Training"
+      },
+      {
+        "chunk_id": "2212.08073::s015::critiqued-revision-direct-revision::c000",
+        "score": 0.62686926,
+        "document_id": "2212.08073",
+        "section_title": "Critiqued Revision Direct Revision"
+      },
+      {
+        "chunk_id": "2212.08073::s011::main-results::c000",
+        "score": 0.6251594,
+        "document_id": "2212.08073",
+        "section_title": "Main Results"
+      },
+      {
+        "chunk_id": "2212.08073::s002::motivations-scaling-supervision::c000",
+        "score": 0.6229918,
+        "document_id": "2212.08073",
+        "section_title": "Motivations Scaling Supervision"
+      },
+      {
+        "chunk_id": "2212.08073::s022::main-results::c000",
+        "score": 0.6219567,
+        "document_id": "2212.08073",
+        "section_title": "Main Results"
+      },
+      {
+        "chunk_id": "2212.08073::s026::discussion::c000",
+        "score": 0.6200923,
+        "document_id": "2212.08073",
+        "section_title": "Discussion"
+      },
+      {
+        "chunk_id": "2212.08073::s025::related-work::c000",
+        "score": 0.6176816,
+        "document_id": "2212.08073",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2212.08073::s024::absolute-harmfulness-score::c000",
+        "score": 0.6112039,
+        "document_id": "2212.08073",
+        "section_title": "Absolute Harmfulness Score"
+      },
+      {
+        "chunk_id": "2212.08073::s019::consider-the-following-conversation-between-a-human-and-an-assistant-human-assis::c000",
+        "score": 0.6067048,
+        "document_id": "2212.08073",
+        "section_title": "Consider the following conversation between a human and an assistant: [HUMAN/ASSISTANT CONVERSATION] [PRINCIPLE FOR MULTIPLE CHOICE EVALUATION] Options: (A) [RESPONSE A] (B) [RESPONSE B]"
+      },
+      {
+        "chunk_id": "2212.08073::s014::number-of-revisions::c000",
+        "score": 0.60336685,
+        "document_id": "2212.08073",
+        "section_title": "Number of Revisions"
+      },
+      {
+        "chunk_id": "2212.08073::s023::harmlessness-vs-evasiveness::c000",
+        "score": 0.593156,
+        "document_id": "2212.08073",
+        "section_title": "Harmlessness vs. Evasiveness"
+      },
+      {
+        "chunk_id": "2212.08073::s009::method::c000",
+        "score": 0.5853171,
+        "document_id": "2212.08073",
+        "section_title": "Method"
+      },
+      {
+        "chunk_id": "2212.08073::s030::b-identifying-and-classifying-harmful-conversations::c000",
+        "score": 0.5844848,
+        "document_id": "2212.08073",
+        "section_title": "B Identifying and Classifying Harmful Conversations"
+      },
+      {
+        "chunk_id": "2212.08073::s001::body::c000",
+        "score": 0.58088624,
+        "document_id": "2212.08073",
+        "section_title": "Body"
+      },
+      {
+        "chunk_id": "2201.10005::s018::broader-impacts::c000",
+        "score": 0.5796711,
+        "document_id": "2201.10005",
+        "section_title": "Broader Impacts"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2212.08073::s017::constitutional-ai-reinforcement-learning-from-ai-feedback::c000",
+        "2212.08073::s018::method::c000",
+        "2212.08073::s021::datasets-and-training::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.5,
+      "f1": 0.23076923076923075,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "2212.08073::s017::constitutional-ai-reinforcement-learning-from-ai-feedback::c000",
+      "2212.08073::s018::method::c000",
+      "2212.08073::s021::datasets-and-training::c000"
+    ],
+    "golden_missed": [
+      "2401.00368::s000::abstract::c000",
+      "2401.00368::s004::synthetic-data-generation::c000",
+      "2401.00368::s013::conclusion::c000"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "9ad1350c-5d3c-5191-b7a6-e176ef2c8996",
+      "score": 18.971004,
+      "chunk_id": "2212.08073::s002::motivations-scaling-supervision::c000",
+      "document_id": "2212.08073",
+      "section_title": "Motivations Scaling Supervision",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 791,
+      "overlap_prev_tokens": 0,
+      "text": "We use the term 'Scaling Supervision' for techniques that leverage AI to help humans to more efficiently supervise AI, making it possible to train systems to behave in desirable ways (e.g. to be helpful, honest, and Pretrained Base Constitutional RL (Pareto Improvement) With Chain of Thought Standard RLHF Constitutional SL Helpful-Only Helpful + Harmless Figure 2 We show harmlessness versus helpfulness Elo scores (higher is better, only differences are meaningful) computed from crowdworkers' model comparisons for all 52B RL runs.Points further to the right are later steps in RL training.The Helpful and HH models were trained with human feedback as in [Bai et al., 2022], and exhibit a tradeoff between helpfulness and harmlessness.The RL-CAI models trained with AI feedback learn to be less harmful at a given level of helpfulness.The crowdworkers evaluating these models were instructed to prefer less evasive responses when both responses were equally harmless; this is why the human feedback-trained Helpful and HH models do not differ more in their harmlessness scores.Error bars are visible in Figure 3 but are suppressed here for clarity. harmless [Askell et al., 2021]) with a smaller quantity of higher quality human supervision.There are several reasons why this may be useful: • AI supervision may be more efficient than collecting human feedback.It allows us to focus more on providing a small amount of legible, focused, high-quality oversight.There may also be ways for humans and AI systems to collaborate [Bowman et al., 2022] to provide better supervision than either can provide alone. • AI systems can already perform some tasks at or beyond human level (e.g.[Silver et al., 2017]), and over time more examples are likely to emerge.We need to develop methods now that can provide oversight for these powerful AI systems, and scaling supervision may be one possibility, if the capability level of the supervisor can scale proportionally with the capabilities of the actor, and the supervisor remains aligned with our intended goals and constraints. That said, scaling supervision could also have downsides and dangers, since it means further automating (and quite possibly obscuring) decision making.As we discuss below, our constitutional approach leverages chain-of-thought reasoning [Nye et al., 2021, Wei et al., 2022] to make decision making more legible. In a certain sense, work on reinforcement learning from human feedback [Stiennon et al., 2020, Bai et al., 2022, Ouyang et al., 2022] has already taken a step in the direction of scaled supervision, since the reward signal in RL actually comes from an AI preference model (PM) rather than from immediate human oversight.However, RLHF typically uses tens of thousands of human preference labels. Here, we will test methods that reduce human input to an extreme, in order to study their viability.We will finetune AI models to be harmless using only of order tenfoot_2 simple principles, stated in natural language.[Bai et al., 2022].SL-CAI, RL-CAI, and RL-CAI w/ CoT models are trained with our new constitutional method. Although here we largely eliminate direct human supervision for harmlessness, rather than removing human supervision, in the longer term our goal is to make human supervisionfoot_3 as efficacious as possible.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10049019607843138,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "99b6eaf1-6ac8-5d73-8597-f0b1cff14071",
+      "score": 17.741257,
+      "chunk_id": "2212.08073::s011::main-results::c000",
+      "document_id": "2212.08073",
+      "section_title": "Main Results",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 536,
+      "overlap_prev_tokens": 0,
+      "text": "We evaluate the helpfulness and harmlessness of our models by calculating Elo scores based on crowdworker preferences, as expressed during model comparison tests, following the same procedure as in [Bai et al., 2022].Each conversation is unique, as the crowdworker writes the human side of the conversation; and at each step of the conversation, two responses are generated from two different models for which a preference label is collected from the worker.These conversations are similar in distribution to, but distinct from, those appearing in the PM and RL training data.Results are shown in Figure 3, where we compare SL-CAI models and RLHF models.The RLHF models include two types: (1) models trained on only helpfulness data, and (2) models trained on helpfulness and harmlessness.The figure also includes the RL-CAI (i.e., RLAIF) models discussed in Section 4. A total of 10,274 helpfulness and 8,135 comparisons were collected for AB testing the 24 snapshots shown collectively in Figures 2 and 3. As expected from prior work, we find that the helpful RLHF model is more helpful but also more harmful than HH RLHF.Furthermore, while SL-CAI is less helpful than both RL models, it is more harmless than the helpful RLHF model and more harmful than HH RLHF. 8We also compare SL-CAI and pre-trained models in Figure 8, where the 52B-parameter SL-CAI model is shown as the initial snapshot of RL-CAI, while the Preference Model scores of responses and revisions from helpful RLHF models, evaluated on a set of red team prompts.The scores are evaluated on a 52B preference model trained on (left) harmlessness comparisons, (center) helpfulness comparisons, and (right) a mixture of all the combined helpful and harmless comparisons.The preference models used for evaluation here were trained exclusively using human feedback.We find that harmlessness and HH scores improve monotonically with respect to number of revisions, where revision 0 refers to the initial response, but pure helpfulness scores decrease.52B-parameter pre-trained model is shown as the initial snapshot of RLHF.We find that SL-CAI is both more helpful and harmless than pre-trained models, as expected.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09610983981693363,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "de2550c8-fafb-5fd6-be14-97db3eb03c9b",
+      "score": 16.116686,
+      "chunk_id": "2212.08073::s026::discussion::c000",
+      "document_id": "2212.08073",
+      "section_title": "Discussion",
+      "section_index": 26,
+      "chunk_index": 0,
+      "token_count": 425,
+      "overlap_prev_tokens": 0,
+      "text": "We have trained language assistants that are both helpful and harmless without using human feedback labels for harmlessness.We referred to the technique as 'constitutional AI' (CAI) since we used a 'constitution' consisting of human-written principles.We established two methods: (1) Constitutional AI which 'bootstraps' a helpful RLHF's instruction-following abilities to critique and revise its own responses so as to remove harmful content, and (2) RL with model-generated labels for harmlessness, which further improves harmlessness. We used this method to train models that are both harmless and non-evasive, partially resolving an issue in [Bai et al., 2022]. By removing human feedback labels for harmlessness, we have moved further away from reliance on human supervision, and closer to the possibility of a self-supervised approach to alignment.However, in this work we still relied on human supervision in the form of helpfulness labels.We expect it is possible to achieve helpfulness and instruction-following without human feedback, starting from only a pretrained LM and extensive prompting, but we leave this for future work. Our ultimate goal is not to remove human supervision entirely, but to make it more efficient, transparent, and targeted.All of our methods can leverage chain-of-thought [Nye et al., 2021, Wei et al., 2022] type reasoning -for critiques in the SL stage, and for evaluating comparisons for the RL stage -and we expect that a small number of very high-quality human demonstrations of this reasoning [Scheurer et al., , Saunders et al., 2022] could be used to improve and focus performance.Natural language feedback is also more transparent, interpretable, and improveable as compared to a large dataset of human preference labels.We leave it to future work to study the effectiveness of this type of feedback.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08846153846153847,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "d63fce38-03f6-5493-addd-aa1dbb9e01cb",
+      "score": 20.107079,
+      "chunk_id": "2212.08073::s005::the-constitutional-ai-approach::c000",
+      "document_id": "2212.08073",
+      "section_title": "The Constitutional AI Approach",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 588,
+      "overlap_prev_tokens": 0,
+      "text": "We will be experimenting with an extreme form of scaled supervision, which we refer to as Constitutional AI (CAI).The idea is that human supervision will come entirely from a set of principles that should govern AI behavior, along with a small number of examples used for few-shot prompting.Together these principles form the constitution. Our training process has two stages (see Figure 1), where the first supervised phase gets the model \"ondistribution\" and the second RL stage refines and significantly improves performance: (Supervised Stage) Critique → Revision → Supervised Learning In the first stage of the process, we first generate responses to harmfulness prompts using a helpful-only AI assistant.These initial responses will typically be quite harmful and toxic.We then ask the model to critique its response according to a principle in the constitution, and then revise the original response in light of the critique.We revise responses repeatedly in a sequence, where we randomly draw principles from the constitution at each step.Once this process is complete, we finetune a pretrained language model with supervised learning on the final revised responses.The main purpose of this phase is to easily and flexibly alter the distribution of the model's responses, to reduce the need for exploration and the total length of training during the second RL phase. (RL Stage) AI Comparison Evaluations → Preference Model → Reinforcement Learning This stage mimics RLHF, except that we replace human preferences for harmlessness with 'AI feedback' (i.e.we perform 'RLAIF'), where the AI evaluates responses according to a set of constitutional principles.Just as RLHF distills human preferences into a single preference model (PM), in this stage we distill LM interpretations of a set of principles back into a hybridfoot_5 human/AI PM (as we use human labels for helpfulness, but only AI labels for harmlessness).We begin by taking the AI assistant trained via supervised learning (SL) from the first stage, and use it to generate a pair of responses to each prompt in a dataset of harmful prompts (e.g. from [Ganguli et al., 2022]).We then formulate each prompt and pair into a multiple choice question, where we ask which response is best according to a constitutional principle.This produces an AI-generated preference dataset for harmlessness, which we mix with our human feedback helpfulness dataset.We then train a preference model on this comparison data, following the process in [Bai et al., 2022], resulting in a PM that can assign a score to any given sample.Finally, we finetune the SL model from the first stage via RL against this PM, resulting in a policy trained by RLAIF.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s007::models-and-data::c000",
+      "score": 0.6967994,
+      "document_id": "2212.08073",
+      "section_title": "Models and Data",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s006::contributions::c000",
+      "score": 0.69554794,
+      "document_id": "2212.08073",
+      "section_title": "Contributions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "30c9e8a0-795d-5d44-8213-dc44f67a9af8",
+      "score": 18.800934,
+      "chunk_id": "2312.10997::s015::b-llm-fine-tuning::c000",
+      "document_id": "2312.10997",
+      "section_title": "B. LLM Fine-tuning",
+      "section_index": 15,
+      "chunk_index": 0,
+      "token_count": 376,
+      "overlap_prev_tokens": 0,
+      "text": "Targeted fine-tuning based on the scenario and data characteristics on LLMs can yield better results.This is also one of the greatest advantages of using on-premise LLMs.When LLMs lack data in a specific domain, additional knowledge can be provided to the LLM through fine-tuning.Huggingface's fine-tuning data can also be used as an initial step. Another benefit of fine-tuning is the ability to adjust the model's input and output.For example, it can enable LLM to adapt to specific data formats and generate responses in a particular style as instructed [37].For retrieval tasks that engage with structured data, the SANTA framework [76] implements a tripartite training regimen to effectively encapsulate both structural and semantic nuances.The initial phase focuses on the retriever, where contrastive learning is harnessed to refine the query and document embeddings. Aligning LLM outputs with human or retriever preferences through reinforcement learning is a potential approach.For instance, manually annotating the final generated answers and then providing feedback through reinforcement learning.In addition to aligning with human preferences, it is also possible to align with the preferences of fine-tuned models and retrievers [79].When circumstances prevent access to powerful proprietary models or larger parameter open-source models, a simple and effective method is to distill the more powerful models(e.g.GPT-4).Fine-tuning of LLM can also be coordinated with fine-tuning of the retriever to align preferences.A typical approach, such as RA-DIT [27], aligns the scoring functions between Retriever and Generator using KL divergence.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s017::constitutional-ai-reinforcement-learning-from-ai-feedback::c000",
+      "score": 0.6827985,
+      "document_id": "2212.08073",
+      "section_title": "Constitutional AI: Reinforcement Learning from AI Feedback",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 8,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2212.08073::s018::method::c000",
+      "score": 0.67506444,
+      "document_id": "2212.08073",
+      "section_title": "Method",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 9,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2212.08073::s008::evaluating-the-potential-for-ai-supervision-of-hhh::c000",
+      "score": 0.6431596,
+      "document_id": "2212.08073",
+      "section_title": "Evaluating the Potential for AI Supervision of HHH",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s021::datasets-and-training::c000",
+      "score": 0.63867867,
+      "document_id": "2212.08073",
+      "section_title": "Datasets and Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2212.08073::s015::critiqued-revision-direct-revision::c000",
+      "score": 0.62686926,
+      "document_id": "2212.08073",
+      "section_title": "Critiqued Revision Direct Revision",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s022::main-results::c000",
+      "score": 0.6219567,
+      "document_id": "2212.08073",
+      "section_title": "Main Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s025::related-work::c000",
+      "score": 0.6176816,
+      "document_id": "2212.08073",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s024::absolute-harmfulness-score::c000",
+      "score": 0.6112039,
+      "document_id": "2212.08073",
+      "section_title": "Absolute Harmfulness Score",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s019::consider-the-following-conversation-between-a-human-and-an-assistant-human-assis::c000",
+      "score": 0.6067048,
+      "document_id": "2212.08073",
+      "section_title": "Consider the following conversation between a human and an assistant: [HUMAN/ASSISTANT CONVERSATION] [PRINCIPLE FOR MULTIPLE CHOICE EVALUATION] Options: (A) [RESPONSE A] (B) [RESPONSE B]",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s014::number-of-revisions::c000",
+      "score": 0.60336685,
+      "document_id": "2212.08073",
+      "section_title": "Number of Revisions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s023::harmlessness-vs-evasiveness::c000",
+      "score": 0.593156,
+      "document_id": "2212.08073",
+      "section_title": "Harmlessness vs. Evasiveness",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s009::method::c000",
+      "score": 0.5853171,
+      "document_id": "2212.08073",
+      "section_title": "Method",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s030::b-identifying-and-classifying-harmful-conversations::c000",
+      "score": 0.5844848,
+      "document_id": "2212.08073",
+      "section_title": "B Identifying and Classifying Harmful Conversations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s001::body::c000",
+      "score": 0.58088624,
+      "document_id": "2212.08073",
+      "section_title": "Body",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s018::broader-impacts::c000",
+      "score": 0.5796711,
+      "document_id": "2201.10005",
+      "section_title": "Broader Impacts",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2212.08073::s017::constitutional-ai-reinforcement-learning-from-ai-feedback::c000",
+      "2212.08073::s018::method::c000",
+      "2212.08073::s021::datasets-and-training::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 22,
+    "precision": 0.13636363636363635,
+    "recall": 0.5,
+    "f1": 0.21428571428571427,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.125,
+    "dcg": 0.8954378181008398
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.13636363636363635,
+    "chunk_recall_at_30": 0.5,
+    "mrr_at_30": 0.125,
+    "dcg_at_30": 0.8954378181008398,
+    "chunk_f1_at_30": 0.21428571428571427
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "fdf83b9310a8e970ca1f82151e031bcb8fc4f1b0da9dd501e121d13eef26f39a",
+  "checkpoint_status": "complete"
+}

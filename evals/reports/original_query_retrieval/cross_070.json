@@ -1,0 +1,582 @@
+{
+  "query_identifier": "cross_070",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_070 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How did contrastive training batch sizes and objectives change from siamese triplet/classification training to large-batch in-batch negative training?",
+  "gold_chunk_ids": [
+    "1908.10084::s003::model::c000",
+    "1908.10084::s004::training-details::c000",
+    "2201.10005::s003::approach::c000",
+    "2201.10005::s005::training-objective::c000",
+    "2201.10005::s015::effect-of-batch-size::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "82aff8a5-6037-585a-a3b1-efff842f2f95",
+        "score": 21.358353,
+        "chunk_id": "2212.03533::s016::impacts-of-batch-size::c000",
+        "document_id": "2212.03533",
+        "section_title": "Impacts of Batch Size",
+        "section_index": 16,
+        "chunk_index": 0,
+        "token_count": 510,
+        "overlap_prev_tokens": 0,
+        "text": "Since we use in-batch negatives for contrastive pre-training, larger batch size will provide more negatives and therefore improve the quality of the learned text embeddings.In Table 5, increasing batch size from 1K to 32K leads to consistent gains across all 6 datasets.It is also possible to train with smaller batch sizes by adding hard negatives [50].However, the engineering efforts of mining hard negatives for large datasets (>100M) are non-trivial.Fine-tuning Datasets GTR models are fine-tuned with \"MS-MARCO + NQ\", while Sentence-T5 models use NLI instead.In Table 6, we can see that the \"MS-MARCO + NQ\" setting performs best on retrieval tasks, and the NLI data is beneficial for STS and linear probing classification.Similar observations are also made by Muennighoff et al. [40].Combining all of them leads to the best overall scores on the MTEB benchmark.This also illustrates the importance of dataset diversity for learning text embeddings.Data Filtering One crucial step in our dataset curation pipeline is filtering out low-quality text pairs.In Table 7, when training with 1M pairs, using filtered data has a nearly 6 points advantage.When all the text pairs are used, the \"w/o filter\" setting has about 4× more data but is still behind by 1.6 points.Though recent studies [29,47] show that deep learning models are quite robust to dataset noises, data filtering still has benefits in improving training efficiency and model quality. Negative Sampling We explore two alternative methods to enlarge the number of negatives: Prebatch negatives [33] reuse embeddings from previous batches as additional negatives, while MoCo [25] introduces a momentum encoder and uses a FIFO queue to store negatives.For both approaches, the negative size can be easily scaled up without incurring much GPU memory overhead.The downside is that most negatives are produced by an older version of model parameters.In Table 8, in-batch negatives still perform favorably.Empirically, we find that MoCo is more sensitive to certain hyperparameters such as temperature, better results are possible with more tuning.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "b3319475-1dcb-5af6-8535-ef664c9b1258",
+        "score": 21.235878,
+        "chunk_id": "2007.00808::s007::benchmarks::c000",
+        "document_id": "2007.00808",
+        "section_title": "Benchmarks:",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 1560,
+        "overlap_prev_tokens": 0,
+        "text": "The web search experiments use the TREC 2019 Deep Learning (DL) Track benchmark (Craswell et al., 2020), a large scale ad hoc retrieval dataset.We follow the official guideline and evaluate mainly in the retrieval setting, but also results when reranking top 100 BM25 candidates. The OpenQA experiments use the Natural Questions (NQ) (Kwiatkowski et al., 2019) and TriviaQA (TQA) (Joshi et al., 2017), following the exact settings from Karpukhin et al. (2020).The metrics are Coverage@20/100, which evaluate whether the Top-20/100 retrieved passages include the answer.We also evaluate whether ANCE's better retrieval can propagate to better answer accuracy, by running the state-of-the-art systems' readers on top of ANCE instead of DPR retrieval.The readers are RAG-Token (Lewis et al., 2020b) on NQ and DPR Reader on TQA, in their suggested settings. We also study the effectiveness of ANCE in the first stage retrieval of a commercial search engine's production system.We change the training of a production-quality DR model to ANCE, and evaluate the offline gains in various corpus sizes, encoding dimensions, and exact/approximate search. Baselines: In TREC DL, we include best runs in relevant categories and refer to Craswell et al. (2020) for more baseline scores.We implement recent DR baselines that use the same BERT-Siamese, but vary in negative construction: random sampling in batch (Rand Neg), random sampling from BM25 top 100 (BM25 Neg) (Lee et al., 2019;Gao et al., 2020b) and the 1:1 combination of BM25 and Random negatives (BM25 + Rand Neg) (Karpukhin et al., 2020;Luan et al., 2020).We also compare with contrastive learning/Noise Contrastive Estimation, which uses hardest negatives in batch (NCE Neg) (Gutmann & Hyvärinen, 2010;Oord et al., 2018;Chen et al., 2020a).In OpenQA, we compare with DPR, BM25, and their combinations (Karpukhin et al., 2020). Implementation Details: In TREC DL, recent research found MARCO passage training labels cleaner (Yan et al., 2019) and BM25 negatives can help train dense retrieval (Karpukhin et al., 2020;Luan et al., 2020).Thus, we include a \"BM25 Warm Up\" setting (BM25 → * ), where the DR models are first trained using MARCO official BM25 Negatives.ANCE is also warmed up by BM25 negatives.All DR models in TREC DL are fine-tuned from RoBERTa base (Liu et al., 2019).In OpenQA, we warm up ANCE using the released DPR checkpoints (Karpukhin et al., 2020). To fit long documents in BERT-Siamese, ANCE uses the two settings from Dai & Callan (2019b), FirstP which uses the first 512 tokens of the document, and MaxP, where the document is split to 512-token passages (maximum 4) and the passage level scores are max-pooled.The max-pooling operation is natively supported in ANN.The ANN search uses the Faiss IndexFlatIP Index (Johnson et al., 2019).We use 1:1 Trainer:Inference GPU allocation, index refreshing per 10k training batches, batch size 8, and gradient accumulation step 2 on 4 GPUs.For each positive, we uniformly sample one negative from ANN top 200.We measured ANCE efficiency using a single 32GB V100 GPU, on a cloud VM with Intel(R) Xeon(R) Platinum 8168 CPU and 650GB of RAM memory. Preprint Table 1: Results in TREC 2019 Deep Learning Track.Results not available are marked as \"n.a.\", not applicable are marked as \"-\".Best results in each category are marked bold.MARCO Dev TREC DL Passage TREC DL Document Passage Retrieval NDCG@10 NDCG@10 MRR@10 Recall@1k Rerank Retrieval Rerank Retrieval Sparse & Cascade IR BM25 0.240 0.814 -0.506 -0.519 Best DeepCT 0.243 n.a.-n.a.-0.554 Best TREC Trad Retrieval 0.240 n.a.-0.554 -0.549 BERT Reranker --0.742 -0.646 -Dense Retrieval Rand Neg 0.261 0.949 0.605 0.552 0.615 0.543 NCE Neg 0.256 0.943 0.602 0.539 0.618 0.542 BM25 Neg 0.299 0.928 0.664 0.591 0.626 0.529 DPR (BM25 + Rand Neg) 0.311 0.952 0.653 0.600 0.629 0.557 BM25 → Rand 0.280 0.948 0.609 0.576 0.637 0.566 BM25 → NCE Neg 0.279 0.942 0.608 0.571 0.638 0.564 BM25 → BM25 + Rand 0.306 0.939 0.648 0.591 0.626 0.540 ANCE (FirstP) 0.330 0.959 0.677 0.648 0.641 0.615 ANCE (MaxP) ----0.6710.628",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "e24a2c51-5651-56a1-829f-fc0a17ee2c50",
+        "score": 20.70306,
+        "chunk_id": "2212.03533::s005::contrastive-pre-training-with-unlabeled-data::c000",
+        "document_id": "2212.03533",
+        "section_title": "Contrastive Pre-training with Unlabeled Data",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 424,
+        "overlap_prev_tokens": 0,
+        "text": "Contrastive pre-training aims to distinguish the relevant text pairs from other irrelevant or negative pairs.Given a collection of text pairs {(q i , p i )} n i=1 , we assign a list of negative passages {p - ij } m j=1 for the i-th example.Then the InfoNCE contrastive loss [10] is as follows: min L cont = - 1 n i log e s θ (qi,pi) e s θ (qi,pi) + j e s θ (qi,p - ij )(1) where s θ (q, p) is a scoring function between query q and passage p parameterized by θ.Following the popular biencoder architecture, we use a pre-trained Transformer encoder and average pooling over the output layer to get fixed-size text embeddings E q and E p .The score is the cosine similarity scaled by a temperature hyperparameter τ : s θ (p, q) = cos(E q , E p ) / τ (2) Where τ is set to 0.01 in our experiments by default.We use a shared encoder for all input texts and break the symmetry by adding two prefix identifiers \"query:\" and \"passage:\" to q and d respectively.For some data sources such as citation pairs, it is not obvious which side should be the query, we randomly choose one for simplicity.Such an asymmetric design turns out to be important for some retrieval tasks where there exist paraphrases of the query in the target corpus. Another critical issue for contrastive training is how to select the negative samples.Here we choose to use the in-batch negatives [10], where the passages from other pairs in a batch serve as negative samples.We find that this simple strategy enables more stable training and outperforms methods such as MoCo [25] when the batch size is sufficiently large.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "3c44cefb-42d7-566a-b12e-9d7a9eba6daa",
+        "score": 20.659155,
+        "chunk_id": "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+        "document_id": "2112.09118",
+        "section_title": "Building large set of negative pairs",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 596,
+        "overlap_prev_tokens": 0,
+        "text": "An important aspect of contrastive learning is to sample a large set of negatives.Most standard frameworks differ from each other in terms of how the negatives are handled, and we briefly describe two of them, in-batch negative sampling and MoCo, that we use in this work. Negatives within a batch.A first solution is to generate the negatives by using the other examples from the same batch: each example in a batch is transformed twice to generate positive pairs, and we generate negatives by using the views from the other examples in the batch.We will refer to this technique as \"in-batch negatives\".In that case, the gradient is back-propagated through the representations of both the queries and the keys.A downside of this approach is that it requires extremely large batch sizes to work well Chen et al. ( 2020), with Qu et al. (2021) reporting improvement in the context of information retrieval up to 8192 negatives.This method has been widely used to train information retrieval models with supervised data Chen et al. (2017b); Karpukhin et al. (2020) and was also considered when using ICT to pre-train retrievers by Lee et al. (2019). Negative pairs across batches.An alternative approach is to store representations from previous batches in a queue and use them as negative examples in the loss (Wu et al., 2018).This allows for smaller batch size but slightly changes the loss by making it asymmetric between \"queries\" (one of the view generated from the elements of the current batch), and \"keys\" (the elements stored in the queue).Gradient is only backpropagated through the \"queries\", and the representation of the \"keys\" are considered as fixed.In practice, the features stored in the queue from previous batches comes form previous iterations of the network.This leads to a drop of performance when the network rapidly changes during training.Instead, He et al. (2020) proposed to generate representations of keys from a second network that is updated more slowly.This approach, called MoCo, considers two networks: one for the keys, parametrized by θ k , and one of the query, parametrized by θ q .The parameters of the query network are updated with backpropagation and stochastic gradient descent, similarly to when using in-batch negatives, while the parameters of the key network, or Momentum encoder, is updated from the parameters of the query network by using a exponential moving average: θ k ← mθ k + (1 -m)θ q , (2 ) where m is the momentum parameter that takes its value in [0, 1].",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "996ef2dc-c294-5f56-80f2-4f86197becc8",
+        "score": 19.611511,
+        "chunk_id": "2212.03533::s011::pre-training-and-fine-tuning-configurations::c000",
+        "document_id": "2212.03533",
+        "section_title": "Pre-training and Fine-tuning Configurations",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 432,
+        "overlap_prev_tokens": 0,
+        "text": "Pre-training We pre-train on our proposed text pair dataset for three model sizes: E5 small , E5 base and E5 large initialized from MiniLM [59], bert-base-uncased, and bert-large-uncased-whole-wordmasking respectively.The batch size is set to a large value of 32, 768 to increase the number of negatives.The learning rate is {3, 2, 1}×10 -4 for the {small, base, large} models, with linear decay and the first 1, 000 steps for warmup.We pre-train for 20k steps in total with AdamW optimizer, which is approximately 2.5 epochs over the dataset.It takes {16, 32, 64} V100 GPUs and {1, 1, 2} days for the {small, base, large} models.To improve training efficiency and reduce GPU memory usage, we adopt mixed precision training and gradient checkpointing. Fine-tuning is performed on the concatenation of 3 datasets: MS-MARCO passage ranking [8], NQ [32,30], and NLI [22] datasets.We reuse the mined hard negatives and re-ranker scores from SimLM [58] for the first two datasets.Models are fine-tuned for 3 epochs with batch size 256 on 8 GPUs.Learning rate is {3, 2, 1}×10 -5 for the {small, base, large} models with 400 steps warmup. For each example, we use 7 hard negatives.Since the NLI dataset only has 1 hard negative for each example, 6 sentences are randomly sampled from the entire corpus. We use E5-PT to denote models with contrastive pre-training only.More implementation details can be found in Appendix B.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+        "score": 0.69914407,
+        "document_id": "2112.09118",
+        "section_title": "Building large set of negative pairs"
+      },
+      {
+        "chunk_id": "2212.03533::s016::impacts-of-batch-size::c000",
+        "score": 0.6976799,
+        "document_id": "2212.03533",
+        "section_title": "Impacts of Batch Size"
+      },
+      {
+        "chunk_id": "2201.10005::s015::effect-of-batch-size::c000",
+        "score": 0.6688693,
+        "document_id": "2201.10005",
+        "section_title": "EFFECT OF BATCH SIZE"
+      },
+      {
+        "chunk_id": "2402.01613::s017::training-modifications::c000",
+        "score": 0.6663525,
+        "document_id": "2402.01613",
+        "section_title": "Training Modifications"
+      },
+      {
+        "chunk_id": "2112.09118::s017::ablation-studies::c000",
+        "score": 0.65957874,
+        "document_id": "2112.09118",
+        "section_title": "Ablation studies"
+      },
+      {
+        "chunk_id": "2004.04906::s014::in-batch-negative-training::c000",
+        "score": 0.6468879,
+        "document_id": "2004.04906",
+        "section_title": "In-batch negative training"
+      },
+      {
+        "chunk_id": "2212.03533::s005::contrastive-pre-training-with-unlabeled-data::c000",
+        "score": 0.64084166,
+        "document_id": "2212.03533",
+        "section_title": "Contrastive Pre-training with Unlabeled Data"
+      },
+      {
+        "chunk_id": "2112.09118::s007::experiments::c000",
+        "score": 0.6261107,
+        "document_id": "2112.09118",
+        "section_title": "Experiments"
+      },
+      {
+        "chunk_id": "2201.10005::s005::training-objective::c000",
+        "score": 0.6233585,
+        "document_id": "2201.10005",
+        "section_title": "Training Objective"
+      },
+      {
+        "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+        "score": 0.6166142,
+        "document_id": "2007.00808",
+        "section_title": "Inefficacy of Local In-Batch Negatives:"
+      },
+      {
+        "chunk_id": "2112.09118::s018::number-of-negative-examples::c000",
+        "score": 0.6151465,
+        "document_id": "2112.09118",
+        "section_title": "Number of negative examples."
+      },
+      {
+        "chunk_id": "2402.01613::s006::contrastive-finetuning::c000",
+        "score": 0.609414,
+        "document_id": "2402.01613",
+        "section_title": "Contrastive Finetuning"
+      },
+      {
+        "chunk_id": "2212.03533::s011::pre-training-and-fine-tuning-configurations::c000",
+        "score": 0.60418546,
+        "document_id": "2212.03533",
+        "section_title": "Pre-training and Fine-tuning Configurations"
+      },
+      {
+        "chunk_id": "2201.10005::s006::results::c000",
+        "score": 0.59813297,
+        "document_id": "2201.10005",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2112.09118::s021::b-2-hyperparameters-for-multilingual-fine-tuning::c000",
+        "score": 0.5950066,
+        "document_id": "2112.09118",
+        "section_title": "B.2 Hyperparameters for multilingual fine-tuning"
+      },
+      {
+        "chunk_id": "2004.04906::s005::training::c000",
+        "score": 0.5944779,
+        "document_id": "2004.04906",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "1908.10084::s003::model::c000",
+        "score": 0.588415,
+        "document_id": "1908.10084",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "2201.10005::s003::approach::c000",
+        "score": 0.58295846,
+        "document_id": "2201.10005",
+        "section_title": "Approach"
+      },
+      {
+        "chunk_id": "2004.04906::s023::b-alternative-similarity-functions-triplet-loss::c000",
+        "score": 0.573946,
+        "document_id": "2004.04906",
+        "section_title": "B Alternative Similarity Functions & Triplet Loss"
+      },
+      {
+        "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+        "score": 0.56999797,
+        "document_id": "2007.00808",
+        "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1908.10084::s003::model::c000",
+        "2201.10005::s003::approach::c000",
+        "2201.10005::s005::training-objective::c000",
+        "2201.10005::s015::effect-of-batch-size::c000"
+      ],
+      "relevant_count": 4,
+      "retrieved_count": 20,
+      "precision": 0.2,
+      "recall": 0.8,
+      "f1": 0.32000000000000006,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "1908.10084::s003::model::c000",
+      "2201.10005::s003::approach::c000",
+      "2201.10005::s005::training-objective::c000",
+      "2201.10005::s015::effect-of-batch-size::c000"
+    ],
+    "golden_missed": [
+      "1908.10084::s004::training-details::c000"
+    ],
+    "recall": 0.8,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "82aff8a5-6037-585a-a3b1-efff842f2f95",
+      "score": 21.358353,
+      "chunk_id": "2212.03533::s016::impacts-of-batch-size::c000",
+      "document_id": "2212.03533",
+      "section_title": "Impacts of Batch Size",
+      "section_index": 16,
+      "chunk_index": 0,
+      "token_count": 510,
+      "overlap_prev_tokens": 0,
+      "text": "Since we use in-batch negatives for contrastive pre-training, larger batch size will provide more negatives and therefore improve the quality of the learned text embeddings.In Table 5, increasing batch size from 1K to 32K leads to consistent gains across all 6 datasets.It is also possible to train with smaller batch sizes by adding hard negatives [50].However, the engineering efforts of mining hard negatives for large datasets (>100M) are non-trivial.Fine-tuning Datasets GTR models are fine-tuned with \"MS-MARCO + NQ\", while Sentence-T5 models use NLI instead.In Table 6, we can see that the \"MS-MARCO + NQ\" setting performs best on retrieval tasks, and the NLI data is beneficial for STS and linear probing classification.Similar observations are also made by Muennighoff et al. [40].Combining all of them leads to the best overall scores on the MTEB benchmark.This also illustrates the importance of dataset diversity for learning text embeddings.Data Filtering One crucial step in our dataset curation pipeline is filtering out low-quality text pairs.In Table 7, when training with 1M pairs, using filtered data has a nearly 6 points advantage.When all the text pairs are used, the \"w/o filter\" setting has about 4× more data but is still behind by 1.6 points.Though recent studies [29,47] show that deep learning models are quite robust to dataset noises, data filtering still has benefits in improving training efficiency and model quality. Negative Sampling We explore two alternative methods to enlarge the number of negatives: Prebatch negatives [33] reuse embeddings from previous batches as additional negatives, while MoCo [25] introduces a momentum encoder and uses a FIFO queue to store negatives.For both approaches, the negative size can be easily scaled up without incurring much GPU memory overhead.The downside is that most negatives are produced by an older version of model parameters.In Table 8, in-batch negatives still perform favorably.Empirically, we find that MoCo is more sensitive to certain hyperparameters such as temperature, better results are possible with more tuning.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "3c44cefb-42d7-566a-b12e-9d7a9eba6daa",
+      "score": 20.659155,
+      "chunk_id": "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+      "document_id": "2112.09118",
+      "section_title": "Building large set of negative pairs",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 596,
+      "overlap_prev_tokens": 0,
+      "text": "An important aspect of contrastive learning is to sample a large set of negatives.Most standard frameworks differ from each other in terms of how the negatives are handled, and we briefly describe two of them, in-batch negative sampling and MoCo, that we use in this work. Negatives within a batch.A first solution is to generate the negatives by using the other examples from the same batch: each example in a batch is transformed twice to generate positive pairs, and we generate negatives by using the views from the other examples in the batch.We will refer to this technique as \"in-batch negatives\".In that case, the gradient is back-propagated through the representations of both the queries and the keys.A downside of this approach is that it requires extremely large batch sizes to work well Chen et al. ( 2020), with Qu et al. (2021) reporting improvement in the context of information retrieval up to 8192 negatives.This method has been widely used to train information retrieval models with supervised data Chen et al. (2017b); Karpukhin et al. (2020) and was also considered when using ICT to pre-train retrievers by Lee et al. (2019). Negative pairs across batches.An alternative approach is to store representations from previous batches in a queue and use them as negative examples in the loss (Wu et al., 2018).This allows for smaller batch size but slightly changes the loss by making it asymmetric between \"queries\" (one of the view generated from the elements of the current batch), and \"keys\" (the elements stored in the queue).Gradient is only backpropagated through the \"queries\", and the representation of the \"keys\" are considered as fixed.In practice, the features stored in the queue from previous batches comes form previous iterations of the network.This leads to a drop of performance when the network rapidly changes during training.Instead, He et al. (2020) proposed to generate representations of keys from a second network that is updated more slowly.This approach, called MoCo, considers two networks: one for the keys, parametrized by θ k , and one of the query, parametrized by θ q .The parameters of the query network are updated with backpropagation and stochastic gradient descent, similarly to when using in-batch negatives, while the parameters of the key network, or Momentum encoder, is updated from the parameters of the query network by using a exponential moving average: θ k ← mθ k + (1 -m)θ q , (2 ) where m is the momentum parameter that takes its value in [0, 1].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11513157894736842,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "e24a2c51-5651-56a1-829f-fc0a17ee2c50",
+      "score": 20.70306,
+      "chunk_id": "2212.03533::s005::contrastive-pre-training-with-unlabeled-data::c000",
+      "document_id": "2212.03533",
+      "section_title": "Contrastive Pre-training with Unlabeled Data",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 424,
+      "overlap_prev_tokens": 0,
+      "text": "Contrastive pre-training aims to distinguish the relevant text pairs from other irrelevant or negative pairs.Given a collection of text pairs {(q i , p i )} n i=1 , we assign a list of negative passages {p - ij } m j=1 for the i-th example.Then the InfoNCE contrastive loss [10] is as follows: min L cont = - 1 n i log e s θ (qi,pi) e s θ (qi,pi) + j e s θ (qi,p - ij )(1) where s θ (q, p) is a scoring function between query q and passage p parameterized by θ.Following the popular biencoder architecture, we use a pre-trained Transformer encoder and average pooling over the output layer to get fixed-size text embeddings E q and E p .The score is the cosine similarity scaled by a temperature hyperparameter τ : s θ (p, q) = cos(E q , E p ) / τ (2) Where τ is set to 0.01 in our experiments by default.We use a shared encoder for all input texts and break the symmetry by adding two prefix identifiers \"query:\" and \"passage:\" to q and d respectively.For some data sources such as citation pairs, it is not obvious which side should be the query, we randomly choose one for simplicity.Such an asymmetric design turns out to be important for some retrieval tasks where there exist paraphrases of the query in the target corpus. Another critical issue for contrastive training is how to select the negative samples.Here we choose to use the in-batch negatives [10], where the passages from other pairs in a batch serve as negative samples.We find that this simple strategy enables more stable training and outperforms methods such as MoCo [25] when the batch size is sufficiently large.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10101010101010101,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "996ef2dc-c294-5f56-80f2-4f86197becc8",
+      "score": 19.611511,
+      "chunk_id": "2212.03533::s011::pre-training-and-fine-tuning-configurations::c000",
+      "document_id": "2212.03533",
+      "section_title": "Pre-training and Fine-tuning Configurations",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 432,
+      "overlap_prev_tokens": 0,
+      "text": "Pre-training We pre-train on our proposed text pair dataset for three model sizes: E5 small , E5 base and E5 large initialized from MiniLM [59], bert-base-uncased, and bert-large-uncased-whole-wordmasking respectively.The batch size is set to a large value of 32, 768 to increase the number of negatives.The learning rate is {3, 2, 1}×10 -4 for the {small, base, large} models, with linear decay and the first 1, 000 steps for warmup.We pre-train for 20k steps in total with AdamW optimizer, which is approximately 2.5 epochs over the dataset.It takes {16, 32, 64} V100 GPUs and {1, 1, 2} days for the {small, base, large} models.To improve training efficiency and reduce GPU memory usage, we adopt mixed precision training and gradient checkpointing. Fine-tuning is performed on the concatenation of 3 datasets: MS-MARCO passage ranking [8], NQ [32,30], and NLI [22] datasets.We reuse the mined hard negatives and re-ranker scores from SimLM [58] for the first two datasets.Models are fine-tuned for 3 epochs with batch size 256 on 8 GPUs.Learning rate is {3, 2, 1}×10 -5 for the {small, base, large} models with 400 steps warmup. For each example, we use 7 hard negatives.Since the NLI dataset only has 1 hard negative for each example, 6 sentences are randomly sampled from the entire corpus. We use E5-PT to denote models with contrastive pre-training only.More implementation details can be found in Appendix B.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08571428571428572,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "b3319475-1dcb-5af6-8535-ef664c9b1258",
+      "score": 21.235878,
+      "chunk_id": "2007.00808::s007::benchmarks::c000",
+      "document_id": "2007.00808",
+      "section_title": "Benchmarks:",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 1560,
+      "overlap_prev_tokens": 0,
+      "text": "The web search experiments use the TREC 2019 Deep Learning (DL) Track benchmark (Craswell et al., 2020), a large scale ad hoc retrieval dataset.We follow the official guideline and evaluate mainly in the retrieval setting, but also results when reranking top 100 BM25 candidates. The OpenQA experiments use the Natural Questions (NQ) (Kwiatkowski et al., 2019) and TriviaQA (TQA) (Joshi et al., 2017), following the exact settings from Karpukhin et al. (2020).The metrics are Coverage@20/100, which evaluate whether the Top-20/100 retrieved passages include the answer.We also evaluate whether ANCE's better retrieval can propagate to better answer accuracy, by running the state-of-the-art systems' readers on top of ANCE instead of DPR retrieval.The readers are RAG-Token (Lewis et al., 2020b) on NQ and DPR Reader on TQA, in their suggested settings. We also study the effectiveness of ANCE in the first stage retrieval of a commercial search engine's production system.We change the training of a production-quality DR model to ANCE, and evaluate the offline gains in various corpus sizes, encoding dimensions, and exact/approximate search. Baselines: In TREC DL, we include best runs in relevant categories and refer to Craswell et al. (2020) for more baseline scores.We implement recent DR baselines that use the same BERT-Siamese, but vary in negative construction: random sampling in batch (Rand Neg), random sampling from BM25 top 100 (BM25 Neg) (Lee et al., 2019;Gao et al., 2020b) and the 1:1 combination of BM25 and Random negatives (BM25 + Rand Neg) (Karpukhin et al., 2020;Luan et al., 2020).We also compare with contrastive learning/Noise Contrastive Estimation, which uses hardest negatives in batch (NCE Neg) (Gutmann & Hyvärinen, 2010;Oord et al., 2018;Chen et al., 2020a).In OpenQA, we compare with DPR, BM25, and their combinations (Karpukhin et al., 2020). Implementation Details: In TREC DL, recent research found MARCO passage training labels cleaner (Yan et al., 2019) and BM25 negatives can help train dense retrieval (Karpukhin et al., 2020;Luan et al., 2020).Thus, we include a \"BM25 Warm Up\" setting (BM25 → * ), where the DR models are first trained using MARCO official BM25 Negatives.ANCE is also warmed up by BM25 negatives.All DR models in TREC DL are fine-tuned from RoBERTa base (Liu et al., 2019).In OpenQA, we warm up ANCE using the released DPR checkpoints (Karpukhin et al., 2020). To fit long documents in BERT-Siamese, ANCE uses the two settings from Dai & Callan (2019b), FirstP which uses the first 512 tokens of the document, and MaxP, where the document is split to 512-token passages (maximum 4) and the passage level scores are max-pooled.The max-pooling operation is natively supported in ANN.The ANN search uses the Faiss IndexFlatIP Index (Johnson et al., 2019).We use 1:1 Trainer:Inference GPU allocation, index refreshing per 10k training batches, batch size 8, and gradient accumulation step 2 on 4 GPUs.For each positive, we uniformly sample one negative from ANN top 200.We measured ANCE efficiency using a single 32GB V100 GPU, on a cloud VM with Intel(R) Xeon(R) Platinum 8168 CPU and 650GB of RAM memory. Preprint Table 1: Results in TREC 2019 Deep Learning Track.Results not available are marked as \"n.a.\", not applicable are marked as \"-\".Best results in each category are marked bold.MARCO Dev TREC DL Passage TREC DL Document Passage Retrieval NDCG@10 NDCG@10 MRR@10 Recall@1k Rerank Retrieval Rerank Retrieval Sparse & Cascade IR BM25 0.240 0.814 -0.506 -0.519 Best DeepCT 0.243 n.a.-n.a.-0.554 Best TREC Trad Retrieval 0.240 n.a.-0.554 -0.549 BERT Reranker --0.742 -0.646 -Dense Retrieval Rand Neg 0.261 0.949 0.605 0.552 0.615 0.543 NCE Neg 0.256 0.943 0.602 0.539 0.618 0.542 BM25 Neg 0.299 0.928 0.664 0.591 0.626 0.529 DPR (BM25 + Rand Neg) 0.311 0.952 0.653 0.600 0.629 0.557 BM25 → Rand 0.280 0.948 0.609 0.576 0.637 0.566 BM25 → NCE Neg 0.279 0.942 0.608 0.571 0.638 0.564 BM25 → BM25 + Rand 0.306 0.939 0.648 0.591 0.626 0.540 ANCE (FirstP) 0.330 0.959 0.677 0.648 0.641 0.615 ANCE (MaxP) ----0.6710.628",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s015::effect-of-batch-size::c000",
+      "score": 0.6688693,
+      "document_id": "2201.10005",
+      "section_title": "EFFECT OF BATCH SIZE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2402.01613::s017::training-modifications::c000",
+      "score": 0.6663525,
+      "document_id": "2402.01613",
+      "section_title": "Training Modifications",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s017::ablation-studies::c000",
+      "score": 0.65957874,
+      "document_id": "2112.09118",
+      "section_title": "Ablation studies",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s014::in-batch-negative-training::c000",
+      "score": 0.6468879,
+      "document_id": "2004.04906",
+      "section_title": "In-batch negative training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s007::experiments::c000",
+      "score": 0.6261107,
+      "document_id": "2112.09118",
+      "section_title": "Experiments",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s005::training-objective::c000",
+      "score": 0.6233585,
+      "document_id": "2201.10005",
+      "section_title": "Training Objective",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+      "score": 0.6166142,
+      "document_id": "2007.00808",
+      "section_title": "Inefficacy of Local In-Batch Negatives:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s018::number-of-negative-examples::c000",
+      "score": 0.6151465,
+      "document_id": "2112.09118",
+      "section_title": "Number of negative examples.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.01613::s006::contrastive-finetuning::c000",
+      "score": 0.609414,
+      "document_id": "2402.01613",
+      "section_title": "Contrastive Finetuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s006::results::c000",
+      "score": 0.59813297,
+      "document_id": "2201.10005",
+      "section_title": "Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s021::b-2-hyperparameters-for-multilingual-fine-tuning::c000",
+      "score": 0.5950066,
+      "document_id": "2112.09118",
+      "section_title": "B.2 Hyperparameters for multilingual fine-tuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s005::training::c000",
+      "score": 0.5944779,
+      "document_id": "2004.04906",
+      "section_title": "Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10084::s003::model::c000",
+      "score": 0.588415,
+      "document_id": "1908.10084",
+      "section_title": "Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2201.10005::s003::approach::c000",
+      "score": 0.58295846,
+      "document_id": "2201.10005",
+      "section_title": "Approach",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2004.04906::s023::b-alternative-similarity-functions-triplet-loss::c000",
+      "score": 0.573946,
+      "document_id": "2004.04906",
+      "section_title": "B Alternative Similarity Functions & Triplet Loss",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+      "score": 0.56999797,
+      "document_id": "2007.00808",
+      "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1908.10084::s003::model::c000",
+      "2201.10005::s003::approach::c000",
+      "2201.10005::s005::training-objective::c000",
+      "2201.10005::s015::effect-of-batch-size::c000"
+    ],
+    "relevant_count": 4,
+    "retrieved_count": 21,
+    "precision": 0.19047619047619047,
+    "recall": 0.8,
+    "f1": 0.3076923076923077,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.16666666666666666,
+    "dcg": 1.1019372592855494
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.19047619047619047,
+    "chunk_recall_at_30": 0.8,
+    "mrr_at_30": 0.16666666666666666,
+    "dcg_at_30": 1.1019372592855494,
+    "chunk_f1_at_30": 0.3076923076923077
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "3f325f544e64b4ee6a54b735d16c77636591650aac63d2a460acf08bb461de81",
+  "checkpoint_status": "complete"
+}

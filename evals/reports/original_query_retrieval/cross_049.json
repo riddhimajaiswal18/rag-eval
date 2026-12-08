@@ -1,0 +1,590 @@
+{
+  "query_identifier": "cross_049",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_049 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Which benchmark with provenance covers several knowledge-intensive tasks used to test retrieval-augmented models?",
+  "gold_chunk_ids": [
+    "2009.02252::s000::abstract::c000",
+    "2009.02252::s001::introduction::c000",
+    "2009.02252::s014::conclusion::c000",
+    "2208.03299::s000::abstract::c000",
+    "2208.03299::s017::knowledge-intensive-language-tasks-kilt::c000",
+    "2208.03299::s032::discussion::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "f228c763-c59a-5178-8595-9c3824f4adf6",
+        "score": 26.009686,
+        "chunk_id": "2009.02252::s001::introduction::c000",
+        "document_id": "2009.02252",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1633,
+        "overlap_prev_tokens": 0,
+        "text": "There has been substantial progress on natural language processing tasks where the inputs are short textual contexts such as a sentences, paragraphs, or perhaps a handful of documents.Critically, we have seen the emergence of general-purpose architectures and pre-trained models that can be applied to a wide range of such tasks (Devlin et al., 2019).However, for many real world problems, processing at this local level is insufficient.For example, in open-domain question answering (Chen et al., 2017) models need to find answers within a large corpus of text.Fact checking a claim (Thorne et al., 2018a) requires models to find evidence, often on the web.In knowledgeable open dialogue (Dinan et al., 2019), models need access to knowledge from large corpora to sustain informed conversations. In general, solving knowledge-intensive tasks requires-even for humans-access to a large body of information.Like in Information Retrieval (IR) this involves satisfying an information need leveraging large collections of text (Manning et al., 2008).However, while IR focuses of finding relevant material (usually documents), the tasks we consider focus on more fine-grained behavior, such as producing specific answers to queries.For such knowledge-intensive tasks, general infrastructure and architectures across tasks have yet to emerge, and fundamental research questions remain open.For example, while it was long assumed that nonparametric and explicit memory accessed through retrieval is strictly required for competitive results (Chen et al., 2017), recent large pre-trained sequence-to-sequence models such as T5 (Raffel et al., 2019a) and BART (Lewis et al., 2019) store all knowledge in their parameters while performing remarkably well (Petroni et al., 2019).Likewise, while the classical approach of information extraction for populating a Knowledge Base (KB, Riedel et al., 2013;Surdeanu and Ji, 2014) seems outof-fashion, recent results show that they remain contenders (Fan et al., 2019a;Xiong et al., 2019). While there are numerous datasets for knowledge-intensive tasks (e.g.Thorne et al., 2018a;Dinan et al., 2019;Kwiatkowski et al., 2019, to name just a few), it is difficult to answer the above questions generally across them.Each dataset comes in a different format, is pre-processed with different assumptions, and requires different loaders, evaluations, and analysis Figure 1: Common KILT interface for knowledge intensive language tasks: each instance consists of input and output with a provenance (text span) from the common KILT knowledge source.Source: https://en.wikipedia.org/wiki/{Star_Trek,Three_Men_and_a_Baby,Treklanta}tools.Critically, they all use different knowledge sources, from different versions of Wikipedia to entirely different corpora.This makes task-to-task comparisons difficult and substantially increases computational overhead. For example, one cannot easily assess whether the same knowledge representation can be re-used if each dataset is tied to a different source.Moreover, if one decides to work with different sources across different tasks, many approaches require re-indexing and re-encoding large numbers of documents.If a language model is pre-trained on one snapshot of Wikipedia to capture its knowledge, tasks that use other snapshots might require re-training. To facilitate research on models that must access specific information in a knowledge source, we introduce KILT, a benchmark and library for Knowledge Intensive Language Tasks.KILT aims to lower the entry barrier for such research by formulating several knowledge-intensive NLP tasks with respect to a common interface and the same unified knowledge source-a single Wikipedia snapshot.The KILT benchmark consists of eleven datasets spanning five distinct tasks, and includes the test set for all datasets considered.foot_1An important aim of KILT is to cover many different ways of seeking knowledge.For this reason, we select tasks that provide a variety of ways to formulate both the input query (e.g., a claim to verify, a text chunk to annotate, a structured query, a natural question or a conversation) and the expected output (e.g., discrete, extractive, or abstractive).Moreover, while some tasks are factoid in nature (e.g., slot filling), others require using background knowledge to answer more complex questions (e.g, ELI5) or to sustain a conversation (e.g,.Wizard of Wikipedia).The format of the KILT benchmark is model-agnostic, so any system capable of producing a textual output given a textual input is eligible to participate.KILT is an in-KB resource (Petroni et al., 2015), i.e., the evidence required to answer each of the ~3.2M instances in KILT is present somewhere in the knowledge source.Hence there are no unanswerable instances in KILT.Although recognizing unanswerable instances is important, we believe the in-KB setting already poses an hard challenge to current state-of-the-art techniques, and thus leave unanswerable instances as future work. KILT enables researchers to develop generalpurpose models and evaluate them across multiple domains, testing hypotheses around task-agnostic memory and knowledge representations without indexing different large-scale textual corpora or writing new IO routines.Furthermore, the KILT library provides general building blocks to ease research on knowledge intensive NLP.We provide various state-of-the-art information retrieval systems (both neural and non-neural) coupled with different models that read text in the knowledge source and make predictions for different tasks. We evaluate several state-of-the-art models that represent diverse approaches to knowledgeintensive NLP, and find that a hybrid approach combining a neural retriever with a pretrained sequenceto-sequence model outperforms most task-specific solutions when trained end-to-end.We additionally evaluate whether systems can provide evidence for their predictions.With this aim, we augment every instance in KILT with provenance information in the form of textual spans in specific Wikipedia pages to corroborate the output.We additionally perform an annotation campaign via Amazon Mechanical Turk to increase the provenance coverage.Lastly, in addition to evaluating downstream performance with popular metrics we formulate novel KILT variants for those that award points only if systems find provenance Wikipedia pages for the output given the input.The poor absolute performance of our baselines for those metrics indicates the need for focused research on systems able to explain their decisions. In summary, we contribute: 1. a publicly-available benchmark of knowledgeintensive tasks aligned to a single Wikipedia snapshot, to spur the development of generalpurpose models and enable their comparison; 2. an open-source library to facilitate the development of new architectures for knowledgeintensive tasks; 3. a provenance indication for all instances in KILT, made more comprehensive with an annotation campaign, which allows to jointly assess output accuracy and ability to provide supporting evidence in the knowledge source; 4. a comparative performance of various modeling approaches, showing promising results for general baselines across all tasks.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "ddb40034-d022-5f00-bee6-32a2729440c8",
+        "score": 21.919651,
+        "chunk_id": "2009.02252::s000::abstract::c000",
+        "document_id": "2009.02252",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 258,
+        "overlap_prev_tokens": 0,
+        "text": "Challenging problems such as open-domain question answering, fact checking, slot filling and entity linking require access to large, external knowledge sources.While some models do well on individual tasks, developing general models is difficult as each task might require computationally expensive indexing of custom knowledge sources, in addition to dedicated infrastructure.To catalyze research on models that condition on specific information in large textual resources, we present a benchmark for knowledge-intensive language tasks (KILT).All tasks in KILT are grounded in the same snapshot of Wikipedia, reducing engineering turnaround through the reuse of components, as well as accelerating research into task-agnostic memory architectures.We test both task-specific and general baselines, evaluating downstream performance in addition to the ability of the models to provide provenance.We find that a shared dense vector index coupled with a seq2seq model is a strong baseline, outperforming more tailor-made approaches for fact checking, open-domain question answering and dialogue, and yielding competitive results on entity linking and slot filling, by generating disambiguated text.KILT data and code are available at https://github.com/ facebookresearch/KILT. 1",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "e799561f-90dc-5b8f-840d-c1b945fb6c70",
+        "score": 21.66334,
+        "chunk_id": "2005.11401::s000::abstract::c000",
+        "document_id": "2005.11401",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 342,
+        "overlap_prev_tokens": 0,
+        "text": "Large pre-trained language models have been shown to store factual knowledge in their parameters, and achieve state-of-the-art results when fine-tuned on downstream NLP tasks.However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures.Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems.Pretrained models with a differentiable access mechanism to explicit non-parametric memory have so far been only investigated for extractive downstream tasks.We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) -models which combine pre-trained parametric and non-parametric memory for language generation.We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever.We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, and another which can use different passages per token.We fine-tune and evaluate our models on a wide range of knowledgeintensive NLP tasks and set the state of the art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures.For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "26c4da27-d973-5058-bc56-f241fb869585",
+        "score": 20.44571,
+        "chunk_id": "2305.06983::s000::abstract::c000",
+        "document_id": "2305.06983",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 255,
+        "overlap_prev_tokens": 0,
+        "text": "Despite the remarkable ability of large language models (LMs) to comprehend and generate language, they have a tendency to hallucinate and create factually inaccurate output.Augmenting LMs by retrieving information from external knowledge resources is one promising solution.Most existing retrieval augmented LMs employ a retrieve-and-generate setup that only retrieves information once based on the input.This is limiting, however, in more general scenarios involving generation of long texts, where continually gathering information throughout generation is essential.In this work, we provide a generalized view of active retrieval augmented generation, methods that actively decide when and what to retrieve across the course of the generation.We propose Forward-Looking Active REtrieval augmented generation (FLARE), a generic method which iteratively uses a prediction of the upcoming sentence to anticipate future content, which is then utilized as a query to retrieve relevant documents to regenerate the sentence if it contains low-confidence tokens.We test FLARE along with baselines comprehensively over 4 longform knowledge-intensive generation tasks/datasets.FLARE achieves superior or competitive performance on all tasks, demonstrating the effectiveness of our method. 1* Lead contributors.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "d868b2dc-aee2-50cb-b984-da4c9a8726bb",
+        "score": 20.370773,
+        "chunk_id": "2009.02252::s019::retrieval-baselines::c000",
+        "document_id": "2009.02252",
+        "section_title": "Retrieval Baselines",
+        "section_index": 19,
+        "chunk_index": 0,
+        "token_count": 1679,
+        "overlap_prev_tokens": 0,
+        "text": "The ability to retrieve relevant documents from Wikipedia given an input is an important aspect we assess in KILT.A system should select only the relevant knowledge needed for the task, without redundant or excess information.A way to surface such knowledge is using a dedicated retrieval system.We consider three off-the-shelf retrievers and investigate drastically different retrieval paradigms: (i) Tf-idf with the DrQA Document Retriever (Chen et al., 2017)-traditional page-level sparse vector space retrieval model; (ii) DPR (Karpukhin et al., 2020)-a modern passage-level retrieval solution using dense rep- 18 Reported as test results in (Karpukhin et al., 2020) 19 https://hotpotqa.github.io 20ttps://github.com/facebookresearch/ BLINK resentations; (iii) A combination of BLINK (Wu et al., 2019) and flair (Akbik et al., 2019)-retrieval solution that ranks pages according to entities in the input. The DrQA Document Retriever combines bigram hashing and TF-IDF matching to return relevant Wikipedia pages given an input.DPR splits each Wikipedia page into disjoint 100-word passagesfoot_16 and encodes passages and inputs with a BERT-based bi-encoder to perform dense Maximum Inner Product Search.The BLINK entity linking system uses a BERT-based bi-encoder to encode each Wikipedia page as well as each input, where a single entity mention is tagged.Final results are refined with a BERT-based cross-encoder.To use BLINK for retrieval, we look for entity mentions in each input with flair, then use BLINK to return a ranked list of Wikipedia pages for each entity mention.When multiple entities are identified in the input, we merge results and sort by score.The input string might not contain tags.For all systems, we use the index created on the KILT knowledge source. We also experiment with multi-tasking, by jointly training a single DPR model on all KILT training data.We use uniform sampling to balance the datasets.In particular, the Multi-task variant of DPR is a single dense passage retriever, trained jointly on the union of TQA, NQ, HoPo, FEV, zsRE, AY2, T-REx and WoW.In order to avoid large datasets, such as T-REx, from having an oversize effect, we resample all datasets uniformly, such that every training epoch contains 150k samples from each task.Batches are formed from a single dataset at a time, iterating through the various datasets in a round-robin fashion. Task-specific Baselines Approaches to the KILT Benchmark should be able to generalize to many different tasks, as developing model architectures that can represent knowledge generally is a valuable direction.However, several tasks may benefit from dedicated architectures designed for them. For fact checking, we consider NSMN (Nie et al., 2019), the highest scoring system from the FEVER shared task (Thorne et al., 2018b).We use the public modelfoot_17 pre-trained on FEVER, and consider not enough information predictions as false. Moreover, we develop a fact checking baseline that combines a BERT-base classifier with passages returned from DPR where the claim and retrieved passage are input.The classifier is trained to label the claim-passage pair as supported or refuted with an additional neutral class for negative-sampled unrelated passages.Unrelated passages are sampled from two sources: (1) DPR-retrieved passages from pages that are not in the list of pages in the instance's provenance and (2) passages sampled uniformly at random from pages in the instance's provenance.At inference, we classify the first sentence of the Wikipedia pages retrieved by the top-100 DPR passages against the claim.Using pages labelled as supported or refuted, we label the claim through majority voting.For claim provenance, we re-rank passages by probability according to this label. For Open Domain QA and Slot Filling, we use DPR combined with the pre-trained BERTbased extractive reading comprehension model of Karpukhin et al. (2020).We use the model pretrained on TriviaQA for HotpotQA and the model pre-trained on Natural Questions for Zero Shot RE.We reduce the slot filling problem to question answering, by using the specified template questions.We consider a single random template question per subject-relation during inference. For Entity Linking, we consider BLINK. For Dialogue, we consider the Generative Transformer MemNet (Dinan et al., 2019) that encodes the dialogue history and knowledge to generates the next utterance.We use the pre-trained version available in ParlAI (Miller et al., 2017).Finally, to test the performance of combining BART and DPR on FEVER, we develop a classifier that uses these-full description in the appendix. General Baselines A main motivation of the KILT Benchmark is to enable a unified approach towards a wide range of knowledge-intensive tasks.We analyze existing general architectures that can be used as a baseline for multiple tasks in KILT. Large pre-trained sequence-to-sequence models such as BART (Lewis et al., 2019) and T5 (Raffel et al., 2019a) implicitly store a surprising amount of knowledge in their parameters (Petroni et al., 2019).We treat all KILT tasks as generative, relying on the knowledge accumulated by the model while pre-training, with no retrieval (similarly to Roberts et al. (2020)).We finetune pre-trained variants on all KILT tasks, using fairseq (Ott et al., 2019) for BART and Huggingface's Transformer (Wolf et al., 2019) for T5. A natural way to boost performance is to incorporate an explicit knowledge mechanism.For our BART+DPR baseline, we follow Petroni et al. (2020) to retrieve and prepend the top-3 passages from DPR for each input sample and use contextenhanced training data to fine-tune a BART model.We use the DPR rank when reporting provenance for all except entity linking tasks.For entity linking, we report the Wikipedia id of the page whose title exactly matches the predicted string. Recently, state-of-the-art results on a wide range of NLP tasks have been achieved by combining a trainable retrieval step with language modeling or generation (Guu et al., 2020;Lewis et al., 2020a).We experiment with fine-tuning RAG (Lewis et al., 2020b) on KILT tasks, establishing a strong baseline on all of them.RAG combines a DPR retriever with a BART generator, however, unlike in the case of our previous baseline, RAG back-propagates to the retriever's input encoder, learning to adapt the input embedding to retrieve more relevant results.At every generation step we retrieve top-5 passages and use them as provenance.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2208.03299::s016::benchmarks::c000",
+        "score": 0.71063626,
+        "document_id": "2208.03299",
+        "section_title": "Benchmarks"
+      },
+      {
+        "chunk_id": "2009.02252::s001::introduction::c000",
+        "score": 0.70541334,
+        "document_id": "2009.02252",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2009.02252::s014::conclusion::c000",
+        "score": 0.70175815,
+        "document_id": "2009.02252",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2009.02252::s000::abstract::c000",
+        "score": 0.68032277,
+        "document_id": "2009.02252",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2009.02252::s003::tasks::c000",
+        "score": 0.6638713,
+        "document_id": "2009.02252",
+        "section_title": "Tasks"
+      },
+      {
+        "chunk_id": "2208.03299::s000::abstract::c000",
+        "score": 0.66075975,
+        "document_id": "2208.03299",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2009.02252::s007::open-domain-question-answering::c000",
+        "score": 0.65345216,
+        "document_id": "2009.02252",
+        "section_title": "Open Domain Question Answering"
+      },
+      {
+        "chunk_id": "2005.11401::s000::abstract::c000",
+        "score": 0.65227556,
+        "document_id": "2005.11401",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2009.02252::s012::results::c000",
+        "score": 0.65195465,
+        "document_id": "2009.02252",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2208.03299::s028::kilt-results::c000",
+        "score": 0.647892,
+        "document_id": "2208.03299",
+        "section_title": "KILT Results"
+      },
+      {
+        "chunk_id": "2208.03299::s032::discussion::c000",
+        "score": 0.6470578,
+        "document_id": "2208.03299",
+        "section_title": "Discussion"
+      },
+      {
+        "chunk_id": "2208.03299::s017::knowledge-intensive-language-tasks-kilt::c000",
+        "score": 0.64218557,
+        "document_id": "2208.03299",
+        "section_title": "Knowledge-Intensive Language Tasks (KILT)."
+      },
+      {
+        "chunk_id": "2212.09146::s005::moons-orbit-planets-atlas::c000",
+        "score": 0.6391052,
+        "document_id": "2212.09146",
+        "section_title": "Moons orbit planets. ATLAS"
+      },
+      {
+        "chunk_id": "2309.15217::s001::introduction::c000",
+        "score": 0.6389133,
+        "document_id": "2309.15217",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2212.09146::s026::limitations::c000",
+        "score": 0.6384377,
+        "document_id": "2212.09146",
+        "section_title": "Limitations"
+      },
+      {
+        "chunk_id": "2208.03299::s026::open-domain-question-answering-results::c000",
+        "score": 0.6352272,
+        "document_id": "2208.03299",
+        "section_title": "Open-domain Question Answering Results"
+      },
+      {
+        "chunk_id": "2310.11511::s002::related-work::c000",
+        "score": 0.6339722,
+        "document_id": "2310.11511",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "2009.02252::s019::retrieval-baselines::c000",
+        "score": 0.63360727,
+        "document_id": "2009.02252",
+        "section_title": "Retrieval Baselines"
+      },
+      {
+        "chunk_id": "2009.02252::s019::retrieval-baselines::c001",
+        "score": 0.63322484,
+        "document_id": "2009.02252",
+        "section_title": "Retrieval Baselines"
+      },
+      {
+        "chunk_id": "2009.02252::s010::evaluation-metrics::c000",
+        "score": 0.6302615,
+        "document_id": "2009.02252",
+        "section_title": "Evaluation Metrics"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2009.02252::s000::abstract::c000",
+        "2009.02252::s001::introduction::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.3333333333333333,
+      "f1": 0.3636363636363636,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2009.02252::s000::abstract::c000",
+        "2009.02252::s001::introduction::c000",
+        "2009.02252::s014::conclusion::c000",
+        "2208.03299::s000::abstract::c000",
+        "2208.03299::s017::knowledge-intensive-language-tasks-kilt::c000",
+        "2208.03299::s032::discussion::c000"
+      ],
+      "relevant_count": 6,
+      "retrieved_count": 20,
+      "precision": 0.3,
+      "recall": 1.0,
+      "f1": 0.4615384615384615,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2009.02252::s000::abstract::c000",
+      "2009.02252::s001::introduction::c000",
+      "2009.02252::s014::conclusion::c000",
+      "2208.03299::s000::abstract::c000",
+      "2208.03299::s017::knowledge-intensive-language-tasks-kilt::c000",
+      "2208.03299::s032::discussion::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "f228c763-c59a-5178-8595-9c3824f4adf6",
+      "score": 26.009686,
+      "chunk_id": "2009.02252::s001::introduction::c000",
+      "document_id": "2009.02252",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1633,
+      "overlap_prev_tokens": 0,
+      "text": "There has been substantial progress on natural language processing tasks where the inputs are short textual contexts such as a sentences, paragraphs, or perhaps a handful of documents.Critically, we have seen the emergence of general-purpose architectures and pre-trained models that can be applied to a wide range of such tasks (Devlin et al., 2019).However, for many real world problems, processing at this local level is insufficient.For example, in open-domain question answering (Chen et al., 2017) models need to find answers within a large corpus of text.Fact checking a claim (Thorne et al., 2018a) requires models to find evidence, often on the web.In knowledgeable open dialogue (Dinan et al., 2019), models need access to knowledge from large corpora to sustain informed conversations. In general, solving knowledge-intensive tasks requires-even for humans-access to a large body of information.Like in Information Retrieval (IR) this involves satisfying an information need leveraging large collections of text (Manning et al., 2008).However, while IR focuses of finding relevant material (usually documents), the tasks we consider focus on more fine-grained behavior, such as producing specific answers to queries.For such knowledge-intensive tasks, general infrastructure and architectures across tasks have yet to emerge, and fundamental research questions remain open.For example, while it was long assumed that nonparametric and explicit memory accessed through retrieval is strictly required for competitive results (Chen et al., 2017), recent large pre-trained sequence-to-sequence models such as T5 (Raffel et al., 2019a) and BART (Lewis et al., 2019) store all knowledge in their parameters while performing remarkably well (Petroni et al., 2019).Likewise, while the classical approach of information extraction for populating a Knowledge Base (KB, Riedel et al., 2013;Surdeanu and Ji, 2014) seems outof-fashion, recent results show that they remain contenders (Fan et al., 2019a;Xiong et al., 2019). While there are numerous datasets for knowledge-intensive tasks (e.g.Thorne et al., 2018a;Dinan et al., 2019;Kwiatkowski et al., 2019, to name just a few), it is difficult to answer the above questions generally across them.Each dataset comes in a different format, is pre-processed with different assumptions, and requires different loaders, evaluations, and analysis Figure 1: Common KILT interface for knowledge intensive language tasks: each instance consists of input and output with a provenance (text span) from the common KILT knowledge source.Source: https://en.wikipedia.org/wiki/{Star_Trek,Three_Men_and_a_Baby,Treklanta}tools.Critically, they all use different knowledge sources, from different versions of Wikipedia to entirely different corpora.This makes task-to-task comparisons difficult and substantially increases computational overhead. For example, one cannot easily assess whether the same knowledge representation can be re-used if each dataset is tied to a different source.Moreover, if one decides to work with different sources across different tasks, many approaches require re-indexing and re-encoding large numbers of documents.If a language model is pre-trained on one snapshot of Wikipedia to capture its knowledge, tasks that use other snapshots might require re-training. To facilitate research on models that must access specific information in a knowledge source, we introduce KILT, a benchmark and library for Knowledge Intensive Language Tasks.KILT aims to lower the entry barrier for such research by formulating several knowledge-intensive NLP tasks with respect to a common interface and the same unified knowledge source-a single Wikipedia snapshot.The KILT benchmark consists of eleven datasets spanning five distinct tasks, and includes the test set for all datasets considered.foot_1An important aim of KILT is to cover many different ways of seeking knowledge.For this reason, we select tasks that provide a variety of ways to formulate both the input query (e.g., a claim to verify, a text chunk to annotate, a structured query, a natural question or a conversation) and the expected output (e.g., discrete, extractive, or abstractive).Moreover, while some tasks are factoid in nature (e.g., slot filling), others require using background knowledge to answer more complex questions (e.g, ELI5) or to sustain a conversation (e.g,.Wizard of Wikipedia).The format of the KILT benchmark is model-agnostic, so any system capable of producing a textual output given a textual input is eligible to participate.KILT is an in-KB resource (Petroni et al., 2015), i.e., the evidence required to answer each of the ~3.2M instances in KILT is present somewhere in the knowledge source.Hence there are no unanswerable instances in KILT.Although recognizing unanswerable instances is important, we believe the in-KB setting already poses an hard challenge to current state-of-the-art techniques, and thus leave unanswerable instances as future work. KILT enables researchers to develop generalpurpose models and evaluate them across multiple domains, testing hypotheses around task-agnostic memory and knowledge representations without indexing different large-scale textual corpora or writing new IO routines.Furthermore, the KILT library provides general building blocks to ease research on knowledge intensive NLP.We provide various state-of-the-art information retrieval systems (both neural and non-neural) coupled with different models that read text in the knowledge source and make predictions for different tasks. We evaluate several state-of-the-art models that represent diverse approaches to knowledgeintensive NLP, and find that a hybrid approach combining a neural retriever with a pretrained sequenceto-sequence model outperforms most task-specific solutions when trained end-to-end.We additionally evaluate whether systems can provide evidence for their predictions.With this aim, we augment every instance in KILT with provenance information in the form of textual spans in specific Wikipedia pages to corroborate the output.We additionally perform an annotation campaign via Amazon Mechanical Turk to increase the provenance coverage.Lastly, in addition to evaluating downstream performance with popular metrics we formulate novel KILT variants for those that award points only if systems find provenance Wikipedia pages for the output given the input.The poor absolute performance of our baselines for those metrics indicates the need for focused research on systems able to explain their decisions. In summary, we contribute: 1. a publicly-available benchmark of knowledgeintensive tasks aligned to a single Wikipedia snapshot, to spur the development of generalpurpose models and enable their comparison; 2. an open-source library to facilitate the development of new architectures for knowledgeintensive tasks; 3. a provenance indication for all instances in KILT, made more comprehensive with an annotation campaign, which allows to jointly assess output accuracy and ability to provide supporting evidence in the knowledge source; 4. a comparative performance of various modeling approaches, showing promising results for general baselines across all tasks.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "ddb40034-d022-5f00-bee6-32a2729440c8",
+      "score": 21.919651,
+      "chunk_id": "2009.02252::s000::abstract::c000",
+      "document_id": "2009.02252",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 258,
+      "overlap_prev_tokens": 0,
+      "text": "Challenging problems such as open-domain question answering, fact checking, slot filling and entity linking require access to large, external knowledge sources.While some models do well on individual tasks, developing general models is difficult as each task might require computationally expensive indexing of custom knowledge sources, in addition to dedicated infrastructure.To catalyze research on models that condition on specific information in large textual resources, we present a benchmark for knowledge-intensive language tasks (KILT).All tasks in KILT are grounded in the same snapshot of Wikipedia, reducing engineering turnaround through the reuse of components, as well as accelerating research into task-agnostic memory architectures.We test both task-specific and general baselines, evaluating downstream performance in addition to the ability of the models to provide provenance.We find that a shared dense vector index coupled with a seq2seq model is a strong baseline, outperforming more tailor-made approaches for fact checking, open-domain question answering and dialogue, and yielding competitive results on entity linking and slot filling, by generating disambiguated text.KILT data and code are available at https://github.com/ facebookresearch/KILT. 1",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11145510835913312,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "e799561f-90dc-5b8f-840d-c1b945fb6c70",
+      "score": 21.66334,
+      "chunk_id": "2005.11401::s000::abstract::c000",
+      "document_id": "2005.11401",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 342,
+      "overlap_prev_tokens": 0,
+      "text": "Large pre-trained language models have been shown to store factual knowledge in their parameters, and achieve state-of-the-art results when fine-tuned on downstream NLP tasks.However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures.Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems.Pretrained models with a differentiable access mechanism to explicit non-parametric memory have so far been only investigated for extractive downstream tasks.We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) -models which combine pre-trained parametric and non-parametric memory for language generation.We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever.We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, and another which can use different passages per token.We fine-tune and evaluate our models on a wide range of knowledgeintensive NLP tasks and set the state of the art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures.For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09903381642512077,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "d868b2dc-aee2-50cb-b984-da4c9a8726bb",
+      "score": 20.370773,
+      "chunk_id": "2009.02252::s019::retrieval-baselines::c000",
+      "document_id": "2009.02252",
+      "section_title": "Retrieval Baselines",
+      "section_index": 19,
+      "chunk_index": 0,
+      "token_count": 1679,
+      "overlap_prev_tokens": 0,
+      "text": "The ability to retrieve relevant documents from Wikipedia given an input is an important aspect we assess in KILT.A system should select only the relevant knowledge needed for the task, without redundant or excess information.A way to surface such knowledge is using a dedicated retrieval system.We consider three off-the-shelf retrievers and investigate drastically different retrieval paradigms: (i) Tf-idf with the DrQA Document Retriever (Chen et al., 2017)-traditional page-level sparse vector space retrieval model; (ii) DPR (Karpukhin et al., 2020)-a modern passage-level retrieval solution using dense rep- 18 Reported as test results in (Karpukhin et al., 2020) 19 https://hotpotqa.github.io 20ttps://github.com/facebookresearch/ BLINK resentations; (iii) A combination of BLINK (Wu et al., 2019) and flair (Akbik et al., 2019)-retrieval solution that ranks pages according to entities in the input. The DrQA Document Retriever combines bigram hashing and TF-IDF matching to return relevant Wikipedia pages given an input.DPR splits each Wikipedia page into disjoint 100-word passagesfoot_16 and encodes passages and inputs with a BERT-based bi-encoder to perform dense Maximum Inner Product Search.The BLINK entity linking system uses a BERT-based bi-encoder to encode each Wikipedia page as well as each input, where a single entity mention is tagged.Final results are refined with a BERT-based cross-encoder.To use BLINK for retrieval, we look for entity mentions in each input with flair, then use BLINK to return a ranked list of Wikipedia pages for each entity mention.When multiple entities are identified in the input, we merge results and sort by score.The input string might not contain tags.For all systems, we use the index created on the KILT knowledge source. We also experiment with multi-tasking, by jointly training a single DPR model on all KILT training data.We use uniform sampling to balance the datasets.In particular, the Multi-task variant of DPR is a single dense passage retriever, trained jointly on the union of TQA, NQ, HoPo, FEV, zsRE, AY2, T-REx and WoW.In order to avoid large datasets, such as T-REx, from having an oversize effect, we resample all datasets uniformly, such that every training epoch contains 150k samples from each task.Batches are formed from a single dataset at a time, iterating through the various datasets in a round-robin fashion. Task-specific Baselines Approaches to the KILT Benchmark should be able to generalize to many different tasks, as developing model architectures that can represent knowledge generally is a valuable direction.However, several tasks may benefit from dedicated architectures designed for them. For fact checking, we consider NSMN (Nie et al., 2019), the highest scoring system from the FEVER shared task (Thorne et al., 2018b).We use the public modelfoot_17 pre-trained on FEVER, and consider not enough information predictions as false. Moreover, we develop a fact checking baseline that combines a BERT-base classifier with passages returned from DPR where the claim and retrieved passage are input.The classifier is trained to label the claim-passage pair as supported or refuted with an additional neutral class for negative-sampled unrelated passages.Unrelated passages are sampled from two sources: (1) DPR-retrieved passages from pages that are not in the list of pages in the instance's provenance and (2) passages sampled uniformly at random from pages in the instance's provenance.At inference, we classify the first sentence of the Wikipedia pages retrieved by the top-100 DPR passages against the claim.Using pages labelled as supported or refuted, we label the claim through majority voting.For claim provenance, we re-rank passages by probability according to this label. For Open Domain QA and Slot Filling, we use DPR combined with the pre-trained BERTbased extractive reading comprehension model of Karpukhin et al. (2020).We use the model pretrained on TriviaQA for HotpotQA and the model pre-trained on Natural Questions for Zero Shot RE.We reduce the slot filling problem to question answering, by using the specified template questions.We consider a single random template question per subject-relation during inference. For Entity Linking, we consider BLINK. For Dialogue, we consider the Generative Transformer MemNet (Dinan et al., 2019) that encodes the dialogue history and knowledge to generates the next utterance.We use the pre-trained version available in ParlAI (Miller et al., 2017).Finally, to test the performance of combining BART and DPR on FEVER, we develop a classifier that uses these-full description in the appendix. General Baselines A main motivation of the KILT Benchmark is to enable a unified approach towards a wide range of knowledge-intensive tasks.We analyze existing general architectures that can be used as a baseline for multiple tasks in KILT. Large pre-trained sequence-to-sequence models such as BART (Lewis et al., 2019) and T5 (Raffel et al., 2019a) implicitly store a surprising amount of knowledge in their parameters (Petroni et al., 2019).We treat all KILT tasks as generative, relying on the knowledge accumulated by the model while pre-training, with no retrieval (similarly to Roberts et al. (2020)).We finetune pre-trained variants on all KILT tasks, using fairseq (Ott et al., 2019) for BART and Huggingface's Transformer (Wolf et al., 2019) for T5. A natural way to boost performance is to incorporate an explicit knowledge mechanism.For our BART+DPR baseline, we follow Petroni et al. (2020) to retrieve and prepend the top-3 passages from DPR for each input sample and use contextenhanced training data to fine-tune a BART model.We use the DPR rank when reporting provenance for all except entity linking tasks.For entity linking, we report the Wikipedia id of the page whose title exactly matches the predicted string. Recently, state-of-the-art results on a wide range of NLP tasks have been achieved by combining a trainable retrieval step with language modeling or generation (Guu et al., 2020;Lewis et al., 2020a).We experiment with fine-tuning RAG (Lewis et al., 2020b) on KILT tasks, establishing a strong baseline on all of them.RAG combines a DPR retriever with a BART generator, however, unlike in the case of our previous baseline, RAG back-propagates to the retriever's input encoder, learning to adapt the input embedding to retrieve more relevant results.At every generation step we retrieve top-5 passages and use them as provenance.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.0803030303030303,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s016::benchmarks::c000",
+      "score": 0.71063626,
+      "document_id": "2208.03299",
+      "section_title": "Benchmarks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2009.02252::s014::conclusion::c000",
+      "score": 0.70175815,
+      "document_id": "2009.02252",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "id": "26c4da27-d973-5058-bc56-f241fb869585",
+      "score": 20.44571,
+      "chunk_id": "2305.06983::s000::abstract::c000",
+      "document_id": "2305.06983",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 255,
+      "overlap_prev_tokens": 0,
+      "text": "Despite the remarkable ability of large language models (LMs) to comprehend and generate language, they have a tendency to hallucinate and create factually inaccurate output.Augmenting LMs by retrieving information from external knowledge resources is one promising solution.Most existing retrieval augmented LMs employ a retrieve-and-generate setup that only retrieves information once based on the input.This is limiting, however, in more general scenarios involving generation of long texts, where continually gathering information throughout generation is essential.In this work, we provide a generalized view of active retrieval augmented generation, methods that actively decide when and what to retrieve across the course of the generation.We propose Forward-Looking Active REtrieval augmented generation (FLARE), a generic method which iteratively uses a prediction of the upcoming sentence to anticipate future content, which is then utilized as a query to retrieve relevant documents to regenerate the sentence if it contains low-confidence tokens.We test FLARE along with baselines comprehensively over 4 longform knowledge-intensive generation tasks/datasets.FLARE achieves superior or competitive performance on all tasks, demonstrating the effectiveness of our method. 1* Lead contributors.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2009.02252::s003::tasks::c000",
+      "score": 0.6638713,
+      "document_id": "2009.02252",
+      "section_title": "Tasks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s000::abstract::c000",
+      "score": 0.66075975,
+      "document_id": "2208.03299",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2009.02252::s007::open-domain-question-answering::c000",
+      "score": 0.65345216,
+      "document_id": "2009.02252",
+      "section_title": "Open Domain Question Answering",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2009.02252::s012::results::c000",
+      "score": 0.65195465,
+      "document_id": "2009.02252",
+      "section_title": "Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s028::kilt-results::c000",
+      "score": 0.647892,
+      "document_id": "2208.03299",
+      "section_title": "KILT Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s032::discussion::c000",
+      "score": 0.6470578,
+      "document_id": "2208.03299",
+      "section_title": "Discussion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2208.03299::s017::knowledge-intensive-language-tasks-kilt::c000",
+      "score": 0.64218557,
+      "document_id": "2208.03299",
+      "section_title": "Knowledge-Intensive Language Tasks (KILT).",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2212.09146::s005::moons-orbit-planets-atlas::c000",
+      "score": 0.6391052,
+      "document_id": "2212.09146",
+      "section_title": "Moons orbit planets. ATLAS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.15217::s001::introduction::c000",
+      "score": 0.6389133,
+      "document_id": "2309.15217",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s026::limitations::c000",
+      "score": 0.6384377,
+      "document_id": "2212.09146",
+      "section_title": "Limitations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s026::open-domain-question-answering-results::c000",
+      "score": 0.6352272,
+      "document_id": "2208.03299",
+      "section_title": "Open-domain Question Answering Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s002::related-work::c000",
+      "score": 0.6339722,
+      "document_id": "2310.11511",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2009.02252::s019::retrieval-baselines::c001",
+      "score": 0.63322484,
+      "document_id": "2009.02252",
+      "section_title": "Retrieval Baselines",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2009.02252::s010::evaluation-metrics::c000",
+      "score": 0.6302615,
+      "document_id": "2009.02252",
+      "section_title": "Evaluation Metrics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2009.02252::s000::abstract::c000",
+      "2009.02252::s001::introduction::c000",
+      "2009.02252::s014::conclusion::c000",
+      "2208.03299::s000::abstract::c000",
+      "2208.03299::s017::knowledge-intensive-language-tasks-kilt::c000",
+      "2208.03299::s032::discussion::c000"
+    ],
+    "relevant_count": 6,
+    "retrieved_count": 21,
+    "precision": 0.2857142857142857,
+    "recall": 1.0,
+    "f1": 0.4444444444444445,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.80677449619047
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.2857142857142857,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.80677449619047,
+    "chunk_f1_at_30": 0.4444444444444445
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "92941c59017b244e9ea4438436facd950f2d78cdc74ad2e87c1b847a3a9a0c2e",
+  "checkpoint_status": "complete"
+}

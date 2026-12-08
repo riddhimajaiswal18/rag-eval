@@ -1,0 +1,584 @@
+{
+  "query_identifier": "cross_001",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_001 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Two generative readers for open-domain QA condition on retrieved Wikipedia passages: one marginalizes over documents with a latent-variable formulation, the other fuses all passages in the decoder. How do they differ in combining evidence?",
+  "gold_chunk_ids": [
+    "2005.11401::s000::abstract::c000",
+    "2005.11401::s001::introduction::c000",
+    "2005.11401::s002::rag-sequence-model::c000",
+    "2005.11401::s007::rag-token::c000",
+    "2007.01282::s003::method::c000",
+    "2007.01282::s004::model::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "2c1f9d91-a616-5c10-abbc-276bb87051e5",
+        "score": 41.79075,
+        "chunk_id": "2007.01282::s001::introduction::c000",
+        "document_id": "2007.01282",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 653,
+        "overlap_prev_tokens": 0,
+        "text": "Recently, several works have shown that factual information can be extracted from large scale language models trained on vast quantities of data (Radford et al., 2019;Petroni et al., 2019;Jiang et al., 2019;Talmor et al., 2019).Building on that observation and the advances in pretraining of natural language processing models, Roberts et al. (2020) introduced a generative model for open domain question answering.Without relying on external knowledge, this method obtained competitive results on several benchmarks.However, it requires models containing billions of parameters, since all the information needs to be stored in the weights.This makes models expensive to query and train.In this paper, we investigate how much this method could benefit from having access to an external source of knowledge, such as Wikipedia. Retrieval based approaches were previously considered in the context of open domain question answering with extractive models (Chen et al., 2017).In that case, systems start by retrieving Alan Turing was a British computer scientist.Born in Maida Vale, London… Where was Alan Turing born?Generative seq2seq model Maida Vale, London Then, a generative encoder-decoder model produces the answer, conditioned on the question and the retrieved passages.This approach scales well with the number of retrieved passages, as the performance keeps improving when retrieving up to one hundred passages. support documents, before extracting the answer from these documents.Different retrieval techniques have been considered, either using sparse representations based on TF/IDF or using dense embeddings (Guu et al., 2020;Karpukhin et al., 2020).The models which extract the answers are often based on contextualized word representations such as ELMo or BERT (Peters et al., 2018;Devlin et al., 2019), and predict a span as answer. Aggregating and combining evidence from multiple passages is not straightforward when using extractive models, and multiple techniques have been proposed to address this limitation (Clark and Gardner, 2018;Min et al., 2019a). In this paper, we explore a simple approach having the best of both worlds, by building on the exciting developments in generative modeling and retrieval for open domain question answering.This method proceeds in two steps, by first retrieving supporting passages using either sparse or dense representations.Then, a sequence-to-sequence model generates the answer, taking as input the retrieved passages in addition to the question.While conceptually simple, this method sets new state-ofthe-art results on the TriviaQA and NaturalQuestions benchmarks.In particular, we show that the performance of our method significantly improves when the number of retrieved passages increases.We believe that this is evidence that generative models are good at combining evidence from multiple passages, compared to extractive ones.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "59bb78e5-b76d-5c31-8853-e2579045f9f6",
+        "score": 35.796112,
+        "chunk_id": "2007.01282::s004::model::c000",
+        "document_id": "2007.01282",
+        "section_title": "Model",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 776,
+        "overlap_prev_tokens": 0,
+        "text": "NQ TriviaQA SQuAD Open EM EM EM EM F1 DrQA (Chen et al., 2017) ---29.8-Multi-Passage BERT (Wang et al., 2019) ---53.060.9 Path Retriever (Asai et al., 2020) 31.7 --56.5 63.8 Graph Retriever (Min et al., 2019b) 34.7 55.8 ---Hard EM (Min et al., 2019a) 28.8 50.9 ---ORQA (Lee et al., 2019) 31.3 45.1 -20.2 -REALM (Guu et al., 2020) 40.4 ----DPR (Karpukhin et al., 2020) 41.5 57.9 -36.7 -SpanSeqGen (Min et al., 2020) 42.5 ----RAG (Lewis et al., 2020) 44 Retrieval.For the retrieval of support passages, we consider two methods: BM25 (Robertson et al., 1995) and DPR (Karpukhin et al., 2020).In BM25, passages are represented as bag of words, and the ranking function is based on term and inverse document frequencies.We use the implementation from Apache Lucene 1 with default parameters, and tokenize questions and passages with SpaCy. 2 In DPR, passages and questions are represented as dense vector representations, computed using two BERT networks.The ranking function is the dot product between the query and passage representations.Retrieval is performed using approximate nearest neighbors with the FAISS library. 3 Reading.Our generative model for open domain QA is based on a sequence-to-sequence network, pretrained on unsupervised data, such as T5 or BART (Raffel et al., 2019;Lewis et al., 2019).The model takes as input the question, as well as the support passages, and generates the answer.More precisely, each retrieved passage and its title are concatenated with the question, and processed independently from other passages by the encoder.We add special tokens question:, title: and context: before the question, title and text of each passage.Finally, the decoder performs atten-1 lucene.apache.org 2 spacy.io 3 github.com/facebookresearch/faisstion over the concatenation of the resulting representations of all the retrieved passages.The model thus performs evidence fusion in the decoder only, and we refer to it as Fusion-in-Decoder. By processing passages independently in the encoder, but jointly in the decoder, this method differs from Min et al. (2020) and Lewis et al. (2020).Processing passages independently in the encoder allows to scale to large number of contexts, as it only performs self attention over one context at a time.This means that the computation time of the model grows linearly with the number of passages, instead of quadratically.On the other hand, processing passages jointly in the decoder allows to better aggregate evidence from multiple passages.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "10c53f02-12a4-55ae-8350-ccfac88ccbd9",
+        "score": 35.15793,
+        "chunk_id": "2007.01282::s002::related-work::c000",
+        "document_id": "2007.01282",
+        "section_title": "Related work",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 782,
+        "overlap_prev_tokens": 0,
+        "text": "Open domain question answering is the task of answering general domain questions, in which the evidence is not given as input to the system.While being a longstanding problem in natural language processing (Voorhees et al., 1999), this task has recently regained interest following the work by Chen et al. (2017).In that version of the problem, strong supervision is available to the learning system, in the form of spans corresponding to answers.Chen et al. (2017) proposed to solve the problem by first retrieving support document from Wikipedia, before extracting the answer from the retrieved document.Different methods were proposed to tackle the setting where no gold spans are given to the system, but only the correct answer.Clark and Gardner (2018) proposed to use a global normalization over all the span corresponding to the answer, which was later applied to BERT based models (Wang et al., 2019).Min et al. (2019a) introduced a method based on hard expectationmaximization to tackle noisy supervision from this setting.Wang et al. (2018b) described a technique to aggregate answers from different paragraphs, using confidence and coverage scores. Passage retrieval is an important step in open domain question answering, and is an active area of research to improve QA systems.Initially, sparse representations based on TF/IDF were used to retrieve support documents (Chen et al., 2017).Lee et al. (2018) introduced a supervised learning method to rerank paragraphs based on BiLSTM, while Wang et al. (2018a) trained a ranking system with reinforcement learning.A second approach to improve the retrieval step of QA systems is to used additional information such as the Wikipedia or Wikidata graphs (Min et al., 2019b;Asai et al., 2020).Recently, multiple works show that retrieval systems entirely based on dense representation and approximate nearest neighbors were competitive with traditional approaches.Such models can be trained using weak supervision in the form of question-answer pairs (Karpukhin et al., 2020), or pretrained using a cloze task and finetuned end-toend (Guu et al., 2020;Lee et al., 2019). Generative question answering was mostly considered in previous work for datasets requiring to generate answers, such as NarrativeQA (Kočiskỳ et al., 2018), CoQA (Reddy et al., 2019) or ELI5 (Fan et al., 2019).These datasets were generated in a way that answers do not correspond to spans in support documents, thus requiring abstractive models.Raffel et al. (2019) showed that generative models are competitive for reading comprehension tasks such as SQuAD (Rajpurkar et al., 2016), where answers are spans.Roberts et al. (2020) proposed to use large pretrained generative models, without using additional knowledge, for open domain question answering.Closest to our work, Min et al. (2020) and Lewis et al. (2020) introduced retrieval augmented generative models for open domain question answering.Our approach differs from these works by how the generative model processes the retrieved passages.This allows to scale to large numbers of documents, and to benefit from this large amount of evidence.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "35303ef1-f11b-5df2-a28b-cb0ac09e9246",
+        "score": 34.976383,
+        "chunk_id": "2007.01282::s005::experiments::c000",
+        "document_id": "2007.01282",
+        "section_title": "Experiments",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 1173,
+        "overlap_prev_tokens": 0,
+        "text": "In this section, we report empirical evaluations of Fusion-in-Decoder for open domain QA. Datasets.We consider the following datasets, and use the same setting as Lee et al. (2019): • NaturalQuestions (Kwiatkowski et al., 2019) contains questions corresponding to Google search queries.The open-domain version of this dataset is obtained by discarding answers with more than 5 tokens. • TriviaQA (Joshi et al., 2017) contains questions gathered from trivia and quiz-league websites.The unfiltered version of TriviaQA is used for open-domain question answering. • SQuAD v1.1 (Rajpurkar et al., 2016) is a reading comprehension dataset.Given a paragraph extracted from Wikipedia, annotators were asked to write questions, for which the answer is a span from the corresponding paragraph.Evaluation.Predicted answers are evaluated with the standard exact match metric (EM), as introduced by Rajpurkar et al. (2016).A generated answer is considered correct if it matches any answer of the list of acceptable answers after normalization.This normalization step consists in lowercasing and removing articles, punctuation and duplicated whitespace. Technical details.We initialize our models with the pretrained T5 models (Raffel et al., 2019), available in the HuggingFace Transformers library. 4 We consider two model sizes, base and large, containing respectively 220M and 770M parameters.We fine-tune the models on each dataset independently, using Adam (Kingma and Ba, 2014) with a constant learning rate of 10 -4 and a dropout rate of 10%.We train the model for 10k gradient steps, with a batch size of 64, using 64 Tesla V100 32Gb.We evaluate models every 500 steps and select the best one on the validation set based on the Exact Match score.During training on NaturalQuestions and SQuAD, we sample the target among the list of answers, while for TriviaQA, we use the unique human-generated answer.For TriviaQA, answers in uppercase are normalized by converting all letters in lowercase except the first letter of each word, using the title Python string method.For both training and testing, we retrieve 100 passages (unless said otherwise), and truncate them to 250 word pieces.Following the results of Karpukhin et al. (2020), passages are retrieved with DPR for NQ and TriviaQA, and with BM25 for SQuAD.We generate answers by using greedy decoding. Comparison to state-of-the-art.In table 1, we compare the results obtained by Fusion-in-Decoder with existing approaches for open domain question answering.We observe that while conceptually simple, this method outperforms existing work on the NaturalQuestion and TriviaQA benchmarks. In particular, generative models seem to perform well when evidence from multiple passages need to be aggregated, compared to extractive approaches.Our method also performs better than other generative models, showing that scaling to large number of passages and processing them jointly leads to improvement in accuracy.Second, we observe that using additional knowledge in generative models by using retrieval lead to important performance gains.On NaturalQuestions, the closed book T5 model obtains 36.6% accuracy with 11B parameters, while our approach obtains 44.1% with 770M parameters plus Wikipedia with BM25 retrieval.Both methods use roughly the same amount of memory to store information, indicating that text based explicit memories are competitive for knowledge retrieval tasks. Scaling with number of passages.In Figure 3, we report the performance with respect to the number of retrieved passages.In particular, we observe that increasing the number of passages from 10 to 100 leads to 6% improvement on Trivi-aQA and 3.5% improvement on NaturalQuestions. On the other hand, the performance of most extractive models seems to peak around 10 to 20 passages (Wang et al., 2019;Yang et al., 2019).We believe that this is evidence that sequence-tosequence models are good at combining informations from multiple passages. Impact of the number of training passages.In the previous section, the model was trained and evaluated with the same number of passages.To reduce the training computational budget, a simple solution consists in training the model with fewer passages.In Table 2, we report the performance obtained by training with different numbers of passages, while testing with 100 passages.We observe that reducing the number of training passages leads to a decrease of accuracy.Further, we propose to finetune the previous models using 100 passages for 1000 steps.This allows to reduce the accuracy gap, while using significantly less computational resources: we can reach 46.0 EM on NaturalQuestions, using 147 GPU hours, compared to 425 GPU hours when training on 100 passages.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "d546d700-4d26-5be4-b014-975316a4b4ac",
+        "score": 33.561077,
+        "chunk_id": "2005.11401::s001::introduction::c000",
+        "document_id": "2005.11401",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1131,
+        "overlap_prev_tokens": 0,
+        "text": "Pre-trained neural language models have been shown to learn a substantial amount of in-depth knowledge from data [47].They can do so without any access to an external memory, as a parameterized implicit knowledge base [51,52].While this development is exciting, such models do have downsides: They cannot easily expand or revise their memory, can't straightforwardly provide insight into their predictions, and may produce \"hallucinations\" [38].Hybrid models that combine parametric memory with non-parametric (i.e., retrieval-based) memories [20,26,48] can address some of these issues because knowledge can be directly revised and expanded, and accessed knowledge can be inspected and interpreted.REALM [20] and ORQA [31], two recently introduced models that combine masked language models [8] with a differentiable retriever, have shown promising results, Figure 1: Overview of our approach.We combine a pre-trained retriever (Query Encoder + Document Index) with a pre-trained seq2seq model (Generator) and fine-tune end-to-end.For query x, we use Maximum Inner Product Search (MIPS) to find the top-K documents z i .For final prediction y, we treat z as a latent variable and marginalize over seq2seq predictions given different documents. but have only explored open-domain extractive question answering.Here, we bring hybrid parametric and non-parametric memory to the \"workhorse of NLP,\" i.e. sequence-to-sequence (seq2seq) models. We endow pre-trained, parametric-memory generation models with a non-parametric memory through a general-purpose fine-tuning approach which we refer to as retrieval-augmented generation (RAG).We build RAG models where the parametric memory is a pre-trained seq2seq transformer, and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever.We combine these components in a probabilistic model trained end-to-end (Fig. 1).The retriever (Dense Passage Retriever [26], henceforth DPR) provides latent documents conditioned on the input, and the seq2seq model (BART [32]) then conditions on these latent documents together with the input to generate the output.We marginalize the latent documents with a top-K approximation, either on a per-output basis (assuming the same document is responsible for all tokens) or a per-token basis (where different documents are responsible for different tokens).Like T5 [51] or BART, RAG can be fine-tuned on any seq2seq task, whereby both the generator and retriever are jointly learned. There has been extensive previous work proposing architectures to enrich systems with non-parametric memory which are trained from scratch for specific tasks, e.g.memory networks [64,55], stackaugmented networks [25] and memory layers [30].In contrast, we explore a setting where both parametric and non-parametric memory components are pre-trained and pre-loaded with extensive knowledge.Crucially, by using pre-trained access mechanisms, the ability to access knowledge is present without additional training. Our results highlight the benefits of combining parametric and non-parametric memory with generation for knowledge-intensive tasks-tasks that humans could not reasonably be expected to perform without access to an external knowledge source.Our RAG models achieve state-of-the-art results on open Natural Questions [29], WebQuestions [3] and CuratedTrec [2] and strongly outperform recent approaches that use specialised pre-training objectives on TriviaQA [24].Despite these being extractive tasks, we find that unconstrained generation outperforms previous extractive approaches.For knowledge-intensive generation, we experiment with MS-MARCO [1] and Jeopardy question generation, and we find that our models generate responses that are more factual, specific, and diverse than a BART baseline.For FEVER [56] fact verification, we achieve results within 4.3% of state-of-the-art pipeline models which use strong retrieval supervision.Finally, we demonstrate that the non-parametric memory can be replaced to update the models' knowledge as the world changes. 1y θ that generates a current token based on a context of the previous i -1 tokens y 1:i-1 , the original input x and a retrieved passage z. To train the retriever and generator end-to-end, we treat the retrieved document as a latent variable.We propose two models that marginalize over the latent documents in different ways to produce a distribution over generated text.In one approach, RAG-Sequence, the model uses the same document to predict each target token.The second approach, RAG-Token, can predict each target token based on a different document.In the following, we formally introduce both models and then describe the p η and p θ components, as well as the training and decoding procedure.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2007.01282::s004::model::c000",
+        "score": 0.7313044,
+        "document_id": "2007.01282",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "2007.01282::s001::introduction::c000",
+        "score": 0.6990241,
+        "document_id": "2007.01282",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2007.01282::s005::experiments::c000",
+        "score": 0.68584687,
+        "document_id": "2007.01282",
+        "section_title": "Experiments"
+      },
+      {
+        "chunk_id": "2007.01282::s002::related-work::c000",
+        "score": 0.68294,
+        "document_id": "2007.01282",
+        "section_title": "Related work"
+      },
+      {
+        "chunk_id": "2007.01282::s000::abstract::c000",
+        "score": 0.6816455,
+        "document_id": "2007.01282",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2007.01282::s006::conclusion::c000",
+        "score": 0.67093396,
+        "document_id": "2007.01282",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+        "score": 0.62100375,
+        "document_id": "2005.11401",
+        "section_title": "Open-domain Question Answering"
+      },
+      {
+        "chunk_id": "2004.04906::s002::background::c000",
+        "score": 0.61295235,
+        "document_id": "2004.04906",
+        "section_title": "Background"
+      },
+      {
+        "chunk_id": "2004.04906::s020::results::c000",
+        "score": 0.6085066,
+        "document_id": "2004.04906",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2004.04906::s007::wikipedia-data-pre-processing::c000",
+        "score": 0.60371625,
+        "document_id": "2004.04906",
+        "section_title": "Wikipedia Data Pre-processing"
+      },
+      {
+        "chunk_id": "2005.11401::s009::open-domain-question-answering::c000",
+        "score": 0.6028019,
+        "document_id": "2005.11401",
+        "section_title": "Open-domain Question Answering"
+      },
+      {
+        "chunk_id": "2310.11511::s024::b-2-more-details-of-evaluations::c000",
+        "score": 0.6024343,
+        "document_id": "2310.11511",
+        "section_title": "B.2 MORE DETAILS OF EVALUATIONS"
+      },
+      {
+        "chunk_id": "2002.08909::s013::approaches-compared::c000",
+        "score": 0.6004936,
+        "document_id": "2002.08909",
+        "section_title": "Approaches compared"
+      },
+      {
+        "chunk_id": "2212.10509::s014::b-special-handling-of-models-for-iirc::c000",
+        "score": 0.60026956,
+        "document_id": "2212.10509",
+        "section_title": "B Special Handling of Models for IIRC"
+      },
+      {
+        "chunk_id": "2007.01282::s003::method::c000",
+        "score": 0.5975936,
+        "document_id": "2007.01282",
+        "section_title": "Method"
+      },
+      {
+        "chunk_id": "2212.10509::s013::a-constructing-retrieval-corpora::c000",
+        "score": 0.5964356,
+        "document_id": "2212.10509",
+        "section_title": "A Constructing Retrieval Corpora"
+      },
+      {
+        "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+        "score": 0.5962242,
+        "document_id": "2004.04906",
+        "section_title": "End-to-end QA System"
+      },
+      {
+        "chunk_id": "2104.08663::s014::d-2-open-domain-question-answering-qa::c000",
+        "score": 0.5941743,
+        "document_id": "2104.08663",
+        "section_title": "D.2 Open-domain Question Answering (QA)"
+      },
+      {
+        "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+        "score": 0.5926271,
+        "document_id": "2004.04906",
+        "section_title": "Dense Passage Retriever (DPR)"
+      },
+      {
+        "chunk_id": "2208.03299::s006::architecture::c000",
+        "score": 0.5917512,
+        "document_id": "2208.03299",
+        "section_title": "Architecture"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2005.11401::s001::introduction::c000",
+        "2007.01282::s004::model::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.3333333333333333,
+      "f1": 0.3636363636363636,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2007.01282::s003::method::c000",
+        "2007.01282::s004::model::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.3333333333333333,
+      "f1": 0.15384615384615383,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2005.11401::s001::introduction::c000",
+      "2007.01282::s003::method::c000",
+      "2007.01282::s004::model::c000"
+    ],
+    "golden_missed": [
+      "2005.11401::s000::abstract::c000",
+      "2005.11401::s002::rag-sequence-model::c000",
+      "2005.11401::s007::rag-token::c000"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "2c1f9d91-a616-5c10-abbc-276bb87051e5",
+      "score": 41.79075,
+      "chunk_id": "2007.01282::s001::introduction::c000",
+      "document_id": "2007.01282",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 653,
+      "overlap_prev_tokens": 0,
+      "text": "Recently, several works have shown that factual information can be extracted from large scale language models trained on vast quantities of data (Radford et al., 2019;Petroni et al., 2019;Jiang et al., 2019;Talmor et al., 2019).Building on that observation and the advances in pretraining of natural language processing models, Roberts et al. (2020) introduced a generative model for open domain question answering.Without relying on external knowledge, this method obtained competitive results on several benchmarks.However, it requires models containing billions of parameters, since all the information needs to be stored in the weights.This makes models expensive to query and train.In this paper, we investigate how much this method could benefit from having access to an external source of knowledge, such as Wikipedia. Retrieval based approaches were previously considered in the context of open domain question answering with extractive models (Chen et al., 2017).In that case, systems start by retrieving Alan Turing was a British computer scientist.Born in Maida Vale, London… Where was Alan Turing born?Generative seq2seq model Maida Vale, London Then, a generative encoder-decoder model produces the answer, conditioned on the question and the retrieved passages.This approach scales well with the number of retrieved passages, as the performance keeps improving when retrieving up to one hundred passages. support documents, before extracting the answer from these documents.Different retrieval techniques have been considered, either using sparse representations based on TF/IDF or using dense embeddings (Guu et al., 2020;Karpukhin et al., 2020).The models which extract the answers are often based on contextualized word representations such as ELMo or BERT (Peters et al., 2018;Devlin et al., 2019), and predict a span as answer. Aggregating and combining evidence from multiple passages is not straightforward when using extractive models, and multiple techniques have been proposed to address this limitation (Clark and Gardner, 2018;Min et al., 2019a). In this paper, we explore a simple approach having the best of both worlds, by building on the exciting developments in generative modeling and retrieval for open domain question answering.This method proceeds in two steps, by first retrieving supporting passages using either sparse or dense representations.Then, a sequence-to-sequence model generates the answer, taking as input the retrieved passages in addition to the question.While conceptually simple, this method sets new state-ofthe-art results on the TriviaQA and NaturalQuestions benchmarks.In particular, we show that the performance of our method significantly improves when the number of retrieved passages increases.We believe that this is evidence that generative models are good at combining evidence from multiple passages, compared to extractive ones.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "59bb78e5-b76d-5c31-8853-e2579045f9f6",
+      "score": 35.796112,
+      "chunk_id": "2007.01282::s004::model::c000",
+      "document_id": "2007.01282",
+      "section_title": "Model",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 776,
+      "overlap_prev_tokens": 0,
+      "text": "NQ TriviaQA SQuAD Open EM EM EM EM F1 DrQA (Chen et al., 2017) ---29.8-Multi-Passage BERT (Wang et al., 2019) ---53.060.9 Path Retriever (Asai et al., 2020) 31.7 --56.5 63.8 Graph Retriever (Min et al., 2019b) 34.7 55.8 ---Hard EM (Min et al., 2019a) 28.8 50.9 ---ORQA (Lee et al., 2019) 31.3 45.1 -20.2 -REALM (Guu et al., 2020) 40.4 ----DPR (Karpukhin et al., 2020) 41.5 57.9 -36.7 -SpanSeqGen (Min et al., 2020) 42.5 ----RAG (Lewis et al., 2020) 44 Retrieval.For the retrieval of support passages, we consider two methods: BM25 (Robertson et al., 1995) and DPR (Karpukhin et al., 2020).In BM25, passages are represented as bag of words, and the ranking function is based on term and inverse document frequencies.We use the implementation from Apache Lucene 1 with default parameters, and tokenize questions and passages with SpaCy. 2 In DPR, passages and questions are represented as dense vector representations, computed using two BERT networks.The ranking function is the dot product between the query and passage representations.Retrieval is performed using approximate nearest neighbors with the FAISS library. 3 Reading.Our generative model for open domain QA is based on a sequence-to-sequence network, pretrained on unsupervised data, such as T5 or BART (Raffel et al., 2019;Lewis et al., 2019).The model takes as input the question, as well as the support passages, and generates the answer.More precisely, each retrieved passage and its title are concatenated with the question, and processed independently from other passages by the encoder.We add special tokens question:, title: and context: before the question, title and text of each passage.Finally, the decoder performs atten-1 lucene.apache.org 2 spacy.io 3 github.com/facebookresearch/faisstion over the concatenation of the resulting representations of all the retrieved passages.The model thus performs evidence fusion in the decoder only, and we refer to it as Fusion-in-Decoder. By processing passages independently in the encoder, but jointly in the decoder, this method differs from Min et al. (2020) and Lewis et al. (2020).Processing passages independently in the encoder allows to scale to large number of contexts, as it only performs self attention over one context at a time.This means that the computation time of the model grows linearly with the number of passages, instead of quadratically.On the other hand, processing passages jointly in the decoder allows to better aggregate evidence from multiple passages.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "10c53f02-12a4-55ae-8350-ccfac88ccbd9",
+      "score": 35.15793,
+      "chunk_id": "2007.01282::s002::related-work::c000",
+      "document_id": "2007.01282",
+      "section_title": "Related work",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 782,
+      "overlap_prev_tokens": 0,
+      "text": "Open domain question answering is the task of answering general domain questions, in which the evidence is not given as input to the system.While being a longstanding problem in natural language processing (Voorhees et al., 1999), this task has recently regained interest following the work by Chen et al. (2017).In that version of the problem, strong supervision is available to the learning system, in the form of spans corresponding to answers.Chen et al. (2017) proposed to solve the problem by first retrieving support document from Wikipedia, before extracting the answer from the retrieved document.Different methods were proposed to tackle the setting where no gold spans are given to the system, but only the correct answer.Clark and Gardner (2018) proposed to use a global normalization over all the span corresponding to the answer, which was later applied to BERT based models (Wang et al., 2019).Min et al. (2019a) introduced a method based on hard expectationmaximization to tackle noisy supervision from this setting.Wang et al. (2018b) described a technique to aggregate answers from different paragraphs, using confidence and coverage scores. Passage retrieval is an important step in open domain question answering, and is an active area of research to improve QA systems.Initially, sparse representations based on TF/IDF were used to retrieve support documents (Chen et al., 2017).Lee et al. (2018) introduced a supervised learning method to rerank paragraphs based on BiLSTM, while Wang et al. (2018a) trained a ranking system with reinforcement learning.A second approach to improve the retrieval step of QA systems is to used additional information such as the Wikipedia or Wikidata graphs (Min et al., 2019b;Asai et al., 2020).Recently, multiple works show that retrieval systems entirely based on dense representation and approximate nearest neighbors were competitive with traditional approaches.Such models can be trained using weak supervision in the form of question-answer pairs (Karpukhin et al., 2020), or pretrained using a cloze task and finetuned end-toend (Guu et al., 2020;Lee et al., 2019). Generative question answering was mostly considered in previous work for datasets requiring to generate answers, such as NarrativeQA (Kočiskỳ et al., 2018), CoQA (Reddy et al., 2019) or ELI5 (Fan et al., 2019).These datasets were generated in a way that answers do not correspond to spans in support documents, thus requiring abstractive models.Raffel et al. (2019) showed that generative models are competitive for reading comprehension tasks such as SQuAD (Rajpurkar et al., 2016), where answers are spans.Roberts et al. (2020) proposed to use large pretrained generative models, without using additional knowledge, for open domain question answering.Closest to our work, Min et al. (2020) and Lewis et al. (2020) introduced retrieval augmented generative models for open domain question answering.Our approach differs from these works by how the generative model processes the retrieved passages.This allows to scale to large numbers of documents, and to benefit from this large amount of evidence.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10818713450292397,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "35303ef1-f11b-5df2-a28b-cb0ac09e9246",
+      "score": 34.976383,
+      "chunk_id": "2007.01282::s005::experiments::c000",
+      "document_id": "2007.01282",
+      "section_title": "Experiments",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 1173,
+      "overlap_prev_tokens": 0,
+      "text": "In this section, we report empirical evaluations of Fusion-in-Decoder for open domain QA. Datasets.We consider the following datasets, and use the same setting as Lee et al. (2019): • NaturalQuestions (Kwiatkowski et al., 2019) contains questions corresponding to Google search queries.The open-domain version of this dataset is obtained by discarding answers with more than 5 tokens. • TriviaQA (Joshi et al., 2017) contains questions gathered from trivia and quiz-league websites.The unfiltered version of TriviaQA is used for open-domain question answering. • SQuAD v1.1 (Rajpurkar et al., 2016) is a reading comprehension dataset.Given a paragraph extracted from Wikipedia, annotators were asked to write questions, for which the answer is a span from the corresponding paragraph.Evaluation.Predicted answers are evaluated with the standard exact match metric (EM), as introduced by Rajpurkar et al. (2016).A generated answer is considered correct if it matches any answer of the list of acceptable answers after normalization.This normalization step consists in lowercasing and removing articles, punctuation and duplicated whitespace. Technical details.We initialize our models with the pretrained T5 models (Raffel et al., 2019), available in the HuggingFace Transformers library. 4 We consider two model sizes, base and large, containing respectively 220M and 770M parameters.We fine-tune the models on each dataset independently, using Adam (Kingma and Ba, 2014) with a constant learning rate of 10 -4 and a dropout rate of 10%.We train the model for 10k gradient steps, with a batch size of 64, using 64 Tesla V100 32Gb.We evaluate models every 500 steps and select the best one on the validation set based on the Exact Match score.During training on NaturalQuestions and SQuAD, we sample the target among the list of answers, while for TriviaQA, we use the unique human-generated answer.For TriviaQA, answers in uppercase are normalized by converting all letters in lowercase except the first letter of each word, using the title Python string method.For both training and testing, we retrieve 100 passages (unless said otherwise), and truncate them to 250 word pieces.Following the results of Karpukhin et al. (2020), passages are retrieved with DPR for NQ and TriviaQA, and with BM25 for SQuAD.We generate answers by using greedy decoding. Comparison to state-of-the-art.In table 1, we compare the results obtained by Fusion-in-Decoder with existing approaches for open domain question answering.We observe that while conceptually simple, this method outperforms existing work on the NaturalQuestion and TriviaQA benchmarks. In particular, generative models seem to perform well when evidence from multiple passages need to be aggregated, compared to extractive approaches.Our method also performs better than other generative models, showing that scaling to large number of passages and processing them jointly leads to improvement in accuracy.Second, we observe that using additional knowledge in generative models by using retrieval lead to important performance gains.On NaturalQuestions, the closed book T5 model obtains 36.6% accuracy with 11B parameters, while our approach obtains 44.1% with 770M parameters plus Wikipedia with BM25 retrieval.Both methods use roughly the same amount of memory to store information, indicating that text based explicit memories are competitive for knowledge retrieval tasks. Scaling with number of passages.In Figure 3, we report the performance with respect to the number of retrieved passages.In particular, we observe that increasing the number of passages from 10 to 100 leads to 6% improvement on Trivi-aQA and 3.5% improvement on NaturalQuestions. On the other hand, the performance of most extractive models seems to peak around 10 to 20 passages (Wang et al., 2019;Yang et al., 2019).We believe that this is evidence that sequence-tosequence models are good at combining informations from multiple passages. Impact of the number of training passages.In the previous section, the model was trained and evaluated with the same number of passages.To reduce the training computational budget, a simple solution consists in training the model with fewer passages.In Table 2, we report the performance obtained by training with different numbers of passages, while testing with 100 passages.We observe that reducing the number of training passages leads to a decrease of accuracy.Further, we propose to finetune the previous models using 100 passages for 1000 steps.This allows to reduce the accuracy gap, while using significantly less computational resources: we can reach 46.0 EM on NaturalQuestions, using 147 GPU hours, compared to 425 GPU hours when training on 100 passages.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10818713450292397,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "d546d700-4d26-5be4-b014-975316a4b4ac",
+      "score": 33.561077,
+      "chunk_id": "2005.11401::s001::introduction::c000",
+      "document_id": "2005.11401",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1131,
+      "overlap_prev_tokens": 0,
+      "text": "Pre-trained neural language models have been shown to learn a substantial amount of in-depth knowledge from data [47].They can do so without any access to an external memory, as a parameterized implicit knowledge base [51,52].While this development is exciting, such models do have downsides: They cannot easily expand or revise their memory, can't straightforwardly provide insight into their predictions, and may produce \"hallucinations\" [38].Hybrid models that combine parametric memory with non-parametric (i.e., retrieval-based) memories [20,26,48] can address some of these issues because knowledge can be directly revised and expanded, and accessed knowledge can be inspected and interpreted.REALM [20] and ORQA [31], two recently introduced models that combine masked language models [8] with a differentiable retriever, have shown promising results, Figure 1: Overview of our approach.We combine a pre-trained retriever (Query Encoder + Document Index) with a pre-trained seq2seq model (Generator) and fine-tune end-to-end.For query x, we use Maximum Inner Product Search (MIPS) to find the top-K documents z i .For final prediction y, we treat z as a latent variable and marginalize over seq2seq predictions given different documents. but have only explored open-domain extractive question answering.Here, we bring hybrid parametric and non-parametric memory to the \"workhorse of NLP,\" i.e. sequence-to-sequence (seq2seq) models. We endow pre-trained, parametric-memory generation models with a non-parametric memory through a general-purpose fine-tuning approach which we refer to as retrieval-augmented generation (RAG).We build RAG models where the parametric memory is a pre-trained seq2seq transformer, and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever.We combine these components in a probabilistic model trained end-to-end (Fig. 1).The retriever (Dense Passage Retriever [26], henceforth DPR) provides latent documents conditioned on the input, and the seq2seq model (BART [32]) then conditions on these latent documents together with the input to generate the output.We marginalize the latent documents with a top-K approximation, either on a per-output basis (assuming the same document is responsible for all tokens) or a per-token basis (where different documents are responsible for different tokens).Like T5 [51] or BART, RAG can be fine-tuned on any seq2seq task, whereby both the generator and retriever are jointly learned. There has been extensive previous work proposing architectures to enrich systems with non-parametric memory which are trained from scratch for specific tasks, e.g.memory networks [64,55], stackaugmented networks [25] and memory layers [30].In contrast, we explore a setting where both parametric and non-parametric memory components are pre-trained and pre-loaded with extensive knowledge.Crucially, by using pre-trained access mechanisms, the ability to access knowledge is present without additional training. Our results highlight the benefits of combining parametric and non-parametric memory with generation for knowledge-intensive tasks-tasks that humans could not reasonably be expected to perform without access to an external knowledge source.Our RAG models achieve state-of-the-art results on open Natural Questions [29], WebQuestions [3] and CuratedTrec [2] and strongly outperform recent approaches that use specialised pre-training objectives on TriviaQA [24].Despite these being extractive tasks, we find that unconstrained generation outperforms previous extractive approaches.For knowledge-intensive generation, we experiment with MS-MARCO [1] and Jeopardy question generation, and we find that our models generate responses that are more factual, specific, and diverse than a BART baseline.For FEVER [56] fact verification, we achieve results within 4.3% of state-of-the-art pipeline models which use strong retrieval supervision.Finally, we demonstrate that the non-parametric memory can be replaced to update the models' knowledge as the world changes. 1y θ that generates a current token based on a context of the previous i -1 tokens y 1:i-1 , the original input x and a retrieved passage z. To train the retriever and generator end-to-end, we treat the retrieved document as a latent variable.We propose two models that marginalize over the latent documents in different ways to produce a distribution over generated text.In one approach, RAG-Sequence, the model uses the same document to predict each target token.The second approach, RAG-Token, can predict each target token based on a different document.In the following, we formally introduce both models and then describe the p η and p θ components, as well as the training and decoding procedure.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 5,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2007.01282::s000::abstract::c000",
+      "score": 0.6816455,
+      "document_id": "2007.01282",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.01282::s006::conclusion::c000",
+      "score": 0.67093396,
+      "document_id": "2007.01282",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+      "score": 0.62100375,
+      "document_id": "2005.11401",
+      "section_title": "Open-domain Question Answering",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s002::background::c000",
+      "score": 0.61295235,
+      "document_id": "2004.04906",
+      "section_title": "Background",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s020::results::c000",
+      "score": 0.6085066,
+      "document_id": "2004.04906",
+      "section_title": "Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s007::wikipedia-data-pre-processing::c000",
+      "score": 0.60371625,
+      "document_id": "2004.04906",
+      "section_title": "Wikipedia Data Pre-processing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2005.11401::s009::open-domain-question-answering::c000",
+      "score": 0.6028019,
+      "document_id": "2005.11401",
+      "section_title": "Open-domain Question Answering",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s024::b-2-more-details-of-evaluations::c000",
+      "score": 0.6024343,
+      "document_id": "2310.11511",
+      "section_title": "B.2 MORE DETAILS OF EVALUATIONS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s013::approaches-compared::c000",
+      "score": 0.6004936,
+      "document_id": "2002.08909",
+      "section_title": "Approaches compared",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10509::s014::b-special-handling-of-models-for-iirc::c000",
+      "score": 0.60026956,
+      "document_id": "2212.10509",
+      "section_title": "B Special Handling of Models for IIRC",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.01282::s003::method::c000",
+      "score": 0.5975936,
+      "document_id": "2007.01282",
+      "section_title": "Method",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2212.10509::s013::a-constructing-retrieval-corpora::c000",
+      "score": 0.5964356,
+      "document_id": "2212.10509",
+      "section_title": "A Constructing Retrieval Corpora",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+      "score": 0.5962242,
+      "document_id": "2004.04906",
+      "section_title": "End-to-end QA System",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08663::s014::d-2-open-domain-question-answering-qa::c000",
+      "score": 0.5941743,
+      "document_id": "2104.08663",
+      "section_title": "D.2 Open-domain Question Answering (QA)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "score": 0.5926271,
+      "document_id": "2004.04906",
+      "section_title": "Dense Passage Retriever (DPR)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "score": 0.5917512,
+      "document_id": "2208.03299",
+      "section_title": "Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2005.11401::s001::introduction::c000",
+      "2007.01282::s003::method::c000",
+      "2007.01282::s004::model::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 21,
+    "precision": 0.14285714285714285,
+    "recall": 0.5,
+    "f1": 0.22222222222222224,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.5,
+    "dcg": 1.2624331029242253
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.14285714285714285,
+    "chunk_recall_at_30": 0.5,
+    "mrr_at_30": 0.5,
+    "dcg_at_30": 1.2624331029242253,
+    "chunk_f1_at_30": 0.22222222222222224
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "809002172e310da5e5bf6cf45891db5eb05e384bb74729aff27abb28ff514c67",
+  "checkpoint_status": "complete"
+}

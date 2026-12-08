@@ -1,0 +1,575 @@
+{
+  "query_identifier": "cross_302",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_302 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Serving cost reduction at two levels: system memory management versus model routing.",
+  "gold_chunk_ids": [
+    "2305.05176::s000::abstract::c000",
+    "2305.05176::s001::introduction::c000",
+    "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+    "2309.06180::s000::abstract::c000",
+    "2309.06180::s001::introduction::c000",
+    "2309.06180::s030::conclusion::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "d290efbd-1a0d-548d-a2c8-3da0b97b9de1",
+        "score": 20.659569,
+        "chunk_id": "2309.06180::s030::conclusion::c000",
+        "document_id": "2309.06180",
+        "section_title": "Conclusion",
+        "section_index": 30,
+        "chunk_index": 0,
+        "token_count": 131,
+        "overlap_prev_tokens": 0,
+        "text": "This paper proposes PagedAttention, a new attention algorithm that allows attention keys and values to be stored in non-contiguous paged memory, and presents vLLM, a high-throughput LLM serving system with efficient memory management enabled by PagedAttention.Inspired by operating systems, we demonstrate how established techniques, such as virtual memory and copy-on-write, can be adapted to efficiently manage KV cache and handle various decoding algorithms in LLM serving.Our experiments show that vLLM achieves 2-4× throughput improvements over the state-of-the-art systems.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "e5d50e20-b843-571f-ac2f-2815cf15120a",
+        "score": 20.262608,
+        "chunk_id": "2309.06180::s029::related-work::c000",
+        "document_id": "2309.06180",
+        "section_title": "Related Work",
+        "section_index": 29,
+        "chunk_index": 0,
+        "token_count": 663,
+        "overlap_prev_tokens": 0,
+        "text": "General model serving systems.Model serving has been an active area of research in recent years, with numerous systems proposed to tackle diverse aspects of deep learning model deployment.Clipper [11], TensorFlow Serving [33], Nexus [45], InferLine [10], and Clockwork [20] are some earlier general model serving systems.They study batching, caching, placement, and scheduling for serving single or multiple models.More recently, DVABatch [12] introduces multi-entry multi-exit batching.REEF [21] and Shepherd [61] propose preemption for serving.AlpaServe [28] utilizes model parallelism for statistical multiplexing.However, these general systems fail to take into account the autoregressive property and token state of LLM inference, resulting in missed opportunities for optimization. Specialized serving systems for transformers.Due to the significance of the transformer architecture, numerous specialized serving systems for it have been developed.These systems utilize GPU kernel optimizations [1,29,31,56], advanced batching mechanisms [14,60], model parallelism [1,41,60], and parameter sharing [64] for efficient serving.Among them, Orca [60] is most relevant to our approach. Comparison to Orca.The iteration-level scheduling in Orca [60] and PagedAttention in vLLM are complementary techniques: While both systems aim to increase the GPU utilization and hence the throughput of LLM serving, Orca achieves it by scheduling and interleaving the requests so that more requests can be processed in parallel, while vLLM is doing so by increasing memory utilization so that the working sets of more requests fit into memory.By reducing memory fragmentation and enabling sharing, vLLM runs more requests in a batch in parallel and achieves a 2-4× speedup compared to Orca.Indeed, the fine-grained scheduling and interleaving of the requests like in Orca makes memory management more challenging, making the techniques proposed in vLLM even more crucial. Memory optimizations.The widening gap between the compute capability and memory capacity of accelerators has caused memory to become a bottleneck for both training and inference.Swapping [23,42,55], recomputation [7,24] and their combination [40] have been utilized to reduce the peak memory of training.Notably, FlexGen [46] studies how to swap weights and token states for LLM inference with limited GPU memory, but it does not target the online serving settings.OLLA [48] optimizes the lifetime and location of tensors to reduce fragmentation, but it does not do finegrained block-level management or online serving.FlashAttention [13] applies tiling and kernel optimizations to reduce the peak memory of attention computation and reduce I/O costs.This paper introduces a new idea of block-level memory management in the context of online serving.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "fb074974-0e22-53d8-9f78-98b3d0f0807b",
+        "score": 19.980747,
+        "chunk_id": "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+        "document_id": "2309.06180",
+        "section_title": "Memory Challenges in LLM Serving",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 672,
+        "overlap_prev_tokens": 0,
+        "text": "Although fine-grained batching reduces the waste of computing and enables requests to be batched in a more flexible way, the number of requests that can be batched together is still constrained by GPU memory capacity, particularly the space allocated to store the KV cache.In other words, the serving system's throughput is memory-bound.Overcoming this memory-bound requires addressing the following challenges in the memory management: Large KV cache.The KV Cache size grows quickly with the number of requests.As an example, for the 13B parameter OPT model [62], the KV cache of a single token demands 800 KB of space, calculated as 2 (key and value vectors) × 5120 (hidden state size) × 40 (number of layers) × 2 (bytes per FP16).Since OPT can generate sequences up to 2048 tokens, the memory required to store the KV cache of one request can be as much as 1.6 GB.Concurrent GPUs have memory capacities in the tens of GBs.Even if all available memory was allocated to KV cache, only a few tens of requests could be accommodated.Moreover, inefficient memory management can further decrease the batch size, as shown in Fig. 2. Additionally, given the current trends, the GPU's computation speed grows faster than the memory capacity [17].For example, from NVIDIA A100 to H100, The FLOPS increases by more than 2x, but the GPU memory stays at 80GB maximum.Therefore, we believe the memory will become an increasingly significant bottleneck. Complex decoding algorithms.LLM services offer a range of decoding algorithms for users to select from, each with varying implications for memory management complexity.For example, when users request multiple random samples from a single input prompt, a typical use case in program suggestion [18], the KV cache of the prompt part, which accounts for 12% of the total KV cache memory in our experiment ( §6.3), can be shared to minimize memory usage.On the other hand, the KV cache during the autoregressive generation phase should remain unshared due to the different sample results and their dependence on context and position.The extent of KV cache sharing depends on the specific decoding algorithm employed.In more sophisticated algorithms like beam search [49], different request beams can share larger portions (up to 55% memory saving, see §6.3) of their KV cache, and the sharing pattern evolves as the decoding process advances. Scheduling for unknown input & output lengths.The requests to an LLM service exhibit variability in their input and output lengths.This requires the memory management system to accommodate a wide range of prompt lengths.In addition, as the output length of a request grows at decoding, the memory required for its KV cache also expands and may exhaust available memory for incoming requests or ongoing generation for existing prompts.The system needs to make scheduling decisions, such as deleting or swapping out the KV cache of some requests from GPU memory.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "93fc73c1-75eb-5991-ab2b-23c44b20195e",
+        "score": 19.087278,
+        "chunk_id": "2309.06180::s007::memory-management-in-existing-systems::c000",
+        "document_id": "2309.06180",
+        "section_title": "Memory Management in Existing Systems",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 403,
+        "overlap_prev_tokens": 0,
+        "text": "Since most operators in current deep learning frameworks [33,39] require tensors to be stored in contiguous memory, previous LLM serving systems [31,60] also store the KV cache of one request as a contiguous tensor across the different positions.Due to the unpredictable output lengths from the LLM, they statically allocate a chunk of memory for a request based on the request's maximum possible sequence length, irrespective of the actual input or eventual output length of the request.Fig. 3 illustrates two requests: request A with 2048 maximum possible sequence length and request B with a maximum of 512.The chunk pre-allocation scheme in existing systems has three primary sources of memory wastes: reserved slots for future tokens, internal fragmentation due to over-provisioning for potential maximum sequence lengths, and external fragmentation from the memory allocator like the buddy allocator.The external fragmentation will never be used for generated tokens, which is known before serving a request.Internal fragmentation also remains unused, but this is only realized after a request has finished sampling.They are both pure memory waste.Although the reserved memory is eventually used, reserving this space for the entire request's duration, especially when the reserved space is large, occupies the space that could otherwise be used to process other requests.We visualize the average percentage of memory wastes in our experiments in Fig. 2, revealing that the actual effective memory in previous systems can be as low as 20.4%.Although compaction [54] has been proposed as a potential solution to fragmentation, performing compaction in a performance-sensitive LLM serving system is impractical due to the massive KV cache.Even with compaction, the pre-allocated chunk space for each request prevents memory sharing specific to decoding algorithms in existing memory management systems.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "68520bb7-7729-5e3a-8e66-14257bc6228b",
+        "score": 18.641039,
+        "chunk_id": "2309.06180::s020::basic-sampling::c000",
+        "document_id": "2309.06180",
+        "section_title": "Basic Sampling",
+        "section_index": 20,
+        "chunk_index": 0,
+        "token_count": 479,
+        "overlap_prev_tokens": 0,
+        "text": "We evaluate the performance of vLLM with basic sampling (one sample per request) on three models and two datasets.The first row of Fig. 12 shows the results on the ShareGPT dataset.The curves illustrate that as the request rate increases, the latency initially increases at a gradual pace but then suddenly explodes.This can be attributed to the fact that when the request rate surpasses the capacity of the serving system, the queue length continues to grow infinitely and so does the latency of the requests.On the ShareGPT dataset, vLLM can sustain 1.7×-2.7×higher request rates compared to Orca (Oracle) and 2.7×-8× compared to Orca (Max), while maintaining similar latencies.This is because vLLM's PagedAttention can efficiently manage the memory usage and thus enable batching more requests than Orca.For example, as shown in Fig. 13a, for OPT-13B vLLM processes 2.2× more requests at the same time than Orca (Oracle) and 4.3× more requests than Orca (Max).Compared to FasterTransformer, vLLM can sustain up to 22× higher request rates, as FasterTransformer does not utilize a fine-grained scheduling mechanism and inefficiently manages the memory like Orca (Max). The second row of Fig. 12 and Fig. 13b shows the results on the Alpaca dataset, which follows a similar trend to the ShareGPT dataset.One exception is Fig. 12 (f), where vLLM's advantage over Orca (Oracle) and Orca (Pow2) is less pronounced.This is because the model and server configuration for OPT-175B (Table 1) allows for large GPU memory space available to store KV cache, while the Alpaca dataset has short sequences.In this setup, Orca (Oracle) and Orca (Pow2) can also batch a large number of requests despite the inefficiencies in their memory management.As a result, the performance of the systems becomes compute-bound rather than memory-bound.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2309.06180::s029::related-work::c000",
+        "score": 0.53492707,
+        "document_id": "2309.06180",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+        "score": 0.5201133,
+        "document_id": "2309.06180",
+        "section_title": "Memory Challenges in LLM Serving"
+      },
+      {
+        "chunk_id": "2309.06180::s007::memory-management-in-existing-systems::c000",
+        "score": 0.51270425,
+        "document_id": "2309.06180",
+        "section_title": "Memory Management in Existing Systems"
+      },
+      {
+        "chunk_id": "2309.06180::s001::introduction::c000",
+        "score": 0.5047734,
+        "document_id": "2309.06180",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2309.06180::s028::discussion::c000",
+        "score": 0.48481375,
+        "document_id": "2309.06180",
+        "section_title": "Discussion"
+      },
+      {
+        "chunk_id": "2309.06180::s010::kv-cache-manager::c000",
+        "score": 0.4776036,
+        "document_id": "2309.06180",
+        "section_title": "KV Cache Manager"
+      },
+      {
+        "chunk_id": "2309.06180::s030::conclusion::c000",
+        "score": 0.47330824,
+        "document_id": "2309.06180",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2309.06180::s000::abstract::c000",
+        "score": 0.47278792,
+        "document_id": "2309.06180",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2309.06180::s005::batching-techniques-for-llms::c000",
+        "score": 0.46825907,
+        "document_id": "2309.06180",
+        "section_title": "Batching Techniques for LLMs"
+      },
+      {
+        "chunk_id": "2309.06180::s013::scheduling-and-preemption::c000",
+        "score": 0.46267253,
+        "document_id": "2309.06180",
+        "section_title": "Scheduling and Preemption"
+      },
+      {
+        "chunk_id": "1702.08734::s008::fast-k-selection-on-the-gpu::c000",
+        "score": 0.4614504,
+        "document_id": "1702.08734",
+        "section_title": "FAST K-SELECTION ON THE GPU"
+      },
+      {
+        "chunk_id": "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+        "score": 0.45935598,
+        "document_id": "2305.05176",
+        "section_title": "How to Use LLMs Affordably and Accurately"
+      },
+      {
+        "chunk_id": "2309.06180::s002::background::c000",
+        "score": 0.45913345,
+        "document_id": "2309.06180",
+        "section_title": "Background"
+      },
+      {
+        "chunk_id": "2309.06180::s019::experimental-setup::c000",
+        "score": 0.45714077,
+        "document_id": "2309.06180",
+        "section_title": "Experimental Setup"
+      },
+      {
+        "chunk_id": "2309.06180::s020::basic-sampling::c000",
+        "score": 0.44760165,
+        "document_id": "2309.06180",
+        "section_title": "Basic Sampling"
+      },
+      {
+        "chunk_id": "1702.08734::s016::multi-gpu-parallelism::c000",
+        "score": 0.4465536,
+        "document_id": "1702.08734",
+        "section_title": "Multi-GPU parallelism"
+      },
+      {
+        "chunk_id": "1603.09320::s010::memory-cost::c000",
+        "score": 0.4446063,
+        "document_id": "1603.09320",
+        "section_title": "Memory cost"
+      },
+      {
+        "chunk_id": "2309.06180::s027::comparing-recomputation-and-swapping::c000",
+        "score": 0.4418496,
+        "document_id": "2309.06180",
+        "section_title": "Comparing Recomputation and Swapping"
+      },
+      {
+        "chunk_id": "2309.06180::s021::parallel-sampling-and-beam-search::c000",
+        "score": 0.43737876,
+        "document_id": "2309.06180",
+        "section_title": "Parallel Sampling and Beam Search"
+      },
+      {
+        "chunk_id": "2309.06180::s008::method::c000",
+        "score": 0.43595776,
+        "document_id": "2309.06180",
+        "section_title": "Method"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2309.06180::s030::conclusion::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.16666666666666666,
+      "f1": 0.1818181818181818,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+        "2309.06180::s000::abstract::c000",
+        "2309.06180::s001::introduction::c000",
+        "2309.06180::s030::conclusion::c000"
+      ],
+      "relevant_count": 4,
+      "retrieved_count": 20,
+      "precision": 0.2,
+      "recall": 0.6666666666666666,
+      "f1": 0.30769230769230765,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 20,
+    "golden_found": [
+      "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+      "2309.06180::s000::abstract::c000",
+      "2309.06180::s001::introduction::c000",
+      "2309.06180::s030::conclusion::c000"
+    ],
+    "golden_missed": [
+      "2305.05176::s000::abstract::c000",
+      "2305.05176::s001::introduction::c000"
+    ],
+    "recall": 0.6666666666666666,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "e5d50e20-b843-571f-ac2f-2815cf15120a",
+      "score": 20.262608,
+      "chunk_id": "2309.06180::s029::related-work::c000",
+      "document_id": "2309.06180",
+      "section_title": "Related Work",
+      "section_index": 29,
+      "chunk_index": 0,
+      "token_count": 663,
+      "overlap_prev_tokens": 0,
+      "text": "General model serving systems.Model serving has been an active area of research in recent years, with numerous systems proposed to tackle diverse aspects of deep learning model deployment.Clipper [11], TensorFlow Serving [33], Nexus [45], InferLine [10], and Clockwork [20] are some earlier general model serving systems.They study batching, caching, placement, and scheduling for serving single or multiple models.More recently, DVABatch [12] introduces multi-entry multi-exit batching.REEF [21] and Shepherd [61] propose preemption for serving.AlpaServe [28] utilizes model parallelism for statistical multiplexing.However, these general systems fail to take into account the autoregressive property and token state of LLM inference, resulting in missed opportunities for optimization. Specialized serving systems for transformers.Due to the significance of the transformer architecture, numerous specialized serving systems for it have been developed.These systems utilize GPU kernel optimizations [1,29,31,56], advanced batching mechanisms [14,60], model parallelism [1,41,60], and parameter sharing [64] for efficient serving.Among them, Orca [60] is most relevant to our approach. Comparison to Orca.The iteration-level scheduling in Orca [60] and PagedAttention in vLLM are complementary techniques: While both systems aim to increase the GPU utilization and hence the throughput of LLM serving, Orca achieves it by scheduling and interleaving the requests so that more requests can be processed in parallel, while vLLM is doing so by increasing memory utilization so that the working sets of more requests fit into memory.By reducing memory fragmentation and enabling sharing, vLLM runs more requests in a batch in parallel and achieves a 2-4× speedup compared to Orca.Indeed, the fine-grained scheduling and interleaving of the requests like in Orca makes memory management more challenging, making the techniques proposed in vLLM even more crucial. Memory optimizations.The widening gap between the compute capability and memory capacity of accelerators has caused memory to become a bottleneck for both training and inference.Swapping [23,42,55], recomputation [7,24] and their combination [40] have been utilized to reduce the peak memory of training.Notably, FlexGen [46] studies how to swap weights and token states for LLM inference with limited GPU memory, but it does not target the online serving settings.OLLA [48] optimizes the lifetime and location of tensors to reduce fragmentation, but it does not do finegrained block-level management or online serving.FlashAttention [13] applies tiling and kernel optimizations to reduce the peak memory of attention computation and reduce I/O costs.This paper introduces a new idea of block-level memory management in the context of online serving.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "fb074974-0e22-53d8-9f78-98b3d0f0807b",
+      "score": 19.980747,
+      "chunk_id": "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+      "document_id": "2309.06180",
+      "section_title": "Memory Challenges in LLM Serving",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 672,
+      "overlap_prev_tokens": 0,
+      "text": "Although fine-grained batching reduces the waste of computing and enables requests to be batched in a more flexible way, the number of requests that can be batched together is still constrained by GPU memory capacity, particularly the space allocated to store the KV cache.In other words, the serving system's throughput is memory-bound.Overcoming this memory-bound requires addressing the following challenges in the memory management: Large KV cache.The KV Cache size grows quickly with the number of requests.As an example, for the 13B parameter OPT model [62], the KV cache of a single token demands 800 KB of space, calculated as 2 (key and value vectors) × 5120 (hidden state size) × 40 (number of layers) × 2 (bytes per FP16).Since OPT can generate sequences up to 2048 tokens, the memory required to store the KV cache of one request can be as much as 1.6 GB.Concurrent GPUs have memory capacities in the tens of GBs.Even if all available memory was allocated to KV cache, only a few tens of requests could be accommodated.Moreover, inefficient memory management can further decrease the batch size, as shown in Fig. 2. Additionally, given the current trends, the GPU's computation speed grows faster than the memory capacity [17].For example, from NVIDIA A100 to H100, The FLOPS increases by more than 2x, but the GPU memory stays at 80GB maximum.Therefore, we believe the memory will become an increasingly significant bottleneck. Complex decoding algorithms.LLM services offer a range of decoding algorithms for users to select from, each with varying implications for memory management complexity.For example, when users request multiple random samples from a single input prompt, a typical use case in program suggestion [18], the KV cache of the prompt part, which accounts for 12% of the total KV cache memory in our experiment ( §6.3), can be shared to minimize memory usage.On the other hand, the KV cache during the autoregressive generation phase should remain unshared due to the different sample results and their dependence on context and position.The extent of KV cache sharing depends on the specific decoding algorithm employed.In more sophisticated algorithms like beam search [49], different request beams can share larger portions (up to 55% memory saving, see §6.3) of their KV cache, and the sharing pattern evolves as the decoding process advances. Scheduling for unknown input & output lengths.The requests to an LLM service exhibit variability in their input and output lengths.This requires the memory management system to accommodate a wide range of prompt lengths.In addition, as the output length of a request grows at decoding, the memory required for its KV cache also expands and may exhaust available memory for incoming requests or ongoing generation for existing prompts.The system needs to make scheduling decisions, such as deleting or swapping out the KV cache of some requests from GPU memory.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11437908496732026,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "93fc73c1-75eb-5991-ab2b-23c44b20195e",
+      "score": 19.087278,
+      "chunk_id": "2309.06180::s007::memory-management-in-existing-systems::c000",
+      "document_id": "2309.06180",
+      "section_title": "Memory Management in Existing Systems",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 403,
+      "overlap_prev_tokens": 0,
+      "text": "Since most operators in current deep learning frameworks [33,39] require tensors to be stored in contiguous memory, previous LLM serving systems [31,60] also store the KV cache of one request as a contiguous tensor across the different positions.Due to the unpredictable output lengths from the LLM, they statically allocate a chunk of memory for a request based on the request's maximum possible sequence length, irrespective of the actual input or eventual output length of the request.Fig. 3 illustrates two requests: request A with 2048 maximum possible sequence length and request B with a maximum of 512.The chunk pre-allocation scheme in existing systems has three primary sources of memory wastes: reserved slots for future tokens, internal fragmentation due to over-provisioning for potential maximum sequence lengths, and external fragmentation from the memory allocator like the buddy allocator.The external fragmentation will never be used for generated tokens, which is known before serving a request.Internal fragmentation also remains unused, but this is only realized after a request has finished sampling.They are both pure memory waste.Although the reserved memory is eventually used, reserving this space for the entire request's duration, especially when the reserved space is large, occupies the space that could otherwise be used to process other requests.We visualize the average percentage of memory wastes in our experiments in Fig. 2, revealing that the actual effective memory in previous systems can be as low as 20.4%.Although compaction [54] has been proposed as a potential solution to fragmentation, performing compaction in a performance-sensitive LLM serving system is impractical due to the massive KV cache.Even with compaction, the pre-allocated chunk space for each request prevents memory sharing specific to decoding algorithms in existing memory management systems.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10818713450292397,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "d290efbd-1a0d-548d-a2c8-3da0b97b9de1",
+      "score": 20.659569,
+      "chunk_id": "2309.06180::s030::conclusion::c000",
+      "document_id": "2309.06180",
+      "section_title": "Conclusion",
+      "section_index": 30,
+      "chunk_index": 0,
+      "token_count": 131,
+      "overlap_prev_tokens": 0,
+      "text": "This paper proposes PagedAttention, a new attention algorithm that allows attention keys and values to be stored in non-contiguous paged memory, and presents vLLM, a high-throughput LLM serving system with efficient memory management enabled by PagedAttention.Inspired by operating systems, we demonstrate how established techniques, such as virtual memory and copy-on-write, can be adapted to efficiently manage KV cache and handle various decoding algorithms in LLM serving.Our experiments show that vLLM achieves 2-4× throughput improvements over the state-of-the-art systems.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10795454545454546,
+      "rank": 4,
+      "gold_match": true
+    },
+    {
+      "id": "68520bb7-7729-5e3a-8e66-14257bc6228b",
+      "score": 18.641039,
+      "chunk_id": "2309.06180::s020::basic-sampling::c000",
+      "document_id": "2309.06180",
+      "section_title": "Basic Sampling",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 479,
+      "overlap_prev_tokens": 0,
+      "text": "We evaluate the performance of vLLM with basic sampling (one sample per request) on three models and two datasets.The first row of Fig. 12 shows the results on the ShareGPT dataset.The curves illustrate that as the request rate increases, the latency initially increases at a gradual pace but then suddenly explodes.This can be attributed to the fact that when the request rate surpasses the capacity of the serving system, the queue length continues to grow infinitely and so does the latency of the requests.On the ShareGPT dataset, vLLM can sustain 1.7×-2.7×higher request rates compared to Orca (Oracle) and 2.7×-8× compared to Orca (Max), while maintaining similar latencies.This is because vLLM's PagedAttention can efficiently manage the memory usage and thus enable batching more requests than Orca.For example, as shown in Fig. 13a, for OPT-13B vLLM processes 2.2× more requests at the same time than Orca (Oracle) and 4.3× more requests than Orca (Max).Compared to FasterTransformer, vLLM can sustain up to 22× higher request rates, as FasterTransformer does not utilize a fine-grained scheduling mechanism and inefficiently manages the memory like Orca (Max). The second row of Fig. 12 and Fig. 13b shows the results on the Alpaca dataset, which follows a similar trend to the ShareGPT dataset.One exception is Fig. 12 (f), where vLLM's advantage over Orca (Oracle) and Orca (Pow2) is less pronounced.This is because the model and server configuration for OPT-175B (Table 1) allows for large GPU memory space available to store KV cache, while the Alpaca dataset has short sequences.In this setup, Orca (Oracle) and Orca (Pow2) can also batch a large number of requests despite the inefficiencies in their memory management.As a result, the performance of the systems becomes compute-bound rather than memory-bound.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08333333333333334,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s001::introduction::c000",
+      "score": 0.5047734,
+      "document_id": "2309.06180",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2309.06180::s028::discussion::c000",
+      "score": 0.48481375,
+      "document_id": "2309.06180",
+      "section_title": "Discussion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s010::kv-cache-manager::c000",
+      "score": 0.4776036,
+      "document_id": "2309.06180",
+      "section_title": "KV Cache Manager",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s000::abstract::c000",
+      "score": 0.47278792,
+      "document_id": "2309.06180",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 9,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2309.06180::s005::batching-techniques-for-llms::c000",
+      "score": 0.46825907,
+      "document_id": "2309.06180",
+      "section_title": "Batching Techniques for LLMs",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s013::scheduling-and-preemption::c000",
+      "score": 0.46267253,
+      "document_id": "2309.06180",
+      "section_title": "Scheduling and Preemption",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s008::fast-k-selection-on-the-gpu::c000",
+      "score": 0.4614504,
+      "document_id": "1702.08734",
+      "section_title": "FAST K-SELECTION ON THE GPU",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+      "score": 0.45935598,
+      "document_id": "2305.05176",
+      "section_title": "How to Use LLMs Affordably and Accurately",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2309.06180::s002::background::c000",
+      "score": 0.45913345,
+      "document_id": "2309.06180",
+      "section_title": "Background",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s019::experimental-setup::c000",
+      "score": 0.45714077,
+      "document_id": "2309.06180",
+      "section_title": "Experimental Setup",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s016::multi-gpu-parallelism::c000",
+      "score": 0.4465536,
+      "document_id": "1702.08734",
+      "section_title": "Multi-GPU parallelism",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1603.09320::s010::memory-cost::c000",
+      "score": 0.4446063,
+      "document_id": "1603.09320",
+      "section_title": "Memory cost",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s027::comparing-recomputation-and-swapping::c000",
+      "score": 0.4418496,
+      "document_id": "2309.06180",
+      "section_title": "Comparing Recomputation and Swapping",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s021::parallel-sampling-and-beam-search::c000",
+      "score": 0.43737876,
+      "document_id": "2309.06180",
+      "section_title": "Parallel Sampling and Beam Search",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s008::method::c000",
+      "score": 0.43595776,
+      "document_id": "2309.06180",
+      "section_title": "Method",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 20,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+      "2309.06180::s000::abstract::c000",
+      "2309.06180::s001::introduction::c000",
+      "2309.06180::s030::conclusion::c000"
+    ],
+    "relevant_count": 4,
+    "retrieved_count": 20,
+    "precision": 0.2,
+    "recall": 0.6666666666666666,
+    "f1": 0.30769230769230765,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.25,
+    "dcg": 1.35056327588259
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.2,
+    "chunk_recall_at_30": 0.6666666666666666,
+    "mrr_at_30": 0.25,
+    "dcg_at_30": 1.35056327588259,
+    "chunk_f1_at_30": 0.30769230769230765
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "ea99fe7efd264fbb716826a5569cf829353d2bb068e0b85e9d89be36166ad265",
+  "checkpoint_status": "complete"
+}

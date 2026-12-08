@@ -1,0 +1,606 @@
+{
+  "query_identifier": "cross_278",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_278 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Evaluating candidate thoughts versus critiquing retrieved passages with learned tokens.",
+  "gold_chunk_ids": [
+    "2305.10601::s004::thought-generator::c000",
+    "2305.10601::s006::game-of-24::c000",
+    "2305.10601::s008::creative-writing::c000",
+    "2310.11511::s004::self-rag-learning-to-retrieve-generate-and-critique::c000",
+    "2310.11511::s005::problem-formalization-and-overview::c000",
+    "2310.11511::s009::training-the-generator-model::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "b6620b1f-67a4-51c4-9c5e-3f3b9f66e44c",
+        "score": 13.305432,
+        "chunk_id": "2310.11511::s005::problem-formalization-and-overview::c000",
+        "document_id": "2310.11511",
+        "section_title": "PROBLEM FORMALIZATION AND OVERVIEW",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 651,
+        "overlap_prev_tokens": 0,
+        "text": "Formally, given input x, we train M to sequentially generate textual outputs y consisting of multiple segments y = [y 1 , . . ., y T ], where y t indicates a sequence of tokens for the t-th segment.foot_2Generated tokens in y t include text from the original vocabulary as well as the reflection tokens (Table 1).Preprint.Type Input Output Definitions Retrieve x / x, y {yes, no, continue} Decides when to retrieve with R ISREL x, d {relevant, irrelevant} d provides useful information to solve x.ISSUP x, d, y {fully supported, partially supported, no support} All of the verification-worthy statement in y is supported by d.ISUSE x, y {5, 4, 3, 2, 1} y is a useful response to x. M gen predicts ISUSE given x, y t ▷ Critique Inference overview.Figure 1 and Algorithm 1 present an overview of SELF-RAG at inference.For every x and preceding generation y <t , the model decodes a retrieval token to evaluate the utility of retrieval.If retrieval is not required, the model predicts the next output segment, as it does in a standard LM.If retrieval is needed, the model generates: a critique token to evaluate the retrieved passage's relevance, the next response segment, and a critique token to evaluate if the information in the response segment is supported by the passage.Finally, a new critique token evaluates the overall utility of the response. 4To generate each segment, SELF-RAG processes multiple passages in parallel and uses its own generated reflection tokens to enforce soft constraints (Section 3.3) or hard control (Algorithm 1) over the generated task output.For instance, in Figure 1 (right), the retrieved passages d 1 is selected at the first time step since d 2 does not provide direct evidence ( ISREL is Irrelevant) and d 3 output is only partially supported while d 1 are fully supported. Training overview.SELF-RAG enables an arbitrary LM to generate text with reflection tokens by unifying them as next token predictions from the expanded model vocabulary (i.e., the original vocabulary plus reflection tokens).Specifically, we train the generator model M on a curated corpus with interleaving passages retrieved by a retriever R and reflection tokens predicted by a critic model C (summarized in Appendix Algorithm 2).We train C to generate reflection tokens for evaluating retrieved passages and the quality of a given task output (Section 3.2.1).Using the critic model, we update the training corpus by inserting reflection tokens into task outputs offline.Subsequently, we train the final generator model (M) using the conventional LM objective (Section 3.2.2) to enable M to generate reflection tokens by itself without relying on the critic at inference time.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "ec19debc-1bc9-5c49-b9c6-bf42883170a9",
+        "score": 13.013872,
+        "chunk_id": "2310.11511::s001::introduction::c000",
+        "document_id": "2310.11511",
+        "section_title": "INTRODUCTION",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1103,
+        "overlap_prev_tokens": 0,
+        "text": "State-of-the-art LLMs continue to struggle with factual errors (Mallen et al., 2023;Min et al., 2023) despite their increased model and data scale (Ouyang et al., 2022).Retrieval-Augmented Generation (RAG) methods (Figure 1 left; Lewis et al. 2020;Guu et al. 2020) augment the input of LLMs with relevant retrieved passages, reducing factual errors in knowledge-intensive tasks (Ram et al., 2023;Asai et al., 2023a).However, these methods may hinder the versatility of LLMs or introduce unnecessary or off-topic passages that lead to low-quality generations (Shi et al., 2023) since they retrieve passages indiscriminately regardless of whether the factual grounding is helpful.Moreover, the output is not guaranteed to be consistent with retrieved relevant passages (Gao et al., 2023) since the models are not explicitly trained to leverage and follow facts from provided passages.This work introduces Self-Reflective Retrieval-augmented Generation (SELF-RAG) to improve an LLM's generation quality, including its factual accuracy without hurting its versatility, via on-demand retrieval and self-reflection.We train an arbitrary LM in an end-to-end manner to learn to reflect on its own generation process given a task input by generating both task output and intermittent special tokens (i.e., reflection tokens).Reflection tokens are categorized into retrieval and critique tokens to indicate the need for retrieval and its generation quality respectively (Figure 1 right).In particular, given an input prompt and preceding generations, SELF-RAG first determines if augmenting the continued generation with retrieved passages would be helpful.If so, it outputs a retrieval token that calls a retriever model on demand (Step 1).Subsequently, SELF-RAG concurrently processes multiple retrieved passages, evaluating their relevance and then generating corresponding task outputs (Step 2).It then generates critique tokens to criticize its own output and choose best one (Step 3) in terms of factuality and overall quality.This process differs from conventional RAG (Figure 1 left), which consistently retrieves a fixed number of documents for generation regardless of the retrieval necessity (e.g., the bottom figure example does not require factual knowledge) and never second visits the generation quality.Moreover, SELF-RAG provides citations for each segment with its self-assessment of whether the output is supported by the passage, leading to easier fact verification.SELF-RAG trains an arbitrary LM to generate text with reflection tokens by unifying them as the next token prediction from the expanded model vocabulary.We train our generator LM on a diverse collection of text interleaved with reflection tokens and retrieved passages.Reflection tokens, inspired by reward models used in reinforcement learning (Ziegler et al., 2019;Ouyang et al., 2022), are inserted offline into the original corpus by a trained critic model.This eliminates the need to host a critic model during training, reducing overhead.The critic model, in part, is supervised on a dataset of input, output, and corresponding reflection tokens collected by prompting a propriety LM (i.e., GPT-4;OpenAI 2023).While we draw inspiration from studies that use control tokens to start and guide text generation (Lu et al., 2022;Keskar et al., 2019), our trained LM uses critique tokens to assess its own predictions after each generated segment as an integral part of the generation output.SELF-RAG further enables a customizable decoding algorithm to satisfy hard or soft constraints, which are defined by reflection token predictions.In particular, our inference-time algorithm enables us to (1) flexibly adjust retrieval frequency for different downstream applications and (2) customize models' behaviors to user preferences by leveraging reflection tokens through segment-level beam search using the weighted linear sum of the reflection token probabilities as segment score. Empirical results on six tasks, including reasoning and long-form generation, demonstrate that SELF-RAG significantly outperforms pre-trained and instruction-tuned LLMs that have more parameters and widely adopted RAG approaches with higher citation accuracy.In particular, SELF-RAG outperforms retrieval-augmented ChatGPT on four tasks, Llama2-chat (Touvron et al., 2023) and Alpaca (Dubois et al., 2023) on all tasks.Our analysis demonstrates the effectiveness of training and inference with reflection tokens for overall performance improvements as well as test-time model customizations (e.g., balancing the trade-off between citation previsions and completeness).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "f054a3d6-bb03-5274-a705-f8759f4bc100",
+        "score": 12.680956,
+        "chunk_id": "2004.04906::s009::selection-of-positive-passages::c000",
+        "document_id": "2004.04906",
+        "section_title": "Selection of positive passages",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 168,
+        "overlap_prev_tokens": 0,
+        "text": "Because only pairs of questions and answers are provided in TREC, WebQuestions and TriviaQAfoot_3 , we use the highest-ranked passage from BM25 that contains the answer as the positive passage.If none of the top 100 retrieved passages has the answer, the question will be discarded.For SQuAD and Natural Questions, since the original passages have been split and processed differently than our pool of candidate passages, we match and replace each gold passage with the corresponding passage in the candidate pool. 7We discard the questions when the matching is failed due to different Wikipedia versions or pre-processing.Table 1 shows the number of questions in training/dev/test sets for all the datasets and the actual questions used for training the retriever.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "37044843-551c-59ff-838e-de06af179700",
+        "score": 11.068331,
+        "chunk_id": "2004.04906::s000::abstract::c000",
+        "document_id": "2004.04906",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 241,
+        "overlap_prev_tokens": 0,
+        "text": "Open-domain question answering relies on efficient passage retrieval to select candidate contexts, where traditional sparse vector space models, such as TF-IDF or BM25, are the de facto method.In this work, we show that retrieval can be practically implemented using dense representations alone, where embeddings are learned from a small number of questions and passages by a simple dualencoder framework.When evaluated on a wide range of open-domain QA datasets, our dense retriever outperforms a strong Lucene-BM25 system greatly by 9%-19% absolute in terms of top-20 passage retrieval accuracy, and helps our end-to-end QA system establish new state-of-the-art on multiple open-domain QA benchmarks. 1 * Equal contribution 1 The code and trained models have been released at https://github.com/facebookresearch/DPR. 2 For instance, the exact match score on SQuAD v1.1 drops from above 80% to less than 40% (Yang et al., 2019a).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "3da4987b-f9fe-57ca-99f7-125eac247356",
+        "score": 10.767463,
+        "chunk_id": "2212.09146::s032::c-1-language-modeling::c000",
+        "document_id": "2212.09146",
+        "section_title": "C.1 Language Modeling",
+        "section_index": 32,
+        "chunk_index": 0,
+        "token_count": 231,
+        "overlap_prev_tokens": 0,
+        "text": "As explained in Section 3, we evaluate the performance of the popular retriever-augmented language models in the language modeling task through the target ranking problem.In this task, the model should assign a higher likelihood to the correct sentence compared to (up to) four alternative similar but incorrect sentences.These candidate sentences are generated by replacing the masking tokens with alternative entities available in the knowledge statements of the data sample.Table 5 depicts the target scoring functions employed by each model for computing the score of each candidate sentence.These alternative target scoring functions are further exemplified in Table 6 for a better understanding.The way models incorporate retrieved statements is explained in Section 2.3.In language modeling setup, the same happens for each model, except for REALM, which LM and QA variants differ.In QA, each statement is assigned a score separately, and the predicted span is the one with the highest retriever and reader score.In LM setup, instead, the score of each alternative target is computed by marginalizing over different retrieved statements, as shown in Table 5.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2310.11511::s010::self-rag-inference::c000",
+        "score": 0.5675588,
+        "document_id": "2310.11511",
+        "section_title": "SELF-RAG INFERENCE"
+      },
+      {
+        "chunk_id": "2310.11511::s005::problem-formalization-and-overview::c000",
+        "score": 0.55989426,
+        "document_id": "2310.11511",
+        "section_title": "PROBLEM FORMALIZATION AND OVERVIEW"
+      },
+      {
+        "chunk_id": "2310.11511::s009::training-the-generator-model::c000",
+        "score": 0.558112,
+        "document_id": "2310.11511",
+        "section_title": "TRAINING THE GENERATOR MODEL"
+      },
+      {
+        "chunk_id": "2305.10601::s004::thought-generator::c000",
+        "score": 0.54029834,
+        "document_id": "2305.10601",
+        "section_title": "Thought generator"
+      },
+      {
+        "chunk_id": "2212.08073::s016::are-critiques-necessary::c000",
+        "score": 0.53231394,
+        "document_id": "2212.08073",
+        "section_title": "Are Critiques Necessary?"
+      },
+      {
+        "chunk_id": "2310.11511::s020::details-of-m-data-creation::c000",
+        "score": 0.52558875,
+        "document_id": "2310.11511",
+        "section_title": "Details of M data creation."
+      },
+      {
+        "chunk_id": "2310.11511::s018::a-self-rag-details::c000",
+        "score": 0.5204481,
+        "document_id": "2310.11511",
+        "section_title": "A SELF-RAG DETAILS"
+      },
+      {
+        "chunk_id": "2310.11511::s022::a-3-self-rag-inference::c000",
+        "score": 0.51792455,
+        "document_id": "2310.11511",
+        "section_title": "A.3 SELF-RAG INFERENCE"
+      },
+      {
+        "chunk_id": "2310.11511::s008::critic-lm::c000",
+        "score": 0.516874,
+        "document_id": "2310.11511",
+        "section_title": "Critic LM"
+      },
+      {
+        "chunk_id": "2310.11511::s026::c-2-human-evaluation-examples::c000",
+        "score": 0.5162859,
+        "document_id": "2310.11511",
+        "section_title": "C.2 HUMAN EVALUATION EXAMPLES"
+      },
+      {
+        "chunk_id": "2212.09146::s032::c-1-language-modeling::c000",
+        "score": 0.51601934,
+        "document_id": "2212.09146",
+        "section_title": "C.1 Language Modeling"
+      },
+      {
+        "chunk_id": "2305.10601::s001::introduction::c000",
+        "score": 0.51314783,
+        "document_id": "2305.10601",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2212.08073::s015::critiqued-revision-direct-revision::c000",
+        "score": 0.50785196,
+        "document_id": "2212.08073",
+        "section_title": "Critiqued Revision Direct Revision"
+      },
+      {
+        "chunk_id": "2305.10601::s003::tree-of-thoughts-deliberate-problem-solving-with-lm::c000",
+        "score": 0.5055373,
+        "document_id": "2305.10601",
+        "section_title": "Tree of Thoughts: Deliberate Problem Solving with LM"
+      },
+      {
+        "chunk_id": "2310.11511::s007::training-the-critic-model::c000",
+        "score": 0.50491136,
+        "document_id": "2310.11511",
+        "section_title": "TRAINING THE CRITIC MODEL"
+      },
+      {
+        "chunk_id": "2212.09146::s016::evaluation-metrics::c000",
+        "score": 0.49631888,
+        "document_id": "2212.09146",
+        "section_title": "Evaluation Metrics"
+      },
+      {
+        "chunk_id": "2309.15217::s003::automated-evaluation-of-text-generation-systems::c000",
+        "score": 0.49504668,
+        "document_id": "2309.15217",
+        "section_title": "Automated evaluation of text generation systems"
+      },
+      {
+        "chunk_id": "2404.16130::s015::criteria-for-evaluating-global-sensemaking::c000",
+        "score": 0.4870766,
+        "document_id": "2404.16130",
+        "section_title": "Criteria for Evaluating Global Sensemaking"
+      },
+      {
+        "chunk_id": "2212.09146::s017::evaluation-and-discussion::c000",
+        "score": 0.48669195,
+        "document_id": "2212.09146",
+        "section_title": "Evaluation and Discussion"
+      },
+      {
+        "chunk_id": "2112.04426::s004::retrieval-enhanced-autoregressive-token-models::c000",
+        "score": 0.4865337,
+        "document_id": "2112.04426",
+        "section_title": "Retrieval-enhanced autoregressive token models"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2310.11511::s005::problem-formalization-and-overview::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.16666666666666666,
+      "f1": 0.1818181818181818,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2305.10601::s004::thought-generator::c000",
+        "2310.11511::s005::problem-formalization-and-overview::c000",
+        "2310.11511::s009::training-the-generator-model::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.5,
+      "f1": 0.23076923076923075,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [
+      "2305.10601::s004::thought-generator::c000",
+      "2310.11511::s005::problem-formalization-and-overview::c000",
+      "2310.11511::s009::training-the-generator-model::c000"
+    ],
+    "golden_missed": [
+      "2305.10601::s006::game-of-24::c000",
+      "2305.10601::s008::creative-writing::c000",
+      "2310.11511::s004::self-rag-learning-to-retrieve-generate-and-critique::c000"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "b6620b1f-67a4-51c4-9c5e-3f3b9f66e44c",
+      "score": 13.305432,
+      "chunk_id": "2310.11511::s005::problem-formalization-and-overview::c000",
+      "document_id": "2310.11511",
+      "section_title": "PROBLEM FORMALIZATION AND OVERVIEW",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 651,
+      "overlap_prev_tokens": 0,
+      "text": "Formally, given input x, we train M to sequentially generate textual outputs y consisting of multiple segments y = [y 1 , . . ., y T ], where y t indicates a sequence of tokens for the t-th segment.foot_2Generated tokens in y t include text from the original vocabulary as well as the reflection tokens (Table 1).Preprint.Type Input Output Definitions Retrieve x / x, y {yes, no, continue} Decides when to retrieve with R ISREL x, d {relevant, irrelevant} d provides useful information to solve x.ISSUP x, d, y {fully supported, partially supported, no support} All of the verification-worthy statement in y is supported by d.ISUSE x, y {5, 4, 3, 2, 1} y is a useful response to x. M gen predicts ISUSE given x, y t ▷ Critique Inference overview.Figure 1 and Algorithm 1 present an overview of SELF-RAG at inference.For every x and preceding generation y <t , the model decodes a retrieval token to evaluate the utility of retrieval.If retrieval is not required, the model predicts the next output segment, as it does in a standard LM.If retrieval is needed, the model generates: a critique token to evaluate the retrieved passage's relevance, the next response segment, and a critique token to evaluate if the information in the response segment is supported by the passage.Finally, a new critique token evaluates the overall utility of the response. 4To generate each segment, SELF-RAG processes multiple passages in parallel and uses its own generated reflection tokens to enforce soft constraints (Section 3.3) or hard control (Algorithm 1) over the generated task output.For instance, in Figure 1 (right), the retrieved passages d 1 is selected at the first time step since d 2 does not provide direct evidence ( ISREL is Irrelevant) and d 3 output is only partially supported while d 1 are fully supported. Training overview.SELF-RAG enables an arbitrary LM to generate text with reflection tokens by unifying them as next token predictions from the expanded model vocabulary (i.e., the original vocabulary plus reflection tokens).Specifically, we train the generator model M on a curated corpus with interleaving passages retrieved by a retriever R and reflection tokens predicted by a critic model C (summarized in Appendix Algorithm 2).We train C to generate reflection tokens for evaluating retrieved passages and the quality of a given task output (Section 3.2.1).Using the critic model, we update the training corpus by inserting reflection tokens into task outputs offline.Subsequently, we train the final generator model (M) using the conventional LM objective (Section 3.2.2) to enable M to generate reflection tokens by itself without relying on the critic at inference time.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "3da4987b-f9fe-57ca-99f7-125eac247356",
+      "score": 10.767463,
+      "chunk_id": "2212.09146::s032::c-1-language-modeling::c000",
+      "document_id": "2212.09146",
+      "section_title": "C.1 Language Modeling",
+      "section_index": 32,
+      "chunk_index": 0,
+      "token_count": 231,
+      "overlap_prev_tokens": 0,
+      "text": "As explained in Section 3, we evaluate the performance of the popular retriever-augmented language models in the language modeling task through the target ranking problem.In this task, the model should assign a higher likelihood to the correct sentence compared to (up to) four alternative similar but incorrect sentences.These candidate sentences are generated by replacing the masking tokens with alternative entities available in the knowledge statements of the data sample.Table 5 depicts the target scoring functions employed by each model for computing the score of each candidate sentence.These alternative target scoring functions are further exemplified in Table 6 for a better understanding.The way models incorporate retrieved statements is explained in Section 2.3.In language modeling setup, the same happens for each model, except for REALM, which LM and QA variants differ.In QA, each statement is assigned a score separately, and the predicted span is the one with the highest retriever and reader score.In LM setup, instead, the score of each alternative target is computed by marginalizing over different retrieved statements, as shown in Table 5.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08846153846153847,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s010::self-rag-inference::c000",
+      "score": 0.5675588,
+      "document_id": "2310.11511",
+      "section_title": "SELF-RAG INFERENCE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "ec19debc-1bc9-5c49-b9c6-bf42883170a9",
+      "score": 13.013872,
+      "chunk_id": "2310.11511::s001::introduction::c000",
+      "document_id": "2310.11511",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1103,
+      "overlap_prev_tokens": 0,
+      "text": "State-of-the-art LLMs continue to struggle with factual errors (Mallen et al., 2023;Min et al., 2023) despite their increased model and data scale (Ouyang et al., 2022).Retrieval-Augmented Generation (RAG) methods (Figure 1 left; Lewis et al. 2020;Guu et al. 2020) augment the input of LLMs with relevant retrieved passages, reducing factual errors in knowledge-intensive tasks (Ram et al., 2023;Asai et al., 2023a).However, these methods may hinder the versatility of LLMs or introduce unnecessary or off-topic passages that lead to low-quality generations (Shi et al., 2023) since they retrieve passages indiscriminately regardless of whether the factual grounding is helpful.Moreover, the output is not guaranteed to be consistent with retrieved relevant passages (Gao et al., 2023) since the models are not explicitly trained to leverage and follow facts from provided passages.This work introduces Self-Reflective Retrieval-augmented Generation (SELF-RAG) to improve an LLM's generation quality, including its factual accuracy without hurting its versatility, via on-demand retrieval and self-reflection.We train an arbitrary LM in an end-to-end manner to learn to reflect on its own generation process given a task input by generating both task output and intermittent special tokens (i.e., reflection tokens).Reflection tokens are categorized into retrieval and critique tokens to indicate the need for retrieval and its generation quality respectively (Figure 1 right).In particular, given an input prompt and preceding generations, SELF-RAG first determines if augmenting the continued generation with retrieved passages would be helpful.If so, it outputs a retrieval token that calls a retriever model on demand (Step 1).Subsequently, SELF-RAG concurrently processes multiple retrieved passages, evaluating their relevance and then generating corresponding task outputs (Step 2).It then generates critique tokens to criticize its own output and choose best one (Step 3) in terms of factuality and overall quality.This process differs from conventional RAG (Figure 1 left), which consistently retrieves a fixed number of documents for generation regardless of the retrieval necessity (e.g., the bottom figure example does not require factual knowledge) and never second visits the generation quality.Moreover, SELF-RAG provides citations for each segment with its self-assessment of whether the output is supported by the passage, leading to easier fact verification.SELF-RAG trains an arbitrary LM to generate text with reflection tokens by unifying them as the next token prediction from the expanded model vocabulary.We train our generator LM on a diverse collection of text interleaved with reflection tokens and retrieved passages.Reflection tokens, inspired by reward models used in reinforcement learning (Ziegler et al., 2019;Ouyang et al., 2022), are inserted offline into the original corpus by a trained critic model.This eliminates the need to host a critic model during training, reducing overhead.The critic model, in part, is supervised on a dataset of input, output, and corresponding reflection tokens collected by prompting a propriety LM (i.e., GPT-4;OpenAI 2023).While we draw inspiration from studies that use control tokens to start and guide text generation (Lu et al., 2022;Keskar et al., 2019), our trained LM uses critique tokens to assess its own predictions after each generated segment as an integral part of the generation output.SELF-RAG further enables a customizable decoding algorithm to satisfy hard or soft constraints, which are defined by reflection token predictions.In particular, our inference-time algorithm enables us to (1) flexibly adjust retrieval frequency for different downstream applications and (2) customize models' behaviors to user preferences by leveraging reflection tokens through segment-level beam search using the weighted linear sum of the reflection token probabilities as segment score. Empirical results on six tasks, including reasoning and long-form generation, demonstrate that SELF-RAG significantly outperforms pre-trained and instruction-tuned LLMs that have more parameters and widely adopted RAG approaches with higher citation accuracy.In particular, SELF-RAG outperforms retrieval-augmented ChatGPT on four tasks, Llama2-chat (Touvron et al., 2023) and Alpaca (Dubois et al., 2023) on all tasks.Our analysis demonstrates the effectiveness of training and inference with reflection tokens for overall performance improvements as well as test-time model customizations (e.g., balancing the trade-off between citation previsions and completeness).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "f054a3d6-bb03-5274-a705-f8759f4bc100",
+      "score": 12.680956,
+      "chunk_id": "2004.04906::s009::selection-of-positive-passages::c000",
+      "document_id": "2004.04906",
+      "section_title": "Selection of positive passages",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 168,
+      "overlap_prev_tokens": 0,
+      "text": "Because only pairs of questions and answers are provided in TREC, WebQuestions and TriviaQAfoot_3 , we use the highest-ranked passage from BM25 that contains the answer as the positive passage.If none of the top 100 retrieved passages has the answer, the question will be discarded.For SQuAD and Natural Questions, since the original passages have been split and processed differently than our pool of candidate passages, we match and replace each gold passage with the corresponding passage in the candidate pool. 7We discard the questions when the matching is failed due to different Wikipedia versions or pre-processing.Table 1 shows the number of questions in training/dev/test sets for all the datasets and the actual questions used for training the retriever.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s009::training-the-generator-model::c000",
+      "score": 0.558112,
+      "document_id": "2310.11511",
+      "section_title": "TRAINING THE GENERATOR MODEL",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "id": "37044843-551c-59ff-838e-de06af179700",
+      "score": 11.068331,
+      "chunk_id": "2004.04906::s000::abstract::c000",
+      "document_id": "2004.04906",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 241,
+      "overlap_prev_tokens": 0,
+      "text": "Open-domain question answering relies on efficient passage retrieval to select candidate contexts, where traditional sparse vector space models, such as TF-IDF or BM25, are the de facto method.In this work, we show that retrieval can be practically implemented using dense representations alone, where embeddings are learned from a small number of questions and passages by a simple dualencoder framework.When evaluated on a wide range of open-domain QA datasets, our dense retriever outperforms a strong Lucene-BM25 system greatly by 9%-19% absolute in terms of top-20 passage retrieval accuracy, and helps our end-to-end QA system establish new state-of-the-art on multiple open-domain QA benchmarks. 1 * Equal contribution 1 The code and trained models have been released at https://github.com/facebookresearch/DPR. 2 For instance, the exact match score on SQuAD v1.1 drops from above 80% to less than 40% (Yang et al., 2019a).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.10601::s004::thought-generator::c000",
+      "score": 0.54029834,
+      "document_id": "2305.10601",
+      "section_title": "Thought generator",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2212.08073::s016::are-critiques-necessary::c000",
+      "score": 0.53231394,
+      "document_id": "2212.08073",
+      "section_title": "Are Critiques Necessary?",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s020::details-of-m-data-creation::c000",
+      "score": 0.52558875,
+      "document_id": "2310.11511",
+      "section_title": "Details of M data creation.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s018::a-self-rag-details::c000",
+      "score": 0.5204481,
+      "document_id": "2310.11511",
+      "section_title": "A SELF-RAG DETAILS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s022::a-3-self-rag-inference::c000",
+      "score": 0.51792455,
+      "document_id": "2310.11511",
+      "section_title": "A.3 SELF-RAG INFERENCE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s008::critic-lm::c000",
+      "score": 0.516874,
+      "document_id": "2310.11511",
+      "section_title": "Critic LM",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s026::c-2-human-evaluation-examples::c000",
+      "score": 0.5162859,
+      "document_id": "2310.11511",
+      "section_title": "C.2 HUMAN EVALUATION EXAMPLES",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.10601::s001::introduction::c000",
+      "score": 0.51314783,
+      "document_id": "2305.10601",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.08073::s015::critiqued-revision-direct-revision::c000",
+      "score": 0.50785196,
+      "document_id": "2212.08073",
+      "section_title": "Critiqued Revision Direct Revision",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.10601::s003::tree-of-thoughts-deliberate-problem-solving-with-lm::c000",
+      "score": 0.5055373,
+      "document_id": "2305.10601",
+      "section_title": "Tree of Thoughts: Deliberate Problem Solving with LM",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s007::training-the-critic-model::c000",
+      "score": 0.50491136,
+      "document_id": "2310.11511",
+      "section_title": "TRAINING THE CRITIC MODEL",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s016::evaluation-metrics::c000",
+      "score": 0.49631888,
+      "document_id": "2212.09146",
+      "section_title": "Evaluation Metrics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.15217::s003::automated-evaluation-of-text-generation-systems::c000",
+      "score": 0.49504668,
+      "document_id": "2309.15217",
+      "section_title": "Automated evaluation of text generation systems",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s015::criteria-for-evaluating-global-sensemaking::c000",
+      "score": 0.4870766,
+      "document_id": "2404.16130",
+      "section_title": "Criteria for Evaluating Global Sensemaking",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s017::evaluation-and-discussion::c000",
+      "score": 0.48669195,
+      "document_id": "2212.09146",
+      "section_title": "Evaluation and Discussion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s004::retrieval-enhanced-autoregressive-token-models::c000",
+      "score": 0.4865337,
+      "document_id": "2112.04426",
+      "section_title": "Retrieval-enhanced autoregressive token models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2305.10601::s004::thought-generator::c000",
+      "2310.11511::s005::problem-formalization-and-overview::c000",
+      "2310.11511::s009::training-the-generator-model::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 23,
+    "precision": 0.13043478260869565,
+    "recall": 0.5,
+    "f1": 0.20689655172413793,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.671672063893751
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.13043478260869565,
+    "chunk_recall_at_30": 0.5,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.671672063893751,
+    "chunk_f1_at_30": 0.20689655172413793
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "6a1e74e60c93eccdcae7858bcd8fc0d8cf97287b727f17e3e0d3de9f590379cd",
+  "checkpoint_status": "complete"
+}

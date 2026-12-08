@@ -1,0 +1,587 @@
+{
+  "query_identifier": "cross_006",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_006 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Two methods make RAG robust to poor retrieval: one has the generator itself emit critique tokens, another uses a separate evaluator with web-search fallback. How do the mechanisms differ?",
+  "gold_chunk_ids": [
+    "2310.11511::s001::introduction::c000",
+    "2310.11511::s004::self-rag-learning-to-retrieve-generate-and-critique::c000",
+    "2401.15884::s007::retrieval-evaluator::c000",
+    "2401.15884::s008::action-trigger::c000",
+    "2401.15884::s010::web-search::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "007755a1-168f-50e6-9460-eac5b2ce9327",
+        "score": 25.499706,
+        "chunk_id": "2401.15884::s020::conclusion-limitation::c000",
+        "document_id": "2401.15884",
+        "section_title": "Conclusion & Limitation",
+        "section_index": 20,
+        "chunk_index": 0,
+        "token_count": 214,
+        "overlap_prev_tokens": 0,
+        "text": "This paper studies the problem where RAG-based approaches are challenged if retrieval goes wrong, thereby exposing inaccurate and misleading knowledge to generative LMs.Corrective Retrieval Augmented Generation is proposed to improve the robustness of generation.Essentially, a lightweight retrieval evaluator is to estimate and trigger three knowledge retrieval actions discriminately.With the further leverage of web search and optimized knowledge utilization, CRAG has significantly improved the ability of automatic self-correction and efficient utilization of retrieved documents. Experiments extensively demonstrate its adaptability to RAG-based approaches as well as generalizability across short-and long-form generation tasks.While we primarily proposed to improve the RAG framework from a corrective perspective and CRAG can be seamlessly coupled with various RAG-based approaches, fine-tuning an external retrieval evaluator is inevitable.How to eliminate this external evaluator and equip LLMs with better retrieval evaluation capabilities will be our future work.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "7ed956d6-1f61-5fcb-9636-62aa1981d1fd",
+        "score": 25.0478,
+        "chunk_id": "2310.11511::s009::training-the-generator-model::c000",
+        "document_id": "2310.11511",
+        "section_title": "TRAINING THE GENERATOR MODEL",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 564,
+        "overlap_prev_tokens": 0,
+        "text": "Data collection for generator.Given an input-output pair (x, y), we augment the original output y using the retrieval and critic models to create supervised data that precisely mimics the SELF-RAG inference-time process (Section 3.1).For each segment y t ∈ y, we run C to assess whether additional passages could help to enhance generation.If retrieval is required, the retrieval special token Retrieve =Yes is added, and R retrieves the top K passages, D. For each passage, C further evaluates whether the passage is relevant and predicts ISREL .If a passage is relevant, C further evaluates whether the passage supports the model generation and predicts ISSUP .Critique tokens ISREL and ISSUP are appended after the retrieved passage or generations.At the end of the output, y (or y T ), C predicts the overall utility token ISUSE , and an augmented output with reflection tokens and the original input pair is added to D gen .See the example training data in Figure 2. Generator learning.We train the generator model M by training on the curated corpus augmented with reflection tokens D gen using the standard next token objective: max M E (x,y,r)∼Dgen log p M (y, r|x). (2) Unlike C training (Eq.1), M learns to predict the target output as well as the reflection tokens.During training, we mask out the retrieved text chunks (surrounded by <p> and </p> in Figure 2) for loss calculation and expand the original vocabulary V with a set of reflection tokens { Critique , Retrieve }. Connections to prior work on learning with critique.Recent work incorporates additional critique (feedback) during training, e.g., RLHF (Ouyang et al. 2022) via PPO.While PPO relies on Preprint.separate reward models during training, we compute critique offline and directly insert them into the training corpus, where the generator LM is trained with a standard LM objective.This significantly reduces training costs compared to PPO.Our work also relates to prior work that incorporates special tokens to control generation (Keskar et al., 2019;Lu et al., 2022;Korbak et al., 2023).Our SELF-RAG learns to generate special tokens to evaluate its own prediction after each generated segment, enabling the use of a soft re-ranking mechanism or hard constraints at inference (discussed next).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "b6620b1f-67a4-51c4-9c5e-3f3b9f66e44c",
+        "score": 24.92366,
+        "chunk_id": "2310.11511::s005::problem-formalization-and-overview::c000",
+        "document_id": "2310.11511",
+        "section_title": "PROBLEM FORMALIZATION AND OVERVIEW",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 651,
+        "overlap_prev_tokens": 0,
+        "text": "Formally, given input x, we train M to sequentially generate textual outputs y consisting of multiple segments y = [y 1 , . . ., y T ], where y t indicates a sequence of tokens for the t-th segment.foot_2Generated tokens in y t include text from the original vocabulary as well as the reflection tokens (Table 1).Preprint.Type Input Output Definitions Retrieve x / x, y {yes, no, continue} Decides when to retrieve with R ISREL x, d {relevant, irrelevant} d provides useful information to solve x.ISSUP x, d, y {fully supported, partially supported, no support} All of the verification-worthy statement in y is supported by d.ISUSE x, y {5, 4, 3, 2, 1} y is a useful response to x. M gen predicts ISUSE given x, y t ▷ Critique Inference overview.Figure 1 and Algorithm 1 present an overview of SELF-RAG at inference.For every x and preceding generation y <t , the model decodes a retrieval token to evaluate the utility of retrieval.If retrieval is not required, the model predicts the next output segment, as it does in a standard LM.If retrieval is needed, the model generates: a critique token to evaluate the retrieved passage's relevance, the next response segment, and a critique token to evaluate if the information in the response segment is supported by the passage.Finally, a new critique token evaluates the overall utility of the response. 4To generate each segment, SELF-RAG processes multiple passages in parallel and uses its own generated reflection tokens to enforce soft constraints (Section 3.3) or hard control (Algorithm 1) over the generated task output.For instance, in Figure 1 (right), the retrieved passages d 1 is selected at the first time step since d 2 does not provide direct evidence ( ISREL is Irrelevant) and d 3 output is only partially supported while d 1 are fully supported. Training overview.SELF-RAG enables an arbitrary LM to generate text with reflection tokens by unifying them as next token predictions from the expanded model vocabulary (i.e., the original vocabulary plus reflection tokens).Specifically, we train the generator model M on a curated corpus with interleaving passages retrieved by a retriever R and reflection tokens predicted by a critic model C (summarized in Appendix Algorithm 2).We train C to generate reflection tokens for evaluating retrieved passages and the quality of a given task output (Section 3.2.1).Using the critic model, we update the training corpus by inserting reflection tokens into task outputs offline.Subsequently, we train the final generator model (M) using the conventional LM objective (Section 3.2.2) to enable M to generate reflection tokens by itself without relying on the critic at inference time.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "a0b0e478-3cc5-5b3a-82a1-fe782267e2b9",
+        "score": 24.814108,
+        "chunk_id": "2312.10997::s019::c-adaptive-retrieval::c000",
+        "document_id": "2312.10997",
+        "section_title": "C. Adaptive Retrieval",
+        "section_index": 19,
+        "chunk_index": 0,
+        "token_count": 503,
+        "overlap_prev_tokens": 0,
+        "text": "Adaptive retrieval methods, exemplified by Flare [24] and Self-RAG [25], refine the RAG framework by enabling LLMs to actively determine the optimal moments and content for retrieval, thus enhancing the efficiency and relevance of the information sourced. These methods are part of a broader trend wherein LLMs employ active judgment in their operations, as seen in model agents like AutoGPT, Toolformer, and Graph-Toolformer [107]- [109].Graph-Toolformer, for instance, divides its retrieval process into distinct steps where LLMs proactively use retrievers, apply Self-Ask techniques, and employ few-shot prompts to initiate search queries.This proactive stance allows LLMs to decide when to search for necessary information, akin to how an agent utilizes tools. WebGPT [110] integrates a reinforcement learning framework to train the GPT-3 model in autonomously using a search engine during text generation.It navigates this process using special tokens that facilitate actions such as search engine queries, browsing results, and citing references, thereby expanding GPT-3's capabilities through the use of external search engines.Flare automates timing retrieval by monitoring the confidence of the generation process, as indicated by the probability of generated terms [24].When the probability falls below a certain threshold would activates the retrieval system to collect relevant information, thus optimizing the retrieval cycle.Self-RAG [25] introduces \"reflection tokens\" that allow the model to introspect its outputs.These tokens come in two varieties: \"retrieve\" and \"critic\".The model autonomously decides when to activate retrieval, or alternatively, a predefined threshold may trigger the process.During retrieval, the generator conducts a fragment-level beam search across multiple paragraphs to derive the most coherent sequence.Critic scores are used to update the subdivision scores, with the flexibility to adjust these weights during inference, tailoring the model's behavior.Self-RAG's design obviates the need for additional classifiers or reliance on Natural Language Inference (NLI) models, thus streamlining the decision-making process for when to engage retrieval mechanisms and improving the model's autonomous judgment capabilities in generating accurate responses.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "a77583e5-f0e8-525a-9e52-f5b3fdb3e262",
+        "score": 24.35102,
+        "chunk_id": "2310.11511::s003::concurrent-rag-work::c000",
+        "document_id": "2310.11511",
+        "section_title": "Concurrent RAG work.",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 685,
+        "overlap_prev_tokens": 0,
+        "text": "A few concurrent worksfoot_1 on RAG propose new training or prompting strategies to improve widely-adopted RAG approaches.Lin et al. (2023) fine-tune both the retriever and LM on instruction-tuning datasets in two steps.While we also train our model on diverse instruction-following datasets, SELF-RAG enables retrieval on demand and selection of the best possible model output via fine-grained self-reflection, making it widely applicable and more robust and controllable.Yoran et al. (2023) use a natural language inference model and Xu et al. (2023) use a summarization model to filter out or compress retrieved passages before using them to prompt the LM to generate the output.SELF-RAG processes passages in parallel and filters out irrelevant ones through self-reflection, without relying on external models at inference.Moreover, our self-reflection mechanism also evaluates other aspects of the model output quality including factuality.LATS (Zhou et al., 2023) prompt off-the-shelf LMs to search for relevant information for question answering tasks and to generate with tree search, guided by LM-generated value scores.While their value function simply indicates an overall score of each generation, SELF-RAG trains to an arbitrary LM to learn to generate fine-grained self-reflection and customizable inference. Training and generating with critics.Training LLMs with reinforcement learning (e.g., Proximal Policy Optimization or PPO; Schulman et al. 2017) from human feedback (RLHF) has proven effective in aligning LLMs with human preferences (Ouyang et al., 2022).Wu et al. (2023) introduce fine-grained RLHF with multiple reward models.Though our work also studies fine-grained critique on retrieval and generation, we train our target LM on task examples augmented with reflection tokens from a critic model offline, with a far lower training cost compared to RLHF.In addition, reflection tokens in SELF-RAG enable controllable generation at inference, while RLHF focuses on human preference alignment during training.Other works use general control tokens to guide LM generation (Lu et al., 2022;Korbak et al., 2023), while SELF-RAG uses reflection tokens to decide the need for retrieval and to self-evaluate generation quality.Xie et al. (2023) propose a self-evaluationguided decoding framework, but they focus only on reasoning tasks with one evaluation dimension (reasoning path consistency) and without retrieval.Recent work on LLM refinement (Dhuliawala et al., 2023;Madaan et al., 2023;Paul et al., 2023) prompts a model to generate task output, natural language feedback and refined task output iteratively, but at the cost of inference efficiency.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2401.15884::s020::conclusion-limitation::c000",
+        "score": 0.74755764,
+        "document_id": "2401.15884",
+        "section_title": "Conclusion & Limitation"
+      },
+      {
+        "chunk_id": "2401.15884::s017::robustness-to-retrieval-performance::c000",
+        "score": 0.7350298,
+        "document_id": "2401.15884",
+        "section_title": "Robustness to Retrieval Performance"
+      },
+      {
+        "chunk_id": "2401.15884::s000::abstract::c000",
+        "score": 0.72870064,
+        "document_id": "2401.15884",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2408.08067::s003::evaluation-of-rag::c000",
+        "score": 0.7260593,
+        "document_id": "2408.08067",
+        "section_title": "Evaluation of RAG"
+      },
+      {
+        "chunk_id": "2401.15884::s006::overview-of-model-inference::c000",
+        "score": 0.7206794,
+        "document_id": "2401.15884",
+        "section_title": "Overview of Model Inference"
+      },
+      {
+        "chunk_id": "2405.07437::s001::introduction::c000",
+        "score": 0.7199905,
+        "document_id": "2405.07437",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2401.15884::s003::generator::c000",
+        "score": 0.71805394,
+        "document_id": "2401.15884",
+        "section_title": "Generator"
+      },
+      {
+        "chunk_id": "2310.11511::s009::training-the-generator-model::c000",
+        "score": 0.70216453,
+        "document_id": "2310.11511",
+        "section_title": "TRAINING THE GENERATOR MODEL"
+      },
+      {
+        "chunk_id": "2312.10997::s023::c-evaluation-aspects::c000",
+        "score": 0.6995659,
+        "document_id": "2312.10997",
+        "section_title": "C. Evaluation Aspects"
+      },
+      {
+        "chunk_id": "2408.08067::s001::introduction::c000",
+        "score": 0.696864,
+        "document_id": "2408.08067",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2408.08067::s004::ragchecker-framework::c000",
+        "score": 0.6913004,
+        "document_id": "2408.08067",
+        "section_title": "RAGCHECKER Framework"
+      },
+      {
+        "chunk_id": "2310.11511::s002::related-work::c000",
+        "score": 0.6912887,
+        "document_id": "2310.11511",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "2408.08067::s000::abstract::c000",
+        "score": 0.6891575,
+        "document_id": "2408.08067",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2312.10997::s022::b-evaluation-target::c000",
+        "score": 0.68858266,
+        "document_id": "2312.10997",
+        "section_title": "B. Evaluation Target"
+      },
+      {
+        "chunk_id": "2404.10981::s014::retrieval-strategy::c001",
+        "score": 0.6868818,
+        "document_id": "2404.10981",
+        "section_title": "Retrieval Strategy"
+      },
+      {
+        "chunk_id": "2408.08067::s007::ragchecker-metrics::c000",
+        "score": 0.686008,
+        "document_id": "2408.08067",
+        "section_title": "RAGCHECKER Metrics"
+      },
+      {
+        "chunk_id": "2504.14891::s006::evaluation-target::c000",
+        "score": 0.6836528,
+        "document_id": "2504.14891",
+        "section_title": "Evaluation Target"
+      },
+      {
+        "chunk_id": "2312.10997::s028::c-hybrid-approaches::c000",
+        "score": 0.6814833,
+        "document_id": "2312.10997",
+        "section_title": "C. Hybrid Approaches"
+      },
+      {
+        "chunk_id": "2310.11511::s004::self-rag-learning-to-retrieve-generate-and-critique::c000",
+        "score": 0.67896205,
+        "document_id": "2310.11511",
+        "section_title": "SELF-RAG: LEARNING TO RETRIEVE, GENERATE AND CRITIQUE"
+      },
+      {
+        "chunk_id": "2310.11511::s005::problem-formalization-and-overview::c000",
+        "score": 0.6760138,
+        "document_id": "2310.11511",
+        "section_title": "PROBLEM FORMALIZATION AND OVERVIEW"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2310.11511::s004::self-rag-learning-to-retrieve-generate-and-critique::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 20,
+      "precision": 0.05,
+      "recall": 0.2,
+      "f1": 0.08000000000000002,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "2310.11511::s004::self-rag-learning-to-retrieve-generate-and-critique::c000"
+    ],
+    "golden_missed": [
+      "2310.11511::s001::introduction::c000",
+      "2401.15884::s007::retrieval-evaluator::c000",
+      "2401.15884::s008::action-trigger::c000",
+      "2401.15884::s010::web-search::c000"
+    ],
+    "recall": 0.2,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "007755a1-168f-50e6-9460-eac5b2ce9327",
+      "score": 25.499706,
+      "chunk_id": "2401.15884::s020::conclusion-limitation::c000",
+      "document_id": "2401.15884",
+      "section_title": "Conclusion & Limitation",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 214,
+      "overlap_prev_tokens": 0,
+      "text": "This paper studies the problem where RAG-based approaches are challenged if retrieval goes wrong, thereby exposing inaccurate and misleading knowledge to generative LMs.Corrective Retrieval Augmented Generation is proposed to improve the robustness of generation.Essentially, a lightweight retrieval evaluator is to estimate and trigger three knowledge retrieval actions discriminately.With the further leverage of web search and optimized knowledge utilization, CRAG has significantly improved the ability of automatic self-correction and efficient utilization of retrieved documents. Experiments extensively demonstrate its adaptability to RAG-based approaches as well as generalizability across short-and long-form generation tasks.While we primarily proposed to improve the RAG framework from a corrective perspective and CRAG can be seamlessly coupled with various RAG-based approaches, fine-tuning an external retrieval evaluator is inevitable.How to eliminate this external evaluator and equip LLMs with better retrieval evaluation capabilities will be our future work.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "7ed956d6-1f61-5fcb-9636-62aa1981d1fd",
+      "score": 25.0478,
+      "chunk_id": "2310.11511::s009::training-the-generator-model::c000",
+      "document_id": "2310.11511",
+      "section_title": "TRAINING THE GENERATOR MODEL",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 564,
+      "overlap_prev_tokens": 0,
+      "text": "Data collection for generator.Given an input-output pair (x, y), we augment the original output y using the retrieval and critic models to create supervised data that precisely mimics the SELF-RAG inference-time process (Section 3.1).For each segment y t ∈ y, we run C to assess whether additional passages could help to enhance generation.If retrieval is required, the retrieval special token Retrieve =Yes is added, and R retrieves the top K passages, D. For each passage, C further evaluates whether the passage is relevant and predicts ISREL .If a passage is relevant, C further evaluates whether the passage supports the model generation and predicts ISSUP .Critique tokens ISREL and ISSUP are appended after the retrieved passage or generations.At the end of the output, y (or y T ), C predicts the overall utility token ISUSE , and an augmented output with reflection tokens and the original input pair is added to D gen .See the example training data in Figure 2. Generator learning.We train the generator model M by training on the curated corpus augmented with reflection tokens D gen using the standard next token objective: max M E (x,y,r)∼Dgen log p M (y, r|x). (2) Unlike C training (Eq.1), M learns to predict the target output as well as the reflection tokens.During training, we mask out the retrieved text chunks (surrounded by <p> and </p> in Figure 2) for loss calculation and expand the original vocabulary V with a set of reflection tokens { Critique , Retrieve }. Connections to prior work on learning with critique.Recent work incorporates additional critique (feedback) during training, e.g., RLHF (Ouyang et al. 2022) via PPO.While PPO relies on Preprint.separate reward models during training, we compute critique offline and directly insert them into the training corpus, where the generator LM is trained with a standard LM objective.This significantly reduces training costs compared to PPO.Our work also relates to prior work that incorporates special tokens to control generation (Keskar et al., 2019;Lu et al., 2022;Korbak et al., 2023).Our SELF-RAG learns to generate special tokens to evaluate its own prediction after each generated segment, enabling the use of a soft re-ranking mechanism or hard constraints at inference (discussed next).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10230179028132992,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "b6620b1f-67a4-51c4-9c5e-3f3b9f66e44c",
+      "score": 24.92366,
+      "chunk_id": "2310.11511::s005::problem-formalization-and-overview::c000",
+      "document_id": "2310.11511",
+      "section_title": "PROBLEM FORMALIZATION AND OVERVIEW",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 651,
+      "overlap_prev_tokens": 0,
+      "text": "Formally, given input x, we train M to sequentially generate textual outputs y consisting of multiple segments y = [y 1 , . . ., y T ], where y t indicates a sequence of tokens for the t-th segment.foot_2Generated tokens in y t include text from the original vocabulary as well as the reflection tokens (Table 1).Preprint.Type Input Output Definitions Retrieve x / x, y {yes, no, continue} Decides when to retrieve with R ISREL x, d {relevant, irrelevant} d provides useful information to solve x.ISSUP x, d, y {fully supported, partially supported, no support} All of the verification-worthy statement in y is supported by d.ISUSE x, y {5, 4, 3, 2, 1} y is a useful response to x. M gen predicts ISUSE given x, y t ▷ Critique Inference overview.Figure 1 and Algorithm 1 present an overview of SELF-RAG at inference.For every x and preceding generation y <t , the model decodes a retrieval token to evaluate the utility of retrieval.If retrieval is not required, the model predicts the next output segment, as it does in a standard LM.If retrieval is needed, the model generates: a critique token to evaluate the retrieved passage's relevance, the next response segment, and a critique token to evaluate if the information in the response segment is supported by the passage.Finally, a new critique token evaluates the overall utility of the response. 4To generate each segment, SELF-RAG processes multiple passages in parallel and uses its own generated reflection tokens to enforce soft constraints (Section 3.3) or hard control (Algorithm 1) over the generated task output.For instance, in Figure 1 (right), the retrieved passages d 1 is selected at the first time step since d 2 does not provide direct evidence ( ISREL is Irrelevant) and d 3 output is only partially supported while d 1 are fully supported. Training overview.SELF-RAG enables an arbitrary LM to generate text with reflection tokens by unifying them as next token predictions from the expanded model vocabulary (i.e., the original vocabulary plus reflection tokens).Specifically, we train the generator model M on a curated corpus with interleaving passages retrieved by a retriever R and reflection tokens predicted by a critic model C (summarized in Appendix Algorithm 2).We train C to generate reflection tokens for evaluating retrieved passages and the quality of a given task output (Section 3.2.1).Using the critic model, we update the training corpus by inserting reflection tokens into task outputs offline.Subsequently, we train the final generator model (M) using the conventional LM objective (Section 3.2.2) to enable M to generate reflection tokens by itself without relying on the critic at inference time.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08412698412698412,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.15884::s017::robustness-to-retrieval-performance::c000",
+      "score": 0.7350298,
+      "document_id": "2401.15884",
+      "section_title": "Robustness to Retrieval Performance",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.15884::s000::abstract::c000",
+      "score": 0.72870064,
+      "document_id": "2401.15884",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "a0b0e478-3cc5-5b3a-82a1-fe782267e2b9",
+      "score": 24.814108,
+      "chunk_id": "2312.10997::s019::c-adaptive-retrieval::c000",
+      "document_id": "2312.10997",
+      "section_title": "C. Adaptive Retrieval",
+      "section_index": 19,
+      "chunk_index": 0,
+      "token_count": 503,
+      "overlap_prev_tokens": 0,
+      "text": "Adaptive retrieval methods, exemplified by Flare [24] and Self-RAG [25], refine the RAG framework by enabling LLMs to actively determine the optimal moments and content for retrieval, thus enhancing the efficiency and relevance of the information sourced. These methods are part of a broader trend wherein LLMs employ active judgment in their operations, as seen in model agents like AutoGPT, Toolformer, and Graph-Toolformer [107]- [109].Graph-Toolformer, for instance, divides its retrieval process into distinct steps where LLMs proactively use retrievers, apply Self-Ask techniques, and employ few-shot prompts to initiate search queries.This proactive stance allows LLMs to decide when to search for necessary information, akin to how an agent utilizes tools. WebGPT [110] integrates a reinforcement learning framework to train the GPT-3 model in autonomously using a search engine during text generation.It navigates this process using special tokens that facilitate actions such as search engine queries, browsing results, and citing references, thereby expanding GPT-3's capabilities through the use of external search engines.Flare automates timing retrieval by monitoring the confidence of the generation process, as indicated by the probability of generated terms [24].When the probability falls below a certain threshold would activates the retrieval system to collect relevant information, thus optimizing the retrieval cycle.Self-RAG [25] introduces \"reflection tokens\" that allow the model to introspect its outputs.These tokens come in two varieties: \"retrieve\" and \"critic\".The model autonomously decides when to activate retrieval, or alternatively, a predefined threshold may trigger the process.During retrieval, the generator conducts a fragment-level beam search across multiple paragraphs to derive the most coherent sequence.Critic scores are used to update the subdivision scores, with the flexibility to adjust these weights during inference, tailoring the model's behavior.Self-RAG's design obviates the need for additional classifiers or reliance on Natural Language Inference (NLI) models, thus streamlining the decision-making process for when to engage retrieval mechanisms and improving the model's autonomous judgment capabilities in generating accurate responses.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s003::evaluation-of-rag::c000",
+      "score": 0.7260593,
+      "document_id": "2408.08067",
+      "section_title": "Evaluation of RAG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "id": "a77583e5-f0e8-525a-9e52-f5b3fdb3e262",
+      "score": 24.35102,
+      "chunk_id": "2310.11511::s003::concurrent-rag-work::c000",
+      "document_id": "2310.11511",
+      "section_title": "Concurrent RAG work.",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 685,
+      "overlap_prev_tokens": 0,
+      "text": "A few concurrent worksfoot_1 on RAG propose new training or prompting strategies to improve widely-adopted RAG approaches.Lin et al. (2023) fine-tune both the retriever and LM on instruction-tuning datasets in two steps.While we also train our model on diverse instruction-following datasets, SELF-RAG enables retrieval on demand and selection of the best possible model output via fine-grained self-reflection, making it widely applicable and more robust and controllable.Yoran et al. (2023) use a natural language inference model and Xu et al. (2023) use a summarization model to filter out or compress retrieved passages before using them to prompt the LM to generate the output.SELF-RAG processes passages in parallel and filters out irrelevant ones through self-reflection, without relying on external models at inference.Moreover, our self-reflection mechanism also evaluates other aspects of the model output quality including factuality.LATS (Zhou et al., 2023) prompt off-the-shelf LMs to search for relevant information for question answering tasks and to generate with tree search, guided by LM-generated value scores.While their value function simply indicates an overall score of each generation, SELF-RAG trains to an arbitrary LM to learn to generate fine-grained self-reflection and customizable inference. Training and generating with critics.Training LLMs with reinforcement learning (e.g., Proximal Policy Optimization or PPO; Schulman et al. 2017) from human feedback (RLHF) has proven effective in aligning LLMs with human preferences (Ouyang et al., 2022).Wu et al. (2023) introduce fine-grained RLHF with multiple reward models.Though our work also studies fine-grained critique on retrieval and generation, we train our target LM on task examples augmented with reflection tokens from a critic model offline, with a far lower training cost compared to RLHF.In addition, reflection tokens in SELF-RAG enable controllable generation at inference, while RLHF focuses on human preference alignment during training.Other works use general control tokens to guide LM generation (Lu et al., 2022;Korbak et al., 2023), while SELF-RAG uses reflection tokens to decide the need for retrieval and to self-evaluate generation quality.Xie et al. (2023) propose a self-evaluationguided decoding framework, but they focus only on reasoning tasks with one evaluation dimension (reasoning path consistency) and without retrieval.Recent work on LLM refinement (Dhuliawala et al., 2023;Madaan et al., 2023;Paul et al., 2023) prompts a model to generate task output, natural language feedback and refined task output iteratively, but at the cost of inference efficiency.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.15884::s006::overview-of-model-inference::c000",
+      "score": 0.7206794,
+      "document_id": "2401.15884",
+      "section_title": "Overview of Model Inference",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.07437::s001::introduction::c000",
+      "score": 0.7199905,
+      "document_id": "2405.07437",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.15884::s003::generator::c000",
+      "score": 0.71805394,
+      "document_id": "2401.15884",
+      "section_title": "Generator",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s023::c-evaluation-aspects::c000",
+      "score": 0.6995659,
+      "document_id": "2312.10997",
+      "section_title": "C. Evaluation Aspects",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s001::introduction::c000",
+      "score": 0.696864,
+      "document_id": "2408.08067",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s004::ragchecker-framework::c000",
+      "score": 0.6913004,
+      "document_id": "2408.08067",
+      "section_title": "RAGCHECKER Framework",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s002::related-work::c000",
+      "score": 0.6912887,
+      "document_id": "2310.11511",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s000::abstract::c000",
+      "score": 0.6891575,
+      "document_id": "2408.08067",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s022::b-evaluation-target::c000",
+      "score": 0.68858266,
+      "document_id": "2312.10997",
+      "section_title": "B. Evaluation Target",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s014::retrieval-strategy::c001",
+      "score": 0.6868818,
+      "document_id": "2404.10981",
+      "section_title": "Retrieval Strategy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s007::ragchecker-metrics::c000",
+      "score": 0.686008,
+      "document_id": "2408.08067",
+      "section_title": "RAGCHECKER Metrics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2504.14891::s006::evaluation-target::c000",
+      "score": 0.6836528,
+      "document_id": "2504.14891",
+      "section_title": "Evaluation Target",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s028::c-hybrid-approaches::c000",
+      "score": 0.6814833,
+      "document_id": "2312.10997",
+      "section_title": "C. Hybrid Approaches",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s004::self-rag-learning-to-retrieve-generate-and-critique::c000",
+      "score": 0.67896205,
+      "document_id": "2310.11511",
+      "section_title": "SELF-RAG: LEARNING TO RETRIEVE, GENERATE AND CRITIQUE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": true
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2310.11511::s004::self-rag-learning-to-retrieve-generate-and-critique::c000"
+    ],
+    "relevant_count": 1,
+    "retrieved_count": 22,
+    "precision": 0.045454545454545456,
+    "recall": 0.2,
+    "f1": 0.07407407407407407,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.045454545454545456,
+    "dcg": 0.22106472945750374
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.045454545454545456,
+    "chunk_recall_at_30": 0.2,
+    "mrr_at_30": 0.045454545454545456,
+    "dcg_at_30": 0.22106472945750374,
+    "chunk_f1_at_30": 0.07407407407407407
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "8473c7935192cacccaec02c1b6c66583e9ad317bf325eb22c4599637ad55a746",
+  "checkpoint_status": "complete"
+}

@@ -1,0 +1,583 @@
+{
+  "query_identifier": "cross_016",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_016 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Two methods use LLM-generated summaries to answer questions needing whole-document understanding; one clusters chunks into a tree, the other builds an entity graph with communities. How do they differ?",
+  "gold_chunk_ids": [
+    "2401.18059::s001::introduction::c000",
+    "2401.18059::s003::methods::c000",
+    "2404.16130::s011::knowledge-graph-graph-communities::c000",
+    "2404.16130::s012::graph-communities-community-summaries::c000",
+    "2404.16130::s013::community-summaries-community-answers-global-answer::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "b8d35708-f4ab-5e4d-9361-eb18d723920c",
+        "score": 39.933807,
+        "chunk_id": "2401.18059::s001::introduction::c000",
+        "document_id": "2401.18059",
+        "section_title": "INTRODUCTION",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 992,
+        "overlap_prev_tokens": 0,
+        "text": "Large Language Models (LLMs) have emerged as transformative tools showing impressive performance on many tasks.With the growing size of LLMs, they can serve standalone as very effective knowledge stores, with facts encoded within their parameters (Petroni et al., 2019;Jiang et al., 2020;Talmor et al., 2020;Rae et al., 2021;Hoffmann et al., 2022;Chowdhery et al., 2022;Bubeck et al., 2023;Kandpal et al., 2023) and models can be further improved with fine-tuning on downstream tasks (Roberts et al., 2020).Nevertheless, even a large model does not contain sufficient domainspecific knowledge for particular tasks and the world continues to change, invalidating facts in the LLM.Updating the knowledge of these models through additional fine-tuning or editing is difficult, particularly when dealing with vast text corpora (Lewis et al., 2020;Mitchell et al., 2022).An alternative approach, pioneered in open domain question answering systems (Chen et al., 2017;Yu et al., 2018), is to index large quantities of text, after splitting it into chunks (paragraphs), in a separate information retrieval system.Retrieved information is then presented to the LLM along with the question as context (\"retrieval augmentation\", Lewis et al., 2020;Izacard et al., 2022;Min et al., 2023;Ram et al., 2023), making it easy to provide a system with current knowledge particular to some domain and enabling easy interpretability and provenance tracking, whereas the parametric knowledge of LLMs is opaque and difficult to trace back to its source (Akyurek et al., 2022). Nevertheless, existing retrieval-augmented approaches also have flaws.The one we tackle is that most existing methods retrieve only a few short, contiguous text chunks, which limits their ability to represent and leverage large-scale discourse structure.This is particularly relevant for thematic questions that require integrating knowledge from multiple parts of a text, such as understanding an entire book, as in the NarrativeQA dataset (Kočiskỳ et al., 2018).Consider the fairy tale of Cinderella, and the question \"How did Cinderella reach her happy ending?\".The top-k retrieved short contiguous texts will not contain enough context to answer the question. To address this, we design an indexing and retrieval system that uses a tree structure to capture both high-level and low-level details about a text.As shown in Figure 1, our system, RAPTOR, clusters chunks of text, generates text summaries of those clusters, and then repeats, generating a tree from the bottom up.This structure enables RAPTOR to load into an LLM's context chunks representing the text at different levels so that it can effectively and efficiently answer questions at different levels. Figure 1: Tree construction process: RAPTOR recursively clusters chunks of text based on their vector embeddings and generates text summaries of those clusters, constructing a tree from the bottom up.Nodes clustered together are siblings; a parent node contains the text summary of that cluster. Our main contribution is the idea of using text summarization to allow retrieval augmentation of context at different scales, and to show its effectiveness in experiments on collections of long documents.Controlled experiments with three language models (UnifiedQA (Khashabi et al., 2020), GPT-3 (Brown et al., 2020) and GPT-4 (OpenAI, 2023)) show that RAPTOR outperforms current retrieval augmentation.Moreover, RAPTOR coupled with GPT-4, and sometimes even with Uni-fiedQA, gives new state-of-the-art results on three QA tasks: free text response questions on books and movies (NarrativeQA, Kočiskỳ et al. 2018), full-text NLP papers (QASPER, Dasigi et al. 2021), and multiple-choice questions based on medium-length passages (QuALITY, Pang et al. 2022).foot_0",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "6b724cd9-a99e-557f-8063-cd43c141bb7a",
+        "score": 39.45757,
+        "chunk_id": "2404.16130::s019::conditions::c000",
+        "document_id": "2404.16130",
+        "section_title": "Conditions",
+        "section_index": 19,
+        "chunk_index": 0,
+        "token_count": 369,
+        "overlap_prev_tokens": 0,
+        "text": "We compared six conditions including GraphRAG at four different graph community levels (C0, C1, C2, C3), a text summarization method that applies our map-reduce approach directly to source texts (TS), and a vector RAG \"semantic search\" approach (SS): • CO.Uses root-level community summaries (fewest in number) to answer user queries. • C1.Uses high-level community summaries to answer queries.These are sub-communities of C0, if present, otherwise C0 communities projected downwards. • C2.Uses intermediate-level community summaries to answer queries.These are subcommunities of C1, if present, otherwise C1 communities projected downwards. • C3.Uses low-level community summaries (greatest in number) to answer queries.These are sub-communities of C2, if present, otherwise C2 communities projected downwards. • TS.The same method as in Section 3.1.6,except source texts (rather than community summaries) are shuffled and chunked for the map-reduce summarization stages. • SS.An implementation of vector RAG in which text chunks are retrieved and added to the available context window until the specified token limit is reached. The size of the context window and the prompts used for answer generation are the same across all six conditions (except for minor modifications to reference styles to match the types of context information used).Conditions only differ in how the contents of the context window are created. The graph index supporting conditions C0-C3 was created using our generic prompts for entity and relationship extraction, with entity types and few-shot examples tailored to the domain of the data.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "60e3b42f-02d4-5f6d-aefc-81c3b4f222ea",
+        "score": 36.615646,
+        "chunk_id": "2404.16130::s001::introduction::c000",
+        "document_id": "2404.16130",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1005,
+        "overlap_prev_tokens": 0,
+        "text": "Retrieval augmented generation (RAG) (Lewis et al., 2020) is an established approach to using LLMs to answer queries based on data that is too large to contain in a language model's context window, meaning the maximum number of tokens (units of text) that can be processed by the LLM at once (Kuratov et al., 2024;Liu et al., 2023).In the canonical RAG setup, the system has access to a large external corpus of text records and retrieves a subset of records that are individually relevant to the query and collectively small enough to fit into the context window of the LLM.The LLM then generates a response based on both the query and the retrieved records (Baumel et al., 2018;Dang, 2006;Laskar et al., 2020;Yao et al., 2017).This conventional approach, which we collectively call vector RAG, works well for queries that can be answered with information localized within a small set of records.However, vector RAG approaches do not support sensemaking queries, meaning queries that require global understanding of the entire dataset, such as \"What are the key trends in how scientific discoveries are influenced by interdisciplinary research over the past decade?\"Sensemaking tasks require reasoning over \"connections (which can be among people, places, and events) in order to anticipate their trajectories and act effectively\" (Klein et al., 2006).LLMs such as GPT (Achiam et al., 2023;Brown et al., 2020), Llama (Touvron et al., 2023), and Gemini (Anil et al., 2023) excel at sensemaking in complex domains like scientific discovery (Microsoft, 2023) and intelligence analysis (Ranade and Joshi, 2023).Given a sensemaking query and a text with an implicit and interconnected set of concepts, an LLM can generate a summary that answers the query.The challenge, however, arises when the volume of data requires a RAG approach, since vector RAG approaches are unable to support sensemaking over an entire corpus. In this paper, we present GraphRAG -a graph-based RAG approach that enables sensemaking over the entirety of a large text corpus.GraphRAG first uses an LLM to construct a knowledge graph, where nodes correspond to key entities in the corpus and edges represent relationships between those entities.Next, it partitions the graph into a hierarchy of communities of closely related entities, before using an LLM to generate community-level summaries.These summaries are generated in a bottom-up manner following the hierarchical structure of extracted communities, with summaries at higher levels of the hierarchy recursively incorporating lower-level summaries.Together, these community summaries provide global descriptions and insights over the corpus.Finally, GraphRAG answers queries through map-reduce processing of community summaries; in the map step, the summaries are used to provide partial answers to the query independently and in parallel, then in the reduce step, the partial answers are combined and used to generate a final global answer. The GraphRAG method and its ability to perform global sensemaking over an entire corpus form the main contribution of this work.To demonstrate this ability, we developed a novel application of the LLM-as-a-judge technique (Zheng et al., 2024) suitable for questions targeting broad issues and themes where there is no ground-truth answer.This approach first uses one LLM to generate a diverse set of global sensemaking questions based on corpus-specific use cases, before using a second LLM to judge the answers of two different RAG systems using predefined criteria (defined in Section 3.3).We use this approach to compare GraphRAG to vector RAG on two representative real-world text datasets.Results show GraphRAG strongly outperforms vector RAG when using GPT-4 as the LLM. GraphRAG is available as open-source software at https://github.com/microsoft/graphrag.In addition, versions of the GraphRAG approach are also available as extensions to multiple opensource libraries, including LangChain (LangChain, 2024), LlamaIndex (LlamaIndex, 2024), Nebu-laGraph (NebulaGraph, 2024), andNeo4J (Neo4J, 2024).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "a0374de9-8711-56e4-9068-17f9eb97dd47",
+        "score": 35.4124,
+        "chunk_id": "2404.16130::s005::rag-evaluation-criteria::c000",
+        "document_id": "2404.16130",
+        "section_title": "RAG evaluation criteria",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 158,
+        "overlap_prev_tokens": 0,
+        "text": "Our evaluation relies on the LLM to evaluate how well the RAG system answers the generated questions.Prior work has shown LLMs to be good evaluators of natural language generation, including work where LLMs evaluations were competitive with human evaluations (Wang et al., 2023a;Zheng et al., 2024).Some prior work proposes criteria for having LLMs quantify the quality of Source Documents Text Chunks text extraction and chunking Entities & Relationships domain-tailored summarization Knowledge Graph domain-tailored summarization Graph Communities community detection Community Summaries domain-tailored summarization Community Answers query-focused summarization Global Answer query-focused summarization",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "32bb6cea-7945-5bda-802b-8587747497ca",
+        "score": 35.1241,
+        "chunk_id": "2404.16130::s000::abstract::c000",
+        "document_id": "2404.16130",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 291,
+        "overlap_prev_tokens": 0,
+        "text": "The use of retrieval-augmented generation (RAG) to retrieve relevant information from an external knowledge source enables large language models (LLMs) to answer questions over private and/or previously unseen document collections.However, RAG fails on global questions directed at an entire text corpus, such as \"What are the main themes in the dataset?\", since this is inherently a queryfocused summarization (QFS) task, rather than an explicit retrieval task.Prior QFS methods, meanwhile, do not scale to the quantities of text indexed by typical RAG systems.To combine the strengths of these contrasting methods, we propose GraphRAG, a graph-based approach to question answering over private text corpora that scales with both the generality of user questions and the quantity of source text.Our approach uses an LLM to build a graph index in two stages: first, to derive an entity knowledge graph from the source documents, then to pregenerate community summaries for all groups of closely related entities.Given a question, each community summary is used to generate a partial response, before all partial responses are again summarized in a final response to the user.For a class of global sensemaking questions over datasets in the 1 million token range, we show that GraphRAG leads to substantial improvements over a conventional RAG baseline for both the comprehensiveness and diversity of generated answers.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2404.16130::s003::using-knowledge-graphs-with-llms-and-rag::c000",
+        "score": 0.69318056,
+        "document_id": "2404.16130",
+        "section_title": "Using Knowledge Graphs with LLMs and RAG"
+      },
+      {
+        "chunk_id": "2404.16130::s012::graph-communities-community-summaries::c000",
+        "score": 0.6884376,
+        "document_id": "2404.16130",
+        "section_title": "Graph Communities → Community Summaries"
+      },
+      {
+        "chunk_id": "2404.16130::s000::abstract::c000",
+        "score": 0.67852074,
+        "document_id": "2404.16130",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2404.16130::s019::conditions::c000",
+        "score": 0.66584986,
+        "document_id": "2404.16130",
+        "section_title": "Conditions"
+      },
+      {
+        "chunk_id": "2404.16130::s026::conclusion::c000",
+        "score": 0.66495794,
+        "document_id": "2404.16130",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2404.16130::s001::introduction::c000",
+        "score": 0.66169095,
+        "document_id": "2404.16130",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2404.16130::s006::indexing-time-query-time-pipeline-stage::c000",
+        "score": 0.6557184,
+        "document_id": "2404.16130",
+        "section_title": "Indexing Time Query Time Pipeline Stage"
+      },
+      {
+        "chunk_id": "2404.16130::s013::community-summaries-community-answers-global-answer::c000",
+        "score": 0.6494377,
+        "document_id": "2404.16130",
+        "section_title": "Community Summaries → Community Answers → Global Answer"
+      },
+      {
+        "chunk_id": "2404.16130::s010::entities-relationships-knowledge-graph::c000",
+        "score": 0.6451721,
+        "document_id": "2404.16130",
+        "section_title": "Entities & Relationships → Knowledge Graph"
+      },
+      {
+        "chunk_id": "2404.16130::s020::configuration::c000",
+        "score": 0.6243015,
+        "document_id": "2404.16130",
+        "section_title": "Configuration"
+      },
+      {
+        "chunk_id": "2401.18059::s003::methods::c000",
+        "score": 0.623482,
+        "document_id": "2401.18059",
+        "section_title": "METHODS"
+      },
+      {
+        "chunk_id": "2402.07630::s033::d-graph-retrieval-augmented-generation-graphrag-d-1-comparison-with-existing-gra::c000",
+        "score": 0.60565567,
+        "document_id": "2402.07630",
+        "section_title": "D Graph Retrieval-Augmented Generation (GraphRAG) D.1 Comparison with Existing GraphRAG Methods"
+      },
+      {
+        "chunk_id": "2404.16130::s002::background-2-1-rag-approaches-and-systems::c000",
+        "score": 0.6045673,
+        "document_id": "2404.16130",
+        "section_title": "Background 2.1 RAG Approaches and Systems"
+      },
+      {
+        "chunk_id": "2404.16130::s023::directness::c000",
+        "score": 0.59991264,
+        "document_id": "2404.16130",
+        "section_title": "Directness"
+      },
+      {
+        "chunk_id": "2402.07630::s000::abstract::c000",
+        "score": 0.59611136,
+        "document_id": "2402.07630",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2405.14831::s021::multi-hop-qa-graphs::c000",
+        "score": 0.59510267,
+        "document_id": "2405.14831",
+        "section_title": "Multi-Hop QA & Graphs"
+      },
+      {
+        "chunk_id": "2404.16130::s005::rag-evaluation-criteria::c000",
+        "score": 0.5927327,
+        "document_id": "2404.16130",
+        "section_title": "RAG evaluation criteria"
+      },
+      {
+        "chunk_id": "2404.16130::s022::experiment-1::c000",
+        "score": 0.58851844,
+        "document_id": "2404.16130",
+        "section_title": "Experiment 1"
+      },
+      {
+        "chunk_id": "2401.18059::s003::methods::c001",
+        "score": 0.5829176,
+        "document_id": "2401.18059",
+        "section_title": "METHODS"
+      },
+      {
+        "chunk_id": "2401.18059::s000::abstract::c000",
+        "score": 0.58260053,
+        "document_id": "2401.18059",
+        "section_title": "Abstract"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2401.18059::s001::introduction::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.2,
+      "f1": 0.20000000000000004,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2401.18059::s003::methods::c000",
+        "2404.16130::s012::graph-communities-community-summaries::c000",
+        "2404.16130::s013::community-summaries-community-answers-global-answer::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.6,
+      "f1": 0.24,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2401.18059::s001::introduction::c000",
+      "2401.18059::s003::methods::c000",
+      "2404.16130::s012::graph-communities-community-summaries::c000",
+      "2404.16130::s013::community-summaries-community-answers-global-answer::c000"
+    ],
+    "golden_missed": [
+      "2404.16130::s011::knowledge-graph-graph-communities::c000"
+    ],
+    "recall": 0.8,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "6b724cd9-a99e-557f-8063-cd43c141bb7a",
+      "score": 39.45757,
+      "chunk_id": "2404.16130::s019::conditions::c000",
+      "document_id": "2404.16130",
+      "section_title": "Conditions",
+      "section_index": 19,
+      "chunk_index": 0,
+      "token_count": 369,
+      "overlap_prev_tokens": 0,
+      "text": "We compared six conditions including GraphRAG at four different graph community levels (C0, C1, C2, C3), a text summarization method that applies our map-reduce approach directly to source texts (TS), and a vector RAG \"semantic search\" approach (SS): • CO.Uses root-level community summaries (fewest in number) to answer user queries. • C1.Uses high-level community summaries to answer queries.These are sub-communities of C0, if present, otherwise C0 communities projected downwards. • C2.Uses intermediate-level community summaries to answer queries.These are subcommunities of C1, if present, otherwise C1 communities projected downwards. • C3.Uses low-level community summaries (greatest in number) to answer queries.These are sub-communities of C2, if present, otherwise C2 communities projected downwards. • TS.The same method as in Section 3.1.6,except source texts (rather than community summaries) are shuffled and chunked for the map-reduce summarization stages. • SS.An implementation of vector RAG in which text chunks are retrieved and added to the available context window until the specified token limit is reached. The size of the context window and the prompts used for answer generation are the same across all six conditions (except for minor modifications to reference styles to match the types of context information used).Conditions only differ in how the contents of the context window are created. The graph index supporting conditions C0-C3 was created using our generic prompts for entity and relationship extraction, with entity types and few-shot examples tailored to the domain of the data.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11145510835913312,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "32bb6cea-7945-5bda-802b-8587747497ca",
+      "score": 35.1241,
+      "chunk_id": "2404.16130::s000::abstract::c000",
+      "document_id": "2404.16130",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 291,
+      "overlap_prev_tokens": 0,
+      "text": "The use of retrieval-augmented generation (RAG) to retrieve relevant information from an external knowledge source enables large language models (LLMs) to answer questions over private and/or previously unseen document collections.However, RAG fails on global questions directed at an entire text corpus, such as \"What are the main themes in the dataset?\", since this is inherently a queryfocused summarization (QFS) task, rather than an explicit retrieval task.Prior QFS methods, meanwhile, do not scale to the quantities of text indexed by typical RAG systems.To combine the strengths of these contrasting methods, we propose GraphRAG, a graph-based approach to question answering over private text corpora that scales with both the generality of user questions and the quantity of source text.Our approach uses an LLM to build a graph index in two stages: first, to derive an entity knowledge graph from the source documents, then to pregenerate community summaries for all groups of closely related entities.Given a question, each community summary is used to generate a partial response, before all partial responses are again summarized in a final response to the user.For a class of global sensemaking questions over datasets in the 1 million token range, we show that GraphRAG leads to substantial improvements over a conventional RAG baseline for both the comprehensiveness and diversity of generated answers.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10555555555555556,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "60e3b42f-02d4-5f6d-aefc-81c3b4f222ea",
+      "score": 36.615646,
+      "chunk_id": "2404.16130::s001::introduction::c000",
+      "document_id": "2404.16130",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1005,
+      "overlap_prev_tokens": 0,
+      "text": "Retrieval augmented generation (RAG) (Lewis et al., 2020) is an established approach to using LLMs to answer queries based on data that is too large to contain in a language model's context window, meaning the maximum number of tokens (units of text) that can be processed by the LLM at once (Kuratov et al., 2024;Liu et al., 2023).In the canonical RAG setup, the system has access to a large external corpus of text records and retrieves a subset of records that are individually relevant to the query and collectively small enough to fit into the context window of the LLM.The LLM then generates a response based on both the query and the retrieved records (Baumel et al., 2018;Dang, 2006;Laskar et al., 2020;Yao et al., 2017).This conventional approach, which we collectively call vector RAG, works well for queries that can be answered with information localized within a small set of records.However, vector RAG approaches do not support sensemaking queries, meaning queries that require global understanding of the entire dataset, such as \"What are the key trends in how scientific discoveries are influenced by interdisciplinary research over the past decade?\"Sensemaking tasks require reasoning over \"connections (which can be among people, places, and events) in order to anticipate their trajectories and act effectively\" (Klein et al., 2006).LLMs such as GPT (Achiam et al., 2023;Brown et al., 2020), Llama (Touvron et al., 2023), and Gemini (Anil et al., 2023) excel at sensemaking in complex domains like scientific discovery (Microsoft, 2023) and intelligence analysis (Ranade and Joshi, 2023).Given a sensemaking query and a text with an implicit and interconnected set of concepts, an LLM can generate a summary that answers the query.The challenge, however, arises when the volume of data requires a RAG approach, since vector RAG approaches are unable to support sensemaking over an entire corpus. In this paper, we present GraphRAG -a graph-based RAG approach that enables sensemaking over the entirety of a large text corpus.GraphRAG first uses an LLM to construct a knowledge graph, where nodes correspond to key entities in the corpus and edges represent relationships between those entities.Next, it partitions the graph into a hierarchy of communities of closely related entities, before using an LLM to generate community-level summaries.These summaries are generated in a bottom-up manner following the hierarchical structure of extracted communities, with summaries at higher levels of the hierarchy recursively incorporating lower-level summaries.Together, these community summaries provide global descriptions and insights over the corpus.Finally, GraphRAG answers queries through map-reduce processing of community summaries; in the map step, the summaries are used to provide partial answers to the query independently and in parallel, then in the reduce step, the partial answers are combined and used to generate a final global answer. The GraphRAG method and its ability to perform global sensemaking over an entire corpus form the main contribution of this work.To demonstrate this ability, we developed a novel application of the LLM-as-a-judge technique (Zheng et al., 2024) suitable for questions targeting broad issues and themes where there is no ground-truth answer.This approach first uses one LLM to generate a diverse set of global sensemaking questions based on corpus-specific use cases, before using a second LLM to judge the answers of two different RAG systems using predefined criteria (defined in Section 3.3).We use this approach to compare GraphRAG to vector RAG on two representative real-world text datasets.Results show GraphRAG strongly outperforms vector RAG when using GPT-4 as the LLM. GraphRAG is available as open-source software at https://github.com/microsoft/graphrag.In addition, versions of the GraphRAG approach are also available as extensions to multiple opensource libraries, including LangChain (LangChain, 2024), LlamaIndex (LlamaIndex, 2024), Nebu-laGraph (NebulaGraph, 2024), andNeo4J (Neo4J, 2024).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10317460317460317,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "a0374de9-8711-56e4-9068-17f9eb97dd47",
+      "score": 35.4124,
+      "chunk_id": "2404.16130::s005::rag-evaluation-criteria::c000",
+      "document_id": "2404.16130",
+      "section_title": "RAG evaluation criteria",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 158,
+      "overlap_prev_tokens": 0,
+      "text": "Our evaluation relies on the LLM to evaluate how well the RAG system answers the generated questions.Prior work has shown LLMs to be good evaluators of natural language generation, including work where LLMs evaluations were competitive with human evaluations (Wang et al., 2023a;Zheng et al., 2024).Some prior work proposes criteria for having LLMs quantify the quality of Source Documents Text Chunks text extraction and chunking Entities & Relationships domain-tailored summarization Knowledge Graph domain-tailored summarization Graph Communities community detection Community Summaries domain-tailored summarization Community Answers query-focused summarization Global Answer query-focused summarization",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08388157894736842,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "b8d35708-f4ab-5e4d-9361-eb18d723920c",
+      "score": 39.933807,
+      "chunk_id": "2401.18059::s001::introduction::c000",
+      "document_id": "2401.18059",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 992,
+      "overlap_prev_tokens": 0,
+      "text": "Large Language Models (LLMs) have emerged as transformative tools showing impressive performance on many tasks.With the growing size of LLMs, they can serve standalone as very effective knowledge stores, with facts encoded within their parameters (Petroni et al., 2019;Jiang et al., 2020;Talmor et al., 2020;Rae et al., 2021;Hoffmann et al., 2022;Chowdhery et al., 2022;Bubeck et al., 2023;Kandpal et al., 2023) and models can be further improved with fine-tuning on downstream tasks (Roberts et al., 2020).Nevertheless, even a large model does not contain sufficient domainspecific knowledge for particular tasks and the world continues to change, invalidating facts in the LLM.Updating the knowledge of these models through additional fine-tuning or editing is difficult, particularly when dealing with vast text corpora (Lewis et al., 2020;Mitchell et al., 2022).An alternative approach, pioneered in open domain question answering systems (Chen et al., 2017;Yu et al., 2018), is to index large quantities of text, after splitting it into chunks (paragraphs), in a separate information retrieval system.Retrieved information is then presented to the LLM along with the question as context (\"retrieval augmentation\", Lewis et al., 2020;Izacard et al., 2022;Min et al., 2023;Ram et al., 2023), making it easy to provide a system with current knowledge particular to some domain and enabling easy interpretability and provenance tracking, whereas the parametric knowledge of LLMs is opaque and difficult to trace back to its source (Akyurek et al., 2022). Nevertheless, existing retrieval-augmented approaches also have flaws.The one we tackle is that most existing methods retrieve only a few short, contiguous text chunks, which limits their ability to represent and leverage large-scale discourse structure.This is particularly relevant for thematic questions that require integrating knowledge from multiple parts of a text, such as understanding an entire book, as in the NarrativeQA dataset (Kočiskỳ et al., 2018).Consider the fairy tale of Cinderella, and the question \"How did Cinderella reach her happy ending?\".The top-k retrieved short contiguous texts will not contain enough context to answer the question. To address this, we design an indexing and retrieval system that uses a tree structure to capture both high-level and low-level details about a text.As shown in Figure 1, our system, RAPTOR, clusters chunks of text, generates text summaries of those clusters, and then repeats, generating a tree from the bottom up.This structure enables RAPTOR to load into an LLM's context chunks representing the text at different levels so that it can effectively and efficiently answer questions at different levels. Figure 1: Tree construction process: RAPTOR recursively clusters chunks of text based on their vector embeddings and generates text summaries of those clusters, constructing a tree from the bottom up.Nodes clustered together are siblings; a parent node contains the text summary of that cluster. Our main contribution is the idea of using text summarization to allow retrieval augmentation of context at different scales, and to show its effectiveness in experiments on collections of long documents.Controlled experiments with three language models (UnifiedQA (Khashabi et al., 2020), GPT-3 (Brown et al., 2020) and GPT-4 (OpenAI, 2023)) show that RAPTOR outperforms current retrieval augmentation.Moreover, RAPTOR coupled with GPT-4, and sometimes even with Uni-fiedQA, gives new state-of-the-art results on three QA tasks: free text response questions on books and movies (NarrativeQA, Kočiskỳ et al. 2018), full-text NLP papers (QASPER, Dasigi et al. 2021), and multiple-choice questions based on medium-length passages (QuALITY, Pang et al. 2022).foot_0",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 5,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2404.16130::s003::using-knowledge-graphs-with-llms-and-rag::c000",
+      "score": 0.69318056,
+      "document_id": "2404.16130",
+      "section_title": "Using Knowledge Graphs with LLMs and RAG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s012::graph-communities-community-summaries::c000",
+      "score": 0.6884376,
+      "document_id": "2404.16130",
+      "section_title": "Graph Communities → Community Summaries",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 7,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2404.16130::s026::conclusion::c000",
+      "score": 0.66495794,
+      "document_id": "2404.16130",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s006::indexing-time-query-time-pipeline-stage::c000",
+      "score": 0.6557184,
+      "document_id": "2404.16130",
+      "section_title": "Indexing Time Query Time Pipeline Stage",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s013::community-summaries-community-answers-global-answer::c000",
+      "score": 0.6494377,
+      "document_id": "2404.16130",
+      "section_title": "Community Summaries → Community Answers → Global Answer",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2404.16130::s010::entities-relationships-knowledge-graph::c000",
+      "score": 0.6451721,
+      "document_id": "2404.16130",
+      "section_title": "Entities & Relationships → Knowledge Graph",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s020::configuration::c000",
+      "score": 0.6243015,
+      "document_id": "2404.16130",
+      "section_title": "Configuration",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.18059::s003::methods::c000",
+      "score": 0.623482,
+      "document_id": "2401.18059",
+      "section_title": "METHODS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2402.07630::s033::d-graph-retrieval-augmented-generation-graphrag-d-1-comparison-with-existing-gra::c000",
+      "score": 0.60565567,
+      "document_id": "2402.07630",
+      "section_title": "D Graph Retrieval-Augmented Generation (GraphRAG) D.1 Comparison with Existing GraphRAG Methods",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s002::background-2-1-rag-approaches-and-systems::c000",
+      "score": 0.6045673,
+      "document_id": "2404.16130",
+      "section_title": "Background 2.1 RAG Approaches and Systems",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s023::directness::c000",
+      "score": 0.59991264,
+      "document_id": "2404.16130",
+      "section_title": "Directness",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s000::abstract::c000",
+      "score": 0.59611136,
+      "document_id": "2402.07630",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s021::multi-hop-qa-graphs::c000",
+      "score": 0.59510267,
+      "document_id": "2405.14831",
+      "section_title": "Multi-Hop QA & Graphs",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s022::experiment-1::c000",
+      "score": 0.58851844,
+      "document_id": "2404.16130",
+      "section_title": "Experiment 1",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.18059::s003::methods::c001",
+      "score": 0.5829176,
+      "document_id": "2401.18059",
+      "section_title": "METHODS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.18059::s000::abstract::c000",
+      "score": 0.58260053,
+      "document_id": "2401.18059",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2401.18059::s001::introduction::c000",
+      "2401.18059::s003::methods::c000",
+      "2404.16130::s012::graph-communities-community-summaries::c000",
+      "2404.16130::s013::community-summaries-community-answers-global-answer::c000"
+    ],
+    "relevant_count": 4,
+    "retrieved_count": 21,
+    "precision": 0.19047619047619047,
+    "recall": 0.8,
+    "f1": 0.3076923076923077,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.2,
+    "dcg": 1.2719005019229563
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.19047619047619047,
+    "chunk_recall_at_30": 0.8,
+    "mrr_at_30": 0.2,
+    "dcg_at_30": 1.2719005019229563,
+    "chunk_f1_at_30": 0.3076923076923077
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "e3f6166d8970f84b0a4c9e24284c75687de08c60f52c44cfa9a6facbcd157134",
+  "checkpoint_status": "complete"
+}

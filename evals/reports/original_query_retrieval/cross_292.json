@@ -1,0 +1,588 @@
+{
+  "query_identifier": "cross_292",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_292 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Fine-tuning a cheaper model to approximate an expensive API model: how does cheap adaptation help?",
+  "gold_chunk_ids": [
+    "2106.09685::s000::abstract::c000",
+    "2106.09685::s001::introduction::c000",
+    "2106.09685::s018::conclusion-and-future-work::c000",
+    "2305.05176::s001::introduction::c000",
+    "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "0ac257cf-c988-55b8-9e95-9815d32a48ca",
+        "score": 24.200207,
+        "chunk_id": "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+        "document_id": "2305.05176",
+        "section_title": "How to Use LLMs Affordably and Accurately",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 1439,
+        "overlap_prev_tokens": 0,
+        "text": "Now we present our vision on how to use LLM APIs within a budget.As shown in Figure 1 (b), we discuss three cost-reduction strategies, namely, prompt adaptation, LLM approximation, and LLM cascade.Strategy 1: Prompt adaptation.The cost of an LLM query increases linearly with the size of the prompt.Consequently, a logical approach to reduce the cost of using LLM APIs involves decreasing the prompt's size, a process we refer to as prompt adaptation.Prompt selection (as illustrated in Figure 2 (a)) is a natural example of prompt adaptation: rather than employing a prompt containing numerous examples that demonstrate how to perform a task, one can retain a small subset of examples in the prompt.This results in a smaller prompt and subsequently lower cost.An intriguing challenge of prompt selection lies in determining which examples to maintain for various queries without compromising task performance. An additional instantiation is query concatenation (Figure 2 (b)).It is important to note that processing queries individually necessitates sending the same prompt to an LLM API multiple times.Therefore, the fundamental concept of query concatenation involves sending the prompt only once to the LLM API while allowing it to address multiple queries, thereby preventing redundant prompt processing.To accomplish this, several queries must be concatenated into a single query, and the prompt must explicitly request the LLM API to process multiple queries.For instance, to handle two queries using one prompt, the examples presented in the prompt can include both queries followed by their corresponding answers. Strategy 2: LLM approximation.The concept of LLM approximation is quite simple: if an LLM API is too costly to utilize, one can approximate it using more affordable models or infrastructures.One example is the completion cache: as depicted in Figure 2 (c), the fundamental idea involves storing the response locally in a cache (e.g., a database) when submitting a query to an LLM API.To process a new query, we first verify if a similar query has been previously answered.If so, the response is retrieved from the cache.An LLM API is invoked only if no similar query is discovered in the cache.The completion cache provides substantial cost savings when similar queries are frequently posed.For instance, consider a search engine powered by an LLM API.If numerous users search for the same or similar keywords simultaneously, the completion cache facilitates answering all their queries by invoking the LLM only once. Another example of LLM approximation is model fine-tuning.As shown in Figure 2(d), this process consists of three steps: first, collect a powerful but expensive LLM API's responses to a few queries; second, use the responses to fine-tune a smaller and more affordable AI model; and finally, employ the fine-tuned model for new queries.In addition to cost savings, the fine-tuned model often does not require lengthy prompts, thus providing latency improvements as a byproduct. Strategy 3: LLM cascade.The increasing availability of LLM APIs with heterogeneous performance and costs presents a unique opportunity for data-adaptive LLM selection.Different LLM APIs have their own strengths and weaknesses for various queries.Consequently, appropriately selecting which LLMs to use can provide both cost reduction and performance improvements.LLM cascade, as illustrated in Figure 2 (e), is one such example.LLM cascade sends a query to a list of LLM APIs sequentially.If one LLM API's response is reliable, then its response is returned, and no further LLMs in the list are needed.The remaining LLM APIs are queried only if the previous APIs' generations are deemed insufficiently reliable.Query cost is significantly reduced if the first few APIs are relatively inexpensive and produce reliable generations. The key components of LLM cascade consist of two elements: (i) a generation scoring function and (ii) an LLM router.The generation scoring function, denoted by g(•, •) : Q × A → [0, 1], generates a reliability score given a query and an answer produced by an LLM API.The LLM router selects m LLM APIs to include in the list.Let L L L ∈ [K] m denote the indexes of the m APIs selected by the router.Given a new query, it iteratively invokes the ith API in the list to obtain an answer f Li (q).Then, it uses the scoring function to generate a score g(q, f Li (q)).It returns the generation if the score is higher than a threshold τ τ τ i , and queries the next service otherwise. The scoring function can be obtained by training a simple regression model that learns whether a generation is correct from the query and a generated answer.Learning the selected list L L L and the threshold vectors τ τ τ can be modeled as a constraint optimization problem: max L L L,τ τ τ E [r(a, f Lz (q))] s.t. E z i=1 cLi,2 f Li (q) + cLi,1 q + cLi,0 ≤ b, z = arg min i g(q, f Li (q)) ≥ τ τ τ i Here, z denotes the LLM API at which the router stops and returns the answer, the first constraint ensures the average cost is bounded by the budget, and the objective measures the quality of the generation f Lz (q) for a query q compared to the true answer a.This problem is inherently a mixedinteger optimization and thus computationally expensive to solve.To address this issue, we develop a specialized optimizer that (i) prunes the search space of L L L by ignoring any list of LLMs with small answer disagreement, and (ii) approximates the objective by interpolating it within a few samples.This results in an efficient implementation with satisfactory performance, as shown later in Figure 5. Compositions.Combining approaches within and across different strategies can lead to further cost reduction and performance enhancement.For instance, joint prompt and LLM selection is a composition of prompt selection and LLM cascade: for a given query, it searches for the smallest prompt and most affordable LLM that achieves satisfactory task performance.Another example is to search across both existing LLM APIs and fine-tuned models.It is important to note that the composition of different approaches also increases the computational costs for training.Consequently, this paves the way for investigating trade-offs between query costs, task performance, and computational costs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "3a32a26b-c2c9-531b-907c-a910bd091551",
+        "score": 20.860151,
+        "chunk_id": "2106.09685::s018::conclusion-and-future-work::c000",
+        "document_id": "2106.09685",
+        "section_title": "CONCLUSION AND FUTURE WORK",
+        "section_index": 18,
+        "chunk_index": 0,
+        "token_count": 354,
+        "overlap_prev_tokens": 0,
+        "text": "Fine-tuning enormous language models is prohibitively expensive in terms of the hardware required and the storage/switching cost for hosting independent instances for different tasks.We propose LoRA, an efficient adaptation strategy that neither introduces inference latency nor reduces input sequence length while retaining high model quality.Importantly, it allows for quick task-switching when deployed as a service by sharing the vast majority of the model parameters.While we focused on Transformer language models, the proposed principles are generally applicable to any neural networks with dense layers. There are many directions for future works.1) LoRA can be combined with other efficient adaptation methods, potentially providing orthogonal improvement. 2) The mechanism behind fine-tuning or LoRA is far from clear -how are features learned during pre-training transformed to do well on downstream tasks?We believe that LoRA makes it more tractable to answer this than full fine-tuning.3) We mostly depend on heuristics to select the weight matrices to apply LoRA to.Are there more principled ways to do it?4) Finally, the rank-deficiency of ∆W suggests that W could be rank-deficient as well, which can also be a source of inspiration for future works. Method MNLI-m (Val.Acc./%) RTE (Val.Acc./%) GPT-3 Few-Shot 40.6 69.0 GPT-3 Fine-Tuned 89.5 85.4 Table 8: Fine-tuning significantly outperforms few-shot learning on GPT-3 (Brown et al., 2020).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5a5ce57b-f6f9-5fc5-b229-1287772e3cda",
+        "score": 20.691904,
+        "chunk_id": "2305.05176::s001::introduction::c000",
+        "document_id": "2305.05176",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 913,
+        "overlap_prev_tokens": 0,
+        "text": "We are in the midst of an explosion of large language models (LLMs).The alluring possibilities of using LLMs for large-scale applications such as commerce, science, and finance have led a growing number of companies (OpenAI, AI21, CoHere, etc.) to offer LLMs as services. While LLMs such as GPT-4 achieves unprecedented performance in tasks such as question answering, using them for high-throughput applications can be very expensive.For example, ChatGPT is estimated to cost over $700,000 per day to operate [Cosa], and using GPT-4 to support customer service can cost a small business over $21,000 a month [Cosb].In addition to the financial cost, using the largest LLMs encures substantial environmental and energy impact [BGMMS21, WRG + 22], affecting the social welfare of current and future generations. There are many LLMs now available via APIs and they charge heterogeneous prices.The cost of using a LLM API typically consists of three components: 1) prompt cost (proportional to the length of the prompt), 2) generation cost (proportional to the generation length), and 3) sometimes a fixed cost per query.We compared the cost associated with using 12 different commercial LLMs from mainstream providers including OpenAI, AI21, CoHere and Textsynth (Table 1).Their cost can differ by up to 2 orders of magnitudes: for example, the prompt cost for 10M tokens is $30 for OpenAI's GPT-4 but only $0.2 for GPT-J hosted by Textsyth. Given the heterogeneous cost and quality, how to effectively and efficiently leverage the full set of LLM options is a key challenge for pracitioners.If the tasks are relatively simple, then aggregating multiple responses from GPT-J [WK21] (whose size is 30x smaller than GPT-3) offers performance similar to GPT-3 [ANC + 22], leading to financial and environmental savings.However, the performance of GPT-J can be much worse on difficult tasks [TLI + 23].Moreover, relying on one API provider is not reliable if that provider becomes unavailable, potentially due to spiking demand.Existing model ensemble paradigms such as model cascade [VJ04,WLM11] and FrugalML [CZZ20,CZZ22] were designed for predictive tasks with a known set of labels and do not account for the full capabilities of LLM.How to use LLMs affordably and accurately therefore calls for new approaches. Our contributions.In this paper, we lay out our vision of a flexible framework that uses LLM APIs to process natural language queries within a budget constraint, termed FrugalGPT.As shown in Figure 1, we discuss three main strategies for cost reduction: prompt adaptation, LLM approximation, and LLM cascade.The prompt adaptation explores how to identify effective (often shorter) prompts to save cost.LLM approximation aims to create simpler and cheaper LLMs to match a powerful yet expensive LLM on specific tasks.LLM cascade focuses on how to adaptively choose which LLM APIs to use for different queries. To illustrate the potential of these ideas, we implement and evaluate a simple version of FrugalGPT using LLM cascade.On each dataset and task, FrugalGPT learns how to adaptively triage different queries in the dataset to different combinations of LLMs, including ChatGPT [Cha], GPT-3 [BMR + 20] and GPT-4 [Ope23].Our experiments show that FrugalGPT can save up to 98% of the inference cost of the best individual LLM API while matching its performance on the downstream task.On the other hand, FrugalGPT can improve the performance by up to 4% with the same cost.We believe this is only the tip of the iceberg and we hope FrugalGPT opens a new window toward reducing LLMs' inference cost and improving its performances.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "3ddae9a2-7931-5f30-86da-2cb531b07a3e",
+        "score": 19.756258,
+        "chunk_id": "2210.03629::s009::language-model-for-decision-making::c000",
+        "document_id": "2210.03629",
+        "section_title": "Language model for decision making",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 612,
+        "overlap_prev_tokens": 0,
+        "text": "The strong capability of LLMs has enabled them to perform tasks beyond language generation, and it is becoming more popular to take advantage of LLMs as a policy model for decision making, especially in interactive environments.WebGPT (Nakano et al., 2021) uses an LM to interact with web browsers, navigate through web pages, and infer answers to complicated questions from ELI5 (Fan et al., 2019).In comparison to ReAct, WebGPT does not explicitly model the thinking and reasoning procedure, instead rely on expensive human feedback for reinforcement learning.In conversation modeling, chatbots like BlenderBot (Shuster et al., 2022b) and Sparrow (Glaese et al., 2022) and task-oriented dialogue systems like SimpleTOD (Hosseini-Asl et al., 2020) also train LMs to make decision about API calls.Unlike ReAct, they do not explicitly consider the reasoning procedure either, and also relies on expensive datasets and human feedback collections for policy learning.In contrast, ReAct learns a policy in a much cheaper way, since the decision making process only requires language description of the reasoning procedure. 6LMS have also been increasingly employed in interactive and embodied environments for planning and decision making.Perhaps most relevant to ReAct in this respect are SayCan (Ahn et al., 2022) and Inner Monologue (Huang et al., 2022b), which use LLMs for robotic action planning and decision making.In SayCan, LLMs were prompted to directly predict possible actions a robot can take, which is then reranked by an affordance model grounded on the visual environments for final prediction.Inner Monologue made further improvements by adding the eponymous \"inner monologue\", which is implemented as injected feedback from the environment.To our knowledge, Inner Monologue is the first work that demonstrates such a closed-loop system, which ReAct builds on.However, we argue that Inner Monologue does not truly comprise of inner thoughts -this is elaborated in Section 4. We also note that leveraging language as semantically-rich inputs in the process of interactive decision making has been shown to be successful under other settings (Abramson et al., 2020;Karamcheti et al., 2021;Huang et al., 2022a;Li et al., 2022).It is becoming more evident that with the help of LLMs, language as a fundamental cognitive mechanism will play a critical role in interaction and decision making.What is more, progress in LLMs has also inspired the development of versatile and generalist agents like Reed et al. (2022).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "e9b3ae20-e5e4-54bc-b286-bf7c328678a3",
+        "score": 19.273693,
+        "chunk_id": "2106.09685::s000::abstract::c000",
+        "document_id": "2106.09685",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 419,
+        "overlap_prev_tokens": 0,
+        "text": "An important paradigm of natural language processing consists of large-scale pretraining on general domain data and adaptation to particular tasks or domains.As we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible.Using GPT-3 175B as an example -deploying independent instances of fine-tuned models, each with 175B parameters, is prohibitively expensive.We propose Low-Rank Adaptation, or LoRA, which freezes the pretrained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture, greatly reducing the number of trainable parameters for downstream tasks.Compared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times.LoRA performs on-par or better than finetuning in model quality on RoBERTa, DeBERTa, GPT-2, and GPT-3, despite having fewer trainable parameters, a higher training throughput, and, unlike adapters, no additional inference latency.We also provide an empirical investigation into rank-deficiency in language model adaptation, which sheds light on the efficacy of LoRA.We release a package that facilitates the integration of LoRA with PyTorch models and provide our implementations and model checkpoints for RoBERTa, DeBERTa, and GPT-2 at https://github.com/microsoft/LoRA. * Equal contribution. 0Compared to V1, this draft includes better baselines, experiments on GLUE, and more on adapter latency. 1 While GPT-3 175B achieves non-trivial performance with few-shot learning, fine-tuning boosts its performance significantly as shown in Appendix A.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+        "score": 0.6595875,
+        "document_id": "2305.05176",
+        "section_title": "How to Use LLMs Affordably and Accurately"
+      },
+      {
+        "chunk_id": "2106.09685::s018::conclusion-and-future-work::c000",
+        "score": 0.65847284,
+        "document_id": "2106.09685",
+        "section_title": "CONCLUSION AND FUTURE WORK"
+      },
+      {
+        "chunk_id": "2305.05176::s000::abstract::c000",
+        "score": 0.6384191,
+        "document_id": "2305.05176",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "1910.10683::s035::fine-tuning-methods::c000",
+        "score": 0.62719315,
+        "document_id": "1910.10683",
+        "section_title": "Fine-tuning Methods"
+      },
+      {
+        "chunk_id": "2106.09685::s000::abstract::c000",
+        "score": 0.62490404,
+        "document_id": "2106.09685",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2104.08691::s001::introduction::c000",
+        "score": 0.6224817,
+        "document_id": "2104.08691",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2106.09685::s001::introduction::c000",
+        "score": 0.6210756,
+        "document_id": "2106.09685",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "2210.11416::s002::instruction-finetuning::c000",
+        "score": 0.6151843,
+        "document_id": "2210.11416",
+        "section_title": "Instruction finetuning"
+      },
+      {
+        "chunk_id": "2305.05176::s001::introduction::c000",
+        "score": 0.61340547,
+        "document_id": "2305.05176",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2104.08691::s013::conclusion::c000",
+        "score": 0.61261284,
+        "document_id": "2104.08691",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "1910.10683::s046::outlook::c000",
+        "score": 0.60637236,
+        "document_id": "1910.10683",
+        "section_title": "Outlook"
+      },
+      {
+        "chunk_id": "2106.09685::s002::section::c000",
+        "score": 0.6050244,
+        "document_id": "2106.09685",
+        "section_title": "𝑊 ∈ ℝ 𝑑×𝑑"
+      },
+      {
+        "chunk_id": "2106.09685::s004::problem-statement::c000",
+        "score": 0.6045042,
+        "document_id": "2106.09685",
+        "section_title": "PROBLEM STATEMENT"
+      },
+      {
+        "chunk_id": "2106.09685::s013::scaling-up-to-gpt-3-175b::c000",
+        "score": 0.6036237,
+        "document_id": "2106.09685",
+        "section_title": "SCALING UP TO GPT-3 175B"
+      },
+      {
+        "chunk_id": "2106.09685::s005::aren-t-existing-solutions-good-enough::c000",
+        "score": 0.60087854,
+        "document_id": "2106.09685",
+        "section_title": "AREN'T EXISTING SOLUTIONS GOOD ENOUGH?"
+      },
+      {
+        "chunk_id": "2106.09685::s010::baselines::c000",
+        "score": 0.5977896,
+        "document_id": "2106.09685",
+        "section_title": "BASELINES"
+      },
+      {
+        "chunk_id": "2210.11416::s027::model-input::c000",
+        "score": 0.59560114,
+        "document_id": "2210.11416",
+        "section_title": "Model input"
+      },
+      {
+        "chunk_id": "2210.11416::s007::flan-finetuning::c000",
+        "score": 0.5953232,
+        "document_id": "2210.11416",
+        "section_title": "Flan Finetuning"
+      },
+      {
+        "chunk_id": "2312.10997::s015::b-llm-fine-tuning::c000",
+        "score": 0.5942518,
+        "document_id": "2312.10997",
+        "section_title": "B. LLM Fine-tuning"
+      },
+      {
+        "chunk_id": "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c001",
+        "score": 0.5928062,
+        "document_id": "2305.05176",
+        "section_title": "LLM Cascade Reduces Cost and Improves Accuracy"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2106.09685::s000::abstract::c000",
+        "2106.09685::s018::conclusion-and-future-work::c000",
+        "2305.05176::s001::introduction::c000",
+        "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000"
+      ],
+      "relevant_count": 4,
+      "retrieved_count": 5,
+      "precision": 0.8,
+      "recall": 0.8,
+      "f1": 0.8000000000000002,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2106.09685::s000::abstract::c000",
+        "2106.09685::s001::introduction::c000",
+        "2106.09685::s018::conclusion-and-future-work::c000",
+        "2305.05176::s001::introduction::c000",
+        "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000"
+      ],
+      "relevant_count": 5,
+      "retrieved_count": 20,
+      "precision": 0.25,
+      "recall": 1.0,
+      "f1": 0.4,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2106.09685::s000::abstract::c000",
+      "2106.09685::s001::introduction::c000",
+      "2106.09685::s018::conclusion-and-future-work::c000",
+      "2305.05176::s001::introduction::c000",
+      "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "0ac257cf-c988-55b8-9e95-9815d32a48ca",
+      "score": 24.200207,
+      "chunk_id": "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+      "document_id": "2305.05176",
+      "section_title": "How to Use LLMs Affordably and Accurately",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 1439,
+      "overlap_prev_tokens": 0,
+      "text": "Now we present our vision on how to use LLM APIs within a budget.As shown in Figure 1 (b), we discuss three cost-reduction strategies, namely, prompt adaptation, LLM approximation, and LLM cascade.Strategy 1: Prompt adaptation.The cost of an LLM query increases linearly with the size of the prompt.Consequently, a logical approach to reduce the cost of using LLM APIs involves decreasing the prompt's size, a process we refer to as prompt adaptation.Prompt selection (as illustrated in Figure 2 (a)) is a natural example of prompt adaptation: rather than employing a prompt containing numerous examples that demonstrate how to perform a task, one can retain a small subset of examples in the prompt.This results in a smaller prompt and subsequently lower cost.An intriguing challenge of prompt selection lies in determining which examples to maintain for various queries without compromising task performance. An additional instantiation is query concatenation (Figure 2 (b)).It is important to note that processing queries individually necessitates sending the same prompt to an LLM API multiple times.Therefore, the fundamental concept of query concatenation involves sending the prompt only once to the LLM API while allowing it to address multiple queries, thereby preventing redundant prompt processing.To accomplish this, several queries must be concatenated into a single query, and the prompt must explicitly request the LLM API to process multiple queries.For instance, to handle two queries using one prompt, the examples presented in the prompt can include both queries followed by their corresponding answers. Strategy 2: LLM approximation.The concept of LLM approximation is quite simple: if an LLM API is too costly to utilize, one can approximate it using more affordable models or infrastructures.One example is the completion cache: as depicted in Figure 2 (c), the fundamental idea involves storing the response locally in a cache (e.g., a database) when submitting a query to an LLM API.To process a new query, we first verify if a similar query has been previously answered.If so, the response is retrieved from the cache.An LLM API is invoked only if no similar query is discovered in the cache.The completion cache provides substantial cost savings when similar queries are frequently posed.For instance, consider a search engine powered by an LLM API.If numerous users search for the same or similar keywords simultaneously, the completion cache facilitates answering all their queries by invoking the LLM only once. Another example of LLM approximation is model fine-tuning.As shown in Figure 2(d), this process consists of three steps: first, collect a powerful but expensive LLM API's responses to a few queries; second, use the responses to fine-tune a smaller and more affordable AI model; and finally, employ the fine-tuned model for new queries.In addition to cost savings, the fine-tuned model often does not require lengthy prompts, thus providing latency improvements as a byproduct. Strategy 3: LLM cascade.The increasing availability of LLM APIs with heterogeneous performance and costs presents a unique opportunity for data-adaptive LLM selection.Different LLM APIs have their own strengths and weaknesses for various queries.Consequently, appropriately selecting which LLMs to use can provide both cost reduction and performance improvements.LLM cascade, as illustrated in Figure 2 (e), is one such example.LLM cascade sends a query to a list of LLM APIs sequentially.If one LLM API's response is reliable, then its response is returned, and no further LLMs in the list are needed.The remaining LLM APIs are queried only if the previous APIs' generations are deemed insufficiently reliable.Query cost is significantly reduced if the first few APIs are relatively inexpensive and produce reliable generations. The key components of LLM cascade consist of two elements: (i) a generation scoring function and (ii) an LLM router.The generation scoring function, denoted by g(•, •) : Q × A → [0, 1], generates a reliability score given a query and an answer produced by an LLM API.The LLM router selects m LLM APIs to include in the list.Let L L L ∈ [K] m denote the indexes of the m APIs selected by the router.Given a new query, it iteratively invokes the ith API in the list to obtain an answer f Li (q).Then, it uses the scoring function to generate a score g(q, f Li (q)).It returns the generation if the score is higher than a threshold τ τ τ i , and queries the next service otherwise. The scoring function can be obtained by training a simple regression model that learns whether a generation is correct from the query and a generated answer.Learning the selected list L L L and the threshold vectors τ τ τ can be modeled as a constraint optimization problem: max L L L,τ τ τ E [r(a, f Lz (q))] s.t. E z i=1 cLi,2 f Li (q) + cLi,1 q + cLi,0 ≤ b, z = arg min i g(q, f Li (q)) ≥ τ τ τ i Here, z denotes the LLM API at which the router stops and returns the answer, the first constraint ensures the average cost is bounded by the budget, and the objective measures the quality of the generation f Lz (q) for a query q compared to the true answer a.This problem is inherently a mixedinteger optimization and thus computationally expensive to solve.To address this issue, we develop a specialized optimizer that (i) prunes the search space of L L L by ignoring any list of LLMs with small answer disagreement, and (ii) approximates the objective by interpolating it within a few samples.This results in an efficient implementation with satisfactory performance, as shown later in Figure 5. Compositions.Combining approaches within and across different strategies can lead to further cost reduction and performance enhancement.For instance, joint prompt and LLM selection is a composition of prompt selection and LLM cascade: for a given query, it searches for the smallest prompt and most affordable LLM that achieves satisfactory task performance.Another example is to search across both existing LLM APIs and fine-tuned models.It is important to note that the composition of different approaches also increases the computational costs for training.Consequently, this paves the way for investigating trade-offs between query costs, task performance, and computational costs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "3a32a26b-c2c9-531b-907c-a910bd091551",
+      "score": 20.860151,
+      "chunk_id": "2106.09685::s018::conclusion-and-future-work::c000",
+      "document_id": "2106.09685",
+      "section_title": "CONCLUSION AND FUTURE WORK",
+      "section_index": 18,
+      "chunk_index": 0,
+      "token_count": 354,
+      "overlap_prev_tokens": 0,
+      "text": "Fine-tuning enormous language models is prohibitively expensive in terms of the hardware required and the storage/switching cost for hosting independent instances for different tasks.We propose LoRA, an efficient adaptation strategy that neither introduces inference latency nor reduces input sequence length while retaining high model quality.Importantly, it allows for quick task-switching when deployed as a service by sharing the vast majority of the model parameters.While we focused on Transformer language models, the proposed principles are generally applicable to any neural networks with dense layers. There are many directions for future works.1) LoRA can be combined with other efficient adaptation methods, potentially providing orthogonal improvement. 2) The mechanism behind fine-tuning or LoRA is far from clear -how are features learned during pre-training transformed to do well on downstream tasks?We believe that LoRA makes it more tractable to answer this than full fine-tuning.3) We mostly depend on heuristics to select the weight matrices to apply LoRA to.Are there more principled ways to do it?4) Finally, the rank-deficiency of ∆W suggests that W could be rank-deficient as well, which can also be a source of inspiration for future works. Method MNLI-m (Val.Acc./%) RTE (Val.Acc./%) GPT-3 Few-Shot 40.6 69.0 GPT-3 Fine-Tuned 89.5 85.4 Table 8: Fine-tuning significantly outperforms few-shot learning on GPT-3 (Brown et al., 2020).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11764705882352941,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "e9b3ae20-e5e4-54bc-b286-bf7c328678a3",
+      "score": 19.273693,
+      "chunk_id": "2106.09685::s000::abstract::c000",
+      "document_id": "2106.09685",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 419,
+      "overlap_prev_tokens": 0,
+      "text": "An important paradigm of natural language processing consists of large-scale pretraining on general domain data and adaptation to particular tasks or domains.As we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible.Using GPT-3 175B as an example -deploying independent instances of fine-tuned models, each with 175B parameters, is prohibitively expensive.We propose Low-Rank Adaptation, or LoRA, which freezes the pretrained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture, greatly reducing the number of trainable parameters for downstream tasks.Compared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times.LoRA performs on-par or better than finetuning in model quality on RoBERTa, DeBERTa, GPT-2, and GPT-3, despite having fewer trainable parameters, a higher training throughput, and, unlike adapters, no additional inference latency.We also provide an empirical investigation into rank-deficiency in language model adaptation, which sheds light on the efficacy of LoRA.We release a package that facilitates the integration of LoRA with PyTorch models and provide our implementations and model checkpoints for RoBERTa, DeBERTa, and GPT-2 at https://github.com/microsoft/LoRA. * Equal contribution. 0Compared to V1, this draft includes better baselines, experiments on GLUE, and more on adapter latency. 1 While GPT-3 175B achieves non-trivial performance with few-shot learning, fine-tuning boosts its performance significantly as shown in Appendix A.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "id": "5a5ce57b-f6f9-5fc5-b229-1287772e3cda",
+      "score": 20.691904,
+      "chunk_id": "2305.05176::s001::introduction::c000",
+      "document_id": "2305.05176",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 913,
+      "overlap_prev_tokens": 0,
+      "text": "We are in the midst of an explosion of large language models (LLMs).The alluring possibilities of using LLMs for large-scale applications such as commerce, science, and finance have led a growing number of companies (OpenAI, AI21, CoHere, etc.) to offer LLMs as services. While LLMs such as GPT-4 achieves unprecedented performance in tasks such as question answering, using them for high-throughput applications can be very expensive.For example, ChatGPT is estimated to cost over $700,000 per day to operate [Cosa], and using GPT-4 to support customer service can cost a small business over $21,000 a month [Cosb].In addition to the financial cost, using the largest LLMs encures substantial environmental and energy impact [BGMMS21, WRG + 22], affecting the social welfare of current and future generations. There are many LLMs now available via APIs and they charge heterogeneous prices.The cost of using a LLM API typically consists of three components: 1) prompt cost (proportional to the length of the prompt), 2) generation cost (proportional to the generation length), and 3) sometimes a fixed cost per query.We compared the cost associated with using 12 different commercial LLMs from mainstream providers including OpenAI, AI21, CoHere and Textsynth (Table 1).Their cost can differ by up to 2 orders of magnitudes: for example, the prompt cost for 10M tokens is $30 for OpenAI's GPT-4 but only $0.2 for GPT-J hosted by Textsyth. Given the heterogeneous cost and quality, how to effectively and efficiently leverage the full set of LLM options is a key challenge for pracitioners.If the tasks are relatively simple, then aggregating multiple responses from GPT-J [WK21] (whose size is 30x smaller than GPT-3) offers performance similar to GPT-3 [ANC + 22], leading to financial and environmental savings.However, the performance of GPT-J can be much worse on difficult tasks [TLI + 23].Moreover, relying on one API provider is not reliable if that provider becomes unavailable, potentially due to spiking demand.Existing model ensemble paradigms such as model cascade [VJ04,WLM11] and FrugalML [CZZ20,CZZ22] were designed for predictive tasks with a known set of labels and do not account for the full capabilities of LLM.How to use LLMs affordably and accurately therefore calls for new approaches. Our contributions.In this paper, we lay out our vision of a flexible framework that uses LLM APIs to process natural language queries within a budget constraint, termed FrugalGPT.As shown in Figure 1, we discuss three main strategies for cost reduction: prompt adaptation, LLM approximation, and LLM cascade.The prompt adaptation explores how to identify effective (often shorter) prompts to save cost.LLM approximation aims to create simpler and cheaper LLMs to match a powerful yet expensive LLM on specific tasks.LLM cascade focuses on how to adaptively choose which LLM APIs to use for different queries. To illustrate the potential of these ideas, we implement and evaluate a simple version of FrugalGPT using LLM cascade.On each dataset and task, FrugalGPT learns how to adaptively triage different queries in the dataset to different combinations of LLMs, including ChatGPT [Cha], GPT-3 [BMR + 20] and GPT-4 [Ope23].Our experiments show that FrugalGPT can save up to 98% of the inference cost of the best individual LLM API while matching its performance on the downstream task.On the other hand, FrugalGPT can improve the performance by up to 4% with the same cost.We believe this is only the tip of the iceberg and we hope FrugalGPT opens a new window toward reducing LLMs' inference cost and improving its performances.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09722222222222221,
+      "rank": 4,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2305.05176::s000::abstract::c000",
+      "score": 0.6384191,
+      "document_id": "2305.05176",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "3ddae9a2-7931-5f30-86da-2cb531b07a3e",
+      "score": 19.756258,
+      "chunk_id": "2210.03629::s009::language-model-for-decision-making::c000",
+      "document_id": "2210.03629",
+      "section_title": "Language model for decision making",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 612,
+      "overlap_prev_tokens": 0,
+      "text": "The strong capability of LLMs has enabled them to perform tasks beyond language generation, and it is becoming more popular to take advantage of LLMs as a policy model for decision making, especially in interactive environments.WebGPT (Nakano et al., 2021) uses an LM to interact with web browsers, navigate through web pages, and infer answers to complicated questions from ELI5 (Fan et al., 2019).In comparison to ReAct, WebGPT does not explicitly model the thinking and reasoning procedure, instead rely on expensive human feedback for reinforcement learning.In conversation modeling, chatbots like BlenderBot (Shuster et al., 2022b) and Sparrow (Glaese et al., 2022) and task-oriented dialogue systems like SimpleTOD (Hosseini-Asl et al., 2020) also train LMs to make decision about API calls.Unlike ReAct, they do not explicitly consider the reasoning procedure either, and also relies on expensive datasets and human feedback collections for policy learning.In contrast, ReAct learns a policy in a much cheaper way, since the decision making process only requires language description of the reasoning procedure. 6LMS have also been increasingly employed in interactive and embodied environments for planning and decision making.Perhaps most relevant to ReAct in this respect are SayCan (Ahn et al., 2022) and Inner Monologue (Huang et al., 2022b), which use LLMs for robotic action planning and decision making.In SayCan, LLMs were prompted to directly predict possible actions a robot can take, which is then reranked by an affordance model grounded on the visual environments for final prediction.Inner Monologue made further improvements by adding the eponymous \"inner monologue\", which is implemented as injected feedback from the environment.To our knowledge, Inner Monologue is the first work that demonstrates such a closed-loop system, which ReAct builds on.However, we argue that Inner Monologue does not truly comprise of inner thoughts -this is elaborated in Section 4. We also note that leveraging language as semantically-rich inputs in the process of interactive decision making has been shown to be successful under other settings (Abramson et al., 2020;Karamcheti et al., 2021;Huang et al., 2022a;Li et al., 2022).It is becoming more evident that with the help of LLMs, language as a fundamental cognitive mechanism will play a critical role in interaction and decision making.What is more, progress in LLMs has also inspired the development of versatile and generalist agents like Reed et al. (2022).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s035::fine-tuning-methods::c000",
+      "score": 0.62719315,
+      "document_id": "1910.10683",
+      "section_title": "Fine-tuning Methods",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08691::s001::introduction::c000",
+      "score": 0.6224817,
+      "document_id": "2104.08691",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s001::introduction::c000",
+      "score": 0.6210756,
+      "document_id": "2106.09685",
+      "section_title": "INTRODUCTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2210.11416::s002::instruction-finetuning::c000",
+      "score": 0.6151843,
+      "document_id": "2210.11416",
+      "section_title": "Instruction finetuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08691::s013::conclusion::c000",
+      "score": 0.61261284,
+      "document_id": "2104.08691",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s046::outlook::c000",
+      "score": 0.60637236,
+      "document_id": "1910.10683",
+      "section_title": "Outlook",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s002::section::c000",
+      "score": 0.6050244,
+      "document_id": "2106.09685",
+      "section_title": "𝑊 ∈ ℝ 𝑑×𝑑",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s004::problem-statement::c000",
+      "score": 0.6045042,
+      "document_id": "2106.09685",
+      "section_title": "PROBLEM STATEMENT",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s013::scaling-up-to-gpt-3-175b::c000",
+      "score": 0.6036237,
+      "document_id": "2106.09685",
+      "section_title": "SCALING UP TO GPT-3 175B",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s005::aren-t-existing-solutions-good-enough::c000",
+      "score": 0.60087854,
+      "document_id": "2106.09685",
+      "section_title": "AREN'T EXISTING SOLUTIONS GOOD ENOUGH?",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s010::baselines::c000",
+      "score": 0.5977896,
+      "document_id": "2106.09685",
+      "section_title": "BASELINES",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.11416::s027::model-input::c000",
+      "score": 0.59560114,
+      "document_id": "2210.11416",
+      "section_title": "Model input",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.11416::s007::flan-finetuning::c000",
+      "score": 0.5953232,
+      "document_id": "2210.11416",
+      "section_title": "Flan Finetuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s015::b-llm-fine-tuning::c000",
+      "score": 0.5942518,
+      "document_id": "2312.10997",
+      "section_title": "B. LLM Fine-tuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c001",
+      "score": 0.5928062,
+      "document_id": "2305.05176",
+      "section_title": "LLM Cascade Reduces Cost and Improves Accuracy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2106.09685::s000::abstract::c000",
+      "2106.09685::s001::introduction::c000",
+      "2106.09685::s018::conclusion-and-future-work::c000",
+      "2305.05176::s001::introduction::c000",
+      "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000"
+    ],
+    "relevant_count": 5,
+    "retrieved_count": 21,
+    "precision": 0.23809523809523808,
+    "recall": 1.0,
+    "f1": 0.3846153846153846,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.862636307308832
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.23809523809523808,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.862636307308832,
+    "chunk_f1_at_30": 0.3846153846153846
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "926d429d08aa7bba41875b1cf7f25062f6fc44facc60b61538cfbe7ef1eaf9a7",
+  "checkpoint_status": "complete"
+}

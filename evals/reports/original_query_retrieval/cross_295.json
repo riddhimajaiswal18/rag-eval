@@ -1,0 +1,604 @@
+{
+  "query_identifier": "cross_295",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_295 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Adding new knowledge: low-rank fine-tuning versus retrieval augmentation.",
+  "gold_chunk_ids": [
+    "2005.11401::s000::abstract::c000",
+    "2005.11401::s001::introduction::c000",
+    "2005.11401::s019::discussion::c000",
+    "2106.09685::s001::introduction::c000",
+    "2106.09685::s002::section::c000",
+    "2106.09685::s007::low-rank-parametrized-update-matrices::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "07c3cc8b-7fe1-5e43-92f5-cce20e16b7e1",
+        "score": 18.644156,
+        "chunk_id": "2404.10981::s015::re-ranking::c000",
+        "document_id": "2404.10981",
+        "section_title": "Re-Ranking",
+        "section_index": 15,
+        "chunk_index": 0,
+        "token_count": 923,
+        "overlap_prev_tokens": 0,
+        "text": "As retrieval mechanisms often return a large number of potentially relevant documents, re-ranking methods are employed to reorder these documents, prioritizing those most likely to contribute meaningfully to the final output.By leveraging various strategies, including unsupervised techniques, supervised learning, and data augmentation, re-ranking aims to optimize the alignment between the retrieved content and the desired response, thereby improving the overall effectiveness of RAG systems [165]. Unsupervised Re-ranking.Unsupervised re-rankers do not rely on labeled data for training.They use strategies such as pointwise, listwise, or pairwise methods to rank documents based on LLM outputs without the need for supervised fine-tuning.For example, In-Context RALM [112] employs a zero-shot approach where an off-the-shelf language model is used to re-rank the top-k documents retrieved by a BM25 retriever.This process involves selecting the document that maximizes the likelihood of the generated text, effectively using the LM's semantic understanding to improve document relevance without requiring additional supervised training.The paper also explores training a dedicated re-ranker using self-supervised learning to further enhance the selection of relevant documents, demonstrating that training a re-ranker with domain-specific data can be more effective than zero-shot re-ranking. Supervised Re-ranking.Supervised re-rankers involve fine-tuning LLMs on specific ranking datasets.This category can be further divided into models like BERT that process query-document pairs to compute relevance scores, models like T5 that treat ranking as a generation task and use generated tokens to determine relevance, and models like RankLLaMA [95] that employ a prompt-based approach, focusing on the last token's representation for relevance calculation [165].For instance, the re-ranker in Re2G [40] is based on a BERT model trained on labeled data (such as MS MARCO) and fine-tuned to improve the relevance ranking of retrieved documents.FiD-Light [47] employs a supervised approach where the model is fine-tuned on specific datasets to learn how to re-rank passages effectively using source pointers during autoregressive text generation.The model uses a listwise auto-regressive re-ranking mechanism, trained to identify and re-rank relevant passages based on the output generated during the text generation process.GenRT [148] utilizes a combination of an encoder to capture global list-level features and a sequential decoder to reorder documents based on relevance.The model is trained to learn relevance scores through supervised learning, guided by labeled relevance data, ensuring that the most pertinent documents are prioritized in the final reranked list.Furthermore, ITER-RETGEN [121] proposes using a more capable re-ranker, which has access to model generations, to distill knowledge into a dense retriever.This knowledge distillation process optimizes the query encoder of the dense retriever, enabling it to better capture the semantic relevance of documents relative to the task input. Data Augmentation for Re-ranking.Data augmentation for re-rankers focuses on enhancing the training process by generating additional training data, such as pseudo-relevance labels, using LLMs.This data augmentation provides more varied training examples, which helps improve the performance of re-ranking models.For example, DKS-RAC [53] introduces methods like Dense Knowledge Similarity (DKS) and Retriever as Answer Classifier (RAC), which focus on improving the retrieval process by incorporating rich answer encodings.These methods involve generating additional training signals or utilizing enriched data representations to improve the retrieval and ranking of documents.Additionally, the PROMPTAGATOR [27] framework utilizes synthetic data generated through LLM-based query generation to enhance the training of the reranker.This data augmentation approach allows the re-ranker to refine candidate passages more effectively, using a cross-attention model trained on these additional examples to boost retrieval accuracy.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "ae7043e2-e26f-5d11-9aad-ed2a64b1ed1c",
+        "score": 17.813072,
+        "chunk_id": "2106.09685::s007::low-rank-parametrized-update-matrices::c000",
+        "document_id": "2106.09685",
+        "section_title": "LOW-RANK-PARAMETRIZED UPDATE MATRICES",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 692,
+        "overlap_prev_tokens": 0,
+        "text": "A neural network contains many dense layers which perform matrix multiplication.The weight matrices in these layers typically have full-rank.When adapting to a specific task, Aghajanyan et al. (2020) shows that the pre-trained language models have a low \"instrisic dimension\" and can still learn efficiently despite a random projection to a smaller subspace.Inspired by this, we hypothesize the updates to the weights also have a low \"intrinsic rank\" during adaptation.For a pre-trained weight matrix W 0 ∈ R d×k , we constrain its update by representing the latter with a low-rank decomposition W 0 + ∆W = W 0 + BA, where B ∈ R d×r , A ∈ R r×k , and the rank r min(d, k).During training, W 0 is frozen and does not receive gradient updates, while A and B contain trainable parameters.Note both W 0 and ∆W = BA are multiplied with the same input, and their respective output vectors are summed coordinate-wise.For h = W 0 x, our modified forward pass yields: h = W 0 x + ∆W x = W 0 x + BAx (3) We illustrate our reparametrization in Figure 1.We use a random Gaussian initialization for A and zero for B, so ∆W = BA is zero at the beginning of training.We then scale ∆W x by α r , where α is a constant in r.When optimizing with Adam, tuning α is roughly the same as tuning the learning rate if we scale the initialization appropriately.As a result, we simply set α to the first r we try and do not tune it.This scaling helps to reduce the need to retune hyperparameters when we vary r (Yang & Hu, 2021). A Generalization of Full Fine-tuning.A more general form of fine-tuning allows the training of a subset of the pre-trained parameters.LoRA takes a step further and does not require the accumulated gradient update to weight matrices to have full-rank during adaptation.This means that when applying LoRA to all weight matrices and training all biasesfoot_0 , we roughly recover the expressiveness of full fine-tuning by setting the LoRA rank r to the rank of the pre-trained weight matrices.In other words, as we increase the number of trainable parametersfoot_1 , training LoRA roughly converges to training the original model, while adapter-based methods converges to an MLP and prefix-based methods to a model that cannot take long input sequences. No Additional Inference Latency.When deployed in production, we can explicitly compute and store W = W 0 + BA and perform inference as usual.Note that both W 0 and BA are in R d×k .When we need to switch to another downstream task, we can recover W 0 by subtracting BA and then adding a different B A , a quick operation with very little memory overhead.Critically, this guarantees that we do not introduce any additional latency during inference compared to a fine-tuned model by construction.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "b8d35708-f4ab-5e4d-9361-eb18d723920c",
+        "score": 16.780931,
+        "chunk_id": "2401.18059::s001::introduction::c000",
+        "document_id": "2401.18059",
+        "section_title": "INTRODUCTION",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 992,
+        "overlap_prev_tokens": 0,
+        "text": "Large Language Models (LLMs) have emerged as transformative tools showing impressive performance on many tasks.With the growing size of LLMs, they can serve standalone as very effective knowledge stores, with facts encoded within their parameters (Petroni et al., 2019;Jiang et al., 2020;Talmor et al., 2020;Rae et al., 2021;Hoffmann et al., 2022;Chowdhery et al., 2022;Bubeck et al., 2023;Kandpal et al., 2023) and models can be further improved with fine-tuning on downstream tasks (Roberts et al., 2020).Nevertheless, even a large model does not contain sufficient domainspecific knowledge for particular tasks and the world continues to change, invalidating facts in the LLM.Updating the knowledge of these models through additional fine-tuning or editing is difficult, particularly when dealing with vast text corpora (Lewis et al., 2020;Mitchell et al., 2022).An alternative approach, pioneered in open domain question answering systems (Chen et al., 2017;Yu et al., 2018), is to index large quantities of text, after splitting it into chunks (paragraphs), in a separate information retrieval system.Retrieved information is then presented to the LLM along with the question as context (\"retrieval augmentation\", Lewis et al., 2020;Izacard et al., 2022;Min et al., 2023;Ram et al., 2023), making it easy to provide a system with current knowledge particular to some domain and enabling easy interpretability and provenance tracking, whereas the parametric knowledge of LLMs is opaque and difficult to trace back to its source (Akyurek et al., 2022). Nevertheless, existing retrieval-augmented approaches also have flaws.The one we tackle is that most existing methods retrieve only a few short, contiguous text chunks, which limits their ability to represent and leverage large-scale discourse structure.This is particularly relevant for thematic questions that require integrating knowledge from multiple parts of a text, such as understanding an entire book, as in the NarrativeQA dataset (Kočiskỳ et al., 2018).Consider the fairy tale of Cinderella, and the question \"How did Cinderella reach her happy ending?\".The top-k retrieved short contiguous texts will not contain enough context to answer the question. To address this, we design an indexing and retrieval system that uses a tree structure to capture both high-level and low-level details about a text.As shown in Figure 1, our system, RAPTOR, clusters chunks of text, generates text summaries of those clusters, and then repeats, generating a tree from the bottom up.This structure enables RAPTOR to load into an LLM's context chunks representing the text at different levels so that it can effectively and efficiently answer questions at different levels. Figure 1: Tree construction process: RAPTOR recursively clusters chunks of text based on their vector embeddings and generates text summaries of those clusters, constructing a tree from the bottom up.Nodes clustered together are siblings; a parent node contains the text summary of that cluster. Our main contribution is the idea of using text summarization to allow retrieval augmentation of context at different scales, and to show its effectiveness in experiments on collections of long documents.Controlled experiments with three language models (UnifiedQA (Khashabi et al., 2020), GPT-3 (Brown et al., 2020) and GPT-4 (OpenAI, 2023)) show that RAPTOR outperforms current retrieval augmentation.Moreover, RAPTOR coupled with GPT-4, and sometimes even with Uni-fiedQA, gives new state-of-the-art results on three QA tasks: free text response questions on books and movies (NarrativeQA, Kočiskỳ et al. 2018), full-text NLP papers (QASPER, Dasigi et al. 2021), and multiple-choice questions based on medium-length passages (QuALITY, Pang et al. 2022).foot_0",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5df3d0b5-baa3-5b69-9351-7f29dddc779a",
+        "score": 16.675505,
+        "chunk_id": "2106.09685::s013::scaling-up-to-gpt-3-175b::c000",
+        "document_id": "2106.09685",
+        "section_title": "SCALING UP TO GPT-3 175B",
+        "section_index": 13,
+        "chunk_index": 0,
+        "token_count": 1221,
+        "overlap_prev_tokens": 0,
+        "text": "As a final stress test for LoRA, we scale up to GPT-3 with 175 billion parameters.Due to the high training cost, we only report the typical standard deviation for a given task over random seeds, as opposed to providing one for every entry.See Section D.4 for details on the hyperparameters used. As shown in Table 4, LoRA matches or exceeds the fine-tuning baseline on all three datasets.Note that not all methods benefit monotonically from having more trainable parameters, as shown in Figure 2. We observe a significant performance drop when we use more than 256 special tokens for prefix-embedding tuning or more than 32 special tokens for prefix-layer tuning.This corroborates similar observations in Li & Liang (2021).While a thorough investigation into this phenomenon is out-of-scope for this work, we suspect that having more special tokens causes the input distribution to shift further away from the pre-training data distribution.Separately, we investigate the performance of different adaptation approaches in the low-data regime in Section F.3. 6 7 8 9 10 11 log 10 # Trainable Parameters 0.55 0.60 0.65 0.70 0.75 Validation Accuracy WikiSQL Method Fine-Tune PrefixEmbed PrefixLayer Adapter(H) LoRA 6 7 8 9 10 11 log 10 # Trainable Parameters 0.84 0.86 0.88 0.90 0.92 MultiNLI-matched 6 RELATED WORKS 2008), yet practitioners often retrain all of them to maximize the downstream performance.However, the enormity of GPT-3 175B makes it challenging to perform fine-tuning in the usual way due to the large checkpoint it produces and the high hardware barrier to entry since it has the same memory footprint as pre-training. Parameter-Efficient Adaptation.Many have proposed inserting adapter layers between existing layers in a neural network (Houlsby et al., 2019;Rebuffi et al., 2017;Lin et al., 2020).Our method uses a similar bottleneck structure to impose a low-rank constraint on the weight updates.The key functional difference is that our learned weights can be merged with the main weights during inference, thus not introducing any latency, which is not the case for the adapter layers (Section 3).A comtenporary extension of adapter is COMPACTER (Mahabadi et al., 2021), which essentially parametrizes the adapter layers using Kronecker products with some predetermined weight sharing scheme.Similarly, combining LoRA with other tensor product-based methods could potentially improve its parameter efficiency, which we leave to future work.More recently, many proposed optimizing the input word embeddings in lieu of fine-tuning, akin to a continuous and differentiable generalization of prompt engineering (Li & Liang, 2021;Lester et al., 2021;Hambardzumyan et al., 2020;Liu et al., 2021).We include comparisons with Li & Liang (2021) in our experiment section.However, this line of works can only scale up by using more special tokens in the prompt, which take up available sequence length for task tokens when positional embeddings are learned. Low-Rank Structures in Deep Learning.Low-rank structure is very common in machine learning.A lot of machine learning problems have certain intrinsic low-rank structure (Li et al., 2016;Cai et al., 2010;Li et al., 2018b;Grasedyck et al., 2013).Moreover, it is known that for many deep learning tasks, especially those with a heavily over-parametrized neural network, the learned neural network will enjoy low-rank properties after training (Oymak et al., 2019).Some prior works even explicitly impose the low-rank constraint when training the original neural network (Sainath et al., 2013;Povey et al., 2018;Zhang et al., 2014;Jaderberg et al., 2014;Zhao et al., 2016;Khodak et al., 2021;Denil et al., 2014); however, to the best of our knowledge, none of these works considers low-rank update to a frozen model for adaptation to downstream tasks.In theory literature, it is known that neural networks outperform other classical learning methods, including the corresponding (finite-width) neural tangent kernels (Allen-Zhu et al., 2019;Li & Liang, 2018) when the underlying concept class has certain low-rank structure (Ghorbani et al., 2020;Allen-Zhu & Li, 2019;Allen-Zhu & Li, 2020a).Another theoretical result in Allen-Zhu & Li (2020b) suggests that low-rank adaptations can be useful for adversarial training.In sum, we believe that our proposed low-rank adaptation update is well-motivated by the literature.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "ca6ec3dd-7aeb-5e9f-9797-c10f4de8bb5f",
+        "score": 16.335135,
+        "chunk_id": "2312.10997::s006::d-rag-vs-fine-tuning::c000",
+        "document_id": "2312.10997",
+        "section_title": "D. RAG vs Fine-tuning",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 433,
+        "overlap_prev_tokens": 0,
+        "text": "The augmentation of LLMs has attracted considerable attention due to their growing prevalence.Among the optimization methods for LLMs, RAG is often compared with Fine-tuning (FT) and prompt engineering.Each method has distinct characteristics as illustrated in Figure 4. We used a quadrant chart to illustrate the differences among three methods in two dimensions: external knowledge requirements and model adaption requirements.Prompt engineering leverages a model's inherent capabilities with minimum necessity for external knowledge and model adaption.RAG can be likened to providing a model with a tailored textbook for information retrieval, ideal for precise information retrieval tasks.In contrast, FT is comparable to a student internalizing knowledge over time, suitable for scenarios requiring replication of specific structures, styles, or formats. RAG excels in dynamic environments by offering realtime knowledge updates and effective utilization of external knowledge sources with high interpretability.However, it comes with higher latency and ethical considerations regarding data retrieval.On the other hand, FT is more static, requiring retraining for updates but enabling deep customization of the model's behavior and style.It demands significant computational resources for dataset preparation and training, and while it can reduce hallucinations, it may face challenges with unfamiliar data. In multiple evaluations of their performance on various knowledge-intensive tasks across different topics, [28] revealed that while unsupervised fine-tuning shows some improvement, RAG consistently outperforms it, for both existing knowledge encountered during training and entirely new knowledge.Additionally, it was found that LLMs struggle to learn new factual information through unsupervised finetuning.The choice between RAG and FT depends on the specific needs for data dynamics, customization, and computational capabilities in the application context.RAG and FT are not mutually exclusive and can complement each other, enhancing a model's capabilities at different levels.In some instances, their combined use may lead to optimal performance.The optimization process involving RAG and FT may require multiple iterations to achieve satisfactory results.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2310.11511::s002::related-work::c000",
+        "score": 0.6474314,
+        "document_id": "2310.11511",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "2208.03299::s000::abstract::c000",
+        "score": 0.6393156,
+        "document_id": "2208.03299",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2005.11401::s000::abstract::c000",
+        "score": 0.6365372,
+        "document_id": "2005.11401",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2208.03299::s022::fine-tuning::c000",
+        "score": 0.6295719,
+        "document_id": "2208.03299",
+        "section_title": "Fine-tuning"
+      },
+      {
+        "chunk_id": "2112.04426::s028::b-2-baseline-to-re-t-ro-model-fine-tuning::c000",
+        "score": 0.62845564,
+        "document_id": "2112.04426",
+        "section_title": "B.2. Baseline to Re t ro model fine-tuning"
+      },
+      {
+        "chunk_id": "2208.03299::s032::discussion::c000",
+        "score": 0.6245036,
+        "document_id": "2208.03299",
+        "section_title": "Discussion"
+      },
+      {
+        "chunk_id": "2112.04426::s016::question-answering::c000",
+        "score": 0.6221065,
+        "document_id": "2112.04426",
+        "section_title": "Question answering"
+      },
+      {
+        "chunk_id": "2002.08909::s000::abstract::c000",
+        "score": 0.6209597,
+        "document_id": "2002.08909",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+        "score": 0.6194213,
+        "document_id": "2208.03299",
+        "section_title": "Retrieval in natural language processing"
+      },
+      {
+        "chunk_id": "2312.10997::s006::d-rag-vs-fine-tuning::c000",
+        "score": 0.617512,
+        "document_id": "2312.10997",
+        "section_title": "D. RAG vs Fine-tuning"
+      },
+      {
+        "chunk_id": "2208.03299::s001::introduction::c000",
+        "score": 0.61232746,
+        "document_id": "2208.03299",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2002.08909::s001::introduction::c000",
+        "score": 0.6074774,
+        "document_id": "2002.08909",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2106.09685::s007::low-rank-parametrized-update-matrices::c000",
+        "score": 0.606953,
+        "document_id": "2106.09685",
+        "section_title": "LOW-RANK-PARAMETRIZED UPDATE MATRICES"
+      },
+      {
+        "chunk_id": "2312.10997::s015::b-llm-fine-tuning::c000",
+        "score": 0.60426444,
+        "document_id": "2312.10997",
+        "section_title": "B. LLM Fine-tuning"
+      },
+      {
+        "chunk_id": "2305.06983::s005::notations-and-definitions::c000",
+        "score": 0.6036775,
+        "document_id": "2305.06983",
+        "section_title": "Notations and Definitions"
+      },
+      {
+        "chunk_id": "2212.09146::s010::retriever-augmented-language-models::c000",
+        "score": 0.603321,
+        "document_id": "2212.09146",
+        "section_title": "Retriever-Augmented Language Models"
+      },
+      {
+        "chunk_id": "2312.10997::s011::d-embedding::c000",
+        "score": 0.6025057,
+        "document_id": "2312.10997",
+        "section_title": "D. Embedding"
+      },
+      {
+        "chunk_id": "2301.12652::s003::replug::c000",
+        "score": 0.6007095,
+        "document_id": "2301.12652",
+        "section_title": "REPLUG"
+      },
+      {
+        "chunk_id": "2405.14831::s000::abstract::c000",
+        "score": 0.598674,
+        "document_id": "2405.14831",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2305.06983::s008::flare-forward-looking-active-retrieval-augmented-generation::c000",
+        "score": 0.59759116,
+        "document_id": "2305.06983",
+        "section_title": "FLARE: Forward-Looking Active REtrieval Augmented Generation"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2106.09685::s007::low-rank-parametrized-update-matrices::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.16666666666666666,
+      "f1": 0.1818181818181818,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2005.11401::s000::abstract::c000",
+        "2106.09685::s007::low-rank-parametrized-update-matrices::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.3333333333333333,
+      "f1": 0.15384615384615383,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [
+      "2005.11401::s000::abstract::c000",
+      "2106.09685::s007::low-rank-parametrized-update-matrices::c000"
+    ],
+    "golden_missed": [
+      "2005.11401::s001::introduction::c000",
+      "2005.11401::s019::discussion::c000",
+      "2106.09685::s001::introduction::c000",
+      "2106.09685::s002::section::c000"
+    ],
+    "recall": 0.3333333333333333,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "ae7043e2-e26f-5d11-9aad-ed2a64b1ed1c",
+      "score": 17.813072,
+      "chunk_id": "2106.09685::s007::low-rank-parametrized-update-matrices::c000",
+      "document_id": "2106.09685",
+      "section_title": "LOW-RANK-PARAMETRIZED UPDATE MATRICES",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 692,
+      "overlap_prev_tokens": 0,
+      "text": "A neural network contains many dense layers which perform matrix multiplication.The weight matrices in these layers typically have full-rank.When adapting to a specific task, Aghajanyan et al. (2020) shows that the pre-trained language models have a low \"instrisic dimension\" and can still learn efficiently despite a random projection to a smaller subspace.Inspired by this, we hypothesize the updates to the weights also have a low \"intrinsic rank\" during adaptation.For a pre-trained weight matrix W 0 ∈ R d×k , we constrain its update by representing the latter with a low-rank decomposition W 0 + ∆W = W 0 + BA, where B ∈ R d×r , A ∈ R r×k , and the rank r min(d, k).During training, W 0 is frozen and does not receive gradient updates, while A and B contain trainable parameters.Note both W 0 and ∆W = BA are multiplied with the same input, and their respective output vectors are summed coordinate-wise.For h = W 0 x, our modified forward pass yields: h = W 0 x + ∆W x = W 0 x + BAx (3) We illustrate our reparametrization in Figure 1.We use a random Gaussian initialization for A and zero for B, so ∆W = BA is zero at the beginning of training.We then scale ∆W x by α r , where α is a constant in r.When optimizing with Adam, tuning α is roughly the same as tuning the learning rate if we scale the initialization appropriately.As a result, we simply set α to the first r we try and do not tune it.This scaling helps to reduce the need to retune hyperparameters when we vary r (Yang & Hu, 2021). A Generalization of Full Fine-tuning.A more general form of fine-tuning allows the training of a subset of the pre-trained parameters.LoRA takes a step further and does not require the accumulated gradient update to weight matrices to have full-rank during adaptation.This means that when applying LoRA to all weight matrices and training all biasesfoot_0 , we roughly recover the expressiveness of full fine-tuning by setting the LoRA rank r to the rank of the pre-trained weight matrices.In other words, as we increase the number of trainable parametersfoot_1 , training LoRA roughly converges to training the original model, while adapter-based methods converges to an MLP and prefix-based methods to a model that cannot take long input sequences. No Additional Inference Latency.When deployed in production, we can explicitly compute and store W = W 0 + BA and perform inference as usual.Note that both W 0 and BA are in R d×k .When we need to switch to another downstream task, we can recover W 0 by subtracting BA and then adding a different B A , a quick operation with very little memory overhead.Critically, this guarantees that we do not introduce any additional latency during inference compared to a fine-tuned model by construction.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09453781512605042,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "ca6ec3dd-7aeb-5e9f-9797-c10f4de8bb5f",
+      "score": 16.335135,
+      "chunk_id": "2312.10997::s006::d-rag-vs-fine-tuning::c000",
+      "document_id": "2312.10997",
+      "section_title": "D. RAG vs Fine-tuning",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 433,
+      "overlap_prev_tokens": 0,
+      "text": "The augmentation of LLMs has attracted considerable attention due to their growing prevalence.Among the optimization methods for LLMs, RAG is often compared with Fine-tuning (FT) and prompt engineering.Each method has distinct characteristics as illustrated in Figure 4. We used a quadrant chart to illustrate the differences among three methods in two dimensions: external knowledge requirements and model adaption requirements.Prompt engineering leverages a model's inherent capabilities with minimum necessity for external knowledge and model adaption.RAG can be likened to providing a model with a tailored textbook for information retrieval, ideal for precise information retrieval tasks.In contrast, FT is comparable to a student internalizing knowledge over time, suitable for scenarios requiring replication of specific structures, styles, or formats. RAG excels in dynamic environments by offering realtime knowledge updates and effective utilization of external knowledge sources with high interpretability.However, it comes with higher latency and ethical considerations regarding data retrieval.On the other hand, FT is more static, requiring retraining for updates but enabling deep customization of the model's behavior and style.It demands significant computational resources for dataset preparation and training, and while it can reduce hallucinations, it may face challenges with unfamiliar data. In multiple evaluations of their performance on various knowledge-intensive tasks across different topics, [28] revealed that while unsupervised fine-tuning shows some improvement, RAG consistently outperforms it, for both existing knowledge encountered during training and entirely new knowledge.Additionally, it was found that LLMs struggle to learn new factual information through unsupervised finetuning.The choice between RAG and FT depends on the specific needs for data dynamics, customization, and computational capabilities in the application context.RAG and FT are not mutually exclusive and can complement each other, enhancing a model's capabilities at different levels.In some instances, their combined use may lead to optimal performance.The optimization process involving RAG and FT may require multiple iterations to achieve satisfactory results.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "07c3cc8b-7fe1-5e43-92f5-cce20e16b7e1",
+      "score": 18.644156,
+      "chunk_id": "2404.10981::s015::re-ranking::c000",
+      "document_id": "2404.10981",
+      "section_title": "Re-Ranking",
+      "section_index": 15,
+      "chunk_index": 0,
+      "token_count": 923,
+      "overlap_prev_tokens": 0,
+      "text": "As retrieval mechanisms often return a large number of potentially relevant documents, re-ranking methods are employed to reorder these documents, prioritizing those most likely to contribute meaningfully to the final output.By leveraging various strategies, including unsupervised techniques, supervised learning, and data augmentation, re-ranking aims to optimize the alignment between the retrieved content and the desired response, thereby improving the overall effectiveness of RAG systems [165]. Unsupervised Re-ranking.Unsupervised re-rankers do not rely on labeled data for training.They use strategies such as pointwise, listwise, or pairwise methods to rank documents based on LLM outputs without the need for supervised fine-tuning.For example, In-Context RALM [112] employs a zero-shot approach where an off-the-shelf language model is used to re-rank the top-k documents retrieved by a BM25 retriever.This process involves selecting the document that maximizes the likelihood of the generated text, effectively using the LM's semantic understanding to improve document relevance without requiring additional supervised training.The paper also explores training a dedicated re-ranker using self-supervised learning to further enhance the selection of relevant documents, demonstrating that training a re-ranker with domain-specific data can be more effective than zero-shot re-ranking. Supervised Re-ranking.Supervised re-rankers involve fine-tuning LLMs on specific ranking datasets.This category can be further divided into models like BERT that process query-document pairs to compute relevance scores, models like T5 that treat ranking as a generation task and use generated tokens to determine relevance, and models like RankLLaMA [95] that employ a prompt-based approach, focusing on the last token's representation for relevance calculation [165].For instance, the re-ranker in Re2G [40] is based on a BERT model trained on labeled data (such as MS MARCO) and fine-tuned to improve the relevance ranking of retrieved documents.FiD-Light [47] employs a supervised approach where the model is fine-tuned on specific datasets to learn how to re-rank passages effectively using source pointers during autoregressive text generation.The model uses a listwise auto-regressive re-ranking mechanism, trained to identify and re-rank relevant passages based on the output generated during the text generation process.GenRT [148] utilizes a combination of an encoder to capture global list-level features and a sequential decoder to reorder documents based on relevance.The model is trained to learn relevance scores through supervised learning, guided by labeled relevance data, ensuring that the most pertinent documents are prioritized in the final reranked list.Furthermore, ITER-RETGEN [121] proposes using a more capable re-ranker, which has access to model generations, to distill knowledge into a dense retriever.This knowledge distillation process optimizes the query encoder of the dense retriever, enabling it to better capture the semantic relevance of documents relative to the task input. Data Augmentation for Re-ranking.Data augmentation for re-rankers focuses on enhancing the training process by generating additional training data, such as pseudo-relevance labels, using LLMs.This data augmentation provides more varied training examples, which helps improve the performance of re-ranking models.For example, DKS-RAC [53] introduces methods like Dense Knowledge Similarity (DKS) and Retriever as Answer Classifier (RAC), which focus on improving the retrieval process by incorporating rich answer encodings.These methods involve generating additional training signals or utilizing enriched data representations to improve the retrieval and ranking of documents.Additionally, the PROMPTAGATOR [27] framework utilizes synthetic data generated through LLM-based query generation to enhance the training of the reranker.This data augmentation approach allows the re-ranker to refine candidate passages more effectively, using a cross-attention model trained on these additional examples to boost retrieval accuracy.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s002::related-work::c000",
+      "score": 0.6474314,
+      "document_id": "2310.11511",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s000::abstract::c000",
+      "score": 0.6393156,
+      "document_id": "2208.03299",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "b8d35708-f4ab-5e4d-9361-eb18d723920c",
+      "score": 16.780931,
+      "chunk_id": "2401.18059::s001::introduction::c000",
+      "document_id": "2401.18059",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 992,
+      "overlap_prev_tokens": 0,
+      "text": "Large Language Models (LLMs) have emerged as transformative tools showing impressive performance on many tasks.With the growing size of LLMs, they can serve standalone as very effective knowledge stores, with facts encoded within their parameters (Petroni et al., 2019;Jiang et al., 2020;Talmor et al., 2020;Rae et al., 2021;Hoffmann et al., 2022;Chowdhery et al., 2022;Bubeck et al., 2023;Kandpal et al., 2023) and models can be further improved with fine-tuning on downstream tasks (Roberts et al., 2020).Nevertheless, even a large model does not contain sufficient domainspecific knowledge for particular tasks and the world continues to change, invalidating facts in the LLM.Updating the knowledge of these models through additional fine-tuning or editing is difficult, particularly when dealing with vast text corpora (Lewis et al., 2020;Mitchell et al., 2022).An alternative approach, pioneered in open domain question answering systems (Chen et al., 2017;Yu et al., 2018), is to index large quantities of text, after splitting it into chunks (paragraphs), in a separate information retrieval system.Retrieved information is then presented to the LLM along with the question as context (\"retrieval augmentation\", Lewis et al., 2020;Izacard et al., 2022;Min et al., 2023;Ram et al., 2023), making it easy to provide a system with current knowledge particular to some domain and enabling easy interpretability and provenance tracking, whereas the parametric knowledge of LLMs is opaque and difficult to trace back to its source (Akyurek et al., 2022). Nevertheless, existing retrieval-augmented approaches also have flaws.The one we tackle is that most existing methods retrieve only a few short, contiguous text chunks, which limits their ability to represent and leverage large-scale discourse structure.This is particularly relevant for thematic questions that require integrating knowledge from multiple parts of a text, such as understanding an entire book, as in the NarrativeQA dataset (Kočiskỳ et al., 2018).Consider the fairy tale of Cinderella, and the question \"How did Cinderella reach her happy ending?\".The top-k retrieved short contiguous texts will not contain enough context to answer the question. To address this, we design an indexing and retrieval system that uses a tree structure to capture both high-level and low-level details about a text.As shown in Figure 1, our system, RAPTOR, clusters chunks of text, generates text summaries of those clusters, and then repeats, generating a tree from the bottom up.This structure enables RAPTOR to load into an LLM's context chunks representing the text at different levels so that it can effectively and efficiently answer questions at different levels. Figure 1: Tree construction process: RAPTOR recursively clusters chunks of text based on their vector embeddings and generates text summaries of those clusters, constructing a tree from the bottom up.Nodes clustered together are siblings; a parent node contains the text summary of that cluster. Our main contribution is the idea of using text summarization to allow retrieval augmentation of context at different scales, and to show its effectiveness in experiments on collections of long documents.Controlled experiments with three language models (UnifiedQA (Khashabi et al., 2020), GPT-3 (Brown et al., 2020) and GPT-4 (OpenAI, 2023)) show that RAPTOR outperforms current retrieval augmentation.Moreover, RAPTOR coupled with GPT-4, and sometimes even with Uni-fiedQA, gives new state-of-the-art results on three QA tasks: free text response questions on books and movies (NarrativeQA, Kočiskỳ et al. 2018), full-text NLP papers (QASPER, Dasigi et al. 2021), and multiple-choice questions based on medium-length passages (QuALITY, Pang et al. 2022).foot_0",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2005.11401::s000::abstract::c000",
+      "score": 0.6365372,
+      "document_id": "2005.11401",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": true
+    },
+    {
+      "id": "5df3d0b5-baa3-5b69-9351-7f29dddc779a",
+      "score": 16.675505,
+      "chunk_id": "2106.09685::s013::scaling-up-to-gpt-3-175b::c000",
+      "document_id": "2106.09685",
+      "section_title": "SCALING UP TO GPT-3 175B",
+      "section_index": 13,
+      "chunk_index": 0,
+      "token_count": 1221,
+      "overlap_prev_tokens": 0,
+      "text": "As a final stress test for LoRA, we scale up to GPT-3 with 175 billion parameters.Due to the high training cost, we only report the typical standard deviation for a given task over random seeds, as opposed to providing one for every entry.See Section D.4 for details on the hyperparameters used. As shown in Table 4, LoRA matches or exceeds the fine-tuning baseline on all three datasets.Note that not all methods benefit monotonically from having more trainable parameters, as shown in Figure 2. We observe a significant performance drop when we use more than 256 special tokens for prefix-embedding tuning or more than 32 special tokens for prefix-layer tuning.This corroborates similar observations in Li & Liang (2021).While a thorough investigation into this phenomenon is out-of-scope for this work, we suspect that having more special tokens causes the input distribution to shift further away from the pre-training data distribution.Separately, we investigate the performance of different adaptation approaches in the low-data regime in Section F.3. 6 7 8 9 10 11 log 10 # Trainable Parameters 0.55 0.60 0.65 0.70 0.75 Validation Accuracy WikiSQL Method Fine-Tune PrefixEmbed PrefixLayer Adapter(H) LoRA 6 7 8 9 10 11 log 10 # Trainable Parameters 0.84 0.86 0.88 0.90 0.92 MultiNLI-matched 6 RELATED WORKS 2008), yet practitioners often retrain all of them to maximize the downstream performance.However, the enormity of GPT-3 175B makes it challenging to perform fine-tuning in the usual way due to the large checkpoint it produces and the high hardware barrier to entry since it has the same memory footprint as pre-training. Parameter-Efficient Adaptation.Many have proposed inserting adapter layers between existing layers in a neural network (Houlsby et al., 2019;Rebuffi et al., 2017;Lin et al., 2020).Our method uses a similar bottleneck structure to impose a low-rank constraint on the weight updates.The key functional difference is that our learned weights can be merged with the main weights during inference, thus not introducing any latency, which is not the case for the adapter layers (Section 3).A comtenporary extension of adapter is COMPACTER (Mahabadi et al., 2021), which essentially parametrizes the adapter layers using Kronecker products with some predetermined weight sharing scheme.Similarly, combining LoRA with other tensor product-based methods could potentially improve its parameter efficiency, which we leave to future work.More recently, many proposed optimizing the input word embeddings in lieu of fine-tuning, akin to a continuous and differentiable generalization of prompt engineering (Li & Liang, 2021;Lester et al., 2021;Hambardzumyan et al., 2020;Liu et al., 2021).We include comparisons with Li & Liang (2021) in our experiment section.However, this line of works can only scale up by using more special tokens in the prompt, which take up available sequence length for task tokens when positional embeddings are learned. Low-Rank Structures in Deep Learning.Low-rank structure is very common in machine learning.A lot of machine learning problems have certain intrinsic low-rank structure (Li et al., 2016;Cai et al., 2010;Li et al., 2018b;Grasedyck et al., 2013).Moreover, it is known that for many deep learning tasks, especially those with a heavily over-parametrized neural network, the learned neural network will enjoy low-rank properties after training (Oymak et al., 2019).Some prior works even explicitly impose the low-rank constraint when training the original neural network (Sainath et al., 2013;Povey et al., 2018;Zhang et al., 2014;Jaderberg et al., 2014;Zhao et al., 2016;Khodak et al., 2021;Denil et al., 2014); however, to the best of our knowledge, none of these works considers low-rank update to a frozen model for adaptation to downstream tasks.In theory literature, it is known that neural networks outperform other classical learning methods, including the corresponding (finite-width) neural tangent kernels (Allen-Zhu et al., 2019;Li & Liang, 2018) when the underlying concept class has certain low-rank structure (Ghorbani et al., 2020;Allen-Zhu & Li, 2019;Allen-Zhu & Li, 2020a).Another theoretical result in Allen-Zhu & Li (2020b) suggests that low-rank adaptations can be useful for adversarial training.In sum, we believe that our proposed low-rank adaptation update is well-motivated by the literature.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s022::fine-tuning::c000",
+      "score": 0.6295719,
+      "document_id": "2208.03299",
+      "section_title": "Fine-tuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s028::b-2-baseline-to-re-t-ro-model-fine-tuning::c000",
+      "score": 0.62845564,
+      "document_id": "2112.04426",
+      "section_title": "B.2. Baseline to Re t ro model fine-tuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s032::discussion::c000",
+      "score": 0.6245036,
+      "document_id": "2208.03299",
+      "section_title": "Discussion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s016::question-answering::c000",
+      "score": 0.6221065,
+      "document_id": "2112.04426",
+      "section_title": "Question answering",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s000::abstract::c000",
+      "score": 0.6209597,
+      "document_id": "2002.08909",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+      "score": 0.6194213,
+      "document_id": "2208.03299",
+      "section_title": "Retrieval in natural language processing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s001::introduction::c000",
+      "score": 0.61232746,
+      "document_id": "2208.03299",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s001::introduction::c000",
+      "score": 0.6074774,
+      "document_id": "2002.08909",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s015::b-llm-fine-tuning::c000",
+      "score": 0.60426444,
+      "document_id": "2312.10997",
+      "section_title": "B. LLM Fine-tuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s005::notations-and-definitions::c000",
+      "score": 0.6036775,
+      "document_id": "2305.06983",
+      "section_title": "Notations and Definitions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s010::retriever-augmented-language-models::c000",
+      "score": 0.603321,
+      "document_id": "2212.09146",
+      "section_title": "Retriever-Augmented Language Models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s011::d-embedding::c000",
+      "score": 0.6025057,
+      "document_id": "2312.10997",
+      "section_title": "D. Embedding",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s003::replug::c000",
+      "score": 0.6007095,
+      "document_id": "2301.12652",
+      "section_title": "REPLUG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s000::abstract::c000",
+      "score": 0.598674,
+      "document_id": "2405.14831",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s008::flare-forward-looking-active-retrieval-augmented-generation::c000",
+      "score": 0.59759116,
+      "document_id": "2305.06983",
+      "section_title": "FLARE: Forward-Looking Active REtrieval Augmented Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2005.11401::s000::abstract::c000",
+      "2106.09685::s007::low-rank-parametrized-update-matrices::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 23,
+    "precision": 0.08695652173913043,
+    "recall": 0.3333333333333333,
+    "f1": 0.13793103448275862,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.3333333333333333
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.08695652173913043,
+    "chunk_recall_at_30": 0.3333333333333333,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.3333333333333333,
+    "chunk_f1_at_30": 0.13793103448275862
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "4c3cc7cd7c83a9a8fcb3e3411ec1de8b762f683a936e1f1f61825fee2493c282",
+  "checkpoint_status": "complete"
+}

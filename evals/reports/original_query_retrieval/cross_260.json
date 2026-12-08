@@ -1,0 +1,584 @@
+{
+  "query_identifier": "cross_260",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_260 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Encoder-decoder cross-attention enables which multi-passage reader?",
+  "gold_chunk_ids": [
+    "1706.03762::s003::model-architecture::c000",
+    "1706.03762::s004::encoder-and-decoder-stacks::c000",
+    "1706.03762::s008::applications-of-attention-in-our-model::c000",
+    "2007.01282::s003::method::c000",
+    "2007.01282::s004::model::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "dd276d4b-e57f-5e55-8755-9866e1c25207",
+        "score": 18.758976,
+        "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+        "document_id": "2004.04906",
+        "section_title": "End-to-end QA System",
+        "section_index": 19,
+        "chunk_index": 0,
+        "token_count": 692,
+        "overlap_prev_tokens": 0,
+        "text": "We implement an end-to-end question answering system in which we can plug different retriever systems directly.Besides the retriever, our QA system consists of a neural reader that outputs the answer to the question.Given the top k retrieved passages (up to 100 in our experiments), the reader assigns a passage selection score to each passage.In addition, it extracts an answer span from each passage and assigns a span score.The best span from the passage with the highest passage selection score is chosen as the final answer.The passage selection model serves as a reranker through crossattention between the question and the passage.Although cross-attention is not feasible for retrieving relevant passages in a large corpus due to its nondecomposable nature, it has more capacity than the dual-encoder model sim(q, p) as in Eq. ( 1).Applying it to selecting the passage from a small number of retrieved candidates has been shown to work well (Wang et al., 2019(Wang et al., , 2018;;Lin et al., 2018). Specifically, let P i ∈ R L×h (1 ≤ i ≤ k) be a BERT (base, uncased in our experiments) representation for the i-th passage, where L is the maximum length of the passage and h the hidden dimension.The probabilities of a token being the starting/ending positions of an answer span and a passage being selected are defined as: P start,i (s) = softmax P i w start s ,(3) P end,i (t) = softmax P i w end t , (4) P selected (i) = softmax P w selected i ,(5) where P = [P [CLS] 1 , . . . , P [CLS] k ] ∈ R h×k and w start , w end , w selected ∈ R h are learnable vectors.We compute a span score of the s-th to t-th words from the i-th passage as P start,i (s) × P end,i (t), and a passage selection score of the i-th passage as P selected (i). During training, we sample one positive and m -1 negative passages from the top 100 passages returned by the retrieval system (BM25 or DPR) for each question.m is a hyper-parameter and we use m = 24 in all the experiments.The training objective is to maximize the marginal log-likelihood of all the correct answer spans in the positive passage (the answer string may appear multiple times in one passage), combined with the log-likelihood of the positive passage being selected.We use the batch size of 16 for large (NQ, TriviaQA, SQuAD) and 4 for small (TREC, WQ) datasets, and tune k on the development set.For experiments on small datasets under the Multi setting, in which using other datasets is allowed, we fine-tune the reader trained on Natural Questions to the target dataset.All experiments were done on eight 32GB GPUs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "42f5fadd-e35f-53d9-92c8-d2fb4110825d",
+        "score": 18.47371,
+        "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+        "document_id": "1706.03762",
+        "section_title": "Applications of Attention in our Model",
+        "section_index": 8,
+        "chunk_index": 0,
+        "token_count": 262,
+        "overlap_prev_tokens": 0,
+        "text": "The Transformer uses multi-head attention in three different ways: • In \"encoder-decoder attention\" layers, the queries come from the previous decoder layer, and the memory keys and values come from the output of the encoder.This allows every position in the decoder to attend over all positions in the input sequence.This mimics the typical encoder-decoder attention mechanisms in sequence-to-sequence models such as [38,2,9]. • The encoder contains self-attention layers.In a self-attention layer all of the keys, values and queries come from the same place, in this case, the output of the previous layer in the encoder.Each position in the encoder can attend to all positions in the previous layer of the encoder. • Similarly, self-attention layers in the decoder allow each position in the decoder to attend to all positions in the decoder up to and including that position.We need to prevent leftward information flow in the decoder to preserve the auto-regressive property.We implement this inside of scaled dot-product attention by masking out (setting to -∞) all values in the input of the softmax which correspond to illegal connections.See Figure 2.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "3fc94c97-39e4-5c9f-955f-d74efbe9d067",
+        "score": 18.025547,
+        "chunk_id": "2112.04426::s006::encoding-retrieval-neighbours::c000",
+        "document_id": "2112.04426",
+        "section_title": "Encoding retrieval neighbours.",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 1544,
+        "overlap_prev_tokens": 0,
+        "text": "For each chunk , the retrieval neighbours Re t( ) are fed into a bi-directional transformer E ncode r, yielding the outputs E ncode r(Re t( ) , ) ∈ ℝ × , where ∈ [1, ] indexes each neighbour.The retrieval encoder is a non-causal transformer.It is conditioned on , the activations of chunk , through cross-attention layers; this allows the representations of the retrieval encoder to be modulated by the retrieving chunk in a differentiable way.More precisely, the encoding of the th neighbour of the th chunk, Re t ( ) , depends on the attended activation (ℎ (-1)+ ) ∈ [1,] ∈ ℝ × of chunk at layer min().All neighbours for all chunks are encoded in parallel, yielding a full encoded set ( ) ∈ [1,], ∈ [1,] ∈ ℝ ××× .We denote ∈ ℝ ×× as the encoded neighbours for chunk ∈ [1, ]. Chunked cross-attention.To perform the Cca operation, we first split a given intermediate acti- vation 𝐻 ∈ ℝ 𝑛×𝑑 into 𝑙-1 attending chunks 𝐻 + 𝑢 (ℎ 𝑢 𝑚+𝑖-1 ) 𝑖∈ [1,𝑚] ∈ ℝ 𝑚×𝑑 𝑢∈ [1,𝑙-1] , as depicted on the right of Fig. 2. + holds the intermediary embeddings of the last token in chunk and of the first -1 tokens in +1 2 .We compute the cross-attention between + and -the encoded retrieval set obtained from chunk .Attention is computed across time and across neighbours simultaneously, as we merge the neighbour and time dimensions of before applying cross-attention.Since there is a notion of alignment between data chunks and retrieval neighbours, we use relative positional encodings as described in §B.1.2. We concatenate the -1 outputs of the per-chunk cross-attentions (each of shape × ) across time, and properly pad the result; we thus form the output activation Cca(, ) ∈ ℝ × .Formally, for each chunk and for each token 𝑖 ∈ [1, 𝑚] we set Cca(𝐻, 𝐸) 𝑢 𝑚+𝑖-1 C a(ℎ 𝑢 𝑚+𝑖-1 , 𝐸 𝑢 ),(3) 2 The last token of chunk is the first to be able to access the retrieved content while maintaining autoregressivity in (1).Hence, there is a one token overlap between chunk = (-1)+ ∈ [1,𝑚] and the corresponding attending chunk 𝐶 + 𝑢 (𝑥 𝑢 𝑚+𝑖-1 ) 𝑖∈ [1,𝑚] . Algorithm 1: Overview of Re t ro model architecture.Hyperparam: and enc , indices of layers with cross-attention in the decoder and encoder respectively Hyperparam: and enc , number of decoder layers and number of encoder layers.Input: ∈ : sequence of tokens.(Re t ( )) 1 : the retrieved neighbours Output: ∈ ℝ × | | : the output logits def Encode r (Re t( ) 1 , ): ( ) ∈ [1,] ← Sp l i t() for ∈ [1, ], ∈ [1, ] do // Encoder shared across neighbours and chunks = E m b enc (Re t( ) ) // May be shared with the decoder E M B for ∈ [1, enc ] do ← At t n enc ( ) // Bi-directional attention if ∈ enc then ← C a enc ( , ) ← Ff w enc ( ) return ← Emb() for ∈ [1, ] do ← At t n() // Causal attention if = min() then // The neighbour E N C O D E R is conditioned with the decoder activations of the last layer before the first cross-attention 𝐸 = E ncode r(Re t(𝐶 𝑢 ) 1 𝑢 𝑙 , 𝐻) if 𝑝 ∈ 𝑃 then 𝐻 ← Cca (𝐻, 𝐸) 𝐻 ← Ff w(𝐻) 𝑂 ← Read (𝐻) where Ca is the cross-attention residual operator over time-concatenated encoded neighbours.We recall that this operator is defined in its simplest version by three parameter matrices ∈ ℝ × , ∈ ℝ × and ∈ ℝ × .For all ℎ ∈ ℝ and ∈ ℝ × , we define C a(ℎ, 𝑌 ) softmax(𝑌 𝐾𝑄 𝑇 ℎ)𝑌𝑉,(4) where the softmax is performed on the second dimension and all products are matrix products.We use multi-head cross-attention, and add positional encodings to the softmax(see §B.1.2). The first -1 tokens cannot attend to any neighbour of a previous chunk; at these positions, we define Cca as the identity, setting Cca(, ) ℎ for all tokens ∈ [1, -1].Finally, the last token ℎ attends to the last retrieval set and we set ℎ C a(ℎ , ) (not shown in Fig. 2).Listing 1 contains a simplified implementation of Cca.Note that chunked cross-attention is autoregressive: the output of Cca at position depends on the sequence from tokens from 0 to that is input to Cca. With Retro models, even though each Cca cross-attention attends only to the neighbours of the preceding chunk Re t( -1 ), the dependencies over previous neighbours are propagated via the self-attention operations.The activations of the th token in the th chunk therefore potentially depend upon the set of all previous neighbours Re t( ) < , without incurring the quadratic cost of cross attending to that set.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "974901e6-9908-521a-b261-b249c5a85231",
+        "score": 17.60053,
+        "chunk_id": "2401.18059::s002::why-retrieval::c000",
+        "document_id": "2401.18059",
+        "section_title": "Why Retrieval?",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 1089,
+        "overlap_prev_tokens": 0,
+        "text": "Recent advances in hardware and algorithms have indeed expanded the context lengths that models can handle, leading to questions about the need for retrieval systems (Dai et al., 2019;Dao et al., 2022;Liu et al., 2023).However, as Liu et al. (2023) and Sun et al. (2021) have noted, models tend to underutilize long-range context and see diminishing performance as context length increases, especially when pertinent information is embedded within a lengthy context.Moreover, practically, use of long contexts is expensive and slow.This suggests that selecting the most relevant information for knowledge-intensive tasks is still crucial. Retrieval Methods Retrieval-augmented language models (RALMs) have seen improvements in various components: the retriever, the reader, and end-to-end system training.Retrieval methods have transitioned from traditional term-based techniques like TF-IDF (Spärck Jones, 1972) and BM25 (Robertson et al., 1995;Roberts et al., 2020) to deep learning-based strategies (Karpukhin et al., 2020;Khattab & Zaharia, 2020;Sachan et al., 2023).Some recent work proposes using large language models as retrievers due to their ability to memorize extensive knowledge (Yu et al., 2022;Sun et al., 2022).Research on the reader component includes Fusion-in-Decoder (FiD) (Izacard & Grave, 2022), which employs both DPR and BM25 for retrieval and processes passages independently in the encoder and RETRO (Borgeaud et al., 2022;Wang et al., 2023), which utilizes cross-chunked attention and chunkwise retrieval to generate text grounded on retrieved context.End-to-end system training work includes Atlas (Izacard et al., 2022), which fine-tunes an encoderdecoder model in conjunction with the retriever; REALM (Guu et al., 2020), a bidirectional, masked LM fine-tuned for open-domain question answering; and RAG (Retrieval-Augmented Generation) (Lewis et al., 2020), which integrates pre-trained sequence-to-sequence models with a neural retriever.Min et al. (2021) introduced Joint Passage Retrieval (JPR) model which uses a treedecoding algorithm to handle passage diversity and relevance in multi-answer retrieval.Dense Hierarchical Retrieval (DHR) and Hybrid Hierarchical Retrieval (HHR) represent advancements in retrieval accuracy by combining document and passage level retrievals and integrating sparse and dense retrieval methods, respectively (Liu et al., 2021;Arivazhagan et al., 2023).Despite a diversity in methods, the retrieving components of models predominantly rely on standard approaches, i.e., chunking corpora and encoding with BERT-based retrievers.Although this approach is widely adopted, Nair et al. (2023) highlights a potential shortcoming: contiguous segmentation might not capture the complete semantic depth of the text.Reading extracted snippets from technical or scientific documents may lack important context making them difficult to read or even misleading.(Cohan & Goharian, 2017;Newman et al., 2023;Zhang et al., 2023). Recursive summarization as Context Summarization techniques provide a condensed view of documents, enabling more focused engagement with the content (Angelidis & Lapata, 2018).The summarization/snippet model by Gao et al. (2023) uses summarizations and snippets of passages, which improves correctness on most datasets but can sometimes be a lossy means of compression.The recursive-abstractive summarization model by Wu et al. (2021) employs task decomposition to summarize smaller text chunks, which are later integrated to form summaries of larger sections.While this method is effective for capturing broader themes, it can miss granular details.LlamaIndex (Liu, 2022) mitigates this issue by similarly summarizing adjacent text chunks but also retaining intermediate nodes thus storing varying levels of detail, keeping granular details.However, both methods, due to their reliance on adjacency for grouping or summarizing adjacent nodes, may still overlook distant interdependencies within the text, which we can find and group with RAPTOR.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "4933143e-98c0-5f03-a593-eb0883326c39",
+        "score": 17.529144,
+        "chunk_id": "2004.04906::s020::results::c000",
+        "document_id": "2004.04906",
+        "section_title": "Results",
+        "section_index": 20,
+        "chunk_index": 0,
+        "token_count": 1620,
+        "overlap_prev_tokens": 0,
+        "text": "Table 4 summarizes our final end-to-end QA results, measured by exact match with the reference answer after minor normalization as in (Chen et al., 2017;Lee et al., 2019) ).For WQ and TREC in the Multi setting, we fine-tune the reader trained on NQ. see that higher retriever accuracy typically leads to better final QA results: in all cases except SQuAD, answers extracted from the passages retrieved by DPR are more likely to be correct, compared to those from BM25.For large datasets like NQ and TriviaQA, models trained using multiple datasets (Multi) perform comparably to those trained using the individual training set (Single).Conversely, on smaller datasets like WQ and TREC, the multidataset setting has a clear advantage.Overall, our DPR-based models outperform the previous stateof-the-art results on four out of the five datasets, with 1% to 12% absolute differences in exact match accuracy.It is interesting to contrast our results to those of ORQA (Lee et al., 2019) and also the concurrently developed approach, REALM (Guu et al., 2020).While both methods include additional pretraining tasks and employ an expensive end-to-end training regime, DPR manages to outperform them on both NQ and TriviaQA, simply by focusing on learning a strong passage retrieval model using pairs of questions and answers.The additional pretraining tasks are likely more useful only when the target training sets are small.Although the results of DPR on WQ and TREC in the single-dataset setting are less competitive, adding more question-answer pairs helps boost the performance, achieving the new state of the art. To compare our pipeline training approach with joint learning, we run an ablation on Natural Questions where the retriever and reader are jointly trained, following Lee et al. (2019).This approach obtains a score of 39.8 EM, which suggests that our strategy of training a strong retriever and reader in isolation can leverage effectively available supervision, while outperforming a comparable joint training approach with a simpler design (Appendix D). One thing worth noticing is that our reader does consider more passages compared to ORQA, although it is not completely clear how much more time it takes for inference.While DPR processes up to 100 passages for each question, the reader is able to fit all of them into one batch on a single 32GB GPU, thus the latency remains almost identical to the single passage case (around 20ms).The exact impact on throughput is harder to measure: ORQA uses 2-3x longer passages compared to DPR (288 word pieces compared to our 100 tokens) and the computational complexity is superlinear in passage length.We also note that we found k = 50 to be optimal for NQ, and k = 10 leads to only marginal loss in exact match accuracy (40.8 vs. 41.5 EM on NQ), which should be roughly comparable to ORQA's 5-passage setup. Passage retrieval has been an important component for open-domain QA (Voorhees, 1999).It not only effectively reduces the search space for answer extraction, but also identifies the support context for users to verify the answer.Strong sparse vector space models like TF-IDF or BM25 have been used as the standard method applied broadly to various QA tasks (e.g., Chen et al., 2017;Yang et al., 2019a,b;Nie et al., 2019;Min et al., 2019a;Wolfson et al., 2020).Augmenting text-based retrieval with external structured information, such as knowledge graph and Wikipedia hyperlinks, has also been explored recently (Min et al., 2019b;Asai et al., 2020).The use of dense vector representations for retrieval has a long history since Latent Semantic Analysis (Deerwester et al., 1990).Using labeled pairs of queries and documents, discriminatively trained dense encoders have become popular recently (Yih et al., 2011;Huang et al., 2013;Gillick et al., 2019), with applications to cross-lingual document retrieval, ad relevance prediction, Web search and entity retrieval.Such approaches complement the sparse vector methods as they can potentially give high similarity scores to semantically relevant text pairs, even without exact token matching.The dense representation alone, however, is typically inferior to the sparse one.While not the focus of this work, dense representations from pretrained models, along with cross-attention mechanisms, have also been shown effective in passage or dialogue re-ranking tasks (Nogueira and Cho, 2019;Humeau et al., 2020).Finally, a concurrent work (Khattab and Zaharia, 2020) demonstrates the feasibility of full dense retrieval in IR tasks.Instead of employing the dual-encoder framework, they introduced a late-interaction operator on top of the BERT encoders. Dense retrieval for open-domain QA has been explored by Das et al. (2019), who propose to retrieve relevant passages iteratively using reformulated question vectors.As an alternative approach that skips passage retrieval, Seo et al. (2019) propose to encode candidate answer phrases as vectors and directly retrieve the answers to the input questions efficiently.Using additional pretraining with the objective that matches surrogates of questions and relevant passages, Lee et al. (2019) jointly train the question encoder and reader.Their approach outperforms the BM25 plus reader paradigm on multiple open-domain QA datasets in QA accuracy, and is further extended by REALM (Guu et al., 2020), which includes tuning the passage encoder asynchronously by re-indexing the passages during training.The pretraining objective has also recently been improved by Xiong et al. (2020b).In contrast, our model provides a simple and yet effective solution that shows stronger empirical performance, without relying on additional pretraining or complex joint training schemes. DPR has also been used as an important module in very recent work.For instance, extending the idea of leveraging hard negatives, Xiong et al. (2020a) use the retrieval model trained in the previous iteration to discover new negatives and construct a different set of examples in each training iteration.Starting from our trained DPR model, they show that the retrieval performance can be further improved.Recent work (Izacard and Grave, 2020;Lewis et al., 2020b) have also shown that DPR can be combined with generation models such as BART (Lewis et al., 2020a) and T5 (Raffel et al., 2019), achieving good performance on open-domain QA and other knowledge-intensive tasks.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+        "score": 0.6904696,
+        "document_id": "2004.04906",
+        "section_title": "End-to-end QA System"
+      },
+      {
+        "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+        "score": 0.6126367,
+        "document_id": "1706.03762",
+        "section_title": "Applications of Attention in our Model"
+      },
+      {
+        "chunk_id": "2007.01282::s004::model::c000",
+        "score": 0.6068562,
+        "document_id": "2007.01282",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "2112.04426::s024::b-1-1-feed-forward-architecture::c000",
+        "score": 0.5984338,
+        "document_id": "2112.04426",
+        "section_title": "B.1.1. Feed-forward architecture"
+      },
+      {
+        "chunk_id": "1706.03762::s004::encoder-and-decoder-stacks::c000",
+        "score": 0.5946965,
+        "document_id": "1706.03762",
+        "section_title": "Encoder and Decoder Stacks"
+      },
+      {
+        "chunk_id": "2004.04906::s020::results::c000",
+        "score": 0.5912986,
+        "document_id": "2004.04906",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2004.04906::s004::overview::c000",
+        "score": 0.5853347,
+        "document_id": "2004.04906",
+        "section_title": "Overview"
+      },
+      {
+        "chunk_id": "2112.04426::s006::encoding-retrieval-neighbours::c000",
+        "score": 0.57175225,
+        "document_id": "2112.04426",
+        "section_title": "Encoding retrieval neighbours."
+      },
+      {
+        "chunk_id": "2007.01282::s005::experiments::c000",
+        "score": 0.56980526,
+        "document_id": "2007.01282",
+        "section_title": "Experiments"
+      },
+      {
+        "chunk_id": "1706.03762::s003::model-architecture::c000",
+        "score": 0.56828314,
+        "document_id": "1706.03762",
+        "section_title": "Model Architecture"
+      },
+      {
+        "chunk_id": "2112.04426::s033::d-model-ablations::c000",
+        "score": 0.5680071,
+        "document_id": "2112.04426",
+        "section_title": "D. Model ablations"
+      },
+      {
+        "chunk_id": "2004.04906::s025::d-joint-training-of-retriever-and-reader::c000",
+        "score": 0.5671022,
+        "document_id": "2004.04906",
+        "section_title": "D Joint Training of Retriever and Reader"
+      },
+      {
+        "chunk_id": "2004.04906::s001::introduction::c000",
+        "score": 0.5645442,
+        "document_id": "2004.04906",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+        "score": 0.5619589,
+        "document_id": "2004.04906",
+        "section_title": "Dense Passage Retriever (DPR)"
+      },
+      {
+        "chunk_id": "2208.03299::s006::architecture::c000",
+        "score": 0.5540441,
+        "document_id": "2208.03299",
+        "section_title": "Architecture"
+      },
+      {
+        "chunk_id": "2004.04906::s005::training::c000",
+        "score": 0.55344903,
+        "document_id": "2004.04906",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2004.04906::s000::abstract::c000",
+        "score": 0.5516289,
+        "document_id": "2004.04906",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "1611.09268::s011::generative-model-experiments::c000",
+        "score": 0.5510406,
+        "document_id": "1611.09268",
+        "section_title": "Generative Model Experiments"
+      },
+      {
+        "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+        "score": 0.5474308,
+        "document_id": "2002.08909",
+        "section_title": "Knowledge Retriever"
+      },
+      {
+        "chunk_id": "2007.01282::s006::conclusion::c000",
+        "score": 0.5452373,
+        "document_id": "2007.01282",
+        "section_title": "Conclusion"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "1706.03762::s008::applications-of-attention-in-our-model::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.2,
+      "f1": 0.20000000000000004,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1706.03762::s003::model-architecture::c000",
+        "1706.03762::s004::encoder-and-decoder-stacks::c000",
+        "1706.03762::s008::applications-of-attention-in-our-model::c000",
+        "2007.01282::s004::model::c000"
+      ],
+      "relevant_count": 4,
+      "retrieved_count": 20,
+      "precision": 0.2,
+      "recall": 0.8,
+      "f1": 0.32000000000000006,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "1706.03762::s003::model-architecture::c000",
+      "1706.03762::s004::encoder-and-decoder-stacks::c000",
+      "1706.03762::s008::applications-of-attention-in-our-model::c000",
+      "2007.01282::s004::model::c000"
+    ],
+    "golden_missed": [
+      "2007.01282::s003::method::c000"
+    ],
+    "recall": 0.8,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "dd276d4b-e57f-5e55-8755-9866e1c25207",
+      "score": 18.758976,
+      "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+      "document_id": "2004.04906",
+      "section_title": "End-to-end QA System",
+      "section_index": 19,
+      "chunk_index": 0,
+      "token_count": 692,
+      "overlap_prev_tokens": 0,
+      "text": "We implement an end-to-end question answering system in which we can plug different retriever systems directly.Besides the retriever, our QA system consists of a neural reader that outputs the answer to the question.Given the top k retrieved passages (up to 100 in our experiments), the reader assigns a passage selection score to each passage.In addition, it extracts an answer span from each passage and assigns a span score.The best span from the passage with the highest passage selection score is chosen as the final answer.The passage selection model serves as a reranker through crossattention between the question and the passage.Although cross-attention is not feasible for retrieving relevant passages in a large corpus due to its nondecomposable nature, it has more capacity than the dual-encoder model sim(q, p) as in Eq. ( 1).Applying it to selecting the passage from a small number of retrieved candidates has been shown to work well (Wang et al., 2019(Wang et al., , 2018;;Lin et al., 2018). Specifically, let P i ∈ R L×h (1 ≤ i ≤ k) be a BERT (base, uncased in our experiments) representation for the i-th passage, where L is the maximum length of the passage and h the hidden dimension.The probabilities of a token being the starting/ending positions of an answer span and a passage being selected are defined as: P start,i (s) = softmax P i w start s ,(3) P end,i (t) = softmax P i w end t , (4) P selected (i) = softmax P w selected i ,(5) where P = [P [CLS] 1 , . . . , P [CLS] k ] ∈ R h×k and w start , w end , w selected ∈ R h are learnable vectors.We compute a span score of the s-th to t-th words from the i-th passage as P start,i (s) × P end,i (t), and a passage selection score of the i-th passage as P selected (i). During training, we sample one positive and m -1 negative passages from the top 100 passages returned by the retrieval system (BM25 or DPR) for each question.m is a hyper-parameter and we use m = 24 in all the experiments.The training objective is to maximize the marginal log-likelihood of all the correct answer spans in the positive passage (the answer string may appear multiple times in one passage), combined with the log-likelihood of the positive passage being selected.We use the batch size of 16 for large (NQ, TriviaQA, SQuAD) and 4 for small (TREC, WQ) datasets, and tune k on the development set.For experiments on small datasets under the Multi setting, in which using other datasets is allowed, we fine-tune the reader trained on Natural Questions to the target dataset.All experiments were done on eight 32GB GPUs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "42f5fadd-e35f-53d9-92c8-d2fb4110825d",
+      "score": 18.47371,
+      "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+      "document_id": "1706.03762",
+      "section_title": "Applications of Attention in our Model",
+      "section_index": 8,
+      "chunk_index": 0,
+      "token_count": 262,
+      "overlap_prev_tokens": 0,
+      "text": "The Transformer uses multi-head attention in three different ways: • In \"encoder-decoder attention\" layers, the queries come from the previous decoder layer, and the memory keys and values come from the output of the encoder.This allows every position in the decoder to attend over all positions in the input sequence.This mimics the typical encoder-decoder attention mechanisms in sequence-to-sequence models such as [38,2,9]. • The encoder contains self-attention layers.In a self-attention layer all of the keys, values and queries come from the same place, in this case, the output of the previous layer in the encoder.Each position in the encoder can attend to all positions in the previous layer of the encoder. • Similarly, self-attention layers in the decoder allow each position in the decoder to attend to all positions in the decoder up to and including that position.We need to prevent leftward information flow in the decoder to preserve the auto-regressive property.We implement this inside of scaled dot-product attention by masking out (setting to -∞) all values in the input of the softmax which correspond to illegal connections.See Figure 2.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11764705882352941,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "3fc94c97-39e4-5c9f-955f-d74efbe9d067",
+      "score": 18.025547,
+      "chunk_id": "2112.04426::s006::encoding-retrieval-neighbours::c000",
+      "document_id": "2112.04426",
+      "section_title": "Encoding retrieval neighbours.",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 1544,
+      "overlap_prev_tokens": 0,
+      "text": "For each chunk , the retrieval neighbours Re t( ) are fed into a bi-directional transformer E ncode r, yielding the outputs E ncode r(Re t( ) , ) ∈ ℝ × , where ∈ [1, ] indexes each neighbour.The retrieval encoder is a non-causal transformer.It is conditioned on , the activations of chunk , through cross-attention layers; this allows the representations of the retrieval encoder to be modulated by the retrieving chunk in a differentiable way.More precisely, the encoding of the th neighbour of the th chunk, Re t ( ) , depends on the attended activation (ℎ (-1)+ ) ∈ [1,] ∈ ℝ × of chunk at layer min().All neighbours for all chunks are encoded in parallel, yielding a full encoded set ( ) ∈ [1,], ∈ [1,] ∈ ℝ ××× .We denote ∈ ℝ ×× as the encoded neighbours for chunk ∈ [1, ]. Chunked cross-attention.To perform the Cca operation, we first split a given intermediate acti- vation 𝐻 ∈ ℝ 𝑛×𝑑 into 𝑙-1 attending chunks 𝐻 + 𝑢 (ℎ 𝑢 𝑚+𝑖-1 ) 𝑖∈ [1,𝑚] ∈ ℝ 𝑚×𝑑 𝑢∈ [1,𝑙-1] , as depicted on the right of Fig. 2. + holds the intermediary embeddings of the last token in chunk and of the first -1 tokens in +1 2 .We compute the cross-attention between + and -the encoded retrieval set obtained from chunk .Attention is computed across time and across neighbours simultaneously, as we merge the neighbour and time dimensions of before applying cross-attention.Since there is a notion of alignment between data chunks and retrieval neighbours, we use relative positional encodings as described in §B.1.2. We concatenate the -1 outputs of the per-chunk cross-attentions (each of shape × ) across time, and properly pad the result; we thus form the output activation Cca(, ) ∈ ℝ × .Formally, for each chunk and for each token 𝑖 ∈ [1, 𝑚] we set Cca(𝐻, 𝐸) 𝑢 𝑚+𝑖-1 C a(ℎ 𝑢 𝑚+𝑖-1 , 𝐸 𝑢 ),(3) 2 The last token of chunk is the first to be able to access the retrieved content while maintaining autoregressivity in (1).Hence, there is a one token overlap between chunk = (-1)+ ∈ [1,𝑚] and the corresponding attending chunk 𝐶 + 𝑢 (𝑥 𝑢 𝑚+𝑖-1 ) 𝑖∈ [1,𝑚] . Algorithm 1: Overview of Re t ro model architecture.Hyperparam: and enc , indices of layers with cross-attention in the decoder and encoder respectively Hyperparam: and enc , number of decoder layers and number of encoder layers.Input: ∈ : sequence of tokens.(Re t ( )) 1 : the retrieved neighbours Output: ∈ ℝ × | | : the output logits def Encode r (Re t( ) 1 , ): ( ) ∈ [1,] ← Sp l i t() for ∈ [1, ], ∈ [1, ] do // Encoder shared across neighbours and chunks = E m b enc (Re t( ) ) // May be shared with the decoder E M B for ∈ [1, enc ] do ← At t n enc ( ) // Bi-directional attention if ∈ enc then ← C a enc ( , ) ← Ff w enc ( ) return ← Emb() for ∈ [1, ] do ← At t n() // Causal attention if = min() then // The neighbour E N C O D E R is conditioned with the decoder activations of the last layer before the first cross-attention 𝐸 = E ncode r(Re t(𝐶 𝑢 ) 1 𝑢 𝑙 , 𝐻) if 𝑝 ∈ 𝑃 then 𝐻 ← Cca (𝐻, 𝐸) 𝐻 ← Ff w(𝐻) 𝑂 ← Read (𝐻) where Ca is the cross-attention residual operator over time-concatenated encoded neighbours.We recall that this operator is defined in its simplest version by three parameter matrices ∈ ℝ × , ∈ ℝ × and ∈ ℝ × .For all ℎ ∈ ℝ and ∈ ℝ × , we define C a(ℎ, 𝑌 ) softmax(𝑌 𝐾𝑄 𝑇 ℎ)𝑌𝑉,(4) where the softmax is performed on the second dimension and all products are matrix products.We use multi-head cross-attention, and add positional encodings to the softmax(see §B.1.2). The first -1 tokens cannot attend to any neighbour of a previous chunk; at these positions, we define Cca as the identity, setting Cca(, ) ℎ for all tokens ∈ [1, -1].Finally, the last token ℎ attends to the last retrieval set and we set ℎ C a(ℎ , ) (not shown in Fig. 2).Listing 1 contains a simplified implementation of Cca.Note that chunked cross-attention is autoregressive: the output of Cca at position depends on the sequence from tokens from 0 to that is input to Cca. With Retro models, even though each Cca cross-attention attends only to the neighbours of the preceding chunk Re t( -1 ), the dependencies over previous neighbours are propagated via the self-attention operations.The activations of the th token in the th chunk therefore potentially depend upon the set of all previous neighbours Re t( ) < , without incurring the quadratic cost of cross attending to that set.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09903381642512077,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "4933143e-98c0-5f03-a593-eb0883326c39",
+      "score": 17.529144,
+      "chunk_id": "2004.04906::s020::results::c000",
+      "document_id": "2004.04906",
+      "section_title": "Results",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 1620,
+      "overlap_prev_tokens": 0,
+      "text": "Table 4 summarizes our final end-to-end QA results, measured by exact match with the reference answer after minor normalization as in (Chen et al., 2017;Lee et al., 2019) ).For WQ and TREC in the Multi setting, we fine-tune the reader trained on NQ. see that higher retriever accuracy typically leads to better final QA results: in all cases except SQuAD, answers extracted from the passages retrieved by DPR are more likely to be correct, compared to those from BM25.For large datasets like NQ and TriviaQA, models trained using multiple datasets (Multi) perform comparably to those trained using the individual training set (Single).Conversely, on smaller datasets like WQ and TREC, the multidataset setting has a clear advantage.Overall, our DPR-based models outperform the previous stateof-the-art results on four out of the five datasets, with 1% to 12% absolute differences in exact match accuracy.It is interesting to contrast our results to those of ORQA (Lee et al., 2019) and also the concurrently developed approach, REALM (Guu et al., 2020).While both methods include additional pretraining tasks and employ an expensive end-to-end training regime, DPR manages to outperform them on both NQ and TriviaQA, simply by focusing on learning a strong passage retrieval model using pairs of questions and answers.The additional pretraining tasks are likely more useful only when the target training sets are small.Although the results of DPR on WQ and TREC in the single-dataset setting are less competitive, adding more question-answer pairs helps boost the performance, achieving the new state of the art. To compare our pipeline training approach with joint learning, we run an ablation on Natural Questions where the retriever and reader are jointly trained, following Lee et al. (2019).This approach obtains a score of 39.8 EM, which suggests that our strategy of training a strong retriever and reader in isolation can leverage effectively available supervision, while outperforming a comparable joint training approach with a simpler design (Appendix D). One thing worth noticing is that our reader does consider more passages compared to ORQA, although it is not completely clear how much more time it takes for inference.While DPR processes up to 100 passages for each question, the reader is able to fit all of them into one batch on a single 32GB GPU, thus the latency remains almost identical to the single passage case (around 20ms).The exact impact on throughput is harder to measure: ORQA uses 2-3x longer passages compared to DPR (288 word pieces compared to our 100 tokens) and the computational complexity is superlinear in passage length.We also note that we found k = 50 to be optimal for NQ, and k = 10 leads to only marginal loss in exact match accuracy (40.8 vs. 41.5 EM on NQ), which should be roughly comparable to ORQA's 5-passage setup. Passage retrieval has been an important component for open-domain QA (Voorhees, 1999).It not only effectively reduces the search space for answer extraction, but also identifies the support context for users to verify the answer.Strong sparse vector space models like TF-IDF or BM25 have been used as the standard method applied broadly to various QA tasks (e.g., Chen et al., 2017;Yang et al., 2019a,b;Nie et al., 2019;Min et al., 2019a;Wolfson et al., 2020).Augmenting text-based retrieval with external structured information, such as knowledge graph and Wikipedia hyperlinks, has also been explored recently (Min et al., 2019b;Asai et al., 2020).The use of dense vector representations for retrieval has a long history since Latent Semantic Analysis (Deerwester et al., 1990).Using labeled pairs of queries and documents, discriminatively trained dense encoders have become popular recently (Yih et al., 2011;Huang et al., 2013;Gillick et al., 2019), with applications to cross-lingual document retrieval, ad relevance prediction, Web search and entity retrieval.Such approaches complement the sparse vector methods as they can potentially give high similarity scores to semantically relevant text pairs, even without exact token matching.The dense representation alone, however, is typically inferior to the sparse one.While not the focus of this work, dense representations from pretrained models, along with cross-attention mechanisms, have also been shown effective in passage or dialogue re-ranking tasks (Nogueira and Cho, 2019;Humeau et al., 2020).Finally, a concurrent work (Khattab and Zaharia, 2020) demonstrates the feasibility of full dense retrieval in IR tasks.Instead of employing the dual-encoder framework, they introduced a late-interaction operator on top of the BERT encoders. Dense retrieval for open-domain QA has been explored by Das et al. (2019), who propose to retrieve relevant passages iteratively using reformulated question vectors.As an alternative approach that skips passage retrieval, Seo et al. (2019) propose to encode candidate answer phrases as vectors and directly retrieve the answers to the input questions efficiently.Using additional pretraining with the objective that matches surrogates of questions and relevant passages, Lee et al. (2019) jointly train the question encoder and reader.Their approach outperforms the BM25 plus reader paradigm on multiple open-domain QA datasets in QA accuracy, and is further extended by REALM (Guu et al., 2020), which includes tuning the passage encoder asynchronously by re-indexing the passages during training.The pretraining objective has also recently been improved by Xiong et al. (2020b).In contrast, our model provides a simple and yet effective solution that shows stronger empirical performance, without relying on additional pretraining or complex joint training schemes. DPR has also been used as an important module in very recent work.For instance, extending the idea of leveraging hard negatives, Xiong et al. (2020a) use the retrieval model trained in the previous iteration to discover new negatives and construct a different set of examples in each training iteration.Starting from our trained DPR model, they show that the retrieval performance can be further improved.Recent work (Izacard and Grave, 2020;Lewis et al., 2020b) have also shown that DPR can be combined with generation models such as BART (Lewis et al., 2020a) and T5 (Raffel et al., 2019), achieving good performance on open-domain QA and other knowledge-intensive tasks.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09761904761904762,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.01282::s004::model::c000",
+      "score": 0.6068562,
+      "document_id": "2007.01282",
+      "section_title": "Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": true
+    },
+    {
+      "id": "974901e6-9908-521a-b261-b249c5a85231",
+      "score": 17.60053,
+      "chunk_id": "2401.18059::s002::why-retrieval::c000",
+      "document_id": "2401.18059",
+      "section_title": "Why Retrieval?",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 1089,
+      "overlap_prev_tokens": 0,
+      "text": "Recent advances in hardware and algorithms have indeed expanded the context lengths that models can handle, leading to questions about the need for retrieval systems (Dai et al., 2019;Dao et al., 2022;Liu et al., 2023).However, as Liu et al. (2023) and Sun et al. (2021) have noted, models tend to underutilize long-range context and see diminishing performance as context length increases, especially when pertinent information is embedded within a lengthy context.Moreover, practically, use of long contexts is expensive and slow.This suggests that selecting the most relevant information for knowledge-intensive tasks is still crucial. Retrieval Methods Retrieval-augmented language models (RALMs) have seen improvements in various components: the retriever, the reader, and end-to-end system training.Retrieval methods have transitioned from traditional term-based techniques like TF-IDF (Spärck Jones, 1972) and BM25 (Robertson et al., 1995;Roberts et al., 2020) to deep learning-based strategies (Karpukhin et al., 2020;Khattab & Zaharia, 2020;Sachan et al., 2023).Some recent work proposes using large language models as retrievers due to their ability to memorize extensive knowledge (Yu et al., 2022;Sun et al., 2022).Research on the reader component includes Fusion-in-Decoder (FiD) (Izacard & Grave, 2022), which employs both DPR and BM25 for retrieval and processes passages independently in the encoder and RETRO (Borgeaud et al., 2022;Wang et al., 2023), which utilizes cross-chunked attention and chunkwise retrieval to generate text grounded on retrieved context.End-to-end system training work includes Atlas (Izacard et al., 2022), which fine-tunes an encoderdecoder model in conjunction with the retriever; REALM (Guu et al., 2020), a bidirectional, masked LM fine-tuned for open-domain question answering; and RAG (Retrieval-Augmented Generation) (Lewis et al., 2020), which integrates pre-trained sequence-to-sequence models with a neural retriever.Min et al. (2021) introduced Joint Passage Retrieval (JPR) model which uses a treedecoding algorithm to handle passage diversity and relevance in multi-answer retrieval.Dense Hierarchical Retrieval (DHR) and Hybrid Hierarchical Retrieval (HHR) represent advancements in retrieval accuracy by combining document and passage level retrievals and integrating sparse and dense retrieval methods, respectively (Liu et al., 2021;Arivazhagan et al., 2023).Despite a diversity in methods, the retrieving components of models predominantly rely on standard approaches, i.e., chunking corpora and encoding with BERT-based retrievers.Although this approach is widely adopted, Nair et al. (2023) highlights a potential shortcoming: contiguous segmentation might not capture the complete semantic depth of the text.Reading extracted snippets from technical or scientific documents may lack important context making them difficult to read or even misleading.(Cohan & Goharian, 2017;Newman et al., 2023;Zhang et al., 2023). Recursive summarization as Context Summarization techniques provide a condensed view of documents, enabling more focused engagement with the content (Angelidis & Lapata, 2018).The summarization/snippet model by Gao et al. (2023) uses summarizations and snippets of passages, which improves correctness on most datasets but can sometimes be a lossy means of compression.The recursive-abstractive summarization model by Wu et al. (2021) employs task decomposition to summarize smaller text chunks, which are later integrated to form summaries of larger sections.While this method is effective for capturing broader themes, it can miss granular details.LlamaIndex (Liu, 2022) mitigates this issue by similarly summarizing adjacent text chunks but also retaining intermediate nodes thus storing varying levels of detail, keeping granular details.However, both methods, due to their reliance on adjacency for grouping or summarizing adjacent nodes, may still overlook distant interdependencies within the text, which we can find and group with RAPTOR.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s024::b-1-1-feed-forward-architecture::c000",
+      "score": 0.5984338,
+      "document_id": "2112.04426",
+      "section_title": "B.1.1. Feed-forward architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s004::encoder-and-decoder-stacks::c000",
+      "score": 0.5946965,
+      "document_id": "1706.03762",
+      "section_title": "Encoder and Decoder Stacks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2004.04906::s004::overview::c000",
+      "score": 0.5853347,
+      "document_id": "2004.04906",
+      "section_title": "Overview",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.01282::s005::experiments::c000",
+      "score": 0.56980526,
+      "document_id": "2007.01282",
+      "section_title": "Experiments",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s003::model-architecture::c000",
+      "score": 0.56828314,
+      "document_id": "1706.03762",
+      "section_title": "Model Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2112.04426::s033::d-model-ablations::c000",
+      "score": 0.5680071,
+      "document_id": "2112.04426",
+      "section_title": "D. Model ablations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s025::d-joint-training-of-retriever-and-reader::c000",
+      "score": 0.5671022,
+      "document_id": "2004.04906",
+      "section_title": "D Joint Training of Retriever and Reader",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s001::introduction::c000",
+      "score": 0.5645442,
+      "document_id": "2004.04906",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "score": 0.5619589,
+      "document_id": "2004.04906",
+      "section_title": "Dense Passage Retriever (DPR)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "score": 0.5540441,
+      "document_id": "2208.03299",
+      "section_title": "Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s005::training::c000",
+      "score": 0.55344903,
+      "document_id": "2004.04906",
+      "section_title": "Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s000::abstract::c000",
+      "score": 0.5516289,
+      "document_id": "2004.04906",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1611.09268::s011::generative-model-experiments::c000",
+      "score": 0.5510406,
+      "document_id": "1611.09268",
+      "section_title": "Generative Model Experiments",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+      "score": 0.5474308,
+      "document_id": "2002.08909",
+      "section_title": "Knowledge Retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.01282::s006::conclusion::c000",
+      "score": 0.5452373,
+      "document_id": "2007.01282",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1706.03762::s003::model-architecture::c000",
+      "1706.03762::s004::encoder-and-decoder-stacks::c000",
+      "1706.03762::s008::applications-of-attention-in-our-model::c000",
+      "2007.01282::s004::model::c000"
+    ],
+    "relevant_count": 4,
+    "retrieved_count": 21,
+    "precision": 0.19047619047619047,
+    "recall": 0.8,
+    "f1": 0.3076923076923077,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.5,
+    "dcg": 1.612190383242858
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.19047619047619047,
+    "chunk_recall_at_30": 0.8,
+    "mrr_at_30": 0.5,
+    "dcg_at_30": 1.612190383242858,
+    "chunk_f1_at_30": 0.3076923076923077
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "f45ae5916cb55b733b54ebc4dfba4eaf7b1d7a3d72f948ea66e6154d33fdc757",
+  "checkpoint_status": "complete"
+}

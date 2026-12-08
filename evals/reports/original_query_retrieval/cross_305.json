@@ -1,0 +1,584 @@
+{
+  "query_identifier": "cross_305",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_305 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Agent loops make many LLM calls with shared prefixes. How does KV sharing help?",
+  "gold_chunk_ids": [
+    "2210.03629::s001::introduction::c000",
+    "2210.03629::s001::introduction::c001",
+    "2210.03629::s005::react::c000",
+    "2309.06180::s012::application-to-other-decoding-scenarios::c000",
+    "2309.06180::s017::supporting-various-decoding-algorithms::c000",
+    "2309.06180::s022::shared-prefix::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "46f2e6dd-d225-538c-9f30-83f0c800859a",
+        "score": 28.551987,
+        "chunk_id": "2309.06180::s012::application-to-other-decoding-scenarios::c000",
+        "document_id": "2309.06180",
+        "section_title": "Application to Other Decoding Scenarios",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 1710,
+        "overlap_prev_tokens": 0,
+        "text": "§4.3 shows how PagedAttention and vLLM handle basic decoding algorithms, such as greedy decoding and sampling, that take one user prompt as input and generate a single output sequence.In many successful LLM applications [18,34], an LLM service must offer more complex decoding scenarios that exhibit complex accessing patterns and more opportunities for memory sharing.We show the general applicability of vLLM on them in this section. Parallel sampling.In LLM-based program assistants [6,18], an LLM generates multiple sampled outputs for a single input prompt; users can choose a favorite output from various candidates.So far we have implicitly assumed that a request generates a single sequence.In the remainder of this paper, we assume the more general case in which a request generates multiple sequences.In parallel sampling, one request includes multiple samples sharing the same input prompt, allowing the KV cache of the prompt to be shared as well.Via its PagedAttention and paged memory management, vLLM can realize this sharing easily and save memory.Fig. 8 shows an example of parallel decoding for two outputs.Since both outputs share the same prompt, we only reserve space for one copy of the prompt's state at the prompt phase; the logical blocks for the prompts of both sequences are mapped to the same physical blocks: the logical block 0 and 1 of both sequences are mapped to physical blocks 7 and 1, respectively.Since a single physical block can be mapped to multiple logical blocks, we introduce a reference count for each physical block.In this case, the reference counts for physical blocks 7 and 1 are both 2. At the generation phase, the two outputs sample different output tokens and need separate storage for KV cache.vLLM implements a copy-onwrite mechanism at the block granularity for the physical blocks that need modification by multiple sequences, similar to the copy-on-write technique in OS virtual memory (e.g., when forking a process).Specifically, in Fig. 8, when sample A1 needs to write to its last logical block (logical block 1), vLLM recognizes that the reference count of the corresponding physical block (physical block 1) is greater than 1; it allocates a new physical block (physical block 3), instructs the block engine to copy the information from physical block 1, and decreases the reference count to 1. Next, when sample A2 writes to physical block 1, the reference count is already reduced to 1; thus A2 directly writes its newly generated KV cache to physical block 1. In summary, vLLM enables the sharing of most of the space used to store the prompts' KV cache across multiple output samples, with the exception of the final logical block, which is managed by a copy-on-write mechanism.By sharing physical blocks across multiple samples, memory usage can be greatly reduced, especially for long input prompts. Beam search.In LLM tasks like machine translation [59], the users expect the top- most appropriate translations output by the LLM.Beam search [49] is widely used to decode the most probable output sequence from an LLM, as it mitigates the computational complexity of fully traversing the Block 10 Block 11 Block 1 Block 3 Block 6 Block 7 Block 5 Block 0 Block 2 Block 4 Block 8 Block 9 Block 12 Beam candidate 0 Beam candidate 1 Beam candidate 2 Beam candidate 3 Unlike parallel decoding, beam search facilities sharing not only the initial prompt blocks but also other blocks across different candidates, and the sharing patterns dynamically change as the decoding process advances, similar to the process tree in the OS created by compound forks.Fig. 9 shows how vLLM manages the KV blocks for a beam search example with = 4. Prior to the iteration illustrated as the dotted line, each candidate sequence has used 4 full logical blocks.All beam candidates share the first block 0 (i.e., prompt).Candidate 3 digresses from others from the second block.Candidates 0-2 share the first 3 blocks and diverge at the fourth block.At subsequent iterations, the top-4 probable candidates all originate from candidates 1 and 2. As the original candidates 0 and 3 are no longer among the top candidates, their logical blocks are freed, and the reference counts of corresponding physical blocks are reduced.vLLM frees all physical blocks whose reference counts reach 0 (blocks 2, 4, 5, 8).Then, vLLM allocates new physical blocks (blocks 9-12) to store the new KV cache from the new candidates.Now, all candidates share blocks 0, 1, 3; candidates 0 and 1 share block 6, and candidates 2 and 3 further share block 7. Previous LLM serving systems require frequent memory copies of the KV cache across the beam candidates.For example, in the case shown in Fig. 9, after the dotted line, candidate 3 would need to copy a large portion of candidate 2's KV cache to continue generation.This frequent memory copy overhead is significantly reduced by vLLM's physical block sharing.In vLLM, most blocks of different beam candidates can be shared.The copy-on-write mechanism is applied only when the newly generated tokens are within an old shared block, as in parallel decoding.This involves only copying one block of data.Shared prefix.Commonly, the LLM user provides a (long) description of the task including instructions and example inputs and outputs, also known as system prompt [36].The description is concatenated with the actual task input to form the prompt of the request.The LLM generates outputs based Translate English to French: \"sea otter\" => \"loutre de mer\" \"peppermint\" => \"menthe poivrée\" \"plush girafe\" => \"girafe en peluche\" \"cheese\" => \"fromage\" Translate English to French: \"sea otter\" => \"loutre de mer\" \"peppermint\" => \"menthe poivrée\" \"plush girafe\" => \"girafe en peluche\" \"I love you\" => \"Je t'amie\" The examples are adopted from [5]. on the full prompt.Fig. 10 shows an example.Moreover, the shared prefix can be further tuned, via prompt engineering, to improve the accuracy of the downstream tasks [26,27]. For this type of application, many user prompts share a prefix, thus the LLM service provider can store the KV cache of the prefix in advance to reduce the redundant computation spent on the prefix.In vLLM, this can be conveniently achieved by reserving a set of physical blocks for a set of predefined shared prefixes by the LLM service provider, as how OS handles shared library across processes.A user input prompt with the shared prefix can simply map its logical blocks to the cached physical blocks (with the last block marked copy-on-write).The prompt phase computation only needs to execute on the user's task input. Mixed decoding methods.The decoding methods discussed earlier exhibit diverse memory sharing and accessing patterns.Nonetheless, vLLM facilitates the simultaneous processing of requests with different decoding preferences, which existing systems cannot efficiently do.This is because vLLM conceals the complex memory sharing between different sequences via a common mapping layer that translates logical blocks to physical blocks.The LLM and its execution kernel only see a list of physical block IDs for each sequence and do not need to handle sharing patterns across sequences.Compared to existing systems, this approach broadens the batching opportunities for requests with different sampling requirements, ultimately increasing the system's overall throughput.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "fb074974-0e22-53d8-9f78-98b3d0f0807b",
+        "score": 20.950062,
+        "chunk_id": "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+        "document_id": "2309.06180",
+        "section_title": "Memory Challenges in LLM Serving",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 672,
+        "overlap_prev_tokens": 0,
+        "text": "Although fine-grained batching reduces the waste of computing and enables requests to be batched in a more flexible way, the number of requests that can be batched together is still constrained by GPU memory capacity, particularly the space allocated to store the KV cache.In other words, the serving system's throughput is memory-bound.Overcoming this memory-bound requires addressing the following challenges in the memory management: Large KV cache.The KV Cache size grows quickly with the number of requests.As an example, for the 13B parameter OPT model [62], the KV cache of a single token demands 800 KB of space, calculated as 2 (key and value vectors) × 5120 (hidden state size) × 40 (number of layers) × 2 (bytes per FP16).Since OPT can generate sequences up to 2048 tokens, the memory required to store the KV cache of one request can be as much as 1.6 GB.Concurrent GPUs have memory capacities in the tens of GBs.Even if all available memory was allocated to KV cache, only a few tens of requests could be accommodated.Moreover, inefficient memory management can further decrease the batch size, as shown in Fig. 2. Additionally, given the current trends, the GPU's computation speed grows faster than the memory capacity [17].For example, from NVIDIA A100 to H100, The FLOPS increases by more than 2x, but the GPU memory stays at 80GB maximum.Therefore, we believe the memory will become an increasingly significant bottleneck. Complex decoding algorithms.LLM services offer a range of decoding algorithms for users to select from, each with varying implications for memory management complexity.For example, when users request multiple random samples from a single input prompt, a typical use case in program suggestion [18], the KV cache of the prompt part, which accounts for 12% of the total KV cache memory in our experiment ( §6.3), can be shared to minimize memory usage.On the other hand, the KV cache during the autoregressive generation phase should remain unshared due to the different sample results and their dependence on context and position.The extent of KV cache sharing depends on the specific decoding algorithm employed.In more sophisticated algorithms like beam search [49], different request beams can share larger portions (up to 55% memory saving, see §6.3) of their KV cache, and the sharing pattern evolves as the decoding process advances. Scheduling for unknown input & output lengths.The requests to an LLM service exhibit variability in their input and output lengths.This requires the memory management system to accommodate a wide range of prompt lengths.In addition, as the output length of a request grows at decoding, the memory required for its KV cache also expands and may exhaust available memory for incoming requests or ongoing generation for existing prompts.The system needs to make scheduling decisions, such as deleting or swapping out the KV cache of some requests from GPU memory.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "20eb2563-dc76-5219-94dd-e971b6a8ee59",
+        "score": 19.660677,
+        "chunk_id": "2309.06180::s001::introduction::c000",
+        "document_id": "2309.06180",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1885,
+        "overlap_prev_tokens": 0,
+        "text": "The emergence of large language models (LLMs) like GPT [5,37] and PaLM [9] have enabled new applications such as programming assistants [6,18] and universal chatbots [19,35] that are starting to profoundly impact our work and daily routines.Many cloud companies [34,44] are racing to provide these applications as hosted services.However, running these applications is very expensive, requiring a large number of hardware accelerators such as GPUs.According to recent estimates, processing an LLM request can be 10× more expensive than a traditional keyword query [43].Given these high costs, increasing the throughput-and hence reducing NVIDIA A100 40GB Parameters (26GB, 65%) KV Cache (>30%) Others 20 30 40 Memory usage (GB) Parameter size Existing systems vLLM 0 10 20 30 40 Batch size (# requests) 0 0.4k 0.8k 1.2k Throughput (token/s) Figure 1.Left: Memory layout when serving an LLM with 13B parameters on NVIDIA A100.The parameters (gray) persist in GPU memory throughout serving.The memory for the KV cache (red) is (de)allocated per serving request. A small amount of memory (yellow) is used ephemerally for activation.Right: vLLM smooths out the rapid growth curve of KV cache memory seen in existing systems [31,60], leading to a notable boost in serving throughput. the cost per request-of LLM serving systems is becoming more important.At the core of LLMs lies an autoregressive Transformer model [53].This model generates words (tokens), one at a time, based on the input (prompt) and the previous sequence of the output's tokens it has generated so far.For each request, this expensive process is repeated until the model outputs a termination token.This sequential generation process makes the workload memory-bound, underutilizing the computation power of GPUs and limiting the serving throughput. Improving the throughput is possible by batching multiple requests together.However, to process many requests in a batch, the memory space for each request should be efficiently managed.For example, Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB RAM.Approximately 65% of the memory is allocated for the model weights, which remain static during serving.Close to 30% of the memory is used to store the dynamic states of the requests.For Transformers, these states consist of the key and value tensors associated with the attention mechanism, commonly referred to as KV cache [41], which represent the context from earlier tokens to generate new output tokens in sequence.The remaining small Orca (Max) Orca (Pow2) Orca (Oracle) vLLM 0 20 40 60 80 100 KV cache usage (%) 20.4 13.3 57.3 8.9 26.8 17.9 13.6 41.6 38.2 25.2 36.6 96.3 Token states Reservation Internal frag.External frag.& Others Figure 2. Average percentage of memory wastes in different LLM serving systems during the experiment in §6.2. percentage of memory is used for other data, including activations -the ephemeral tensors created when evaluating the LLM.Since the model weights are constant and the activations only occupy a small fraction of the GPU memory, the way the KV cache is managed is critical in determining the maximum batch size.When managed inefficiently, the KV cache memory can significantly limit the batch size and consequently the throughput of the LLM, as illustrated in Fig. 1 (right). In this paper, we observe that existing LLM serving systems [31,60] fall short of managing the KV cache memory efficiently.This is mainly because they store the KV cache of a request in contiguous memory space, as most deep learning frameworks [33,39] require tensors to be stored in contiguous memory.However, unlike the tensors in the traditional deep learning workloads, the KV cache has unique characteristics: it dynamically grows and shrinks over time as the model generates new tokens, and its lifetime and length are not known a priori.These characteristics make the existing systems' approach significantly inefficient in two ways: First, the existing systems [31,60] suffer from internal and external memory fragmentation.To store the KV cache of a request in contiguous space, they pre-allocate a contiguous chunk of memory with the request's maximum length (e.g., 2048 tokens).This can result in severe internal fragmentation, since the request's actual length can be much shorter than its maximum length (e.g., Fig. 11).Moreover, even if the actual length is known a priori, the pre-allocation is still inefficient: As the entire chunk is reserved during the request's lifetime, other shorter requests cannot utilize any part of the chunk that is currently unused.Besides, external memory fragmentation can also be significant, since the preallocated size can be different for each request.Indeed, our profiling results in Fig. 2 show that only 20.4% -38.2% of the KV cache memory is used to store the actual token states in the existing systems. Second, the existing systems cannot exploit the opportunities for memory sharing.LLM services often use advanced decoding algorithms, such as parallel sampling and beam search, that generate multiple outputs per request.In these scenarios, the request consists of multiple sequences that can partially share their KV cache.However, memory sharing is not possible in the existing systems because the KV cache of the sequences is stored in separate contiguous spaces. To address the above limitations, we propose PagedAttention, an attention algorithm inspired by the operating system's (OS) solution to memory fragmentation and sharing: virtual memory with paging.PagedAttention divides the request's KV cache into blocks, each of which can contain the attention keys and values of a fixed number of tokens.In PagedAttention, the blocks for the KV cache are not necessarily stored in contiguous space.Therefore, we can manage the KV cache in a more flexible way as in OS's virtual memory: one can think of blocks as pages, tokens as bytes, and requests as processes.This design alleviates internal fragmentation by using relatively small blocks and allocating them on demand.Moreover, it eliminates external fragmentation as all blocks have the same size.Finally, it enables memory sharing at the granularity of a block, across the different sequences associated with the same request or even across the different requests. In this work, we build vLLM, a high-throughput distributed LLM serving engine on top of PagedAttention that achieves near-zero waste in KV cache memory.vLLM uses block-level memory management and preemptive request scheduling that are co-designed with PagedAttention.vLLM supports popular LLMs such as GPT [5], OPT [62], and LLaMA [52] with varying sizes, including the ones exceeding the memory capacity of a single GPU.Our evaluations on various models and workloads show that vLLM improves the LLM serving throughput by 2-4× compared to the state-of-the-art systems [31,60], without affecting the model accuracy at all.The improvements are more pronounced with longer sequences, larger models, and more complex decoding algorithms ( §4.3).In summary, we make the following contributions: • We identify the challenges in memory allocation in serving LLMs and quantify their impact on serving performance.• We propose PagedAttention, an attention algorithm that operates on KV cache stored in non-contiguous paged memory, which is inspired by the virtual memory and paging in OS. • We design and implement vLLM, a distributed LLM serving engine built on top of PagedAttention.• We evaluate vLLM on various scenarios and demonstrate that it substantially outperforms the previous state-of-theart solutions such as FasterTransformer [31] and Orca [60].",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "b73927bc-d54d-5ede-973a-8ee2454eafe3",
+        "score": 18.073587,
+        "chunk_id": "2309.06180::s000::abstract::c000",
+        "document_id": "2309.06180",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 258,
+        "overlap_prev_tokens": 0,
+        "text": "High throughput serving of large language models (LLMs) requires batching sufficiently many requests at a time.However, existing systems struggle because the key-value cache (KV cache) memory for each request is huge and grows and shrinks dynamically.When managed inefficiently, this memory can be significantly wasted by fragmentation and redundant duplication, limiting the batch size.To address this problem, we propose PagedAttention, an attention algorithm inspired by the classical virtual memory and paging techniques in operating systems.On top of it, we build vLLM, an LLM serving system that achieves (1) near-zero waste in KV cache memory and (2) flexible sharing of KV cache within and across requests to further reduce memory usage.Our evaluations show that vLLM improves the throughput of popular LLMs by 2-4× with the same level of latency compared to the state-of-the-art systems, such as FasterTransformer and Orca.The improvement is more pronounced with longer sequences, larger models, and more complex decoding algorithms.vLLM's source code is publicly available at https://github.com/vllm-project/vllm.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "64b0b6bb-b39d-501d-8600-bf24fed8977b",
+        "score": 17.35616,
+        "chunk_id": "2404.16130::s015::criteria-for-evaluating-global-sensemaking::c000",
+        "document_id": "2404.16130",
+        "section_title": "Criteria for Evaluating Global Sensemaking",
+        "section_index": 15,
+        "chunk_index": 0,
+        "token_count": 192,
+        "overlap_prev_tokens": 0,
+        "text": "Given the lack of gold standard answers to our activity-based sensemaking questions, we adopt the head-to-head comparison approach using an LLM evaluator that judges relative performance according to specific criteria.We designed three target criteria capturing qualities that are desirable for global sensemaking activities. Appendix F shows the prompts for our head-to-head measures computed using an LLM evaluator, summarized as: • Comprehensiveness.How much detail does the answer provide to cover all aspects and details of the question? • Diversity.How varied and rich is the answer in providing different perspectives and insights on the question? • Empowerment.How well does the answer help the reader understand and make informed judgments about the topic? Table 1: Examples of potential users, tasks, and questions generated by the LLM based on short descriptions of the target datasets.Questions target global understanding rather than specific details.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2309.06180::s012::application-to-other-decoding-scenarios::c000",
+        "score": 0.648208,
+        "document_id": "2309.06180",
+        "section_title": "Application to Other Decoding Scenarios"
+      },
+      {
+        "chunk_id": "2309.06180::s004::llm-service-autoregressive-generation::c000",
+        "score": 0.61075574,
+        "document_id": "2309.06180",
+        "section_title": "LLM Service & Autoregressive Generation"
+      },
+      {
+        "chunk_id": "2309.06180::s007::memory-management-in-existing-systems::c000",
+        "score": 0.60124695,
+        "document_id": "2309.06180",
+        "section_title": "Memory Management in Existing Systems"
+      },
+      {
+        "chunk_id": "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+        "score": 0.5976471,
+        "document_id": "2309.06180",
+        "section_title": "Memory Challenges in LLM Serving"
+      },
+      {
+        "chunk_id": "2309.06180::s001::introduction::c000",
+        "score": 0.5959349,
+        "document_id": "2309.06180",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2309.06180::s011::decoding-with-pagedattention-and-vllm::c000",
+        "score": 0.59029824,
+        "document_id": "2309.06180",
+        "section_title": "Decoding with PagedAttention and vLLM"
+      },
+      {
+        "chunk_id": "2309.06180::s022::shared-prefix::c000",
+        "score": 0.5860731,
+        "document_id": "2309.06180",
+        "section_title": "Shared prefix"
+      },
+      {
+        "chunk_id": "2309.06180::s000::abstract::c000",
+        "score": 0.58557487,
+        "document_id": "2309.06180",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2309.06180::s023::chatbot::c000",
+        "score": 0.5806784,
+        "document_id": "2309.06180",
+        "section_title": "Chatbot"
+      },
+      {
+        "chunk_id": "2309.06180::s021::parallel-sampling-and-beam-search::c000",
+        "score": 0.5778843,
+        "document_id": "2309.06180",
+        "section_title": "Parallel Sampling and Beam Search"
+      },
+      {
+        "chunk_id": "2309.06180::s010::kv-cache-manager::c000",
+        "score": 0.57716846,
+        "document_id": "2309.06180",
+        "section_title": "KV Cache Manager"
+      },
+      {
+        "chunk_id": "2309.06180::s030::conclusion::c000",
+        "score": 0.5670907,
+        "document_id": "2309.06180",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2309.06180::s014::distributed-execution::c000",
+        "score": 0.5575644,
+        "document_id": "2309.06180",
+        "section_title": "Distributed Execution"
+      },
+      {
+        "chunk_id": "2309.06180::s008::method::c000",
+        "score": 0.55511785,
+        "document_id": "2309.06180",
+        "section_title": "Method"
+      },
+      {
+        "chunk_id": "2309.06180::s013::scheduling-and-preemption::c000",
+        "score": 0.5521882,
+        "document_id": "2309.06180",
+        "section_title": "Scheduling and Preemption"
+      },
+      {
+        "chunk_id": "2309.06180::s017::supporting-various-decoding-algorithms::c000",
+        "score": 0.54436994,
+        "document_id": "2309.06180",
+        "section_title": "Supporting Various Decoding Algorithms"
+      },
+      {
+        "chunk_id": "2309.06180::s005::batching-techniques-for-llms::c000",
+        "score": 0.5434147,
+        "document_id": "2309.06180",
+        "section_title": "Batching Techniques for LLMs"
+      },
+      {
+        "chunk_id": "2309.06180::s009::pagedattention::c000",
+        "score": 0.53025675,
+        "document_id": "2309.06180",
+        "section_title": "PagedAttention"
+      },
+      {
+        "chunk_id": "2309.06180::s028::discussion::c000",
+        "score": 0.5247798,
+        "document_id": "2309.06180",
+        "section_title": "Discussion"
+      },
+      {
+        "chunk_id": "2309.06180::s020::basic-sampling::c000",
+        "score": 0.51556313,
+        "document_id": "2309.06180",
+        "section_title": "Basic Sampling"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2309.06180::s012::application-to-other-decoding-scenarios::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.16666666666666666,
+      "f1": 0.1818181818181818,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2309.06180::s012::application-to-other-decoding-scenarios::c000",
+        "2309.06180::s017::supporting-various-decoding-algorithms::c000",
+        "2309.06180::s022::shared-prefix::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.5,
+      "f1": 0.23076923076923075,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2309.06180::s012::application-to-other-decoding-scenarios::c000",
+      "2309.06180::s017::supporting-various-decoding-algorithms::c000",
+      "2309.06180::s022::shared-prefix::c000"
+    ],
+    "golden_missed": [
+      "2210.03629::s001::introduction::c000",
+      "2210.03629::s001::introduction::c001",
+      "2210.03629::s005::react::c000"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "46f2e6dd-d225-538c-9f30-83f0c800859a",
+      "score": 28.551987,
+      "chunk_id": "2309.06180::s012::application-to-other-decoding-scenarios::c000",
+      "document_id": "2309.06180",
+      "section_title": "Application to Other Decoding Scenarios",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 1710,
+      "overlap_prev_tokens": 0,
+      "text": "§4.3 shows how PagedAttention and vLLM handle basic decoding algorithms, such as greedy decoding and sampling, that take one user prompt as input and generate a single output sequence.In many successful LLM applications [18,34], an LLM service must offer more complex decoding scenarios that exhibit complex accessing patterns and more opportunities for memory sharing.We show the general applicability of vLLM on them in this section. Parallel sampling.In LLM-based program assistants [6,18], an LLM generates multiple sampled outputs for a single input prompt; users can choose a favorite output from various candidates.So far we have implicitly assumed that a request generates a single sequence.In the remainder of this paper, we assume the more general case in which a request generates multiple sequences.In parallel sampling, one request includes multiple samples sharing the same input prompt, allowing the KV cache of the prompt to be shared as well.Via its PagedAttention and paged memory management, vLLM can realize this sharing easily and save memory.Fig. 8 shows an example of parallel decoding for two outputs.Since both outputs share the same prompt, we only reserve space for one copy of the prompt's state at the prompt phase; the logical blocks for the prompts of both sequences are mapped to the same physical blocks: the logical block 0 and 1 of both sequences are mapped to physical blocks 7 and 1, respectively.Since a single physical block can be mapped to multiple logical blocks, we introduce a reference count for each physical block.In this case, the reference counts for physical blocks 7 and 1 are both 2. At the generation phase, the two outputs sample different output tokens and need separate storage for KV cache.vLLM implements a copy-onwrite mechanism at the block granularity for the physical blocks that need modification by multiple sequences, similar to the copy-on-write technique in OS virtual memory (e.g., when forking a process).Specifically, in Fig. 8, when sample A1 needs to write to its last logical block (logical block 1), vLLM recognizes that the reference count of the corresponding physical block (physical block 1) is greater than 1; it allocates a new physical block (physical block 3), instructs the block engine to copy the information from physical block 1, and decreases the reference count to 1. Next, when sample A2 writes to physical block 1, the reference count is already reduced to 1; thus A2 directly writes its newly generated KV cache to physical block 1. In summary, vLLM enables the sharing of most of the space used to store the prompts' KV cache across multiple output samples, with the exception of the final logical block, which is managed by a copy-on-write mechanism.By sharing physical blocks across multiple samples, memory usage can be greatly reduced, especially for long input prompts. Beam search.In LLM tasks like machine translation [59], the users expect the top- most appropriate translations output by the LLM.Beam search [49] is widely used to decode the most probable output sequence from an LLM, as it mitigates the computational complexity of fully traversing the Block 10 Block 11 Block 1 Block 3 Block 6 Block 7 Block 5 Block 0 Block 2 Block 4 Block 8 Block 9 Block 12 Beam candidate 0 Beam candidate 1 Beam candidate 2 Beam candidate 3 Unlike parallel decoding, beam search facilities sharing not only the initial prompt blocks but also other blocks across different candidates, and the sharing patterns dynamically change as the decoding process advances, similar to the process tree in the OS created by compound forks.Fig. 9 shows how vLLM manages the KV blocks for a beam search example with = 4. Prior to the iteration illustrated as the dotted line, each candidate sequence has used 4 full logical blocks.All beam candidates share the first block 0 (i.e., prompt).Candidate 3 digresses from others from the second block.Candidates 0-2 share the first 3 blocks and diverge at the fourth block.At subsequent iterations, the top-4 probable candidates all originate from candidates 1 and 2. As the original candidates 0 and 3 are no longer among the top candidates, their logical blocks are freed, and the reference counts of corresponding physical blocks are reduced.vLLM frees all physical blocks whose reference counts reach 0 (blocks 2, 4, 5, 8).Then, vLLM allocates new physical blocks (blocks 9-12) to store the new KV cache from the new candidates.Now, all candidates share blocks 0, 1, 3; candidates 0 and 1 share block 6, and candidates 2 and 3 further share block 7. Previous LLM serving systems require frequent memory copies of the KV cache across the beam candidates.For example, in the case shown in Fig. 9, after the dotted line, candidate 3 would need to copy a large portion of candidate 2's KV cache to continue generation.This frequent memory copy overhead is significantly reduced by vLLM's physical block sharing.In vLLM, most blocks of different beam candidates can be shared.The copy-on-write mechanism is applied only when the newly generated tokens are within an old shared block, as in parallel decoding.This involves only copying one block of data.Shared prefix.Commonly, the LLM user provides a (long) description of the task including instructions and example inputs and outputs, also known as system prompt [36].The description is concatenated with the actual task input to form the prompt of the request.The LLM generates outputs based Translate English to French: \"sea otter\" => \"loutre de mer\" \"peppermint\" => \"menthe poivrée\" \"plush girafe\" => \"girafe en peluche\" \"cheese\" => \"fromage\" Translate English to French: \"sea otter\" => \"loutre de mer\" \"peppermint\" => \"menthe poivrée\" \"plush girafe\" => \"girafe en peluche\" \"I love you\" => \"Je t'amie\" The examples are adopted from [5]. on the full prompt.Fig. 10 shows an example.Moreover, the shared prefix can be further tuned, via prompt engineering, to improve the accuracy of the downstream tasks [26,27]. For this type of application, many user prompts share a prefix, thus the LLM service provider can store the KV cache of the prefix in advance to reduce the redundant computation spent on the prefix.In vLLM, this can be conveniently achieved by reserving a set of physical blocks for a set of predefined shared prefixes by the LLM service provider, as how OS handles shared library across processes.A user input prompt with the shared prefix can simply map its logical blocks to the cached physical blocks (with the last block marked copy-on-write).The prompt phase computation only needs to execute on the user's task input. Mixed decoding methods.The decoding methods discussed earlier exhibit diverse memory sharing and accessing patterns.Nonetheless, vLLM facilitates the simultaneous processing of requests with different decoding preferences, which existing systems cannot efficiently do.This is because vLLM conceals the complex memory sharing between different sequences via a common mapping layer that translates logical blocks to physical blocks.The LLM and its execution kernel only see a list of physical block IDs for each sequence and do not need to handle sharing patterns across sequences.Compared to existing systems, this approach broadens the batching opportunities for requests with different sampling requirements, ultimately increasing the system's overall throughput.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "fb074974-0e22-53d8-9f78-98b3d0f0807b",
+      "score": 20.950062,
+      "chunk_id": "2309.06180::s006::memory-challenges-in-llm-serving::c000",
+      "document_id": "2309.06180",
+      "section_title": "Memory Challenges in LLM Serving",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 672,
+      "overlap_prev_tokens": 0,
+      "text": "Although fine-grained batching reduces the waste of computing and enables requests to be batched in a more flexible way, the number of requests that can be batched together is still constrained by GPU memory capacity, particularly the space allocated to store the KV cache.In other words, the serving system's throughput is memory-bound.Overcoming this memory-bound requires addressing the following challenges in the memory management: Large KV cache.The KV Cache size grows quickly with the number of requests.As an example, for the 13B parameter OPT model [62], the KV cache of a single token demands 800 KB of space, calculated as 2 (key and value vectors) × 5120 (hidden state size) × 40 (number of layers) × 2 (bytes per FP16).Since OPT can generate sequences up to 2048 tokens, the memory required to store the KV cache of one request can be as much as 1.6 GB.Concurrent GPUs have memory capacities in the tens of GBs.Even if all available memory was allocated to KV cache, only a few tens of requests could be accommodated.Moreover, inefficient memory management can further decrease the batch size, as shown in Fig. 2. Additionally, given the current trends, the GPU's computation speed grows faster than the memory capacity [17].For example, from NVIDIA A100 to H100, The FLOPS increases by more than 2x, but the GPU memory stays at 80GB maximum.Therefore, we believe the memory will become an increasingly significant bottleneck. Complex decoding algorithms.LLM services offer a range of decoding algorithms for users to select from, each with varying implications for memory management complexity.For example, when users request multiple random samples from a single input prompt, a typical use case in program suggestion [18], the KV cache of the prompt part, which accounts for 12% of the total KV cache memory in our experiment ( §6.3), can be shared to minimize memory usage.On the other hand, the KV cache during the autoregressive generation phase should remain unshared due to the different sample results and their dependence on context and position.The extent of KV cache sharing depends on the specific decoding algorithm employed.In more sophisticated algorithms like beam search [49], different request beams can share larger portions (up to 55% memory saving, see §6.3) of their KV cache, and the sharing pattern evolves as the decoding process advances. Scheduling for unknown input & output lengths.The requests to an LLM service exhibit variability in their input and output lengths.This requires the memory management system to accommodate a wide range of prompt lengths.In addition, as the output length of a request grows at decoding, the memory required for its KV cache also expands and may exhaust available memory for incoming requests or ongoing generation for existing prompts.The system needs to make scheduling decisions, such as deleting or swapping out the KV cache of some requests from GPU memory.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11145510835913312,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "20eb2563-dc76-5219-94dd-e971b6a8ee59",
+      "score": 19.660677,
+      "chunk_id": "2309.06180::s001::introduction::c000",
+      "document_id": "2309.06180",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1885,
+      "overlap_prev_tokens": 0,
+      "text": "The emergence of large language models (LLMs) like GPT [5,37] and PaLM [9] have enabled new applications such as programming assistants [6,18] and universal chatbots [19,35] that are starting to profoundly impact our work and daily routines.Many cloud companies [34,44] are racing to provide these applications as hosted services.However, running these applications is very expensive, requiring a large number of hardware accelerators such as GPUs.According to recent estimates, processing an LLM request can be 10× more expensive than a traditional keyword query [43].Given these high costs, increasing the throughput-and hence reducing NVIDIA A100 40GB Parameters (26GB, 65%) KV Cache (>30%) Others 20 30 40 Memory usage (GB) Parameter size Existing systems vLLM 0 10 20 30 40 Batch size (# requests) 0 0.4k 0.8k 1.2k Throughput (token/s) Figure 1.Left: Memory layout when serving an LLM with 13B parameters on NVIDIA A100.The parameters (gray) persist in GPU memory throughout serving.The memory for the KV cache (red) is (de)allocated per serving request. A small amount of memory (yellow) is used ephemerally for activation.Right: vLLM smooths out the rapid growth curve of KV cache memory seen in existing systems [31,60], leading to a notable boost in serving throughput. the cost per request-of LLM serving systems is becoming more important.At the core of LLMs lies an autoregressive Transformer model [53].This model generates words (tokens), one at a time, based on the input (prompt) and the previous sequence of the output's tokens it has generated so far.For each request, this expensive process is repeated until the model outputs a termination token.This sequential generation process makes the workload memory-bound, underutilizing the computation power of GPUs and limiting the serving throughput. Improving the throughput is possible by batching multiple requests together.However, to process many requests in a batch, the memory space for each request should be efficiently managed.For example, Fig. 1 (left) illustrates the memory distribution for a 13B-parameter LLM on an NVIDIA A100 GPU with 40GB RAM.Approximately 65% of the memory is allocated for the model weights, which remain static during serving.Close to 30% of the memory is used to store the dynamic states of the requests.For Transformers, these states consist of the key and value tensors associated with the attention mechanism, commonly referred to as KV cache [41], which represent the context from earlier tokens to generate new output tokens in sequence.The remaining small Orca (Max) Orca (Pow2) Orca (Oracle) vLLM 0 20 40 60 80 100 KV cache usage (%) 20.4 13.3 57.3 8.9 26.8 17.9 13.6 41.6 38.2 25.2 36.6 96.3 Token states Reservation Internal frag.External frag.& Others Figure 2. Average percentage of memory wastes in different LLM serving systems during the experiment in §6.2. percentage of memory is used for other data, including activations -the ephemeral tensors created when evaluating the LLM.Since the model weights are constant and the activations only occupy a small fraction of the GPU memory, the way the KV cache is managed is critical in determining the maximum batch size.When managed inefficiently, the KV cache memory can significantly limit the batch size and consequently the throughput of the LLM, as illustrated in Fig. 1 (right). In this paper, we observe that existing LLM serving systems [31,60] fall short of managing the KV cache memory efficiently.This is mainly because they store the KV cache of a request in contiguous memory space, as most deep learning frameworks [33,39] require tensors to be stored in contiguous memory.However, unlike the tensors in the traditional deep learning workloads, the KV cache has unique characteristics: it dynamically grows and shrinks over time as the model generates new tokens, and its lifetime and length are not known a priori.These characteristics make the existing systems' approach significantly inefficient in two ways: First, the existing systems [31,60] suffer from internal and external memory fragmentation.To store the KV cache of a request in contiguous space, they pre-allocate a contiguous chunk of memory with the request's maximum length (e.g., 2048 tokens).This can result in severe internal fragmentation, since the request's actual length can be much shorter than its maximum length (e.g., Fig. 11).Moreover, even if the actual length is known a priori, the pre-allocation is still inefficient: As the entire chunk is reserved during the request's lifetime, other shorter requests cannot utilize any part of the chunk that is currently unused.Besides, external memory fragmentation can also be significant, since the preallocated size can be different for each request.Indeed, our profiling results in Fig. 2 show that only 20.4% -38.2% of the KV cache memory is used to store the actual token states in the existing systems. Second, the existing systems cannot exploit the opportunities for memory sharing.LLM services often use advanced decoding algorithms, such as parallel sampling and beam search, that generate multiple outputs per request.In these scenarios, the request consists of multiple sequences that can partially share their KV cache.However, memory sharing is not possible in the existing systems because the KV cache of the sequences is stored in separate contiguous spaces. To address the above limitations, we propose PagedAttention, an attention algorithm inspired by the operating system's (OS) solution to memory fragmentation and sharing: virtual memory with paging.PagedAttention divides the request's KV cache into blocks, each of which can contain the attention keys and values of a fixed number of tokens.In PagedAttention, the blocks for the KV cache are not necessarily stored in contiguous space.Therefore, we can manage the KV cache in a more flexible way as in OS's virtual memory: one can think of blocks as pages, tokens as bytes, and requests as processes.This design alleviates internal fragmentation by using relatively small blocks and allocating them on demand.Moreover, it eliminates external fragmentation as all blocks have the same size.Finally, it enables memory sharing at the granularity of a block, across the different sequences associated with the same request or even across the different requests. In this work, we build vLLM, a high-throughput distributed LLM serving engine on top of PagedAttention that achieves near-zero waste in KV cache memory.vLLM uses block-level memory management and preemptive request scheduling that are co-designed with PagedAttention.vLLM supports popular LLMs such as GPT [5], OPT [62], and LLaMA [52] with varying sizes, including the ones exceeding the memory capacity of a single GPU.Our evaluations on various models and workloads show that vLLM improves the LLM serving throughput by 2-4× compared to the state-of-the-art systems [31,60], without affecting the model accuracy at all.The improvements are more pronounced with longer sequences, larger models, and more complex decoding algorithms ( §4.3).In summary, we make the following contributions: • We identify the challenges in memory allocation in serving LLMs and quantify their impact on serving performance.• We propose PagedAttention, an attention algorithm that operates on KV cache stored in non-contiguous paged memory, which is inspired by the virtual memory and paging in OS. • We design and implement vLLM, a distributed LLM serving engine built on top of PagedAttention.• We evaluate vLLM on various scenarios and demonstrate that it substantially outperforms the previous state-of-theart solutions such as FasterTransformer [31] and Orca [60].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10555555555555556,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "b73927bc-d54d-5ede-973a-8ee2454eafe3",
+      "score": 18.073587,
+      "chunk_id": "2309.06180::s000::abstract::c000",
+      "document_id": "2309.06180",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 258,
+      "overlap_prev_tokens": 0,
+      "text": "High throughput serving of large language models (LLMs) requires batching sufficiently many requests at a time.However, existing systems struggle because the key-value cache (KV cache) memory for each request is huge and grows and shrinks dynamically.When managed inefficiently, this memory can be significantly wasted by fragmentation and redundant duplication, limiting the batch size.To address this problem, we propose PagedAttention, an attention algorithm inspired by the classical virtual memory and paging techniques in operating systems.On top of it, we build vLLM, an LLM serving system that achieves (1) near-zero waste in KV cache memory and (2) flexible sharing of KV cache within and across requests to further reduce memory usage.Our evaluations show that vLLM improves the throughput of popular LLMs by 2-4× with the same level of latency compared to the state-of-the-art systems, such as FasterTransformer and Orca.The improvement is more pronounced with longer sequences, larger models, and more complex decoding algorithms.vLLM's source code is publicly available at https://github.com/vllm-project/vllm.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09610983981693363,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s004::llm-service-autoregressive-generation::c000",
+      "score": 0.61075574,
+      "document_id": "2309.06180",
+      "section_title": "LLM Service & Autoregressive Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s007::memory-management-in-existing-systems::c000",
+      "score": 0.60124695,
+      "document_id": "2309.06180",
+      "section_title": "Memory Management in Existing Systems",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "64b0b6bb-b39d-501d-8600-bf24fed8977b",
+      "score": 17.35616,
+      "chunk_id": "2404.16130::s015::criteria-for-evaluating-global-sensemaking::c000",
+      "document_id": "2404.16130",
+      "section_title": "Criteria for Evaluating Global Sensemaking",
+      "section_index": 15,
+      "chunk_index": 0,
+      "token_count": 192,
+      "overlap_prev_tokens": 0,
+      "text": "Given the lack of gold standard answers to our activity-based sensemaking questions, we adopt the head-to-head comparison approach using an LLM evaluator that judges relative performance according to specific criteria.We designed three target criteria capturing qualities that are desirable for global sensemaking activities. Appendix F shows the prompts for our head-to-head measures computed using an LLM evaluator, summarized as: • Comprehensiveness.How much detail does the answer provide to cover all aspects and details of the question? • Diversity.How varied and rich is the answer in providing different perspectives and insights on the question? • Empowerment.How well does the answer help the reader understand and make informed judgments about the topic? Table 1: Examples of potential users, tasks, and questions generated by the LLM based on short descriptions of the target datasets.Questions target global understanding rather than specific details.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s011::decoding-with-pagedattention-and-vllm::c000",
+      "score": 0.59029824,
+      "document_id": "2309.06180",
+      "section_title": "Decoding with PagedAttention and vLLM",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s022::shared-prefix::c000",
+      "score": 0.5860731,
+      "document_id": "2309.06180",
+      "section_title": "Shared prefix",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2309.06180::s023::chatbot::c000",
+      "score": 0.5806784,
+      "document_id": "2309.06180",
+      "section_title": "Chatbot",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s021::parallel-sampling-and-beam-search::c000",
+      "score": 0.5778843,
+      "document_id": "2309.06180",
+      "section_title": "Parallel Sampling and Beam Search",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s010::kv-cache-manager::c000",
+      "score": 0.57716846,
+      "document_id": "2309.06180",
+      "section_title": "KV Cache Manager",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s030::conclusion::c000",
+      "score": 0.5670907,
+      "document_id": "2309.06180",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s014::distributed-execution::c000",
+      "score": 0.5575644,
+      "document_id": "2309.06180",
+      "section_title": "Distributed Execution",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s008::method::c000",
+      "score": 0.55511785,
+      "document_id": "2309.06180",
+      "section_title": "Method",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s013::scheduling-and-preemption::c000",
+      "score": 0.5521882,
+      "document_id": "2309.06180",
+      "section_title": "Scheduling and Preemption",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s017::supporting-various-decoding-algorithms::c000",
+      "score": 0.54436994,
+      "document_id": "2309.06180",
+      "section_title": "Supporting Various Decoding Algorithms",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2309.06180::s005::batching-techniques-for-llms::c000",
+      "score": 0.5434147,
+      "document_id": "2309.06180",
+      "section_title": "Batching Techniques for LLMs",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s009::pagedattention::c000",
+      "score": 0.53025675,
+      "document_id": "2309.06180",
+      "section_title": "PagedAttention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s028::discussion::c000",
+      "score": 0.5247798,
+      "document_id": "2309.06180",
+      "section_title": "Discussion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s020::basic-sampling::c000",
+      "score": 0.51556313,
+      "document_id": "2309.06180",
+      "section_title": "Basic Sampling",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2309.06180::s012::application-to-other-decoding-scenarios::c000",
+      "2309.06180::s017::supporting-various-decoding-algorithms::c000",
+      "2309.06180::s022::shared-prefix::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 21,
+    "precision": 0.14285714285714285,
+    "recall": 0.5,
+    "f1": 0.22222222222222224,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.5408424622321126
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.14285714285714285,
+    "chunk_recall_at_30": 0.5,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.5408424622321126,
+    "chunk_f1_at_30": 0.22222222222222224
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "7f00a147da77eb0f7020beb2ca9b1f1e9ad0fbd3a7d354b7ed767e278204d07a",
+  "checkpoint_status": "complete"
+}

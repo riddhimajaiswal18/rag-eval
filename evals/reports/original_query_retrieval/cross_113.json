@@ -1,0 +1,614 @@
+{
+  "query_identifier": "cross_113",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_113 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Which negatives target BM25 failures when training a complementary embedding?",
+  "gold_chunk_ids": [
+    "2004.13969::s001::introduction::c000",
+    "2004.13969::s005::residual-based-learning::c000",
+    "2007.00808::s001::introduction::c000",
+    "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+    "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "b29606fa-b5d2-57fd-b6d2-4ddd907fafb9",
+        "score": 14.906944,
+        "chunk_id": "2004.04906::s005::training::c000",
+        "document_id": "2004.04906",
+        "section_title": "Training",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 750,
+        "overlap_prev_tokens": 0,
+        "text": "Training the encoders so that the dot-product similarity (Eq.( 1)) becomes a good ranking function for retrieval is essentially a metric learning problem (Kulis, 2013).The goal is to create a vector space such that relevant pairs of questions and passages will have smaller distance (i.e., higher simi-larity) than the irrelevant ones, by learning a better embedding function. Let D = { q i , p + i , p - i,1 , • • • , p - i,n } m i=1 be the training data that consists of m instances.Each instance contains one question q i and one relevant (positive) passage p + i , along with n irrelevant (negative) passages p - i,j .We optimize the loss function as the negative log likelihood of the positive passage: L(q i , p + i , p - i,1 , • • • , p - i,n )(2) = -log e sim(q i ,p + i ) e sim(q i ,p + i ) + n j=1 e sim(q i ,p - i,j ) . Positive and negative passages For retrieval problems, it is often the case that positive examples are available explicitly, while negative examples need to be selected from an extremely large pool. For instance, passages relevant to a question may be given in a QA dataset, or can be found using the answer.All other passages in the collection, while not specified explicitly, can be viewed as irrelevant by default.In practice, how to select negative examples is often overlooked but could be decisive for learning a high-quality encoder.We consider three different types of negatives: (1) Random: any random passage from the corpus; (2) BM25: top passages returned by BM25 which don't contain the answer but match most question tokens; (3) Gold: positive passages paired with other questions which appear in the training set.We will discuss the impact of different types of negative passages and training schemes in Section 5.2.Our best model uses gold passages from the same mini-batch and one BM25 negative passage.In particular, re-using gold passages from the same batch as negatives can make the computation efficient while achieving great performance.We discuss this approach below. In-batch negatives Assume that we have B questions in a mini-batch and each one is associated with a relevant passage.Let Q and P be the (B ×d) matrix of question and passage embeddings in a batch of size B. S = QP T is a (B × B) matrix of similarity scores, where each row of which corresponds to a question, paired with B passages. In this way, we reuse computation and effectively train on B 2 (q i , p j ) question/passage pairs in each batch.Any (q i , p j ) pair is a positive example when i = j, and negative otherwise.This creates B training instances in each batch, where there are B -1 negative passages for each question.The trick of in-batch negatives has been used in the full batch setting (Yih et al., 2011) and more recently for mini-batch (Henderson et al., 2017;Gillick et al., 2019).It has been shown to be an effective strategy for learning a dual-encoder model that boosts the number of training examples.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "f515d462-8bb3-5214-b1b6-49670bd9a7e5",
+        "score": 13.804184,
+        "chunk_id": "2007.00808::s002::preliminaries::c000",
+        "document_id": "2007.00808",
+        "section_title": "PRELIMINARIES",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 690,
+        "overlap_prev_tokens": 0,
+        "text": "In this section, we discuss the preliminaries of dense retrieval and its representation learning. Task Definition: Given a query q and a corpus C, the first stage retrieval is to find a set of documents relevant to the query D + = {d 1 , ..., d i , ..., d n } from C (|D + | |C|), which then serve as input to later more complex models (Croft et al., 2010).Instead of using sparse term matches and inverted index, Dense Retrieval calculates the retrieval score f () using similarities in a learned embedding space (Lee et al., 2019;Luan et al., 2020;Karpukhin et al., 2020): f (q, d) = sim(g(q; θ), g(d; θ)),(1) where g() is the representation model that encodes the query or document to dense embeddings.The encoder parameter θ provides the main capacity, often fine-tuned from pretrained transformers, e.g., BERT (Lee et al., 2019).The similarity function (sim()) is often simply cosine or dot product, to leverage efficient ANN retrieval (Johnson et al., 2019;Guo et al., 2020). Learning with Negative Sampling: The effectiveness of DR resides in learning a good representation space that maps query and relevant documents together, while separating irrelevant ones.The learning of this representation often follows standard learning to rank (Liu, 2009): Given a query q, a set of relevant document D + and irrelevant ones D -, find the best θ * that: θ * = argmin θ q d + ∈D + d -∈D - l(f (q, d + ), f (q, d -)).(2) The loss l() can be binary cross entropy (BCE), hinge loss, or negative log likelihood (NLL). A unique challenge in dense retrieval, targeting first stage retrieval, is that the irrelevant documents to separate are from the entire corpus (D -= C \\ D + ).This often leads to millions of negative instances, which have to be sampled in training: θ * = argmin θ q d + ∈D + d -∈ D- l(f (q, d + ), f (q, d -)).(3) A natural choice is to sample negatives Dfrom top documents retrieved by BM25.However, they may bias the DR model to merely learn sparse retrieval and do not elevate DR models much beyond BM25 (Luan et al., 2020).Another way is to sample negatives in local mini-batches, e.g., as in contrastive learning (Oord et al., 2018;Chen et al., 2020a), however, these local negatives do not significantly outperform BM25 negatives (Karpukhin et al., 2020;Luan et al., 2020).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "b3319475-1dcb-5af6-8535-ef664c9b1258",
+        "score": 13.652067,
+        "chunk_id": "2007.00808::s007::benchmarks::c000",
+        "document_id": "2007.00808",
+        "section_title": "Benchmarks:",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 1560,
+        "overlap_prev_tokens": 0,
+        "text": "The web search experiments use the TREC 2019 Deep Learning (DL) Track benchmark (Craswell et al., 2020), a large scale ad hoc retrieval dataset.We follow the official guideline and evaluate mainly in the retrieval setting, but also results when reranking top 100 BM25 candidates. The OpenQA experiments use the Natural Questions (NQ) (Kwiatkowski et al., 2019) and TriviaQA (TQA) (Joshi et al., 2017), following the exact settings from Karpukhin et al. (2020).The metrics are Coverage@20/100, which evaluate whether the Top-20/100 retrieved passages include the answer.We also evaluate whether ANCE's better retrieval can propagate to better answer accuracy, by running the state-of-the-art systems' readers on top of ANCE instead of DPR retrieval.The readers are RAG-Token (Lewis et al., 2020b) on NQ and DPR Reader on TQA, in their suggested settings. We also study the effectiveness of ANCE in the first stage retrieval of a commercial search engine's production system.We change the training of a production-quality DR model to ANCE, and evaluate the offline gains in various corpus sizes, encoding dimensions, and exact/approximate search. Baselines: In TREC DL, we include best runs in relevant categories and refer to Craswell et al. (2020) for more baseline scores.We implement recent DR baselines that use the same BERT-Siamese, but vary in negative construction: random sampling in batch (Rand Neg), random sampling from BM25 top 100 (BM25 Neg) (Lee et al., 2019;Gao et al., 2020b) and the 1:1 combination of BM25 and Random negatives (BM25 + Rand Neg) (Karpukhin et al., 2020;Luan et al., 2020).We also compare with contrastive learning/Noise Contrastive Estimation, which uses hardest negatives in batch (NCE Neg) (Gutmann & Hyvärinen, 2010;Oord et al., 2018;Chen et al., 2020a).In OpenQA, we compare with DPR, BM25, and their combinations (Karpukhin et al., 2020). Implementation Details: In TREC DL, recent research found MARCO passage training labels cleaner (Yan et al., 2019) and BM25 negatives can help train dense retrieval (Karpukhin et al., 2020;Luan et al., 2020).Thus, we include a \"BM25 Warm Up\" setting (BM25 → * ), where the DR models are first trained using MARCO official BM25 Negatives.ANCE is also warmed up by BM25 negatives.All DR models in TREC DL are fine-tuned from RoBERTa base (Liu et al., 2019).In OpenQA, we warm up ANCE using the released DPR checkpoints (Karpukhin et al., 2020). To fit long documents in BERT-Siamese, ANCE uses the two settings from Dai & Callan (2019b), FirstP which uses the first 512 tokens of the document, and MaxP, where the document is split to 512-token passages (maximum 4) and the passage level scores are max-pooled.The max-pooling operation is natively supported in ANN.The ANN search uses the Faiss IndexFlatIP Index (Johnson et al., 2019).We use 1:1 Trainer:Inference GPU allocation, index refreshing per 10k training batches, batch size 8, and gradient accumulation step 2 on 4 GPUs.For each positive, we uniformly sample one negative from ANN top 200.We measured ANCE efficiency using a single 32GB V100 GPU, on a cloud VM with Intel(R) Xeon(R) Platinum 8168 CPU and 650GB of RAM memory. Preprint Table 1: Results in TREC 2019 Deep Learning Track.Results not available are marked as \"n.a.\", not applicable are marked as \"-\".Best results in each category are marked bold.MARCO Dev TREC DL Passage TREC DL Document Passage Retrieval NDCG@10 NDCG@10 MRR@10 Recall@1k Rerank Retrieval Rerank Retrieval Sparse & Cascade IR BM25 0.240 0.814 -0.506 -0.519 Best DeepCT 0.243 n.a.-n.a.-0.554 Best TREC Trad Retrieval 0.240 n.a.-0.554 -0.549 BERT Reranker --0.742 -0.646 -Dense Retrieval Rand Neg 0.261 0.949 0.605 0.552 0.615 0.543 NCE Neg 0.256 0.943 0.602 0.539 0.618 0.542 BM25 Neg 0.299 0.928 0.664 0.591 0.626 0.529 DPR (BM25 + Rand Neg) 0.311 0.952 0.653 0.600 0.629 0.557 BM25 → Rand 0.280 0.948 0.609 0.576 0.637 0.566 BM25 → NCE Neg 0.279 0.942 0.608 0.571 0.638 0.564 BM25 → BM25 + Rand 0.306 0.939 0.648 0.591 0.626 0.540 ANCE (FirstP) 0.330 0.959 0.677 0.648 0.641 0.615 ANCE (MaxP) ----0.6710.628",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "2b9e8670-1f8b-55f4-8b68-35e69e8b2125",
+        "score": 13.250389,
+        "chunk_id": "2104.08663::s009::experimental-setup::c000",
+        "document_id": "2104.08663",
+        "section_title": "Experimental Setup",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 1412,
+        "overlap_prev_tokens": 0,
+        "text": "We use BEIR to compare diverse, recent, state-of-the-art retrieval architectures with a focus on transformer-based neural approaches.We evaluate on publicly available pre-trained checkpoints, which we provide in Table 6.Due to the length limitations of transformer-based networks, we use only the first 512 word pieces within all documents in our experiments across all neural architectures. We group the models based on their architecture: (i) lexical, (ii) sparse, (iii) dense, (iv) late-interaction, and (v) re-ranking.Besides the included models, the BEIR benchmark is model agnostic and in future different model configurations can be easily incorporated within the benchmark. (i) Lexical Retrieval: (a) BM25 [55] is a commonly-used bag-of-words retrieval function based on token-matching between two high-dimensional sparse vectors with TF-IDF token weights.We use Anserini [36] with the default Lucene parameters (k=0.9 and b=0.4).We index the title (if available) and passage as separate fields for documents.In our leaderboard, we also tested Elasticsearch BM25 and Anserini + RM3 expansion, but found Anserini BM25 to perform the best. (ii) Sparse Retrieval: (a) DeepCT [11] uses a bert-base-uncased model trained on MS MARCO to learn the term weight frequencies (tf).It generates a pseudo-document with keywords multiplied with the learnt term-frequencies.We use the original setup of Dai and Callan [11] in combination with BM25 with default Anserini parameters which we empirically found to perform better over the tuned MS MARCO parameters.(b) SPARTA [79] computes similarity scores between the non-contextualized query embeddings from BERT with the contextualized document embeddings.These scores can be pre-computed for a given document, which results in a 30k dimensional sparse vector.As the original implementation is not publicly available, we re-implemented the approach.We fine-tune a DistilBERT [56] model on the MS MARCO dataset and use sparse-vectors with 2,000 non-zero entries.(c) DocT5query [47] is a popular document expansion technique using a T5 (base) [52] model trained on MS MARCO to generate synthetic queries and append them to the original document for lexical search.We replicate the setup of Nogueira and Lin [47] and generate 40 queries for each document and use BM25 with default Anserini parameters. (iii) Dense Retrieval: (a) DPR [31] is a two-tower bi-encoder trained with a single BM25 hard negative and in-batch negatives.We found the open-sourced Multi model to perform better over the single NQ model in our setting.The Multi-DPR model is a bert-base-uncased model trained on four QA datasets (including titles): NQ [34], TriviaQA [30], WebQuestions [4] and CuratedTREC [3].(b) ANCE [73] is a bi-encoder constructing hard negatives from an Approximate Nearest Neighbor (ANN) index of the corpus, which in parallel updates to select hard negative training instances during fine-tuning of the model.We use the publicly available RoBERTa [41] model trained on MS MARCO [45] for 600K steps for our experiments.(c) TAS-B [23] is a bi-encoder trained with Balanced Topic Aware Sampling using dual supervision from a cross-encoder and a ColBERT model.The model was trained with a combination of both a pairwise Margin-MSE [24] loss and an in-batch negative loss function.(d) GenQ: is an unsupervised domain-adaption approach for dense retrieval models by training on synthetically generated data.First, we fine-tune a T5 (base) [52] model on MS MARCO for 2 epochs.Then, for a target dataset we generate 5 queries for each document using a combination of top-k and nucleus-sampling (top-k: 25; top-p: 0.95).Due to resource constraints, we cap the maximum number of target documents in each dataset to 100K.For retrieval, we continue to fine-tune the TAS-B model using in-batch negatives on the synthetic queries and document pair data.Note, GenQ creates an independent model for each task. (iv) Late-Interaction: (a) ColBERT [32] encodes and represents the query and passage into a bag of multiple contextualized token embeddings.The late-interactions are aggregated with sum of the max-pooling query term and a dot-product across all passage terms.We use the ColBERT model as a dense-retriever (end-to-end retrieval as defined [32]): first top-k candidates are retrieved using ANN with faiss [29] (faiss depth = 100) and ColBERT re-ranks by computing the late aggregated interactions.We train a bert-base-uncased model, with maximum sequence length of 300 on the MS MARCO dataset for 300K steps. (v) Re-ranking model: (a) BM25 + CE [70] reranks the top-100 retrieved hits from a first-stage BM25 (Anserini) model.We evaluated 14 different cross-attentional re-ranking models that are publicly available on the HuggingFace model hub and found that a 6-layer, 384-h MiniLM [70] cross-encoder model offers the best performance on MS MARCO.The model was trained on MS MARCO using a knowledge distillation setup with an ensemble of three teacher models: BERT-base, BERT-large, and ALBERT-large models following the setup in Hofstätter et al. [24].",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "a628d556-17b6-5bde-af74-d2a0b84cebc9",
+        "score": 12.986828,
+        "chunk_id": "2004.13969::s001::introduction::c000",
+        "document_id": "2004.13969",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 722,
+        "overlap_prev_tokens": 0,
+        "text": "State-of-the-art search engines adopt a multi-stage retrieval pipeline system: an efficient first-stage retriever uses a query to fetch a set of documents from the entire document collection, and subsequently one or more rerankers refine the ranking [28].The retriever needs to run fast with high efficiency in order to scan through the entire corpus with low latency.As a result, retrievers have remained simple and give only mediocre performance.With recent deep neural models like BERT [10] rerankers pushing reranking accuracy to new levels, first-stage retrievers are gradually becoming the bottleneck in modern search engines. Typical first-stage retrievers adopt a bag-of-words retrieval model that computes the relevance score based on heuristics defined over the exact word overlap between queries and documents.Models such as BM25 [32] remained state-ofthe-art for decades and are still widely used today.Though successful, lexical retrieval struggles when matching goes beyond surface forms and fails when query and document mention the same concept using different words (vocabulary mismatch), or share only high-level similarities in topics or language styles. An alternative approach for first-stage retrieval is a neural-based, dense embedding retrieval: query words are mapped into a single vector query representation to search against document vectors.Such methods learn an inner product space where retrieval can be done efficiently leveraging recent advances in maximum inner product search (MIPS) [34,15,12].Instead of heuristics, embedding retrieval learns an encoder to understand and encode queries and documents, and the encoded vectors can softly match beyond text surface form.However, single vector representations have limited capacity [1], and are unable to produce granular token-level matching signals that are critical to accurate retrieval [11,33]. We desire a model that can capture both token-level and semantic-level information for matching.We propose a novel first-stage retrieval model, Complementary Retrieval Model ( clear), that uses dense embedding retrieval to complement exact lexical retrieval.clear adopts a single-stage-multi-retriever design consisting of a lexical retrieval model based on BM25 and an embedding retrieval model based on a Siamese framework that uses BERT [10] to generate query/document embedding representations.Importantly, unlike existing techniques that train embeddings directly for ranking independently [40,4], clear explicitly trains the embedding retrieval model with a residual method: the embedding model is trained to build upon the lexical model's exact matching signals and to fix the mistakes made by the lexical model by supplementing semantic level information, effectively learning semantic matching not captured by the lexical model, which we term the un-captured residual. Our experiments on large-scale retrieval data sets show the substantial and consistent advantages of clear over state-of-the-art lexical retrieval models, a strong BERT-based embedding-only retrieval model, and a fusion of the two.Furthermore, clear's initial retrieval provides additive gains to downstream rerankers, improving end-to-end accuracy and efficiency.Our qualitative analysis reveals promising improvements as well as new challenges brought by clear.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2004.13969::s005::residual-based-learning::c000",
+        "score": 0.66910225,
+        "document_id": "2004.13969",
+        "section_title": "Residual-based Learning"
+      },
+      {
+        "chunk_id": "2004.04906::s005::training::c000",
+        "score": 0.6415704,
+        "document_id": "2004.04906",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2004.04906::s014::in-batch-negative-training::c000",
+        "score": 0.6227492,
+        "document_id": "2004.04906",
+        "section_title": "In-batch negative training"
+      },
+      {
+        "chunk_id": "2212.03533::s021::c-negative-results::c000",
+        "score": 0.61849874,
+        "document_id": "2212.03533",
+        "section_title": "C Negative Results"
+      },
+      {
+        "chunk_id": "2004.13969::s010::ablation-studies::c000",
+        "score": 0.6108787,
+        "document_id": "2004.13969",
+        "section_title": "Ablation Studies"
+      },
+      {
+        "chunk_id": "2004.04906::s015::impact-of-gold-passages::c000",
+        "score": 0.6077539,
+        "document_id": "2004.04906",
+        "section_title": "Impact of gold passages"
+      },
+      {
+        "chunk_id": "2303.07678::s004::llm-output::c000",
+        "score": 0.6006444,
+        "document_id": "2303.07678",
+        "section_title": "LLM Output"
+      },
+      {
+        "chunk_id": "2004.13969::s012::case-study-the-goods-and-the-new-challenges::c000",
+        "score": 0.5989126,
+        "document_id": "2004.13969",
+        "section_title": "Case Study: The Goods and the new Challenges"
+      },
+      {
+        "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+        "score": 0.5925714,
+        "document_id": "2007.00808",
+        "section_title": "Inefficacy of Local In-Batch Negatives:"
+      },
+      {
+        "chunk_id": "2007.00808::s013::conclusion::c000",
+        "score": 0.58787614,
+        "document_id": "2007.00808",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "2007.00808::s010::empirical-analyses-on-training-convergence::c000",
+        "score": 0.5801029,
+        "document_id": "2007.00808",
+        "section_title": "EMPIRICAL ANALYSES ON TRAINING CONVERGENCE"
+      },
+      {
+        "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+        "score": 0.57886624,
+        "document_id": "2004.04906",
+        "section_title": "Experiments: Passage Retrieval"
+      },
+      {
+        "chunk_id": "2212.03533::s016::impacts-of-batch-size::c000",
+        "score": 0.576208,
+        "document_id": "2212.03533",
+        "section_title": "Impacts of Batch Size"
+      },
+      {
+        "chunk_id": "2112.01488::s008::supervision::c000",
+        "score": 0.57475185,
+        "document_id": "2112.01488",
+        "section_title": "Supervision"
+      },
+      {
+        "chunk_id": "2402.01613::s017::training-modifications::c000",
+        "score": 0.5728391,
+        "document_id": "2402.01613",
+        "section_title": "Training Modifications"
+      },
+      {
+        "chunk_id": "2007.00808::s011::discussions::c000",
+        "score": 0.57281846,
+        "document_id": "2007.00808",
+        "section_title": "DISCUSSIONS"
+      },
+      {
+        "chunk_id": "2004.13969::s000::abstract::c000",
+        "score": 0.5665955,
+        "document_id": "2004.13969",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2004.04906::s022::a-distant-supervision::c000",
+        "score": 0.56263566,
+        "document_id": "2004.04906",
+        "section_title": "A Distant Supervision"
+      },
+      {
+        "chunk_id": "2004.13969::s013::conclusion::c000",
+        "score": 0.56103784,
+        "document_id": "2004.13969",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2004.12832::s015::ablation-studies::c000",
+        "score": 0.5609025,
+        "document_id": "2004.12832",
+        "section_title": "Ablation Studies"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2004.13969::s001::introduction::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.2,
+      "f1": 0.20000000000000004,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2004.13969::s005::residual-based-learning::c000",
+        "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.4,
+      "f1": 0.16000000000000003,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 24,
+    "golden_found": [
+      "2004.13969::s001::introduction::c000",
+      "2004.13969::s005::residual-based-learning::c000",
+      "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000"
+    ],
+    "golden_missed": [
+      "2007.00808::s001::introduction::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+    ],
+    "recall": 0.6,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "b29606fa-b5d2-57fd-b6d2-4ddd907fafb9",
+      "score": 14.906944,
+      "chunk_id": "2004.04906::s005::training::c000",
+      "document_id": "2004.04906",
+      "section_title": "Training",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 750,
+      "overlap_prev_tokens": 0,
+      "text": "Training the encoders so that the dot-product similarity (Eq.( 1)) becomes a good ranking function for retrieval is essentially a metric learning problem (Kulis, 2013).The goal is to create a vector space such that relevant pairs of questions and passages will have smaller distance (i.e., higher simi-larity) than the irrelevant ones, by learning a better embedding function. Let D = { q i , p + i , p - i,1 , • • • , p - i,n } m i=1 be the training data that consists of m instances.Each instance contains one question q i and one relevant (positive) passage p + i , along with n irrelevant (negative) passages p - i,j .We optimize the loss function as the negative log likelihood of the positive passage: L(q i , p + i , p - i,1 , • • • , p - i,n )(2) = -log e sim(q i ,p + i ) e sim(q i ,p + i ) + n j=1 e sim(q i ,p - i,j ) . Positive and negative passages For retrieval problems, it is often the case that positive examples are available explicitly, while negative examples need to be selected from an extremely large pool. For instance, passages relevant to a question may be given in a QA dataset, or can be found using the answer.All other passages in the collection, while not specified explicitly, can be viewed as irrelevant by default.In practice, how to select negative examples is often overlooked but could be decisive for learning a high-quality encoder.We consider three different types of negatives: (1) Random: any random passage from the corpus; (2) BM25: top passages returned by BM25 which don't contain the answer but match most question tokens; (3) Gold: positive passages paired with other questions which appear in the training set.We will discuss the impact of different types of negative passages and training schemes in Section 5.2.Our best model uses gold passages from the same mini-batch and one BM25 negative passage.In particular, re-using gold passages from the same batch as negatives can make the computation efficient while achieving great performance.We discuss this approach below. In-batch negatives Assume that we have B questions in a mini-batch and each one is associated with a relevant passage.Let Q and P be the (B ×d) matrix of question and passage embeddings in a batch of size B. S = QP T is a (B × B) matrix of similarity scores, where each row of which corresponds to a question, paired with B passages. In this way, we reuse computation and effectively train on B 2 (q i , p j ) question/passage pairs in each batch.Any (q i , p j ) pair is a positive example when i = j, and negative otherwise.This creates B training instances in each batch, where there are B -1 negative passages for each question.The trick of in-batch negatives has been used in the full batch setting (Yih et al., 2011) and more recently for mini-batch (Henderson et al., 2017;Gillick et al., 2019).It has been shown to be an effective strategy for learning a dual-encoder model that boosts the number of training examples.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s005::residual-based-learning::c000",
+      "score": 0.66910225,
+      "document_id": "2004.13969",
+      "section_title": "Residual-based Learning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "f515d462-8bb3-5214-b1b6-49670bd9a7e5",
+      "score": 13.804184,
+      "chunk_id": "2007.00808::s002::preliminaries::c000",
+      "document_id": "2007.00808",
+      "section_title": "PRELIMINARIES",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 690,
+      "overlap_prev_tokens": 0,
+      "text": "In this section, we discuss the preliminaries of dense retrieval and its representation learning. Task Definition: Given a query q and a corpus C, the first stage retrieval is to find a set of documents relevant to the query D + = {d 1 , ..., d i , ..., d n } from C (|D + | |C|), which then serve as input to later more complex models (Croft et al., 2010).Instead of using sparse term matches and inverted index, Dense Retrieval calculates the retrieval score f () using similarities in a learned embedding space (Lee et al., 2019;Luan et al., 2020;Karpukhin et al., 2020): f (q, d) = sim(g(q; θ), g(d; θ)),(1) where g() is the representation model that encodes the query or document to dense embeddings.The encoder parameter θ provides the main capacity, often fine-tuned from pretrained transformers, e.g., BERT (Lee et al., 2019).The similarity function (sim()) is often simply cosine or dot product, to leverage efficient ANN retrieval (Johnson et al., 2019;Guo et al., 2020). Learning with Negative Sampling: The effectiveness of DR resides in learning a good representation space that maps query and relevant documents together, while separating irrelevant ones.The learning of this representation often follows standard learning to rank (Liu, 2009): Given a query q, a set of relevant document D + and irrelevant ones D -, find the best θ * that: θ * = argmin θ q d + ∈D + d -∈D - l(f (q, d + ), f (q, d -)).(2) The loss l() can be binary cross entropy (BCE), hinge loss, or negative log likelihood (NLL). A unique challenge in dense retrieval, targeting first stage retrieval, is that the irrelevant documents to separate are from the entire corpus (D -= C \\ D + ).This often leads to millions of negative instances, which have to be sampled in training: θ * = argmin θ q d + ∈D + d -∈ D- l(f (q, d + ), f (q, d -)).(3) A natural choice is to sample negatives Dfrom top documents retrieved by BM25.However, they may bias the DR model to merely learn sparse retrieval and do not elevate DR models much beyond BM25 (Luan et al., 2020).Another way is to sample negatives in local mini-batches, e.g., as in contrastive learning (Oord et al., 2018;Chen et al., 2020a), however, these local negatives do not significantly outperform BM25 negatives (Karpukhin et al., 2020;Luan et al., 2020).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "b3319475-1dcb-5af6-8535-ef664c9b1258",
+      "score": 13.652067,
+      "chunk_id": "2007.00808::s007::benchmarks::c000",
+      "document_id": "2007.00808",
+      "section_title": "Benchmarks:",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 1560,
+      "overlap_prev_tokens": 0,
+      "text": "The web search experiments use the TREC 2019 Deep Learning (DL) Track benchmark (Craswell et al., 2020), a large scale ad hoc retrieval dataset.We follow the official guideline and evaluate mainly in the retrieval setting, but also results when reranking top 100 BM25 candidates. The OpenQA experiments use the Natural Questions (NQ) (Kwiatkowski et al., 2019) and TriviaQA (TQA) (Joshi et al., 2017), following the exact settings from Karpukhin et al. (2020).The metrics are Coverage@20/100, which evaluate whether the Top-20/100 retrieved passages include the answer.We also evaluate whether ANCE's better retrieval can propagate to better answer accuracy, by running the state-of-the-art systems' readers on top of ANCE instead of DPR retrieval.The readers are RAG-Token (Lewis et al., 2020b) on NQ and DPR Reader on TQA, in their suggested settings. We also study the effectiveness of ANCE in the first stage retrieval of a commercial search engine's production system.We change the training of a production-quality DR model to ANCE, and evaluate the offline gains in various corpus sizes, encoding dimensions, and exact/approximate search. Baselines: In TREC DL, we include best runs in relevant categories and refer to Craswell et al. (2020) for more baseline scores.We implement recent DR baselines that use the same BERT-Siamese, but vary in negative construction: random sampling in batch (Rand Neg), random sampling from BM25 top 100 (BM25 Neg) (Lee et al., 2019;Gao et al., 2020b) and the 1:1 combination of BM25 and Random negatives (BM25 + Rand Neg) (Karpukhin et al., 2020;Luan et al., 2020).We also compare with contrastive learning/Noise Contrastive Estimation, which uses hardest negatives in batch (NCE Neg) (Gutmann & Hyvärinen, 2010;Oord et al., 2018;Chen et al., 2020a).In OpenQA, we compare with DPR, BM25, and their combinations (Karpukhin et al., 2020). Implementation Details: In TREC DL, recent research found MARCO passage training labels cleaner (Yan et al., 2019) and BM25 negatives can help train dense retrieval (Karpukhin et al., 2020;Luan et al., 2020).Thus, we include a \"BM25 Warm Up\" setting (BM25 → * ), where the DR models are first trained using MARCO official BM25 Negatives.ANCE is also warmed up by BM25 negatives.All DR models in TREC DL are fine-tuned from RoBERTa base (Liu et al., 2019).In OpenQA, we warm up ANCE using the released DPR checkpoints (Karpukhin et al., 2020). To fit long documents in BERT-Siamese, ANCE uses the two settings from Dai & Callan (2019b), FirstP which uses the first 512 tokens of the document, and MaxP, where the document is split to 512-token passages (maximum 4) and the passage level scores are max-pooled.The max-pooling operation is natively supported in ANN.The ANN search uses the Faiss IndexFlatIP Index (Johnson et al., 2019).We use 1:1 Trainer:Inference GPU allocation, index refreshing per 10k training batches, batch size 8, and gradient accumulation step 2 on 4 GPUs.For each positive, we uniformly sample one negative from ANN top 200.We measured ANCE efficiency using a single 32GB V100 GPU, on a cloud VM with Intel(R) Xeon(R) Platinum 8168 CPU and 650GB of RAM memory. Preprint Table 1: Results in TREC 2019 Deep Learning Track.Results not available are marked as \"n.a.\", not applicable are marked as \"-\".Best results in each category are marked bold.MARCO Dev TREC DL Passage TREC DL Document Passage Retrieval NDCG@10 NDCG@10 MRR@10 Recall@1k Rerank Retrieval Rerank Retrieval Sparse & Cascade IR BM25 0.240 0.814 -0.506 -0.519 Best DeepCT 0.243 n.a.-n.a.-0.554 Best TREC Trad Retrieval 0.240 n.a.-0.554 -0.549 BERT Reranker --0.742 -0.646 -Dense Retrieval Rand Neg 0.261 0.949 0.605 0.552 0.615 0.543 NCE Neg 0.256 0.943 0.602 0.539 0.618 0.542 BM25 Neg 0.299 0.928 0.664 0.591 0.626 0.529 DPR (BM25 + Rand Neg) 0.311 0.952 0.653 0.600 0.629 0.557 BM25 → Rand 0.280 0.948 0.609 0.576 0.637 0.566 BM25 → NCE Neg 0.279 0.942 0.608 0.571 0.638 0.564 BM25 → BM25 + Rand 0.306 0.939 0.648 0.591 0.626 0.540 ANCE (FirstP) 0.330 0.959 0.677 0.648 0.641 0.615 ANCE (MaxP) ----0.6710.628",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s014::in-batch-negative-training::c000",
+      "score": 0.6227492,
+      "document_id": "2004.04906",
+      "section_title": "In-batch negative training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "2b9e8670-1f8b-55f4-8b68-35e69e8b2125",
+      "score": 13.250389,
+      "chunk_id": "2104.08663::s009::experimental-setup::c000",
+      "document_id": "2104.08663",
+      "section_title": "Experimental Setup",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 1412,
+      "overlap_prev_tokens": 0,
+      "text": "We use BEIR to compare diverse, recent, state-of-the-art retrieval architectures with a focus on transformer-based neural approaches.We evaluate on publicly available pre-trained checkpoints, which we provide in Table 6.Due to the length limitations of transformer-based networks, we use only the first 512 word pieces within all documents in our experiments across all neural architectures. We group the models based on their architecture: (i) lexical, (ii) sparse, (iii) dense, (iv) late-interaction, and (v) re-ranking.Besides the included models, the BEIR benchmark is model agnostic and in future different model configurations can be easily incorporated within the benchmark. (i) Lexical Retrieval: (a) BM25 [55] is a commonly-used bag-of-words retrieval function based on token-matching between two high-dimensional sparse vectors with TF-IDF token weights.We use Anserini [36] with the default Lucene parameters (k=0.9 and b=0.4).We index the title (if available) and passage as separate fields for documents.In our leaderboard, we also tested Elasticsearch BM25 and Anserini + RM3 expansion, but found Anserini BM25 to perform the best. (ii) Sparse Retrieval: (a) DeepCT [11] uses a bert-base-uncased model trained on MS MARCO to learn the term weight frequencies (tf).It generates a pseudo-document with keywords multiplied with the learnt term-frequencies.We use the original setup of Dai and Callan [11] in combination with BM25 with default Anserini parameters which we empirically found to perform better over the tuned MS MARCO parameters.(b) SPARTA [79] computes similarity scores between the non-contextualized query embeddings from BERT with the contextualized document embeddings.These scores can be pre-computed for a given document, which results in a 30k dimensional sparse vector.As the original implementation is not publicly available, we re-implemented the approach.We fine-tune a DistilBERT [56] model on the MS MARCO dataset and use sparse-vectors with 2,000 non-zero entries.(c) DocT5query [47] is a popular document expansion technique using a T5 (base) [52] model trained on MS MARCO to generate synthetic queries and append them to the original document for lexical search.We replicate the setup of Nogueira and Lin [47] and generate 40 queries for each document and use BM25 with default Anserini parameters. (iii) Dense Retrieval: (a) DPR [31] is a two-tower bi-encoder trained with a single BM25 hard negative and in-batch negatives.We found the open-sourced Multi model to perform better over the single NQ model in our setting.The Multi-DPR model is a bert-base-uncased model trained on four QA datasets (including titles): NQ [34], TriviaQA [30], WebQuestions [4] and CuratedTREC [3].(b) ANCE [73] is a bi-encoder constructing hard negatives from an Approximate Nearest Neighbor (ANN) index of the corpus, which in parallel updates to select hard negative training instances during fine-tuning of the model.We use the publicly available RoBERTa [41] model trained on MS MARCO [45] for 600K steps for our experiments.(c) TAS-B [23] is a bi-encoder trained with Balanced Topic Aware Sampling using dual supervision from a cross-encoder and a ColBERT model.The model was trained with a combination of both a pairwise Margin-MSE [24] loss and an in-batch negative loss function.(d) GenQ: is an unsupervised domain-adaption approach for dense retrieval models by training on synthetically generated data.First, we fine-tune a T5 (base) [52] model on MS MARCO for 2 epochs.Then, for a target dataset we generate 5 queries for each document using a combination of top-k and nucleus-sampling (top-k: 25; top-p: 0.95).Due to resource constraints, we cap the maximum number of target documents in each dataset to 100K.For retrieval, we continue to fine-tune the TAS-B model using in-batch negatives on the synthetic queries and document pair data.Note, GenQ creates an independent model for each task. (iv) Late-Interaction: (a) ColBERT [32] encodes and represents the query and passage into a bag of multiple contextualized token embeddings.The late-interactions are aggregated with sum of the max-pooling query term and a dot-product across all passage terms.We use the ColBERT model as a dense-retriever (end-to-end retrieval as defined [32]): first top-k candidates are retrieved using ANN with faiss [29] (faiss depth = 100) and ColBERT re-ranks by computing the late aggregated interactions.We train a bert-base-uncased model, with maximum sequence length of 300 on the MS MARCO dataset for 300K steps. (v) Re-ranking model: (a) BM25 + CE [70] reranks the top-100 retrieved hits from a first-stage BM25 (Anserini) model.We evaluated 14 different cross-attentional re-ranking models that are publicly available on the HuggingFace model hub and found that a 6-layer, 384-h MiniLM [70] cross-encoder model offers the best performance on MS MARCO.The model was trained on MS MARCO using a knowledge distillation setup with an ensemble of three teacher models: BERT-base, BERT-large, and ALBERT-large models following the setup in Hofstätter et al. [24].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.03533::s021::c-negative-results::c000",
+      "score": 0.61849874,
+      "document_id": "2212.03533",
+      "section_title": "C Negative Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "id": "a628d556-17b6-5bde-af74-d2a0b84cebc9",
+      "score": 12.986828,
+      "chunk_id": "2004.13969::s001::introduction::c000",
+      "document_id": "2004.13969",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 722,
+      "overlap_prev_tokens": 0,
+      "text": "State-of-the-art search engines adopt a multi-stage retrieval pipeline system: an efficient first-stage retriever uses a query to fetch a set of documents from the entire document collection, and subsequently one or more rerankers refine the ranking [28].The retriever needs to run fast with high efficiency in order to scan through the entire corpus with low latency.As a result, retrievers have remained simple and give only mediocre performance.With recent deep neural models like BERT [10] rerankers pushing reranking accuracy to new levels, first-stage retrievers are gradually becoming the bottleneck in modern search engines. Typical first-stage retrievers adopt a bag-of-words retrieval model that computes the relevance score based on heuristics defined over the exact word overlap between queries and documents.Models such as BM25 [32] remained state-ofthe-art for decades and are still widely used today.Though successful, lexical retrieval struggles when matching goes beyond surface forms and fails when query and document mention the same concept using different words (vocabulary mismatch), or share only high-level similarities in topics or language styles. An alternative approach for first-stage retrieval is a neural-based, dense embedding retrieval: query words are mapped into a single vector query representation to search against document vectors.Such methods learn an inner product space where retrieval can be done efficiently leveraging recent advances in maximum inner product search (MIPS) [34,15,12].Instead of heuristics, embedding retrieval learns an encoder to understand and encode queries and documents, and the encoded vectors can softly match beyond text surface form.However, single vector representations have limited capacity [1], and are unable to produce granular token-level matching signals that are critical to accurate retrieval [11,33]. We desire a model that can capture both token-level and semantic-level information for matching.We propose a novel first-stage retrieval model, Complementary Retrieval Model ( clear), that uses dense embedding retrieval to complement exact lexical retrieval.clear adopts a single-stage-multi-retriever design consisting of a lexical retrieval model based on BM25 and an embedding retrieval model based on a Siamese framework that uses BERT [10] to generate query/document embedding representations.Importantly, unlike existing techniques that train embeddings directly for ranking independently [40,4], clear explicitly trains the embedding retrieval model with a residual method: the embedding model is trained to build upon the lexical model's exact matching signals and to fix the mistakes made by the lexical model by supplementing semantic level information, effectively learning semantic matching not captured by the lexical model, which we term the un-captured residual. Our experiments on large-scale retrieval data sets show the substantial and consistent advantages of clear over state-of-the-art lexical retrieval models, a strong BERT-based embedding-only retrieval model, and a fusion of the two.Furthermore, clear's initial retrieval provides additive gains to downstream rerankers, improving end-to-end accuracy and efficiency.Our qualitative analysis reveals promising improvements as well as new challenges brought by clear.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2004.13969::s010::ablation-studies::c000",
+      "score": 0.6108787,
+      "document_id": "2004.13969",
+      "section_title": "Ablation Studies",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s015::impact-of-gold-passages::c000",
+      "score": 0.6077539,
+      "document_id": "2004.04906",
+      "section_title": "Impact of gold passages",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s004::llm-output::c000",
+      "score": 0.6006444,
+      "document_id": "2303.07678",
+      "section_title": "LLM Output",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s012::case-study-the-goods-and-the-new-challenges::c000",
+      "score": 0.5989126,
+      "document_id": "2004.13969",
+      "section_title": "Case Study: The Goods and the new Challenges",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+      "score": 0.5925714,
+      "document_id": "2007.00808",
+      "section_title": "Inefficacy of Local In-Batch Negatives:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 13,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2007.00808::s013::conclusion::c000",
+      "score": 0.58787614,
+      "document_id": "2007.00808",
+      "section_title": "CONCLUSION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s010::empirical-analyses-on-training-convergence::c000",
+      "score": 0.5801029,
+      "document_id": "2007.00808",
+      "section_title": "EMPIRICAL ANALYSES ON TRAINING CONVERGENCE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+      "score": 0.57886624,
+      "document_id": "2004.04906",
+      "section_title": "Experiments: Passage Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.03533::s016::impacts-of-batch-size::c000",
+      "score": 0.576208,
+      "document_id": "2212.03533",
+      "section_title": "Impacts of Batch Size",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.01488::s008::supervision::c000",
+      "score": 0.57475185,
+      "document_id": "2112.01488",
+      "section_title": "Supervision",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.01613::s017::training-modifications::c000",
+      "score": 0.5728391,
+      "document_id": "2402.01613",
+      "section_title": "Training Modifications",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s011::discussions::c000",
+      "score": 0.57281846,
+      "document_id": "2007.00808",
+      "section_title": "DISCUSSIONS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s000::abstract::c000",
+      "score": 0.5665955,
+      "document_id": "2004.13969",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s022::a-distant-supervision::c000",
+      "score": 0.56263566,
+      "document_id": "2004.04906",
+      "section_title": "A Distant Supervision",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s013::conclusion::c000",
+      "score": 0.56103784,
+      "document_id": "2004.13969",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 23,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s015::ablation-studies::c000",
+      "score": 0.5609025,
+      "document_id": "2004.12832",
+      "section_title": "Ablation Studies",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 24,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2004.13969::s001::introduction::c000",
+      "2004.13969::s005::residual-based-learning::c000",
+      "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 24,
+    "precision": 0.125,
+    "recall": 0.6,
+    "f1": 0.20689655172413793,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.5,
+    "dcg": 1.20904416539438
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.125,
+    "chunk_recall_at_30": 0.6,
+    "mrr_at_30": 0.5,
+    "dcg_at_30": 1.20904416539438,
+    "chunk_f1_at_30": 0.20689655172413793
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "f51eb8f433b95de1ceab866579e0d110a33662771f3574cecd4a4e21eb34187f",
+  "checkpoint_status": "complete"
+}

@@ -1,0 +1,593 @@
+{
+  "query_identifier": "cross_029",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_029 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Long-context LLM use is limited by attention cost. Which techniques lower this cost, and how do they differ from memory augmentation?",
+  "gold_chunk_ids": [
+    "2205.14135::s000::abstract::c000",
+    "2205.14135::s001::introduction::c000",
+    "2205.14135::s016::better-models-with-longer-sequences::c000",
+    "2306.07174::s001::introduction::c000",
+    "2306.07174::s005::memory-retrieval-and-fusion::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "19a2a0f7-9758-51a0-a162-515f3c5443c0",
+        "score": 29.707197,
+        "chunk_id": "2306.07174::s011::conclusion::c000",
+        "document_id": "2306.07174",
+        "section_title": "Conclusion",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 168,
+        "overlap_prev_tokens": 0,
+        "text": "In this paper, we propose to augment LLMs with long-term memory for enabling them to memorize long-form context and gain long-form memory.The designed decoupled memory module can cache attention key and value pairs of past inputs for future retrieval and fusion.A decoupled residual SideNet is introduced as the memory retriever and reader, meanwhile the LLM itself is frozen and works as knowledge and memory encoder.Experiments on various long-contextual language modeling datasets demonstrate the effectiveness of our model over other memory-augmentation baselines.The proposed method can also enable in-context learning of LLMs to overcome the limited number of demonstration examples in context, which is constrained by the contextual length, via caching thousands of auxiliary demonstration examples in memory.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "572c3833-224e-5b4e-9354-d8c4759eaa0e",
+        "score": 27.11546,
+        "chunk_id": "2306.07174::s001::introduction::c000",
+        "document_id": "2306.07174",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1474,
+        "overlap_prev_tokens": 0,
+        "text": "Large language models (LLMs) have revolutionized natural language processing with great successes in advancing the state-of-the-art on various understanding and generation tasks [DCLT19, RWC + 19, LOG + 19, YDY + 19, BMR + 20, RSR + 20].Most LLMs benefit from self-supervised training over large corpora via harvesting knowledge from fix-sized local context, showing emergent abilities, e.g., zero-shot prompting [RWC + 19], in-context learning [BMR + 20], and Chain-of-Thought (CoT) reasoning [WWS + 22].Nevertheless, the input length limit of existing LLMs prevents them from generalizing to real-world scenarios where the capability of processing long-form information beyond a fix-sized session is critical, e.g., long horizontal planning. To address the length limit issue, the most straightforward method is to simply scale up the input context length.For instance, GPT-3 [BMR + 20] increases the input length from 1k of GPT-2 [RWC + 19] to 2k tokens for capturing better long-range dependencies.However, this approach typically incurs computation-intensive training from scratch and the in-context dense attention is still heavily constrained by the quadratic computation complexity of Transformer self-attention [VSP + 17].Another recent line of work [BPC20, ZGD + 20] instead focuses on developing in-context sparse attention to avoid the quadratic cost of self-attention, which still largely requires training from scratch.In contrast, the prominent work, Memorizing Transformer (MemTRM) [WRHS22], approximates in-context Figure 1: Overview of the memory caching and retrieval flow of LONGMEM.The long text sequence is split into fix-length segments, then each segment is forwarded through large language models and the attention key and value vectors of m-th layer are cached into the long-term memory bank.For future inputs, via attention query-key based retrieval, the top-k attention key-value pairs of long-term memory are retrieved and fused into language modeling.sparse attention via dense attention over both in-context tokens and memorized tokens retrieved from a non-differentiable memory for Transformers.Thus, MemTRM scales up the resulting language model to handle up to 65k tokens and achieves substantial perplexity gains in modeling full-length books or long papers.However, MemTRM faces the memory staleness challenge during training due to its coupled memory design, which uses a single model for encoding memory and fusing memory for language modeling.In other words, as the model parameters are updated, cached older representations in memory may have distributional shifts from those from the latest model, thereby limiting the effectiveness of the memory augmentation. In this paper, we propose a framework for Language Models Augmented with Long-Term Memory (LONGMEM), which enables language models to cache long-form previous context or knowledge into the non-differentiable memory bank, and further take advantage of them via a decoupled memory module to address the memory staleness problem.To achieve decoupled memory, we design a novel residual side-network (SideNet).Paired attention keys and values of the previous context are extracted using a frozen backbone LLM into the memory bank.In the memory-augmented layer of the SideNet, the generated attention query of the current input is used to retrieve cached (keys, values) of previous contexts from the memory, and the corresponding memory augmentations are then fused into learned hidden states via a joint-attention mechanism.Furthermore, newly designed cross-network residual connections between the SideNet and the frozen backbone LLM enable better knowledge transfer from the pretrained backbone LLM.By continually training the residual SideNet to retrieve and fuse memory-augmented long-context, the pre-trained LLM can be adapted to leverage long-contextual memory for improved modeling.The detailed memory cache, retrieval and fusion process is illustrated in Figure 1. Our decoupled memory design leads to two main benefits.First, our proposed architecture decouples the process of encoding previous inputs into memory and the process of memory retrieval and fusion by decoupled frozen backbone LLM and SideNet.In this way, the backbone LLM only works as the long-context knowledge encoder, while the residual SideNet works as the memory retriever and reader, which effectively resolves the issue of memory staleness.Second, directly adapting the entire LLM with memory augmentations is computationally inefficient, and also suffers from catastrophic forgetting.As the backbone LLM is frozen during the efficient memory-augmented adaptation stage, LONGMEM can not only tap into the pretrained knowledge but also avoid catastrophic forgetting. LONGMEM is capable of taking various types of long-form text and knowledge into the memory bank based on downstream tasks.Here, we consider two representative cases, language modeling with full-length book contexts, and memory-augmented in-context learning with thousands of task-relevant demonstration examples.Specifically, we evaluate the effectiveness of the proposed LONGMEM on various long-text language modeling, and memory-augmented in-context learning for language understanding.Experimental results demonstrate that our model consistently outperforms the strong baselines in terms of long-text modeling and in-context learning abilities.Our method substantially LLM Decoder Layer SideNet Layer SideNet MemAug Layer Embedding Layer Memory Retrieval and Fusion Memory Fusion Language Model Head LLM Decoder Layer Cached Memory Bank with Key, Value Pairs Token-to-Chunk Retrieval e f g h f g h i Current Inputs Cached Memory Bank with Key, Value Pairs Frozen Layer Trainable Layer Residual Figure 2: Overview of LONGMEM architecture.\"MemAug\" represents Memory-Augmented Layer.improves LLM's long-context language modeling capabilities by -1.38∼-1.62perplexity over different length splits of Gutenberg-2022 corpus.Remarkably, our model achieves the state-of-the-art performance of 40.5% identification accuracy on ChapterBreak, a challenging long-context modeling benchmark, significantly surpassing existing strong x-former baselines.Lastly, with 2k demonstration examples in memory, LONGMEM shows pronounced in-context learning improvements on popular NLU tasks, compared with MemTRM and non-memory-augmented baselines.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "0742b54b-1c55-5f05-8366-3b4bdfd4c4e5",
+        "score": 24.368752,
+        "chunk_id": "2404.10981::s012::data-modification::c000",
+        "document_id": "2404.10981",
+        "section_title": "Data Modification",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 585,
+        "overlap_prev_tokens": 0,
+        "text": "Document modification techniques play a critical role in enhancing retrieval performance, particularly when integrated with LLMs.These techniques can be broadly categorized into Internal Data Augmentation and External Data Enrichment.Internal Data Augmentation focuses on maximizing the value of existing information within documents or models, while External Data Enrichment introduces supplementary data from outside sources to fill gaps, provide additional context, or broaden the scope of the content. Internal Data Augmentation.Internal Data Augmentation leverages information already present within documents or taps into the inherent knowledge embedded in LLMs.Techniques like paraphrasing, where content is rewritten for improved readability or multiple perspectives, and summarization, which condenses information while retaining core content, are commonly employed.Other methods involve generating supplementary content or explanations that are contextually related without introducing external data.For instance, RECITE [125] utilizes a model's internal memory to recite relevant information before generating responses, thus enhancing performance in tasks like closed-book question answering without external data.KnowledGPT [140] similarly refines the internal knowledge embedded within LLMs, optimizing its use during generation.GENREAD [156] further demonstrates how pre-existing knowledge within LLMs can be used to generate context that enhances task performance, bypassing the need for external sources.In another example, the Selfmem [21] framework allows the model to iteratively use its own outputs as memory in subsequent generation tasks.By selecting and utilizing the best internal outputs as memory, this approach boosts model performance without depending on external memory resources. External Data Enrichment.External Data Enrichment enhances document content by incorporating new information from external sources, enriching the overall context and accuracy.This process can involve integrating facts, data, or contextual knowledge from external datasets or knowledge bases.For example, RA-DIT [89] augments input prompts during fine-tuning by leveraging large datasets like Wikipedia and CommonCrawl, enhancing the model's capability in knowledgeintensive tasks.The dual instruction tuning technique optimizes both the language model and the retriever to more effectively incorporate retrieved information.UPRISE [20] demonstrates how retrieving prompts from diverse task datasets improves model generalization in zero-shot scenarios by enriching the context during inference.Additionally, RARG [159] exemplifies external data enrichment by integrating scientific evidence from academic databases to strengthen responses countering misinformation.This method involves a two-stage retrieval pipeline that identifies and ranks relevant documents, which are then used to support and enhance the factual accuracy of generated responses.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "b9e52dae-535d-5147-a892-5059c13cf829",
+        "score": 23.617764,
+        "chunk_id": "2405.14831::s020::llm-long-term-memory::c000",
+        "document_id": "2405.14831",
+        "section_title": "LLM Long-Term Memory",
+        "section_index": 20,
+        "chunk_index": 0,
+        "token_count": 566,
+        "overlap_prev_tokens": 0,
+        "text": "Parametric Long-Term Memory.It is well-accepted, even among skeptical researchers, that the parameters of modern LLMs encode a remarkable amount of world knowledge [2,12,23,28,31,39,62,79], which can be leveraged by an LLM in flexible and robust ways [81,83,93].Nevertheless, our ability to update this vast knowledge store, an essential part of any long-term memory system, is still surprisingly limited.Although many techniques to update LLMs exist, such as standard fine-tuning, model editing [15,49,50,51,52,95] and even external parametric memory modules inspired by human memory [58,82,32], no methodology has yet to emerge as a robust solution for continual learning in LLMs [26,46,97]. RAG as Long-Term Memory.On the other hand, using RAG methods as a long-term memory system offers a simple way to update knowledge over time [36,42,66,73].More sophisticated RAG methods, which perform multiple steps of retrieval and generation from an LLM, are even able to integrate information across new or updated knowledge elements [38,64,72,78,88,90,92], another crucial aspect of long-term memory systems.As discussed above, however, this type of online information integration is unable to solve the more complex knowledge integration tasks that we illustrate with our path-finding multi-hop QA examples. Some other methods, such as RAPTOR [71], MemWalker [9] and GraphRAG [18], integrate information during the offline indexing phase similarly to HippoRAG and might be able to handle these more complex tasks.However, these methods integrate information by summarizing knowledge elements, which means that the summarization process must be repeated any time new data is added.In contrast, HippoRAG can continuously integrate new knowledge by simply adding edges to its KG. Long Context as Long-Term Memory.Context lengths for both open and closed source LLMs have increased dramatically in the past year [11,17,22,61,68].This scaling trend seems to indicate that future LLMs could perform long-term memory storage within massive context windows.However, the viability of this future remains largely uncertain given the many engineering hurdles involved and the apparent limitations of long-context LLMs, even within current context lengths [41,45,96,21].",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "e5d50e20-b843-571f-ac2f-2815cf15120a",
+        "score": 23.517487,
+        "chunk_id": "2309.06180::s029::related-work::c000",
+        "document_id": "2309.06180",
+        "section_title": "Related Work",
+        "section_index": 29,
+        "chunk_index": 0,
+        "token_count": 663,
+        "overlap_prev_tokens": 0,
+        "text": "General model serving systems.Model serving has been an active area of research in recent years, with numerous systems proposed to tackle diverse aspects of deep learning model deployment.Clipper [11], TensorFlow Serving [33], Nexus [45], InferLine [10], and Clockwork [20] are some earlier general model serving systems.They study batching, caching, placement, and scheduling for serving single or multiple models.More recently, DVABatch [12] introduces multi-entry multi-exit batching.REEF [21] and Shepherd [61] propose preemption for serving.AlpaServe [28] utilizes model parallelism for statistical multiplexing.However, these general systems fail to take into account the autoregressive property and token state of LLM inference, resulting in missed opportunities for optimization. Specialized serving systems for transformers.Due to the significance of the transformer architecture, numerous specialized serving systems for it have been developed.These systems utilize GPU kernel optimizations [1,29,31,56], advanced batching mechanisms [14,60], model parallelism [1,41,60], and parameter sharing [64] for efficient serving.Among them, Orca [60] is most relevant to our approach. Comparison to Orca.The iteration-level scheduling in Orca [60] and PagedAttention in vLLM are complementary techniques: While both systems aim to increase the GPU utilization and hence the throughput of LLM serving, Orca achieves it by scheduling and interleaving the requests so that more requests can be processed in parallel, while vLLM is doing so by increasing memory utilization so that the working sets of more requests fit into memory.By reducing memory fragmentation and enabling sharing, vLLM runs more requests in a batch in parallel and achieves a 2-4× speedup compared to Orca.Indeed, the fine-grained scheduling and interleaving of the requests like in Orca makes memory management more challenging, making the techniques proposed in vLLM even more crucial. Memory optimizations.The widening gap between the compute capability and memory capacity of accelerators has caused memory to become a bottleneck for both training and inference.Swapping [23,42,55], recomputation [7,24] and their combination [40] have been utilized to reduce the peak memory of training.Notably, FlexGen [46] studies how to swap weights and token states for LLM inference with limited GPU memory, but it does not target the online serving settings.OLLA [48] optimizes the lifetime and location of tensors to reduce fragmentation, but it does not do finegrained block-level management or online serving.FlashAttention [13] applies tiling and kernel optimizations to reduce the peak memory of attention computation and reduce I/O costs.This paper introduces a new idea of block-level memory management in the context of online serving.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2306.07174::s011::conclusion::c000",
+        "score": 0.6925028,
+        "document_id": "2306.07174",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2306.07174::s001::introduction::c000",
+        "score": 0.67645603,
+        "document_id": "2306.07174",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2306.07174::s000::abstract::c000",
+        "score": 0.6738028,
+        "document_id": "2306.07174",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2306.07174::s002::methods::c000",
+        "score": 0.6327064,
+        "document_id": "2306.07174",
+        "section_title": "Methods"
+      },
+      {
+        "chunk_id": "2306.07174::s010::ablation-studies::c000",
+        "score": 0.61639243,
+        "document_id": "2306.07174",
+        "section_title": "Ablation Studies"
+      },
+      {
+        "chunk_id": "2312.10997::s026::a-rag-vs-long-context::c000",
+        "score": 0.61120194,
+        "document_id": "2312.10997",
+        "section_title": "A. RAG vs Long Context"
+      },
+      {
+        "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+        "score": 0.6107523,
+        "document_id": "2306.07174",
+        "section_title": "Memory Retrieval and Fusion"
+      },
+      {
+        "chunk_id": "2309.06180::s030::conclusion::c000",
+        "score": 0.60724837,
+        "document_id": "2309.06180",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+        "score": 0.60692924,
+        "document_id": "2305.05176",
+        "section_title": "How to Use LLMs Affordably and Accurately"
+      },
+      {
+        "chunk_id": "2306.07174::s006::experiments::c000",
+        "score": 0.6037512,
+        "document_id": "2306.07174",
+        "section_title": "Experiments"
+      },
+      {
+        "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+        "score": 0.6016524,
+        "document_id": "2306.07174",
+        "section_title": "Language Models Augmented with Long-Term Memory"
+      },
+      {
+        "chunk_id": "2309.06180::s001::introduction::c000",
+        "score": 0.5978065,
+        "document_id": "2309.06180",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2309.06180::s000::abstract::c000",
+        "score": 0.595121,
+        "document_id": "2309.06180",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2306.07174::s007::training-setup::c000",
+        "score": 0.5898949,
+        "document_id": "2306.07174",
+        "section_title": "Training Setup"
+      },
+      {
+        "chunk_id": "2306.07174::s009::results::c000",
+        "score": 0.58460844,
+        "document_id": "2306.07174",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2305.05176::s000::abstract::c000",
+        "score": 0.5801009,
+        "document_id": "2305.05176",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2305.05176::s006::discussions-limitations-and-future-prospects::c000",
+        "score": 0.579232,
+        "document_id": "2305.05176",
+        "section_title": "Discussions, Limitations and Future Prospects"
+      },
+      {
+        "chunk_id": "2205.14135::s001::introduction::c000",
+        "score": 0.5697604,
+        "document_id": "2205.14135",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2309.06180::s023::chatbot::c000",
+        "score": 0.56958735,
+        "document_id": "2309.06180",
+        "section_title": "Chatbot"
+      },
+      {
+        "chunk_id": "2405.14831::s020::llm-long-term-memory::c000",
+        "score": 0.56953233,
+        "document_id": "2405.14831",
+        "section_title": "LLM Long-Term Memory"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2306.07174::s001::introduction::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.2,
+      "f1": 0.20000000000000004,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2205.14135::s001::introduction::c000",
+        "2306.07174::s001::introduction::c000",
+        "2306.07174::s005::memory-retrieval-and-fusion::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.6,
+      "f1": 0.24,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "2205.14135::s001::introduction::c000",
+      "2306.07174::s001::introduction::c000",
+      "2306.07174::s005::memory-retrieval-and-fusion::c000"
+    ],
+    "golden_missed": [
+      "2205.14135::s000::abstract::c000",
+      "2205.14135::s016::better-models-with-longer-sequences::c000"
+    ],
+    "recall": 0.6,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "19a2a0f7-9758-51a0-a162-515f3c5443c0",
+      "score": 29.707197,
+      "chunk_id": "2306.07174::s011::conclusion::c000",
+      "document_id": "2306.07174",
+      "section_title": "Conclusion",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 168,
+      "overlap_prev_tokens": 0,
+      "text": "In this paper, we propose to augment LLMs with long-term memory for enabling them to memorize long-form context and gain long-form memory.The designed decoupled memory module can cache attention key and value pairs of past inputs for future retrieval and fusion.A decoupled residual SideNet is introduced as the memory retriever and reader, meanwhile the LLM itself is frozen and works as knowledge and memory encoder.Experiments on various long-contextual language modeling datasets demonstrate the effectiveness of our model over other memory-augmentation baselines.The proposed method can also enable in-context learning of LLMs to overcome the limited number of demonstration examples in context, which is constrained by the contextual length, via caching thousands of auxiliary demonstration examples in memory.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "572c3833-224e-5b4e-9354-d8c4759eaa0e",
+      "score": 27.11546,
+      "chunk_id": "2306.07174::s001::introduction::c000",
+      "document_id": "2306.07174",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1474,
+      "overlap_prev_tokens": 0,
+      "text": "Large language models (LLMs) have revolutionized natural language processing with great successes in advancing the state-of-the-art on various understanding and generation tasks [DCLT19, RWC + 19, LOG + 19, YDY + 19, BMR + 20, RSR + 20].Most LLMs benefit from self-supervised training over large corpora via harvesting knowledge from fix-sized local context, showing emergent abilities, e.g., zero-shot prompting [RWC + 19], in-context learning [BMR + 20], and Chain-of-Thought (CoT) reasoning [WWS + 22].Nevertheless, the input length limit of existing LLMs prevents them from generalizing to real-world scenarios where the capability of processing long-form information beyond a fix-sized session is critical, e.g., long horizontal planning. To address the length limit issue, the most straightforward method is to simply scale up the input context length.For instance, GPT-3 [BMR + 20] increases the input length from 1k of GPT-2 [RWC + 19] to 2k tokens for capturing better long-range dependencies.However, this approach typically incurs computation-intensive training from scratch and the in-context dense attention is still heavily constrained by the quadratic computation complexity of Transformer self-attention [VSP + 17].Another recent line of work [BPC20, ZGD + 20] instead focuses on developing in-context sparse attention to avoid the quadratic cost of self-attention, which still largely requires training from scratch.In contrast, the prominent work, Memorizing Transformer (MemTRM) [WRHS22], approximates in-context Figure 1: Overview of the memory caching and retrieval flow of LONGMEM.The long text sequence is split into fix-length segments, then each segment is forwarded through large language models and the attention key and value vectors of m-th layer are cached into the long-term memory bank.For future inputs, via attention query-key based retrieval, the top-k attention key-value pairs of long-term memory are retrieved and fused into language modeling.sparse attention via dense attention over both in-context tokens and memorized tokens retrieved from a non-differentiable memory for Transformers.Thus, MemTRM scales up the resulting language model to handle up to 65k tokens and achieves substantial perplexity gains in modeling full-length books or long papers.However, MemTRM faces the memory staleness challenge during training due to its coupled memory design, which uses a single model for encoding memory and fusing memory for language modeling.In other words, as the model parameters are updated, cached older representations in memory may have distributional shifts from those from the latest model, thereby limiting the effectiveness of the memory augmentation. In this paper, we propose a framework for Language Models Augmented with Long-Term Memory (LONGMEM), which enables language models to cache long-form previous context or knowledge into the non-differentiable memory bank, and further take advantage of them via a decoupled memory module to address the memory staleness problem.To achieve decoupled memory, we design a novel residual side-network (SideNet).Paired attention keys and values of the previous context are extracted using a frozen backbone LLM into the memory bank.In the memory-augmented layer of the SideNet, the generated attention query of the current input is used to retrieve cached (keys, values) of previous contexts from the memory, and the corresponding memory augmentations are then fused into learned hidden states via a joint-attention mechanism.Furthermore, newly designed cross-network residual connections between the SideNet and the frozen backbone LLM enable better knowledge transfer from the pretrained backbone LLM.By continually training the residual SideNet to retrieve and fuse memory-augmented long-context, the pre-trained LLM can be adapted to leverage long-contextual memory for improved modeling.The detailed memory cache, retrieval and fusion process is illustrated in Figure 1. Our decoupled memory design leads to two main benefits.First, our proposed architecture decouples the process of encoding previous inputs into memory and the process of memory retrieval and fusion by decoupled frozen backbone LLM and SideNet.In this way, the backbone LLM only works as the long-context knowledge encoder, while the residual SideNet works as the memory retriever and reader, which effectively resolves the issue of memory staleness.Second, directly adapting the entire LLM with memory augmentations is computationally inefficient, and also suffers from catastrophic forgetting.As the backbone LLM is frozen during the efficient memory-augmented adaptation stage, LONGMEM can not only tap into the pretrained knowledge but also avoid catastrophic forgetting. LONGMEM is capable of taking various types of long-form text and knowledge into the memory bank based on downstream tasks.Here, we consider two representative cases, language modeling with full-length book contexts, and memory-augmented in-context learning with thousands of task-relevant demonstration examples.Specifically, we evaluate the effectiveness of the proposed LONGMEM on various long-text language modeling, and memory-augmented in-context learning for language understanding.Experimental results demonstrate that our model consistently outperforms the strong baselines in terms of long-text modeling and in-context learning abilities.Our method substantially LLM Decoder Layer SideNet Layer SideNet MemAug Layer Embedding Layer Memory Retrieval and Fusion Memory Fusion Language Model Head LLM Decoder Layer Cached Memory Bank with Key, Value Pairs Token-to-Chunk Retrieval e f g h f g h i Current Inputs Cached Memory Bank with Key, Value Pairs Frozen Layer Trainable Layer Residual Figure 2: Overview of LONGMEM architecture.\"MemAug\" represents Memory-Augmented Layer.improves LLM's long-context language modeling capabilities by -1.38∼-1.62perplexity over different length splits of Gutenberg-2022 corpus.Remarkably, our model achieves the state-of-the-art performance of 40.5% identification accuracy on ChapterBreak, a challenging long-context modeling benchmark, significantly surpassing existing strong x-former baselines.Lastly, with 2k demonstration examples in memory, LONGMEM shows pronounced in-context learning improvements on popular NLU tasks, compared with MemTRM and non-memory-augmented baselines.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11764705882352941,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "b9e52dae-535d-5147-a892-5059c13cf829",
+      "score": 23.617764,
+      "chunk_id": "2405.14831::s020::llm-long-term-memory::c000",
+      "document_id": "2405.14831",
+      "section_title": "LLM Long-Term Memory",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 566,
+      "overlap_prev_tokens": 0,
+      "text": "Parametric Long-Term Memory.It is well-accepted, even among skeptical researchers, that the parameters of modern LLMs encode a remarkable amount of world knowledge [2,12,23,28,31,39,62,79], which can be leveraged by an LLM in flexible and robust ways [81,83,93].Nevertheless, our ability to update this vast knowledge store, an essential part of any long-term memory system, is still surprisingly limited.Although many techniques to update LLMs exist, such as standard fine-tuning, model editing [15,49,50,51,52,95] and even external parametric memory modules inspired by human memory [58,82,32], no methodology has yet to emerge as a robust solution for continual learning in LLMs [26,46,97]. RAG as Long-Term Memory.On the other hand, using RAG methods as a long-term memory system offers a simple way to update knowledge over time [36,42,66,73].More sophisticated RAG methods, which perform multiple steps of retrieval and generation from an LLM, are even able to integrate information across new or updated knowledge elements [38,64,72,78,88,90,92], another crucial aspect of long-term memory systems.As discussed above, however, this type of online information integration is unable to solve the more complex knowledge integration tasks that we illustrate with our path-finding multi-hop QA examples. Some other methods, such as RAPTOR [71], MemWalker [9] and GraphRAG [18], integrate information during the offline indexing phase similarly to HippoRAG and might be able to handle these more complex tasks.However, these methods integrate information by summarizing knowledge elements, which means that the summarization process must be repeated any time new data is added.In contrast, HippoRAG can continuously integrate new knowledge by simply adding edges to its KG. Long Context as Long-Term Memory.Context lengths for both open and closed source LLMs have increased dramatically in the past year [11,17,22,61,68].This scaling trend seems to indicate that future LLMs could perform long-term memory storage within massive context windows.However, the viability of this future remains largely uncertain given the many engineering hurdles involved and the apparent limitations of long-context LLMs, even within current context lengths [41,45,96,21].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08120300751879699,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "0742b54b-1c55-5f05-8366-3b4bdfd4c4e5",
+      "score": 24.368752,
+      "chunk_id": "2404.10981::s012::data-modification::c000",
+      "document_id": "2404.10981",
+      "section_title": "Data Modification",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 585,
+      "overlap_prev_tokens": 0,
+      "text": "Document modification techniques play a critical role in enhancing retrieval performance, particularly when integrated with LLMs.These techniques can be broadly categorized into Internal Data Augmentation and External Data Enrichment.Internal Data Augmentation focuses on maximizing the value of existing information within documents or models, while External Data Enrichment introduces supplementary data from outside sources to fill gaps, provide additional context, or broaden the scope of the content. Internal Data Augmentation.Internal Data Augmentation leverages information already present within documents or taps into the inherent knowledge embedded in LLMs.Techniques like paraphrasing, where content is rewritten for improved readability or multiple perspectives, and summarization, which condenses information while retaining core content, are commonly employed.Other methods involve generating supplementary content or explanations that are contextually related without introducing external data.For instance, RECITE [125] utilizes a model's internal memory to recite relevant information before generating responses, thus enhancing performance in tasks like closed-book question answering without external data.KnowledGPT [140] similarly refines the internal knowledge embedded within LLMs, optimizing its use during generation.GENREAD [156] further demonstrates how pre-existing knowledge within LLMs can be used to generate context that enhances task performance, bypassing the need for external sources.In another example, the Selfmem [21] framework allows the model to iteratively use its own outputs as memory in subsequent generation tasks.By selecting and utilizing the best internal outputs as memory, this approach boosts model performance without depending on external memory resources. External Data Enrichment.External Data Enrichment enhances document content by incorporating new information from external sources, enriching the overall context and accuracy.This process can involve integrating facts, data, or contextual knowledge from external datasets or knowledge bases.For example, RA-DIT [89] augments input prompts during fine-tuning by leveraging large datasets like Wikipedia and CommonCrawl, enhancing the model's capability in knowledgeintensive tasks.The dual instruction tuning technique optimizes both the language model and the retriever to more effectively incorporate retrieved information.UPRISE [20] demonstrates how retrieving prompts from diverse task datasets improves model generalization in zero-shot scenarios by enriching the context during inference.Additionally, RARG [159] exemplifies external data enrichment by integrating scientific evidence from academic databases to strengthen responses countering misinformation.This method involves a two-stage retrieval pipeline that identifies and ranks relevant documents, which are then used to support and enhance the factual accuracy of generated responses.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s000::abstract::c000",
+      "score": 0.6738028,
+      "document_id": "2306.07174",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s002::methods::c000",
+      "score": 0.6327064,
+      "document_id": "2306.07174",
+      "section_title": "Methods",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "e5d50e20-b843-571f-ac2f-2815cf15120a",
+      "score": 23.517487,
+      "chunk_id": "2309.06180::s029::related-work::c000",
+      "document_id": "2309.06180",
+      "section_title": "Related Work",
+      "section_index": 29,
+      "chunk_index": 0,
+      "token_count": 663,
+      "overlap_prev_tokens": 0,
+      "text": "General model serving systems.Model serving has been an active area of research in recent years, with numerous systems proposed to tackle diverse aspects of deep learning model deployment.Clipper [11], TensorFlow Serving [33], Nexus [45], InferLine [10], and Clockwork [20] are some earlier general model serving systems.They study batching, caching, placement, and scheduling for serving single or multiple models.More recently, DVABatch [12] introduces multi-entry multi-exit batching.REEF [21] and Shepherd [61] propose preemption for serving.AlpaServe [28] utilizes model parallelism for statistical multiplexing.However, these general systems fail to take into account the autoregressive property and token state of LLM inference, resulting in missed opportunities for optimization. Specialized serving systems for transformers.Due to the significance of the transformer architecture, numerous specialized serving systems for it have been developed.These systems utilize GPU kernel optimizations [1,29,31,56], advanced batching mechanisms [14,60], model parallelism [1,41,60], and parameter sharing [64] for efficient serving.Among them, Orca [60] is most relevant to our approach. Comparison to Orca.The iteration-level scheduling in Orca [60] and PagedAttention in vLLM are complementary techniques: While both systems aim to increase the GPU utilization and hence the throughput of LLM serving, Orca achieves it by scheduling and interleaving the requests so that more requests can be processed in parallel, while vLLM is doing so by increasing memory utilization so that the working sets of more requests fit into memory.By reducing memory fragmentation and enabling sharing, vLLM runs more requests in a batch in parallel and achieves a 2-4× speedup compared to Orca.Indeed, the fine-grained scheduling and interleaving of the requests like in Orca makes memory management more challenging, making the techniques proposed in vLLM even more crucial. Memory optimizations.The widening gap between the compute capability and memory capacity of accelerators has caused memory to become a bottleneck for both training and inference.Swapping [23,42,55], recomputation [7,24] and their combination [40] have been utilized to reduce the peak memory of training.Notably, FlexGen [46] studies how to swap weights and token states for LLM inference with limited GPU memory, but it does not target the online serving settings.OLLA [48] optimizes the lifetime and location of tensors to reduce fragmentation, but it does not do finegrained block-level management or online serving.FlashAttention [13] applies tiling and kernel optimizations to reduce the peak memory of attention computation and reduce I/O costs.This paper introduces a new idea of block-level memory management in the context of online serving.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s010::ablation-studies::c000",
+      "score": 0.61639243,
+      "document_id": "2306.07174",
+      "section_title": "Ablation Studies",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s026::a-rag-vs-long-context::c000",
+      "score": 0.61120194,
+      "document_id": "2312.10997",
+      "section_title": "A. RAG vs Long Context",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+      "score": 0.6107523,
+      "document_id": "2306.07174",
+      "section_title": "Memory Retrieval and Fusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2309.06180::s030::conclusion::c000",
+      "score": 0.60724837,
+      "document_id": "2309.06180",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+      "score": 0.60692924,
+      "document_id": "2305.05176",
+      "section_title": "How to Use LLMs Affordably and Accurately",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s006::experiments::c000",
+      "score": 0.6037512,
+      "document_id": "2306.07174",
+      "section_title": "Experiments",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "score": 0.6016524,
+      "document_id": "2306.07174",
+      "section_title": "Language Models Augmented with Long-Term Memory",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s001::introduction::c000",
+      "score": 0.5978065,
+      "document_id": "2309.06180",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s000::abstract::c000",
+      "score": 0.595121,
+      "document_id": "2309.06180",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s007::training-setup::c000",
+      "score": 0.5898949,
+      "document_id": "2306.07174",
+      "section_title": "Training Setup",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s009::results::c000",
+      "score": 0.58460844,
+      "document_id": "2306.07174",
+      "section_title": "Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.05176::s000::abstract::c000",
+      "score": 0.5801009,
+      "document_id": "2305.05176",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.05176::s006::discussions-limitations-and-future-prospects::c000",
+      "score": 0.579232,
+      "document_id": "2305.05176",
+      "section_title": "Discussions, Limitations and Future Prospects",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s001::introduction::c000",
+      "score": 0.5697604,
+      "document_id": "2205.14135",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2309.06180::s023::chatbot::c000",
+      "score": 0.56958735,
+      "document_id": "2309.06180",
+      "section_title": "Chatbot",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2205.14135::s001::introduction::c000",
+      "2306.07174::s001::introduction::c000",
+      "2306.07174::s005::memory-retrieval-and-fusion::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 22,
+    "precision": 0.13636363636363635,
+    "recall": 0.6,
+    "f1": 0.22222222222222218,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.5,
+    "dcg": 1.144238404106921
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.13636363636363635,
+    "chunk_recall_at_30": 0.6,
+    "mrr_at_30": 0.5,
+    "dcg_at_30": 1.144238404106921,
+    "chunk_f1_at_30": 0.22222222222222218
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "6ab4840a2dfc7308c4356f26c96ff9ef523c80b5dba1e529d69e66e6b8a61227",
+  "checkpoint_status": "complete"
+}

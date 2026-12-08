@@ -1,0 +1,588 @@
+{
+  "query_identifier": "single_137",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_137 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "In the Transformer used here, what sublayers connect the encoder input to the final decoder output, including the connection that carries encoder representations into the decoder?",
+  "gold_chunk_ids": [
+    "1706.03762::s003::model-architecture::c000",
+    "1706.03762::s004::encoder-and-decoder-stacks::c000",
+    "1706.03762::s008::applications-of-attention-in-our-model::c000"
+  ],
+  "golden_chunk_count": 3,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "1112ebe2-6621-576b-9150-9c0b1c0cea9c",
+        "score": 26.534061,
+        "chunk_id": "1706.03762::s003::model-architecture::c000",
+        "document_id": "1706.03762",
+        "section_title": "Model Architecture",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 170,
+        "overlap_prev_tokens": 0,
+        "text": "Most competitive neural sequence transduction models have an encoder-decoder structure [5,2,35].Here, the encoder maps an input sequence of symbol representations (x 1 , ..., x n ) to a sequence of continuous representations z = (z 1 , ..., z n ).Given z, the decoder then generates an output sequence (y 1 , ..., y m ) of symbols one element at a time.At each step the model is auto-regressive [10], consuming the previously generated symbols as additional input when generating the next.The Transformer follows this overall architecture using stacked self-attention and point-wise, fully connected layers for both the encoder and decoder, shown in the left and right halves of Figure 1, respectively.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "ccf995d7-f52f-5218-ac29-8e37a8f19d19",
+        "score": 26.243666,
+        "chunk_id": "1910.10683::s003::model::c000",
+        "document_id": "1910.10683",
+        "section_title": "Model",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 1483,
+        "overlap_prev_tokens": 0,
+        "text": "Early results on transfer learning for NLP leveraged recurrent neural networks (Peters et al., 2018;Howard and Ruder, 2018), but it has recently become more common to use models based on the \"Transformer\" architecture (Vaswani et al., 2017).The Transformer was initially shown to be effective for machine translation, but it has subsequently been used in a wide variety of NLP settings (Radford et al., 2018;Devlin et al., 2018;McCann et al., 2018;Yu et al., 2018).Due to its increasing ubiquity, all of the models we study are based on the Transformer architecture.Apart from the details mentioned below and the variants we explore in Section 3.2, we do not deviate significantly from this architecture as originally proposed.Instead of providing a comprehensive definition of this model, we refer the interested reader to the original paper (Vaswani et al., 2017) or follow-up tutorials 3,4 for a more detailed introduction. The primary building block of the Transformer is self-attention (Cheng et al., 2016).Self-attention is a variant of attention (Graves, 2013;Bahdanau et al., 2015) that processes a sequence by replacing each element by a weighted average of the rest of the sequence.The original Transformer consisted of an encoder-decoder architecture and was intended for sequence-to-sequence (Sutskever et al., 2014;Kalchbrenner et al., 2014) tasks.It has recently also become common to use models consisting of a single Transformer layer stack, with varying forms of self-attention used to produce architectures appropriate for language modeling (Radford et al., 2018;Al-Rfou et al., 2019) or classification and span prediction tasks (Devlin et al., 2018;Yang et al., 2019).We empirically explore these architectural variants in Section 3.2. Overall, our encoder-decoder Transformer implementation closely follows its originallyproposed form (Vaswani et al., 2017).First, an input sequence of tokens is mapped to a sequence of embeddings, which is then passed into the encoder.The encoder consists of a stack of \"blocks\", each of which comprises two subcomponents: a self-attention layer followed by a small feed-forward network.Layer normalization (Ba et al., 2016) is applied to the input of each subcomponent.We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied.After layer normalization, a residual skip connection (He et al., 2016) adds each subcomponent's input to its output.Dropout (Srivastava et al., 2014) is applied within the feed-forward network, on the skip connection, on the attention weights, and at the input and output of the entire stack.The decoder is similar in structure to the encoder except that it includes a standard attention 3. http://nlp.seas.harvard.edu/2018/04/03/attention.html 4. http://jalammar.github.io/illustrated-transformer/mechanism after each self-attention layer that attends to the output of the encoder.The self-attention mechanism in the decoder also uses a form of autoregressive or causal selfattention, which only allows the model to attend to past outputs.The output of the final decoder block is fed into a dense layer with a softmax output, whose weights are shared with the input embedding matrix.All attention mechanisms in the Transformer are split up into independent \"heads\" whose outputs are concatenated before being further processed. Since self-attention is order-independent (i.e. it is an operation on sets), it is common to provide an explicit position signal to the Transformer.While the original Transformer used a sinusoidal position signal or learned position embeddings, it has recently become more common to use relative position embeddings (Shaw et al., 2018;Huang et al., 2018a).Instead of using a fixed embedding for each position, relative position embeddings produce a different learned embedding according to the offset between the \"key\" and \"query\" being compared in the self-attention mechanism.We use a simplified form of position embeddings where each \"embedding\" is simply a scalar that is added to the corresponding logit used for computing the attention weights.For efficiency, we also share the position embedding parameters across all layers in our model, though within a given layer each attention head uses a different learned position embedding.Typically, a fixed number of embeddings are learned, each corresponding to a range of possible key-query offsets.In this work, we use 32 embeddings for all of our models with ranges that increase in size logarithmically up to an offset of 128 beyond which we assign all relative positions to the same embedding.Note that a given layer is insensitive to relative position beyond 128 tokens, but subsequent layers can build a sensitivity to larger offsets by combining local information from previous layers.To summarize, our model is roughly equivalent to the original Transformer proposed by Vaswani et al. (2017) with the exception of removing the Layer Norm bias, placing the layer normalization outside the residual path, and using a different position embedding scheme.Since these architectural changes are orthogonal to the experimental factors we consider in our empirical survey of transfer learning, we leave the ablation of their impact for future work. As part of our study, we experiment with the scalability of these models, i.e. how their performance changes as they are made to have more parameters or layers.Training large models can be non-trivial since they might not fit on a single machine and require a great deal of computation.As a result, we use a combination of model and data parallelism and train models on \"slices\" of Cloud TPU Pods. 5 TPU pods are are multi-rack ML supercomputers that contain 1,024 TPU v3 chips connected via a high-speed 2D mesh interconnect with supporting CPU host machines.We leverage the Mesh TensorFlow library (Shazeer et al., 2018) for ease of implementation of both model parallelism and data parallelism (Krizhevsky, 2014).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "14d47ccf-a9e2-5071-b153-cf6d354172d8",
+        "score": 25.273497,
+        "chunk_id": "2306.07174::s004::residual-sidenet::c000",
+        "document_id": "2306.07174",
+        "section_title": "Residual SideNet",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 509,
+        "overlap_prev_tokens": 0,
+        "text": "SideNet Architecture and Initialization.Here, we again implement SideNet based on Transformer [VSP + 17].Here, the number of decoder layers L in SideNet is equal to the number of layers L ′ in the backbone LLM divided by a reduction factor (a layer reduction factor of 2 throughout this work L ′ = 2L).The weights of each decoder layer in SideNet are initialized from the corresponding pre-trained decoder layer of the backbone LLM with the same depth: Θ l ′ 2 Side = Θ l ′ LLM . As illustrated in Figure 2, the SideNet takes the output of backbone LLM's embedding layer and reuses the language modeling head layer of backbone LLM, which is also frozen during the continual adaption stage.During the memory-augmented adaptation stage, all other parameters of SideNet are updated accordingly based on the training signal.In this way, the lightweight SideNet achieves fast convergence with knowledge transferred from pre-trained parameters. Cross-Network Residual Connections.To tap into knowledge from the pretrained backbone LLM, we resort to proposed cross-network residual connections for fusing representations from the backbone LLM into SideNet.Specifically, we add the difference between output hidden states at 2l-th and (2l -2)-th layers of the backbone LLM as the residual connections to the output hidden states at l-th layer of SideNet.Then, the input to the next (l + 1)-th layer of SideNet is the sum of the original hidden state forwarded through the previous layer f Θ l Side (H l-1 Side ) and the cross-network residual connection of the hidden state difference from the backbone LLM H l Side = f Θ l Side (H l-1 Side ) + (H 2l LLM -H 2l-2 LLM ), ∀l ∈ [1, L],(1) where H 0 is the output of embedding layer.It is worth noting that the residual connections after the self-attention and feed-forward network of a decoder layer [VSP + 17] will be performed as normal in f Θ l Side (H l-1 Side ) and parallel to the proposed cross-network residual connections.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "567716f1-e1f6-5d1e-a332-c3e61c363c4c",
+        "score": 23.533604,
+        "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+        "document_id": "2306.07174",
+        "section_title": "Language Models Augmented with Long-Term Memory",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 1267,
+        "overlap_prev_tokens": 0,
+        "text": "Here, we focus on the high-level problem setup and defer more component details to later sections.Given its wide adoption for pretrained LLMs, our LONGMEM model is built on the Transformer architecture [VSP + 17].For LONGMEM, there are three key components: the frozen backbone LLM, SideNet, and Cache Memory Bank.As most existing pretrained LLMs can only take a fix-sized input, only the input segment of a long sequence (e.g., a book) that can fit in the length limit is denoted as the current input as done for most existing autoregressive language models.Those previous segments that can not fit are denoted as previous inputs, which are used for memory augmentations.To tap into the learned knowledge of the pretrained LLM, both previous and current inputs are encoded using the frozen backbone LLM but different representations are extracted.For previous inputs, the key-value pairs from the Transformer self-attention at m-th layer are stored in Cache Memory Bank, whereas the hidden states from each LLM decoder layer for the current inputs are retained and transferred to SideNet.For each current input token, top relevant key-value vector pairs are retrieved as memory augmentations for language modeling.The SideNet module can be viewed as an efficient adaption model that is trained to fuse the current input context and relevant cached previous contexts in the decoupled memory. Formally, for a fix-sized input text sequence {x i } |x| i=1 (the current input), LONGMEM first performs a forward pass using the backbone LLM (marked in Blue in Figure 2) without any gradient calculation.The embedding layer of the backbone LLM first encodes the input {x i } |x| i=1 into embedding space and outputs the initial hidden states, H 0 LLM ∈ R |x|×E , where E is the hidden dimension.Then each successive Transformer decoder layer of the frozen backbone LLM computes the new hidden states using the hidden states from the previous layer, H l ′ LLM = f θ l ′ LLM (H l ′ -1 LLM ), ∀l ′ ∈ [1, L ′ ] and L ′ is the total # layers for the backbone LLM.During the forward pass with the backbone LLM for all previous inputs, the key-value pairs used for self-attention at the m-th Transformer decoder layer are stored in Cached Memory Bank (marked in Orange in Upper-Left corner of Figure2), which are later recalled as memory augmentations for future inputs. Cached Memory Bank is a cached head-wise vector queue Z k , Z v ∈ R H×M ×d , which maintains attention key-value pairs of latest M previous inputs K, V ∈ R H×|x|×d , where H, d denotes the number of attention heads and per-head dimension respectively.After memory retrieval and fusion ( §2.3), the memory bank removes the key-value pairs of the oldest sequences and appends the current sequences to the cached vector bank.Thus such an update mechanism ensures the language modeling causality at the sequences level and enables the memory bank to always keep records of the nearest previous context for the current inputs. After the forward pass with the backbone LLM, the SideNet module then takes all current input hidden states from the backbone LLM {H l ′ LLM } L ′ l ′ =1 and the past key-value pairs in Cached Memory Bank for computing memory-augmented representations.Specifically, our SideNet of LONGMEM consists of (L -1) normal Transformer decoder layers and one special memory-augmented decoder layer.For efficient purposes, we mainly consider the case where #layers L of the SideNet is smaller than that of the backbone LLM, i.e., L < L ′ .Our SideNet encodes H 0 into memory-augmented contextual representation via (L -1) normal Transformer decoder layers and a special memory-augmented layer. The memory-augmented layer is an extension of the vanilla Transformer decoder layer that takes a memory-augmented input, including both top relevant key-value pairs in memory and the hidden states from the current input.Here, the cached key-value pairs are recalled using a token-based memory retrieval module ( §2.3).For each current input token, the memory retrieval module s rt (:) retrieves top-K relevant key-value pairs in the memory bank { k ij , v ij } K j=1 = s rt (x i ). Then SideNet computes the output using the memory-augmented input, H ms Side = f θMem (H ms-1 Side , {{ k ij , v ij } K j=1 } |x| i=1 ), where m s is the layer index where we inject the memory-augmentation layer. Finally, the token probability is computed using the last SideNet hidden states P ( x i |x 1 , • • • , x i-1 ) = softmax(W H L ) , where W is the frozen output embedding weight shared by both the backbone LLM and SideNet.We perform a memory-augmented adaptation training for LONGMEM to utilize the decoupled memory.Following the generative unsupervised pre-training [RNSS18], the training objective of LONGMEM is the standard left-to-right language modeling objective, which maximizes the likelihood of the next token based on the left context: max x∈D |x| i=1 log P (x i |x 1 , • • • , x i-1 ), where x is a randomly sampled sentence from the pre-training text corpus D.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "6cda6934-56af-5ba0-9ede-00092b9cba44",
+        "score": 23.364958,
+        "chunk_id": "1910.10683::s015::model-structures::c000",
+        "document_id": "1910.10683",
+        "section_title": "Model Structures",
+        "section_index": 15,
+        "chunk_index": 0,
+        "token_count": 1039,
+        "overlap_prev_tokens": 0,
+        "text": "A major distinguishing factor for different architectures is the \"mask\" used by different attention mechanisms in the model.Recall that the self-attention operation in a Transformer takes a sequence as input and outputs a new sequence of the same length.Each entry of the output sequence is produced by computing a weighted average of entries of the input sequence.Specifically, let y i refer to the ith element of the output sequence and x j refer to the jth entry of the input sequence.y i is computed as j w i,j x j , where w i,j is the scalar weight produced by the self-attention mechanism as a function of x i and x j .The attention mask is then used to zero out certain weights in order to constrain which entries of the input can be attended to at a given output timestep.Diagrams of the masks we will consider are shown in Figure 3.For example, the causal mask (Figure 3, middle) sets any w i,j to zero if j > i. The first model structure we consider is an an encoder-decoder Transformer, which consists of two layer stacks: The encoder, which is fed an input sequence, and the decoder, which produces a new output sequence.A schematic of this architectural variant is shown in the left panel of Figure 4. The encoder uses a \"fully-visible\" attention mask.Fully-visible masking allows a selfattention mechanism to attend to any entry of the input when producing each entry of its output.We visualize this masking pattern in Figure 3, left.This form of masking is appropriate when attending over a \"prefix\", i.e. some context provided to the model that is later used when making predictions.BERT (Devlin et al., 2018) also uses a fully-visible masking pattern and appends a special \"classification\" token to the input.BERT's output of the self-attention mechanism are denoted x and y respectively.A dark cell at row i and column j indicates that the self-attention mechanism is allowed to attend to input element j at output timestep i.A light cell indicates that the self-attention mechanism is not allowed to attend to the corresponding i and j combination.Left: A fully-visible mask allows the self-attention mechanism to attend to the full input at every output timestep.Middle: A causal mask prevents the ith output element from depending on any input elements from \"the future\".Right: Causal masking with a prefix allows the self-attention mechanism to use fully-visible masking on a portion of the input sequence. at the timestep corresponding to the classification token is then used to make a prediction for classifying the input sequence. The self-attention operations in the Transformer's decoder use a \"causal\" masking pattern.When producing the ith entry of the output sequence, causal masking prevents the model from attending to the jth entry of the input sequence for j > i.This is used during training so that the model can't \"see into the future\" as it produces its output.An attention matrix for this masking pattern is shown in Figure 3, middle. The decoder in an encoder-decoder Transformer is used to autoregressively produce an output sequence.That is, at each output timestep, a token is sampled from the model's predicted distribution and the sample is fed back into the model to produce a prediction for the next output timestep, and so on.As such, a Transformer decoder (without an encoder) can be used as a language model (LM), i.e. a model trained solely for next-step prediction (Liu et al., 2018;Radford et al., 2018;Al-Rfou et al., 2019).This constitutes the second model structure we consider.A schematic of this architecture is shown in Figure 4, middle.In fact, early work on transfer learning for NLP used this architecture with a language modeling objective as a pre-training method (Radford et al., 2018). Language models are typically used for compression or sequence generation (Graves, 2013).However, they can also be used in the text-to-text framework simply by concatenating the inputs and targets.As an example, consider the case of English to German translation: If we have a training datapoint with input sentence \"That is good.\"and target \"Das ist gut.\", we would simply train the model on next-step prediction over the concatenated input sequence \"translate English to German: That is good.target: Das ist gut.\"If we wanted to x 1 x 2 x 3 x 4 y 1 y 2 .",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "1706.03762::s004::encoder-and-decoder-stacks::c000",
+        "score": 0.71948814,
+        "document_id": "1706.03762",
+        "section_title": "Encoder and Decoder Stacks"
+      },
+      {
+        "chunk_id": "1706.03762::s009::position-wise-feed-forward-networks::c000",
+        "score": 0.70104134,
+        "document_id": "1706.03762",
+        "section_title": "Position-wise Feed-Forward Networks"
+      },
+      {
+        "chunk_id": "1706.03762::s003::model-architecture::c000",
+        "score": 0.6904737,
+        "document_id": "1706.03762",
+        "section_title": "Model Architecture"
+      },
+      {
+        "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+        "score": 0.689183,
+        "document_id": "1706.03762",
+        "section_title": "Applications of Attention in our Model"
+      },
+      {
+        "chunk_id": "1910.10683::s015::model-structures::c000",
+        "score": 0.6072221,
+        "document_id": "1910.10683",
+        "section_title": "Model Structures"
+      },
+      {
+        "chunk_id": "1706.03762::s010::embeddings-and-softmax::c000",
+        "score": 0.5973038,
+        "document_id": "1706.03762",
+        "section_title": "Embeddings and Softmax"
+      },
+      {
+        "chunk_id": "1910.10683::s017::language-model::c000",
+        "score": 0.5942087,
+        "document_id": "1910.10683",
+        "section_title": "Language model"
+      },
+      {
+        "chunk_id": "2112.04426::s024::b-1-1-feed-forward-architecture::c000",
+        "score": 0.59408927,
+        "document_id": "2112.04426",
+        "section_title": "B.1.1. Feed-forward architecture"
+      },
+      {
+        "chunk_id": "2201.10005::s004::model::c000",
+        "score": 0.5940011,
+        "document_id": "2201.10005",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "1706.03762::s022::conclusion::c000",
+        "score": 0.5867365,
+        "document_id": "1706.03762",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "1910.10683::s003::model::c000",
+        "score": 0.58372146,
+        "document_id": "1910.10683",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "1706.03762::s002::background::c000",
+        "score": 0.58170944,
+        "document_id": "1706.03762",
+        "section_title": "Background"
+      },
+      {
+        "chunk_id": "1910.10683::s009::model::c000",
+        "score": 0.58154124,
+        "document_id": "1910.10683",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "1706.03762::s000::abstract::c000",
+        "score": 0.5564052,
+        "document_id": "1706.03762",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "1706.03762::s011::positional-encoding::c000",
+        "score": 0.544647,
+        "document_id": "1706.03762",
+        "section_title": "Positional Encoding"
+      },
+      {
+        "chunk_id": "1910.10683::s014::architectures::c000",
+        "score": 0.54421335,
+        "document_id": "1910.10683",
+        "section_title": "Architectures"
+      },
+      {
+        "chunk_id": "1706.03762::s017::regularization::c000",
+        "score": 0.5434557,
+        "document_id": "1706.03762",
+        "section_title": "Regularization"
+      },
+      {
+        "chunk_id": "1706.03762::s001::introduction::c000",
+        "score": 0.53711224,
+        "document_id": "1706.03762",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2309.06180::s003::transformer-based-large-language-models::c000",
+        "score": 0.53695345,
+        "document_id": "2309.06180",
+        "section_title": "Transformer-Based Large Language Models"
+      },
+      {
+        "chunk_id": "1706.03762::s007::multi-head-attention::c000",
+        "score": 0.5292748,
+        "document_id": "1706.03762",
+        "section_title": "Multi-Head Attention"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "1706.03762::s003::model-architecture::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.3333333333333333,
+      "f1": 0.25,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1706.03762::s003::model-architecture::c000",
+        "1706.03762::s004::encoder-and-decoder-stacks::c000",
+        "1706.03762::s008::applications-of-attention-in-our-model::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 1.0,
+      "f1": 0.2608695652173913,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "1706.03762::s003::model-architecture::c000",
+      "1706.03762::s004::encoder-and-decoder-stacks::c000",
+      "1706.03762::s008::applications-of-attention-in-our-model::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "1112ebe2-6621-576b-9150-9c0b1c0cea9c",
+      "score": 26.534061,
+      "chunk_id": "1706.03762::s003::model-architecture::c000",
+      "document_id": "1706.03762",
+      "section_title": "Model Architecture",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 170,
+      "overlap_prev_tokens": 0,
+      "text": "Most competitive neural sequence transduction models have an encoder-decoder structure [5,2,35].Here, the encoder maps an input sequence of symbol representations (x 1 , ..., x n ) to a sequence of continuous representations z = (z 1 , ..., z n ).Given z, the decoder then generates an output sequence (y 1 , ..., y m ) of symbols one element at a time.At each step the model is auto-regressive [10], consuming the previously generated symbols as additional input when generating the next.The Transformer follows this overall architecture using stacked self-attention and point-wise, fully connected layers for both the encoder and decoder, shown in the left and right halves of Figure 1, respectively.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11805555555555555,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "6cda6934-56af-5ba0-9ede-00092b9cba44",
+      "score": 23.364958,
+      "chunk_id": "1910.10683::s015::model-structures::c000",
+      "document_id": "1910.10683",
+      "section_title": "Model Structures",
+      "section_index": 15,
+      "chunk_index": 0,
+      "token_count": 1039,
+      "overlap_prev_tokens": 0,
+      "text": "A major distinguishing factor for different architectures is the \"mask\" used by different attention mechanisms in the model.Recall that the self-attention operation in a Transformer takes a sequence as input and outputs a new sequence of the same length.Each entry of the output sequence is produced by computing a weighted average of entries of the input sequence.Specifically, let y i refer to the ith element of the output sequence and x j refer to the jth entry of the input sequence.y i is computed as j w i,j x j , where w i,j is the scalar weight produced by the self-attention mechanism as a function of x i and x j .The attention mask is then used to zero out certain weights in order to constrain which entries of the input can be attended to at a given output timestep.Diagrams of the masks we will consider are shown in Figure 3.For example, the causal mask (Figure 3, middle) sets any w i,j to zero if j > i. The first model structure we consider is an an encoder-decoder Transformer, which consists of two layer stacks: The encoder, which is fed an input sequence, and the decoder, which produces a new output sequence.A schematic of this architectural variant is shown in the left panel of Figure 4. The encoder uses a \"fully-visible\" attention mask.Fully-visible masking allows a selfattention mechanism to attend to any entry of the input when producing each entry of its output.We visualize this masking pattern in Figure 3, left.This form of masking is appropriate when attending over a \"prefix\", i.e. some context provided to the model that is later used when making predictions.BERT (Devlin et al., 2018) also uses a fully-visible masking pattern and appends a special \"classification\" token to the input.BERT's output of the self-attention mechanism are denoted x and y respectively.A dark cell at row i and column j indicates that the self-attention mechanism is allowed to attend to input element j at output timestep i.A light cell indicates that the self-attention mechanism is not allowed to attend to the corresponding i and j combination.Left: A fully-visible mask allows the self-attention mechanism to attend to the full input at every output timestep.Middle: A causal mask prevents the ith output element from depending on any input elements from \"the future\".Right: Causal masking with a prefix allows the self-attention mechanism to use fully-visible masking on a portion of the input sequence. at the timestep corresponding to the classification token is then used to make a prediction for classifying the input sequence. The self-attention operations in the Transformer's decoder use a \"causal\" masking pattern.When producing the ith entry of the output sequence, causal masking prevents the model from attending to the jth entry of the input sequence for j > i.This is used during training so that the model can't \"see into the future\" as it produces its output.An attention matrix for this masking pattern is shown in Figure 3, middle. The decoder in an encoder-decoder Transformer is used to autoregressively produce an output sequence.That is, at each output timestep, a token is sampled from the model's predicted distribution and the sample is fed back into the model to produce a prediction for the next output timestep, and so on.As such, a Transformer decoder (without an encoder) can be used as a language model (LM), i.e. a model trained solely for next-step prediction (Liu et al., 2018;Radford et al., 2018;Al-Rfou et al., 2019).This constitutes the second model structure we consider.A schematic of this architecture is shown in Figure 4, middle.In fact, early work on transfer learning for NLP used this architecture with a language modeling objective as a pre-training method (Radford et al., 2018). Language models are typically used for compression or sequence generation (Graves, 2013).However, they can also be used in the text-to-text framework simply by concatenating the inputs and targets.As an example, consider the case of English to German translation: If we have a training datapoint with input sentence \"That is good.\"and target \"Das ist gut.\", we would simply train the model on next-step prediction over the concatenated input sequence \"translate English to German: That is good.target: Das ist gut.\"If we wanted to x 1 x 2 x 3 x 4 y 1 y 2 .",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "ccf995d7-f52f-5218-ac29-8e37a8f19d19",
+      "score": 26.243666,
+      "chunk_id": "1910.10683::s003::model::c000",
+      "document_id": "1910.10683",
+      "section_title": "Model",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 1483,
+      "overlap_prev_tokens": 0,
+      "text": "Early results on transfer learning for NLP leveraged recurrent neural networks (Peters et al., 2018;Howard and Ruder, 2018), but it has recently become more common to use models based on the \"Transformer\" architecture (Vaswani et al., 2017).The Transformer was initially shown to be effective for machine translation, but it has subsequently been used in a wide variety of NLP settings (Radford et al., 2018;Devlin et al., 2018;McCann et al., 2018;Yu et al., 2018).Due to its increasing ubiquity, all of the models we study are based on the Transformer architecture.Apart from the details mentioned below and the variants we explore in Section 3.2, we do not deviate significantly from this architecture as originally proposed.Instead of providing a comprehensive definition of this model, we refer the interested reader to the original paper (Vaswani et al., 2017) or follow-up tutorials 3,4 for a more detailed introduction. The primary building block of the Transformer is self-attention (Cheng et al., 2016).Self-attention is a variant of attention (Graves, 2013;Bahdanau et al., 2015) that processes a sequence by replacing each element by a weighted average of the rest of the sequence.The original Transformer consisted of an encoder-decoder architecture and was intended for sequence-to-sequence (Sutskever et al., 2014;Kalchbrenner et al., 2014) tasks.It has recently also become common to use models consisting of a single Transformer layer stack, with varying forms of self-attention used to produce architectures appropriate for language modeling (Radford et al., 2018;Al-Rfou et al., 2019) or classification and span prediction tasks (Devlin et al., 2018;Yang et al., 2019).We empirically explore these architectural variants in Section 3.2. Overall, our encoder-decoder Transformer implementation closely follows its originallyproposed form (Vaswani et al., 2017).First, an input sequence of tokens is mapped to a sequence of embeddings, which is then passed into the encoder.The encoder consists of a stack of \"blocks\", each of which comprises two subcomponents: a self-attention layer followed by a small feed-forward network.Layer normalization (Ba et al., 2016) is applied to the input of each subcomponent.We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied.After layer normalization, a residual skip connection (He et al., 2016) adds each subcomponent's input to its output.Dropout (Srivastava et al., 2014) is applied within the feed-forward network, on the skip connection, on the attention weights, and at the input and output of the entire stack.The decoder is similar in structure to the encoder except that it includes a standard attention 3. http://nlp.seas.harvard.edu/2018/04/03/attention.html 4. http://jalammar.github.io/illustrated-transformer/mechanism after each self-attention layer that attends to the output of the encoder.The self-attention mechanism in the decoder also uses a form of autoregressive or causal selfattention, which only allows the model to attend to past outputs.The output of the final decoder block is fed into a dense layer with a softmax output, whose weights are shared with the input embedding matrix.All attention mechanisms in the Transformer are split up into independent \"heads\" whose outputs are concatenated before being further processed. Since self-attention is order-independent (i.e. it is an operation on sets), it is common to provide an explicit position signal to the Transformer.While the original Transformer used a sinusoidal position signal or learned position embeddings, it has recently become more common to use relative position embeddings (Shaw et al., 2018;Huang et al., 2018a).Instead of using a fixed embedding for each position, relative position embeddings produce a different learned embedding according to the offset between the \"key\" and \"query\" being compared in the self-attention mechanism.We use a simplified form of position embeddings where each \"embedding\" is simply a scalar that is added to the corresponding logit used for computing the attention weights.For efficiency, we also share the position embedding parameters across all layers in our model, though within a given layer each attention head uses a different learned position embedding.Typically, a fixed number of embeddings are learned, each corresponding to a range of possible key-query offsets.In this work, we use 32 embeddings for all of our models with ranges that increase in size logarithmically up to an offset of 128 beyond which we assign all relative positions to the same embedding.Note that a given layer is insensitive to relative position beyond 128 tokens, but subsequent layers can build a sensitivity to larger offsets by combining local information from previous layers.To summarize, our model is roughly equivalent to the original Transformer proposed by Vaswani et al. (2017) with the exception of removing the Layer Norm bias, placing the layer normalization outside the residual path, and using a different position embedding scheme.Since these architectural changes are orthogonal to the experimental factors we consider in our empirical survey of transfer learning, we leave the ablation of their impact for future work. As part of our study, we experiment with the scalability of these models, i.e. how their performance changes as they are made to have more parameters or layers.Training large models can be non-trivial since they might not fit on a single machine and require a great deal of computation.As a result, we use a combination of model and data parallelism and train models on \"slices\" of Cloud TPU Pods. 5 TPU pods are are multi-rack ML supercomputers that contain 1,024 TPU v3 chips connected via a high-speed 2D mesh interconnect with supporting CPU host machines.We leverage the Mesh TensorFlow library (Shazeer et al., 2018) for ease of implementation of both model parallelism and data parallelism (Krizhevsky, 2014).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09728506787330317,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s004::encoder-and-decoder-stacks::c000",
+      "score": 0.71948814,
+      "document_id": "1706.03762",
+      "section_title": "Encoder and Decoder Stacks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 4,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1706.03762::s009::position-wise-feed-forward-networks::c000",
+      "score": 0.70104134,
+      "document_id": "1706.03762",
+      "section_title": "Position-wise Feed-Forward Networks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "14d47ccf-a9e2-5071-b153-cf6d354172d8",
+      "score": 25.273497,
+      "chunk_id": "2306.07174::s004::residual-sidenet::c000",
+      "document_id": "2306.07174",
+      "section_title": "Residual SideNet",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 509,
+      "overlap_prev_tokens": 0,
+      "text": "SideNet Architecture and Initialization.Here, we again implement SideNet based on Transformer [VSP + 17].Here, the number of decoder layers L in SideNet is equal to the number of layers L ′ in the backbone LLM divided by a reduction factor (a layer reduction factor of 2 throughout this work L ′ = 2L).The weights of each decoder layer in SideNet are initialized from the corresponding pre-trained decoder layer of the backbone LLM with the same depth: Θ l ′ 2 Side = Θ l ′ LLM . As illustrated in Figure 2, the SideNet takes the output of backbone LLM's embedding layer and reuses the language modeling head layer of backbone LLM, which is also frozen during the continual adaption stage.During the memory-augmented adaptation stage, all other parameters of SideNet are updated accordingly based on the training signal.In this way, the lightweight SideNet achieves fast convergence with knowledge transferred from pre-trained parameters. Cross-Network Residual Connections.To tap into knowledge from the pretrained backbone LLM, we resort to proposed cross-network residual connections for fusing representations from the backbone LLM into SideNet.Specifically, we add the difference between output hidden states at 2l-th and (2l -2)-th layers of the backbone LLM as the residual connections to the output hidden states at l-th layer of SideNet.Then, the input to the next (l + 1)-th layer of SideNet is the sum of the original hidden state forwarded through the previous layer f Θ l Side (H l-1 Side ) and the cross-network residual connection of the hidden state difference from the backbone LLM H l Side = f Θ l Side (H l-1 Side ) + (H 2l LLM -H 2l-2 LLM ), ∀l ∈ [1, L],(1) where H 0 is the output of embedding layer.It is worth noting that the residual connections after the self-attention and feed-forward network of a decoder layer [VSP + 17] will be performed as normal in f Θ l Side (H l-1 Side ) and parallel to the proposed cross-network residual connections.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "567716f1-e1f6-5d1e-a332-c3e61c363c4c",
+      "score": 23.533604,
+      "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "document_id": "2306.07174",
+      "section_title": "Language Models Augmented with Long-Term Memory",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 1267,
+      "overlap_prev_tokens": 0,
+      "text": "Here, we focus on the high-level problem setup and defer more component details to later sections.Given its wide adoption for pretrained LLMs, our LONGMEM model is built on the Transformer architecture [VSP + 17].For LONGMEM, there are three key components: the frozen backbone LLM, SideNet, and Cache Memory Bank.As most existing pretrained LLMs can only take a fix-sized input, only the input segment of a long sequence (e.g., a book) that can fit in the length limit is denoted as the current input as done for most existing autoregressive language models.Those previous segments that can not fit are denoted as previous inputs, which are used for memory augmentations.To tap into the learned knowledge of the pretrained LLM, both previous and current inputs are encoded using the frozen backbone LLM but different representations are extracted.For previous inputs, the key-value pairs from the Transformer self-attention at m-th layer are stored in Cache Memory Bank, whereas the hidden states from each LLM decoder layer for the current inputs are retained and transferred to SideNet.For each current input token, top relevant key-value vector pairs are retrieved as memory augmentations for language modeling.The SideNet module can be viewed as an efficient adaption model that is trained to fuse the current input context and relevant cached previous contexts in the decoupled memory. Formally, for a fix-sized input text sequence {x i } |x| i=1 (the current input), LONGMEM first performs a forward pass using the backbone LLM (marked in Blue in Figure 2) without any gradient calculation.The embedding layer of the backbone LLM first encodes the input {x i } |x| i=1 into embedding space and outputs the initial hidden states, H 0 LLM ∈ R |x|×E , where E is the hidden dimension.Then each successive Transformer decoder layer of the frozen backbone LLM computes the new hidden states using the hidden states from the previous layer, H l ′ LLM = f θ l ′ LLM (H l ′ -1 LLM ), ∀l ′ ∈ [1, L ′ ] and L ′ is the total # layers for the backbone LLM.During the forward pass with the backbone LLM for all previous inputs, the key-value pairs used for self-attention at the m-th Transformer decoder layer are stored in Cached Memory Bank (marked in Orange in Upper-Left corner of Figure2), which are later recalled as memory augmentations for future inputs. Cached Memory Bank is a cached head-wise vector queue Z k , Z v ∈ R H×M ×d , which maintains attention key-value pairs of latest M previous inputs K, V ∈ R H×|x|×d , where H, d denotes the number of attention heads and per-head dimension respectively.After memory retrieval and fusion ( §2.3), the memory bank removes the key-value pairs of the oldest sequences and appends the current sequences to the cached vector bank.Thus such an update mechanism ensures the language modeling causality at the sequences level and enables the memory bank to always keep records of the nearest previous context for the current inputs. After the forward pass with the backbone LLM, the SideNet module then takes all current input hidden states from the backbone LLM {H l ′ LLM } L ′ l ′ =1 and the past key-value pairs in Cached Memory Bank for computing memory-augmented representations.Specifically, our SideNet of LONGMEM consists of (L -1) normal Transformer decoder layers and one special memory-augmented decoder layer.For efficient purposes, we mainly consider the case where #layers L of the SideNet is smaller than that of the backbone LLM, i.e., L < L ′ .Our SideNet encodes H 0 into memory-augmented contextual representation via (L -1) normal Transformer decoder layers and a special memory-augmented layer. The memory-augmented layer is an extension of the vanilla Transformer decoder layer that takes a memory-augmented input, including both top relevant key-value pairs in memory and the hidden states from the current input.Here, the cached key-value pairs are recalled using a token-based memory retrieval module ( §2.3).For each current input token, the memory retrieval module s rt (:) retrieves top-K relevant key-value pairs in the memory bank { k ij , v ij } K j=1 = s rt (x i ). Then SideNet computes the output using the memory-augmented input, H ms Side = f θMem (H ms-1 Side , {{ k ij , v ij } K j=1 } |x| i=1 ), where m s is the layer index where we inject the memory-augmentation layer. Finally, the token probability is computed using the last SideNet hidden states P ( x i |x 1 , • • • , x i-1 ) = softmax(W H L ) , where W is the frozen output embedding weight shared by both the backbone LLM and SideNet.We perform a memory-augmented adaptation training for LONGMEM to utilize the decoupled memory.Following the generative unsupervised pre-training [RNSS18], the training objective of LONGMEM is the standard left-to-right language modeling objective, which maximizes the likelihood of the next token based on the left context: max x∈D |x| i=1 log P (x i |x 1 , • • • , x i-1 ), where x is a randomly sampled sentence from the pre-training text corpus D.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+      "score": 0.689183,
+      "document_id": "1706.03762",
+      "section_title": "Applications of Attention in our Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1706.03762::s010::embeddings-and-softmax::c000",
+      "score": 0.5973038,
+      "document_id": "1706.03762",
+      "section_title": "Embeddings and Softmax",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s017::language-model::c000",
+      "score": 0.5942087,
+      "document_id": "1910.10683",
+      "section_title": "Language model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s024::b-1-1-feed-forward-architecture::c000",
+      "score": 0.59408927,
+      "document_id": "2112.04426",
+      "section_title": "B.1.1. Feed-forward architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s004::model::c000",
+      "score": 0.5940011,
+      "document_id": "2201.10005",
+      "section_title": "Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s022::conclusion::c000",
+      "score": 0.5867365,
+      "document_id": "1706.03762",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s002::background::c000",
+      "score": 0.58170944,
+      "document_id": "1706.03762",
+      "section_title": "Background",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s009::model::c000",
+      "score": 0.58154124,
+      "document_id": "1910.10683",
+      "section_title": "Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s000::abstract::c000",
+      "score": 0.5564052,
+      "document_id": "1706.03762",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s011::positional-encoding::c000",
+      "score": 0.544647,
+      "document_id": "1706.03762",
+      "section_title": "Positional Encoding",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s014::architectures::c000",
+      "score": 0.54421335,
+      "document_id": "1910.10683",
+      "section_title": "Architectures",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s017::regularization::c000",
+      "score": 0.5434557,
+      "document_id": "1706.03762",
+      "section_title": "Regularization",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s001::introduction::c000",
+      "score": 0.53711224,
+      "document_id": "1706.03762",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s003::transformer-based-large-language-models::c000",
+      "score": 0.53695345,
+      "document_id": "2309.06180",
+      "section_title": "Transformer-Based Large Language Models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s007::multi-head-attention::c000",
+      "score": 0.5292748,
+      "document_id": "1706.03762",
+      "section_title": "Multi-Head Attention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1706.03762::s003::model-architecture::c000",
+      "1706.03762::s004::encoder-and-decoder-stacks::c000",
+      "1706.03762::s008::applications-of-attention-in-our-model::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 22,
+    "precision": 0.13636363636363635,
+    "recall": 1.0,
+    "f1": 0.24000000000000002,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.7461414348591218
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.13636363636363635,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.7461414348591218,
+    "chunk_f1_at_30": 0.24000000000000002
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "dc8bf3a08039bffa417d482671069900574f0be3e380288c02a7760a762d7c76",
+  "checkpoint_status": "complete"
+}

@@ -1,0 +1,581 @@
+{
+  "query_identifier": "cross_019",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_019 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Searching every node of a multi-layer summary index quickly requires which kind of index?",
+  "gold_chunk_ids": [
+    "1603.09320::s000::abstract::c000",
+    "1603.09320::s004::motivation::c000",
+    "1603.09320::s006::algorithm-description::c000",
+    "2401.18059::s003::methods::c001"
+  ],
+  "golden_chunk_count": 4,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "bb763fae-80ef-569b-933f-2874e28b8e10",
+        "score": 16.203732,
+        "chunk_id": "1603.09320::s008::search-complexity::c000",
+        "document_id": "1603.09320",
+        "section_title": "Search complexity",
+        "section_index": 8,
+        "chunk_index": 0,
+        "token_count": 682,
+        "overlap_prev_tokens": 0,
+        "text": "The complexity scaling of a single search can be strictly analyzed under the assumption that we build exact Delaunay graphs instead of the approximate ones.Suppose we have found the closest element on some layer (this is guaranteed by having the Delaunay graph) and then descended to the next layer.One can show that the average number of steps before we find the closest element in the layer is bounded by a constant. Indeed, the layers are not correlated with the spatial positions of the data elements and, thus, when we traverse the graph there is a fixed probability p=exp(-m L ) that the next node belongs to the upper layer.However, the search on the layer always terminates before it reaches the element which belongs to the higher layer (otherwise the search on the upper layer would have stopped on a different element), so the probability of not reaching the target on s-th step is bounded by exp(-s• m L ).Thus the expected number of steps in a layer is bounded by a sum of geometric progression S =1/(1-exp(-m L )), which is independent of the dataset size. If we assume that the average degree of a node in the Delaunay graph is capped by a constant C in the limit of the large dataset (this is the case for random Euclid data [48], but can be in principle violated in exotic spaces), then the overall average number of distance evaluations in a layer is bounded by a constant C• S, independently of the dataset size. And since the expectation of the maximum layer index by the construction scales as O(log(N)), the overall complexity scaling is O(log(N)), in agreement with the simulations on low dimensional datasets. The inital assumption of having the exact Delaunay graph violates in Hierarchical NSW due to usage of approximate edge selection heuristic with a fixed number of neighbors per element.Thus, to avoid stucking into a local minimum the greedy search algorithm employs a backtracking procedure on the zero layer.Simulations show that at least for low dimensional data (Fig. 11, d=4) the dependence of the required ef parameter (which determines the complexity via the minimal number of hops during the backtracking) to get a fixed recall saturates with the rise of the dataset size.The backtracking complexity is an additive term in respect to the final complexity, thus, as follows from the empirical data, inaccuracies of the Delaunay graph approximation do not alter the scaling. Such empirical investigation of the Delaunay graph approximation resilience requires having the average number of Delaunay graph edges independent of the dataset to evidence how well the edges are approximated with a constant number of connections in Hierarchical NSW.However, the average degree of Delaunay graph scales exponentially with the dimensionality [39]), thus for high dimensional data (e.g.d=128) the aforementioned condition requires having extremely large datasets, making such empricial investigation unfeasible.Further analitical evidence is required to confirm whether the resilience of Delaunay graph aproximations generalizes to higher dimensional spaces.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "b3ac572f-459d-5efb-b3bb-df1c11d3d917",
+        "score": 15.447359,
+        "chunk_id": "2405.14831::s005::detailed-methodology::c000",
+        "document_id": "2405.14831",
+        "section_title": "Detailed Methodology",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 945,
+        "overlap_prev_tokens": 0,
+        "text": "Offline Indexing.Our indexing process involves processing a set of passages P using an instructiontuned LLM L and a retrieval encoder M .As seen in Figure 2 we first use L to extract a set of noun phrase nodes N and relation edges E from each passage in P via OpenIE.This process is done via 1-shot prompting of the LLM with the prompts shown in Appendix I. Specifically, we first extract a set of named entities from each passage.We then add the named entities to the OpenIE prompt to extract the final triples, which also contain concepts (noun phrases) beyond named entities.We find that this two-step prompt configuration leads to an appropriate balance between generality and bias towards named entities.Finally, we use M to add the extra set of synonymy relations E ′ discussed above when the cosine similarity between two entity representations in N is above a threshold τ .As stated above, this introduces more edges to our hippocampal index and allows for more effective pattern completion.This indexing process defines a |N | × |P | matrix P, which contains the number of times each noun phrase in the KG appears in each original passage. Online Retrieval.During the retrieval process, we prompt L using a 1-shot prompt to extract a set of named entities from a query q, our previously defined query named entities C q = {c 1 , ..., c n } (Stanford and Alzheimer's in our Figure 2 example).These named entities C q from the query are then encoded by the same retrieval encoder M .Then, the previously defined query nodes are chosen as the set of nodes in N with the highest cosine similarity to the query named entities C q .More formally, query nodes are defined as R q = {r 1 , ..., r n } such that r i = e k where k = arg max j cosine_similarity(M (c i ), M (e j )), represented as the Stanford logo and the Alzheimer's purple ribbon symbol in Figure 2. After the query nodes R q are found, we run the PPR algorithm over the hippocampal index, i.e., a KG with |N | nodes and |E| + |E ′ | edges (triple-based and synonymy-based), using a personalized probability distribution #» n defined over N , in which each query node has equal probability and all other nodes have a probability of zero.This allows probability mass to be distributed to nodes that are primarily in the (joint) neighborhood of the query nodes, such as Professor Thomas, and contribute to eventual retrieval.After running the PPR algorithm, we obtain an updated probability distribution #» n ′ over N .Finally, in order to obtain passage scores, we multiply #» n ′ with the previously defined P matrix to obtain #» p , a ranking score for each passage, which we use for retrieval. Node Specificity.We introduce node specificity as a neurobiologically plausible way to further improve retrieval.It is well known that global signals for word importance, like inverse document frequency (IDF), can improve information retrieval.However, in order for our brain to leverage IDF for retrieval, the number of total \"passages\" encoded would need to be aggregated with all node activations before memory retrieval is complete.While simple for normal computers, this process would require activating connections between an aggregator neuron and all nodes in the hippocampal index every time retrieval occurs, likely introducing prohibitive computational overhead.Given these constraints, we propose node specificity as an alternative IDF signal which requires only local signals and is thus more neurobiologically plausible.We define the node specificity of node i as s i = |P i | -1 , where P i is the set of passages in P from which node i was extracted, information that is already available at each node.Node specificity is used in retrieval by multiplying each query node probability #» n with s i before PPR; this allows us to modulate each of their neighborhood's probability as well as their own.We illustrate node specificity in Figure 2 through relative symbol size: the Stanford logo grows larger than the Alzheimer's symbol since it appears in fewer documents. 3 Experimental Setup",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "da377a1b-1dc3-524d-be93-13e08170e0ef",
+        "score": 14.650675,
+        "chunk_id": "2303.07678::s011::limitations::c000",
+        "document_id": "2303.07678",
+        "section_title": "Limitations",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 187,
+        "overlap_prev_tokens": 0,
+        "text": "LLM call Index search BM25 -16ms + query2doc >2000ms 177ms Table 6: Latency analysis for retrieval systems with our proposed query2doc.We retrieve the top 100 results for MS-MARCO dev queries with a single thread and then average over all the queries.The latency for LLM API calls depends on server load and is difficult to precisely measure. An apparent limitation is the efficiency of retrieval.Our method requires running inference with LLMs which can be considerably slower due to the token-by-token autoregressive decoding.Moreover, with query2doc, searching the inverted index also becomes slower as the number of query terms increases after expansion.This is supported by the benchmarking results in Table 6.Real-world deployment of our method should take these factors into consideration.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "907c6183-cf02-511b-ad8f-7bf3ac80a105",
+        "score": 14.3575535,
+        "chunk_id": "2401.18059::s003::methods::c001",
+        "document_id": "2401.18059",
+        "section_title": "METHODS",
+        "section_index": 3,
+        "chunk_index": 1,
+        "token_count": 931,
+        "overlap_prev_tokens": 100,
+        "text": "3. Proceed to the child nodes of the elements in set S 1 .Compute the cosine similarity between the query vector and the vector embeddings of these child nodes. 4. Select the top k child nodes with the highest cosine similarity scores to the query, forming the set S 2 . 5. Continue this process recursively for d layers, producing sets S 1 , S 2 , . . ., S d . 6. Concatenate sets S 1 through S d to assemble the relevant context to the query. By adjusting the depth d and the number of nodes k selected at each layer, the tree traversal method offers control over the specificity and breadth of the information retrieved.The algorithm starts with a broad outlook by considering the top layers of the tree and progressively focuses on finer details as it descends through the lower layers. The collapsed tree approach offers a simpler way to search for relevant information by considering all nodes in the tree simultaneously, as depicted in Figure 2. Instead of going layer-by-layer, this method flattens the multi-layered tree into a single layer, essentially bringing all the nodes onto the same level for comparison.The steps for this method are outlined below: 1. First, collapse the entire RAPTOR tree into a single layer.This new set of nodes, denoted as C, contains nodes from every layer of the original tree. 2. Next, calculate the cosine similarity between the query embedding and the embeddings of all nodes present in the collapsed set C. 3. Finally, pick the top-k nodes that have the highest cosine similarity scores with the query.Keep adding nodes to the result set until you reach a predefined maximum number of tokens, ensuring you don't exceed the model's input limitations. We tested both approaches on 20 stories from the QASPER dataset.Figure 3 shows the performance of tree traversal with different top-sizes and collapsed tree with different maximum token numbers. The collapsed tree approach consistently performs better.We believe collapsed tree retrieval is better due to offering greater flexibility than tree traversal; i.e., by searching through all the nodes simultaneously, it retrieves information that is at the correct level of granularity for a given question. In comparison, while using tree traversal with the same values of d and k, the ratio of nodes from each level of the tree will be constant.So, the ratio of higher-order thematic information to granular details will remain the same regardless of the question. One drawback, however, of the collapsed tree approach is that it requires cosine similarity search to be performed on all nodes in the tree.However, this can be made more efficient with fast k-nearest neighbor libraries such as FAISS (Johnson et al., 2019).Collapsed tree with 2000 tokens produces the best results, so we use this querying strategy for our main results. Overall, given the collapsed tree approach's greater flexibility and its superior performance on the subset of the QASPER dataset, this is the querying approach with which we proceed.Specifically, we use the collapsed tree with 2000 maximum tokens, which approximately equates to retrieving the top-20 nodes.Using a token-based approach ensures the context does not exceed model context constraints as token counts can vary across nodes.For experiments with the UnifiedQA model, we provide 400 tokens of context, as UnifiedQA has a max context length of 512 tokens.We provide the same amount of tokens of context to RAPTOR and to the baselines. Qualitative Study We conduct a qualitative analysis to understand the benefits of RAP-TOR's retrieval process compared to Dense Passage Retrieval (DPR) methods.Our study focuses on thematic, multi-hop questions using a 1500-word Cinderella fairytale.As illustrated in Figure 4, RAPTOR's tree-based retrieval allows it to choose nodes from different tree layers, matching the question's detail level.This approach often yields more relevant and comprehensive information for downstream tasks than DPR.For a detailed discussion and examples, including the text retrieved by both RAPTOR and DPR for specific questions, please refer to the appendix G.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "2070159c-8ba2-5e62-bb4b-986f2194816e",
+        "score": 14.073938,
+        "chunk_id": "2404.16130::s012::graph-communities-community-summaries::c000",
+        "document_id": "2404.16130",
+        "section_title": "Graph Communities → Community Summaries",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 361,
+        "overlap_prev_tokens": 0,
+        "text": "The next step creates report-like summaries of each community in the community hierarchy, using a method designed to scale to very large datasets.These summaries are independently useful as a way to understand the global structure and semantics of the dataset, and may themselves be used to make sense of a corpus in the absence of a specific query.For example, a user may scan through community summaries at one level looking for general themes of interest, then read linked reports at a lower level that provide additional details for each subtopic.Here, however, we focus on their utility as part of a graph-based index used for answering global queries. GraphRAG generates community summaries by adding various element summaries (for nodes, edges, and related claims) to a community summary template.Community summaries from lowerlevel communities are used to generate summaries for higher-level communities as follows: • Leaf-level communities.The element summaries of a leaf-level community are prioritized and then iteratively added to the LLM context window until the token limit is reached. The prioritization is as follows: for each community edge in decreasing order of combined source and target node degree (i.e., overall prominence), add descriptions of the source node, target node, the edge itself, and related claims. • Higher-level communities.If all element summaries fit within the token limit of the context window, proceed as for leaf-level communities and summarize all element summaries within the community.Otherwise, rank sub-communities in decreasing order of element summary tokens and iteratively substitute sub-community summaries (shorter) for their associated element summaries (longer) until they fit within the context window.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2404.16130::s012::graph-communities-community-summaries::c000",
+        "score": 0.5597751,
+        "document_id": "2404.16130",
+        "section_title": "Graph Communities → Community Summaries"
+      },
+      {
+        "chunk_id": "1603.09320::s004::motivation::c000",
+        "score": 0.5394783,
+        "document_id": "1603.09320",
+        "section_title": "MOTIVATION"
+      },
+      {
+        "chunk_id": "2404.10981::s010::indexing::c000",
+        "score": 0.5285972,
+        "document_id": "2404.10981",
+        "section_title": "Indexing"
+      },
+      {
+        "chunk_id": "1603.09320::s010::memory-cost::c000",
+        "score": 0.5213872,
+        "document_id": "1603.09320",
+        "section_title": "Memory cost"
+      },
+      {
+        "chunk_id": "2405.14831::s005::detailed-methodology::c000",
+        "score": 0.50560033,
+        "document_id": "2405.14831",
+        "section_title": "Detailed Methodology"
+      },
+      {
+        "chunk_id": "2401.18059::s003::methods::c001",
+        "score": 0.5002859,
+        "document_id": "2401.18059",
+        "section_title": "METHODS"
+      },
+      {
+        "chunk_id": "1603.09320::s000::abstract::c000",
+        "score": 0.4942661,
+        "document_id": "1603.09320",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2404.10981::s006::2-2::c000",
+        "score": 0.4908651,
+        "document_id": "2404.10981",
+        "section_title": "2.2."
+      },
+      {
+        "chunk_id": "1603.09320::s008::search-complexity::c000",
+        "score": 0.48804483,
+        "document_id": "1603.09320",
+        "section_title": "Search complexity"
+      },
+      {
+        "chunk_id": "2405.07437::s012::a-structure-of-rag-system::c000",
+        "score": 0.48758817,
+        "document_id": "2405.07437",
+        "section_title": "A Structure of RAG System"
+      },
+      {
+        "chunk_id": "2312.10997::s009::b-indexing-optimization::c000",
+        "score": 0.48755315,
+        "document_id": "2312.10997",
+        "section_title": "B. Indexing Optimization"
+      },
+      {
+        "chunk_id": "1702.08734::s016::multi-gpu-parallelism::c000",
+        "score": 0.48563713,
+        "document_id": "1702.08734",
+        "section_title": "Multi-GPU parallelism"
+      },
+      {
+        "chunk_id": "1603.09320::s006::algorithm-description::c000",
+        "score": 0.4848305,
+        "document_id": "1603.09320",
+        "section_title": "ALGORITHM DESCRIPTION"
+      },
+      {
+        "chunk_id": "2404.16130::s019::conditions::c000",
+        "score": 0.48474562,
+        "document_id": "2404.16130",
+        "section_title": "Conditions"
+      },
+      {
+        "chunk_id": "2401.18059::s007::contribution-of-the-tree-structure::c000",
+        "score": 0.48470113,
+        "document_id": "2401.18059",
+        "section_title": "CONTRIBUTION OF THE TREE STRUCTURE"
+      },
+      {
+        "chunk_id": "2208.03299::s031::index-compression::c000",
+        "score": 0.48364034,
+        "document_id": "2208.03299",
+        "section_title": "Index Compression"
+      },
+      {
+        "chunk_id": "2112.01488::s010::indexing::c000",
+        "score": 0.47819805,
+        "document_id": "2112.01488",
+        "section_title": "Indexing"
+      },
+      {
+        "chunk_id": "1603.09320::s007::influence-of-the-construction-parameters::c000",
+        "score": 0.4763234,
+        "document_id": "1603.09320",
+        "section_title": "Influence of the construction parameters"
+      },
+      {
+        "chunk_id": "2404.16130::s020::configuration::c000",
+        "score": 0.47587943,
+        "document_id": "2404.16130",
+        "section_title": "Configuration"
+      },
+      {
+        "chunk_id": "1603.09320::s016::discussion::c000",
+        "score": 0.47413284,
+        "document_id": "1603.09320",
+        "section_title": "DISCUSSION"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2401.18059::s003::methods::c001"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.25,
+      "f1": 0.22222222222222224,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1603.09320::s000::abstract::c000",
+        "1603.09320::s004::motivation::c000",
+        "1603.09320::s006::algorithm-description::c000",
+        "2401.18059::s003::methods::c001"
+      ],
+      "relevant_count": 4,
+      "retrieved_count": 20,
+      "precision": 0.2,
+      "recall": 1.0,
+      "f1": 0.33333333333333337,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "1603.09320::s000::abstract::c000",
+      "1603.09320::s004::motivation::c000",
+      "1603.09320::s006::algorithm-description::c000",
+      "2401.18059::s003::methods::c001"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "2070159c-8ba2-5e62-bb4b-986f2194816e",
+      "score": 14.073938,
+      "chunk_id": "2404.16130::s012::graph-communities-community-summaries::c000",
+      "document_id": "2404.16130",
+      "section_title": "Graph Communities → Community Summaries",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 361,
+      "overlap_prev_tokens": 0,
+      "text": "The next step creates report-like summaries of each community in the community hierarchy, using a method designed to scale to very large datasets.These summaries are independently useful as a way to understand the global structure and semantics of the dataset, and may themselves be used to make sense of a corpus in the absence of a specific query.For example, a user may scan through community summaries at one level looking for general themes of interest, then read linked reports at a lower level that provide additional details for each subtopic.Here, however, we focus on their utility as part of a graph-based index used for answering global queries. GraphRAG generates community summaries by adding various element summaries (for nodes, edges, and related claims) to a community summary template.Community summaries from lowerlevel communities are used to generate summaries for higher-level communities as follows: • Leaf-level communities.The element summaries of a leaf-level community are prioritized and then iteratively added to the LLM context window until the token limit is reached. The prioritization is as follows: for each community edge in decreasing order of combined source and target node degree (i.e., overall prominence), add descriptions of the source node, target node, the edge itself, and related claims. • Higher-level communities.If all element summaries fit within the token limit of the context window, proceed as for leaf-level communities and summarize all element summaries within the community.Otherwise, rank sub-communities in decreasing order of element summary tokens and iteratively substitute sub-community summaries (shorter) for their associated element summaries (longer) until they fit within the context window.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1125,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "b3ac572f-459d-5efb-b3bb-df1c11d3d917",
+      "score": 15.447359,
+      "chunk_id": "2405.14831::s005::detailed-methodology::c000",
+      "document_id": "2405.14831",
+      "section_title": "Detailed Methodology",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 945,
+      "overlap_prev_tokens": 0,
+      "text": "Offline Indexing.Our indexing process involves processing a set of passages P using an instructiontuned LLM L and a retrieval encoder M .As seen in Figure 2 we first use L to extract a set of noun phrase nodes N and relation edges E from each passage in P via OpenIE.This process is done via 1-shot prompting of the LLM with the prompts shown in Appendix I. Specifically, we first extract a set of named entities from each passage.We then add the named entities to the OpenIE prompt to extract the final triples, which also contain concepts (noun phrases) beyond named entities.We find that this two-step prompt configuration leads to an appropriate balance between generality and bias towards named entities.Finally, we use M to add the extra set of synonymy relations E ′ discussed above when the cosine similarity between two entity representations in N is above a threshold τ .As stated above, this introduces more edges to our hippocampal index and allows for more effective pattern completion.This indexing process defines a |N | × |P | matrix P, which contains the number of times each noun phrase in the KG appears in each original passage. Online Retrieval.During the retrieval process, we prompt L using a 1-shot prompt to extract a set of named entities from a query q, our previously defined query named entities C q = {c 1 , ..., c n } (Stanford and Alzheimer's in our Figure 2 example).These named entities C q from the query are then encoded by the same retrieval encoder M .Then, the previously defined query nodes are chosen as the set of nodes in N with the highest cosine similarity to the query named entities C q .More formally, query nodes are defined as R q = {r 1 , ..., r n } such that r i = e k where k = arg max j cosine_similarity(M (c i ), M (e j )), represented as the Stanford logo and the Alzheimer's purple ribbon symbol in Figure 2. After the query nodes R q are found, we run the PPR algorithm over the hippocampal index, i.e., a KG with |N | nodes and |E| + |E ′ | edges (triple-based and synonymy-based), using a personalized probability distribution #» n defined over N , in which each query node has equal probability and all other nodes have a probability of zero.This allows probability mass to be distributed to nodes that are primarily in the (joint) neighborhood of the query nodes, such as Professor Thomas, and contribute to eventual retrieval.After running the PPR algorithm, we obtain an updated probability distribution #» n ′ over N .Finally, in order to obtain passage scores, we multiply #» n ′ with the previously defined P matrix to obtain #» p , a ranking score for each passage, which we use for retrieval. Node Specificity.We introduce node specificity as a neurobiologically plausible way to further improve retrieval.It is well known that global signals for word importance, like inverse document frequency (IDF), can improve information retrieval.However, in order for our brain to leverage IDF for retrieval, the number of total \"passages\" encoded would need to be aggregated with all node activations before memory retrieval is complete.While simple for normal computers, this process would require activating connections between an aggregator neuron and all nodes in the hippocampal index every time retrieval occurs, likely introducing prohibitive computational overhead.Given these constraints, we propose node specificity as an alternative IDF signal which requires only local signals and is thus more neurobiologically plausible.We define the node specificity of node i as s i = |P i | -1 , where P i is the set of passages in P from which node i was extracted, information that is already available at each node.Node specificity is used in retrieval by multiplying each query node probability #» n with s i before PPR; this allows us to modulate each of their neighborhood's probability as well as their own.We illustrate node specificity in Figure 2 through relative symbol size: the Stanford logo grows larger than the Alzheimer's symbol since it appears in fewer documents. 3 Experimental Setup",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10882352941176471,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "bb763fae-80ef-569b-933f-2874e28b8e10",
+      "score": 16.203732,
+      "chunk_id": "1603.09320::s008::search-complexity::c000",
+      "document_id": "1603.09320",
+      "section_title": "Search complexity",
+      "section_index": 8,
+      "chunk_index": 0,
+      "token_count": 682,
+      "overlap_prev_tokens": 0,
+      "text": "The complexity scaling of a single search can be strictly analyzed under the assumption that we build exact Delaunay graphs instead of the approximate ones.Suppose we have found the closest element on some layer (this is guaranteed by having the Delaunay graph) and then descended to the next layer.One can show that the average number of steps before we find the closest element in the layer is bounded by a constant. Indeed, the layers are not correlated with the spatial positions of the data elements and, thus, when we traverse the graph there is a fixed probability p=exp(-m L ) that the next node belongs to the upper layer.However, the search on the layer always terminates before it reaches the element which belongs to the higher layer (otherwise the search on the upper layer would have stopped on a different element), so the probability of not reaching the target on s-th step is bounded by exp(-s• m L ).Thus the expected number of steps in a layer is bounded by a sum of geometric progression S =1/(1-exp(-m L )), which is independent of the dataset size. If we assume that the average degree of a node in the Delaunay graph is capped by a constant C in the limit of the large dataset (this is the case for random Euclid data [48], but can be in principle violated in exotic spaces), then the overall average number of distance evaluations in a layer is bounded by a constant C• S, independently of the dataset size. And since the expectation of the maximum layer index by the construction scales as O(log(N)), the overall complexity scaling is O(log(N)), in agreement with the simulations on low dimensional datasets. The inital assumption of having the exact Delaunay graph violates in Hierarchical NSW due to usage of approximate edge selection heuristic with a fixed number of neighbors per element.Thus, to avoid stucking into a local minimum the greedy search algorithm employs a backtracking procedure on the zero layer.Simulations show that at least for low dimensional data (Fig. 11, d=4) the dependence of the required ef parameter (which determines the complexity via the minimal number of hops during the backtracking) to get a fixed recall saturates with the rise of the dataset size.The backtracking complexity is an additive term in respect to the final complexity, thus, as follows from the empirical data, inaccuracies of the Delaunay graph approximation do not alter the scaling. Such empirical investigation of the Delaunay graph approximation resilience requires having the average number of Delaunay graph edges independent of the dataset to evidence how well the edges are approximated with a constant number of connections in Hierarchical NSW.However, the average degree of Delaunay graph scales exponentially with the dimensionality [39]), thus for high dimensional data (e.g.d=128) the aforementioned condition requires having extremely large datasets, making such empricial investigation unfeasible.Further analitical evidence is required to confirm whether the resilience of Delaunay graph aproximations generalizes to higher dimensional spaces.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10416666666666666,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "907c6183-cf02-511b-ad8f-7bf3ac80a105",
+      "score": 14.3575535,
+      "chunk_id": "2401.18059::s003::methods::c001",
+      "document_id": "2401.18059",
+      "section_title": "METHODS",
+      "section_index": 3,
+      "chunk_index": 1,
+      "token_count": 931,
+      "overlap_prev_tokens": 100,
+      "text": "3. Proceed to the child nodes of the elements in set S 1 .Compute the cosine similarity between the query vector and the vector embeddings of these child nodes. 4. Select the top k child nodes with the highest cosine similarity scores to the query, forming the set S 2 . 5. Continue this process recursively for d layers, producing sets S 1 , S 2 , . . ., S d . 6. Concatenate sets S 1 through S d to assemble the relevant context to the query. By adjusting the depth d and the number of nodes k selected at each layer, the tree traversal method offers control over the specificity and breadth of the information retrieved.The algorithm starts with a broad outlook by considering the top layers of the tree and progressively focuses on finer details as it descends through the lower layers. The collapsed tree approach offers a simpler way to search for relevant information by considering all nodes in the tree simultaneously, as depicted in Figure 2. Instead of going layer-by-layer, this method flattens the multi-layered tree into a single layer, essentially bringing all the nodes onto the same level for comparison.The steps for this method are outlined below: 1. First, collapse the entire RAPTOR tree into a single layer.This new set of nodes, denoted as C, contains nodes from every layer of the original tree. 2. Next, calculate the cosine similarity between the query embedding and the embeddings of all nodes present in the collapsed set C. 3. Finally, pick the top-k nodes that have the highest cosine similarity scores with the query.Keep adding nodes to the result set until you reach a predefined maximum number of tokens, ensuring you don't exceed the model's input limitations. We tested both approaches on 20 stories from the QASPER dataset.Figure 3 shows the performance of tree traversal with different top-sizes and collapsed tree with different maximum token numbers. The collapsed tree approach consistently performs better.We believe collapsed tree retrieval is better due to offering greater flexibility than tree traversal; i.e., by searching through all the nodes simultaneously, it retrieves information that is at the correct level of granularity for a given question. In comparison, while using tree traversal with the same values of d and k, the ratio of nodes from each level of the tree will be constant.So, the ratio of higher-order thematic information to granular details will remain the same regardless of the question. One drawback, however, of the collapsed tree approach is that it requires cosine similarity search to be performed on all nodes in the tree.However, this can be made more efficient with fast k-nearest neighbor libraries such as FAISS (Johnson et al., 2019).Collapsed tree with 2000 tokens produces the best results, so we use this querying strategy for our main results. Overall, given the collapsed tree approach's greater flexibility and its superior performance on the subset of the QASPER dataset, this is the querying approach with which we proceed.Specifically, we use the collapsed tree with 2000 maximum tokens, which approximately equates to retrieving the top-20 nodes.Using a token-based approach ensures the context does not exceed model context constraints as token counts can vary across nodes.For experiments with the UnifiedQA model, we provide 400 tokens of context, as UnifiedQA has a max context length of 512 tokens.We provide the same amount of tokens of context to RAPTOR and to the baselines. Qualitative Study We conduct a qualitative analysis to understand the benefits of RAP-TOR's retrieval process compared to Dense Passage Retrieval (DPR) methods.Our study focuses on thematic, multi-hop questions using a 1500-word Cinderella fairytale.As illustrated in Figure 4, RAPTOR's tree-based retrieval allows it to choose nodes from different tree layers, matching the question's detail level.This approach often yields more relevant and comprehensive information for downstream tasks than DPR.For a detailed discussion and examples, including the text retrieved by both RAPTOR and DPR for specific questions, please refer to the appendix G.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10025062656641603,
+      "rank": 4,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1603.09320::s004::motivation::c000",
+      "score": 0.5394783,
+      "document_id": "1603.09320",
+      "section_title": "MOTIVATION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": true
+    },
+    {
+      "id": "da377a1b-1dc3-524d-be93-13e08170e0ef",
+      "score": 14.650675,
+      "chunk_id": "2303.07678::s011::limitations::c000",
+      "document_id": "2303.07678",
+      "section_title": "Limitations",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 187,
+      "overlap_prev_tokens": 0,
+      "text": "LLM call Index search BM25 -16ms + query2doc >2000ms 177ms Table 6: Latency analysis for retrieval systems with our proposed query2doc.We retrieve the top 100 results for MS-MARCO dev queries with a single thread and then average over all the queries.The latency for LLM API calls depends on server load and is difficult to precisely measure. An apparent limitation is the efficiency of retrieval.Our method requires running inference with LLMs which can be considerably slower due to the token-by-token autoregressive decoding.Moreover, with query2doc, searching the inverted index also becomes slower as the number of query terms increases after expansion.This is supported by the benchmarking results in Table 6.Real-world deployment of our method should take these factors into consideration.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s010::indexing::c000",
+      "score": 0.5285972,
+      "document_id": "2404.10981",
+      "section_title": "Indexing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1603.09320::s010::memory-cost::c000",
+      "score": 0.5213872,
+      "document_id": "1603.09320",
+      "section_title": "Memory cost",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1603.09320::s000::abstract::c000",
+      "score": 0.4942661,
+      "document_id": "1603.09320",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2404.10981::s006::2-2::c000",
+      "score": 0.4908651,
+      "document_id": "2404.10981",
+      "section_title": "2.2.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.07437::s012::a-structure-of-rag-system::c000",
+      "score": 0.48758817,
+      "document_id": "2405.07437",
+      "section_title": "A Structure of RAG System",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s009::b-indexing-optimization::c000",
+      "score": 0.48755315,
+      "document_id": "2312.10997",
+      "section_title": "B. Indexing Optimization",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s016::multi-gpu-parallelism::c000",
+      "score": 0.48563713,
+      "document_id": "1702.08734",
+      "section_title": "Multi-GPU parallelism",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1603.09320::s006::algorithm-description::c000",
+      "score": 0.4848305,
+      "document_id": "1603.09320",
+      "section_title": "ALGORITHM DESCRIPTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2404.16130::s019::conditions::c000",
+      "score": 0.48474562,
+      "document_id": "2404.16130",
+      "section_title": "Conditions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.18059::s007::contribution-of-the-tree-structure::c000",
+      "score": 0.48470113,
+      "document_id": "2401.18059",
+      "section_title": "CONTRIBUTION OF THE TREE STRUCTURE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s031::index-compression::c000",
+      "score": 0.48364034,
+      "document_id": "2208.03299",
+      "section_title": "Index Compression",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.01488::s010::indexing::c000",
+      "score": 0.47819805,
+      "document_id": "2112.01488",
+      "section_title": "Indexing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1603.09320::s007::influence-of-the-construction-parameters::c000",
+      "score": 0.4763234,
+      "document_id": "1603.09320",
+      "section_title": "Influence of the construction parameters",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s020::configuration::c000",
+      "score": 0.47587943,
+      "document_id": "2404.16130",
+      "section_title": "Configuration",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1603.09320::s016::discussion::c000",
+      "score": 0.47413284,
+      "document_id": "1603.09320",
+      "section_title": "DISCUSSION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1603.09320::s000::abstract::c000",
+      "1603.09320::s004::motivation::c000",
+      "1603.09320::s006::algorithm-description::c000",
+      "2401.18059::s003::methods::c001"
+    ],
+    "relevant_count": 4,
+    "retrieved_count": 21,
+    "precision": 0.19047619047619047,
+    "recall": 1.0,
+    "f1": 0.32,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.25,
+    "dcg": 1.3745173857817314
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.19047619047619047,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 0.25,
+    "dcg_at_30": 1.3745173857817314,
+    "chunk_f1_at_30": 0.32
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "6807223353870157b8a56180b76ac0a6b3fb7b4514366522b720ecf00761858e",
+  "checkpoint_status": "complete"
+}

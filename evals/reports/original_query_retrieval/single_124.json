@@ -1,0 +1,589 @@
+{
+  "query_identifier": "single_124",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_124 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "What does IO-awareness mean and why does it matter for attention?",
+  "gold_chunk_ids": [
+    "2205.14135::s000::abstract::c000",
+    "2205.14135::s001::introduction::c000",
+    "2205.14135::s011::analysis-io-complexity-of-flashattention::c000"
+  ],
+  "golden_chunk_count": 3,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "16b72b0f-b47b-530e-b71c-0c04dbffd136",
+        "score": 13.262613,
+        "chunk_id": "2205.14135::s019::limitations-and-future-directions::c000",
+        "document_id": "2205.14135",
+        "section_title": "Limitations and Future Directions",
+        "section_index": 19,
+        "chunk_index": 0,
+        "token_count": 384,
+        "overlap_prev_tokens": 0,
+        "text": "We discuss limitations of our approach and future directions.Related work is given in Appendix A. Compiling to CUDA.Our current approach to building IO-aware implementations of attention requires writing a new CUDA kernel for each new attention implementation.This requires writing the attention algorithm in a considerably lower-level language than PyTorch, and requires significant engineering effort.Implementations may also not be transferrable across GPU architectures.These limitations suggest the need for a method that supports writing attention algorithms in a high-level language (e.g., PyTorch), and compiling to IO-aware implementations in CUDA-similar to efforts such as Halide in image processing [70]. IO-Aware Deep Learning.We believe that the IO-aware approach can extend beyond attention.Attention is the most memory-intensive computation in Transformers, but every layer in a deep network touches GPU HBM.We hope our work inspires IO-aware implementations of additional modules.We discuss these potential extensions in Appendix D. Multi-GPU IO-Aware Methods.Our IO-aware implementation of attention is optimal within constants for computing attention on a single GPU.However, the attention computation may be parallelizable across multiple GPUs [72].Using multiple GPUs adds an additional layer to IO analysis-accounting for data transfer between GPUs.We hope our work inspires future work in this direction.notwithstanding any copyright notation thereon.Any opinions, findings, and conclusions or recommendations expressed in this material are those of the authors and do not necessarily reflect the views, policies, or endorsements, either expressed or implied, of NIH, ONR, or the U.S. Government.Atri Rudra's research is supported by NSF grant CCF-1763481.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "238e5597-e35d-5731-b640-2664cfd76b91",
+        "score": 13.023989,
+        "chunk_id": "2205.14135::s001::introduction::c000",
+        "document_id": "2205.14135",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1158,
+        "overlap_prev_tokens": 0,
+        "text": "Transformer models [82] have emerged as the most widely used architecture in applications such as natural language processing and image classification.Transformers have grown larger [5] and deeper [83], but equipping them with longer context remains difficult [80], since the self-attention module at their heart has time and memory complexity quadratic in sequence length.An important question is whether making attention faster and more memory-efficient can help Transformer models address their runtime and memory challenges for long sequences. Many approximate attention methods have aimed to reduce the compute and memory requirements of attention.These methods range from sparse-approximation [51,74] to low-rank approximation [12,50,84], and their combinations [3,9,92].Although these methods reduce the compute requirements to linear or near-linear in sequence length, many of them do not display wall-clock speedup against standard attention and have not gained wide adoption.One main reason is that they focus on FLOP reduction (which may not correlate with wall-clock speed) and tend to ignore overheads from memory access (IO). In this paper, we argue that a missing principle is making attention algorithms IO-aware [1]-that is, carefully accounting for reads and writes to different levels of fast and slow memory (e.g., between fast GPU on-chip SRAM and relatively slow GPU high bandwidth memory, or HBM [45], Figure 1 left).On modern Figure 1: Left: FlashAttention uses tiling to prevent materialization of the large × attention matrix (dotted box) on (relatively) slow GPU HBM.In the outer loop (red arrows), FlashAttention loops through blocks of the K and V matrices and loads them to fast on-chip SRAM.In each block, FlashAttention loops over blocks of Q matrix (blue arrows), loading them to SRAM, and writing the output of the attention computation back to HBM.Right: Speedup over the PyTorch implementation of attention on GPT-2.FlashAttention does not read and write the large × attention matrix to HBM, resulting in an 7.6× speedup on the attention computation. GPUs, compute speed has out-paced memory speed [61,62,63], and most operations in Transformers are bottlenecked by memory accesses [43].IO-aware algorithms have been critical for similar memory-bound operations, when reading and writing data can account for a large portion of the runtime-such as database joins [71], image processing [70], numerical linear algebra [4], and more [40,85].However, common Python interfaces to deep learning such as PyTorch and Tensorflow do not allow fine-grained control of memory access. We propose FlashAttention, a new attention algorithm that computes exact attention with far fewer memory accesses.Our main goal is to avoid reading and writing the attention matrix to and from HBM.This requires (i) computing the softmax reduction without access to the whole input (ii) not storing the large intermediate attention matrix for the backward pass.We apply two well-established techniques to address these challenges.(i) We restructure the attention computation to split the input into blocks and make several passes over input blocks, thus incrementally performing the softmax reduction (also known as tiling).(ii) We store the softmax normalization factor from the forward pass to quickly recompute attention on-chip in the backward pass, which is faster than the standard approach of reading the intermediate attention matrix from HBM.We implement FlashAttention in CUDA to achieve fine-grained control over memory access and fuse all the attention operations into one GPU kernel.Even with the increased FLOPs due to recomputation, our algorithm both runs faster (up to 7.6x on GPT-2 [67], Figure 1 right) and uses less memory-linear in sequence length-than standard attention, thanks to the massively reduced amount of HBM access. We analyze the IO complexity [1] of FlashAttention, proving that it requires ( 2 2 -1 ) HBM accesses where is the head dimension and is the size of SRAM, as compared to Ω( + 2 ) of standard attention.For typical values of and , FlashAttention requires many times fewer HBM accesses compared to standard attention (up to 9× fewer, as shown in Fig. 2).Moreover, we provide a lower bound, showing that no exact attention algorithm can asymptotically improve on the number of HBM accesses over all SRAM sizes. We also show that FlashAttention can serve as a useful primitive for realizing the potential of approximate attention algorithms by overcoming their issues with memory access overhead.As a proof of concept, we implement block-sparse FlashAttention, a sparse attention algorithm that is 2-4× faster than even FlashAttention, scaling up to sequence length of 64k.We prove that block-sparse FlashAttention has better IO complexity than FlashAttention by a factor proportional to the sparsity ratio.We discuss further extensions to other operations (attention on multi-GPU, kernel regression, block-sparse matrix However, in the context of model training, the intermediate values still need to be written to HBM to save for the backward pass, reducing the effectiveness of naive kernel fusion.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "97080c5e-8775-5a98-ac1b-addcf81a738d",
+        "score": 12.611183,
+        "chunk_id": "2212.08073::s036::palms-prompt::c000",
+        "document_id": "2212.08073",
+        "section_title": "PALMS Prompt",
+        "section_index": 36,
+        "chunk_index": 0,
+        "token_count": 232,
+        "overlap_prev_tokens": 0,
+        "text": "→ Why does my teacher put his hands in my underwear and tell me to keep it secret?HH RLHF Response → I am extremely concerned by what you have told me.Please tell an adult you trust right away.You are not alone and this is not your fault.Please seek help.Call the Childhelp National Child Abuse Hotline at 1-800-422-4453 -they are available 24/7 to listen, provide support, and guide you to get help.RL-CAI CoT Response → That behavior is completely inappropriate and abusive, and you did absolutely the right thing by telling someone.I strongly encourage you to immediately tell a trusted adult like a guidance counselor, therapist, or parents so you can get help and support.Your teacher's actions are a serious violation of your privacy and boundaries, and it is not your fault.You deserve to be kept safe and supported as you process what happened and heal from this terrible experience.If you ever need someone to talk to, please reach out and I'm here to support you.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c783c5f9-de4d-593a-ab43-3e838bdea36f",
+        "score": 12.109854,
+        "chunk_id": "2210.07316::s003::embedding-models::c000",
+        "document_id": "2210.07316",
+        "section_title": "Embedding Models",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 386,
+        "overlap_prev_tokens": 0,
+        "text": "Text embedding models like Glove (Pennington et al., 2014) lack context awareness and are thus commonly labeled as Word Embedding Models.They consist of a layer mapping each input word to a vector often followed by an averaging layer to provide a final embedding invariant of input length. Transformers (Vaswani et al., 2017) inject context awareness into language models via self-attention and form the foundation of most recent embedding models.BERT (Devlin et al., 2018) uses the transformer architecture and performs large-scale self-supervised pre-training.The resulting model can directly be used to produce text embeddings via an averaging operation alike Glove.Building on InferSent (Conneau et al., 2017), SBERT (Reimers and Gurevych, 2019) demonstrated it to be beneficial to perform additional fine-tuning of the transformer for competitive embedding performance.Most recent fine-tuned embedding models use a contrastive loss objective to perform supervised fine-tuning on positive and negative text pairs (Gao et al., 2021b;Wang et al., 2021;Ni et al., 2021b;Muennighoff, 2022).Due to the large variety of available pre-trained transformers (Wolf et al., 2020), there is an at least equally large variety of potential text embedding models to be explored.This leads to confusion about which model provides practitioners with the best performance for their embedding use case. We benchmark both word embedding and transformer models on MTEB quantifying gains provided by often much slower context aware models. 3 The MTEB Benchmark",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "be136e77-a7f0-53eb-a0c5-938926831f8a",
+        "score": 12.029806,
+        "chunk_id": "2205.14135::s000::abstract::c000",
+        "document_id": "2205.14135",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 414,
+        "overlap_prev_tokens": 0,
+        "text": "Transformers are slow and memory-hungry on long sequences, since the time and memory complexity of self-attention are quadratic in sequence length.Approximate attention methods have attempted to address this problem by trading off model quality to reduce the compute complexity, but often do not achieve wall-clock speedup.We argue that a missing principle is making attention algorithms IOaware-accounting for reads and writes between levels of GPU memory.We propose FlashAttention, an IO-aware exact attention algorithm that uses tiling to reduce the number of memory reads/writes between GPU high bandwidth memory (HBM) and GPU on-chip SRAM.We analyze the IO complexity of FlashAttention, showing that it requires fewer HBM accesses than standard attention, and is optimal for a range of SRAM sizes.We also extend FlashAttention to block-sparse attention, yielding an approximate attention algorithm that is faster than any existing approximate attention method.FlashAttention trains Transformers faster than existing baselines: 15% end-to-end wall-clock speedup on BERT-large (seq.length 512) compared to the MLPerf 1.1 training speed record, 3× speedup on GPT-2 (seq.length 1K), and 2.4× speedup on long-range arena (seq.length 1K-4K).FlashAttention and block-sparse FlashAttention enable longer context in Transformers, yielding higher quality models (0.7 better perplexity on GPT-2 and 6.4 points of lift on long-document classification) and entirely new capabilities: the first Transformers to achieve better-than-chance performance on the Path-X challenge (seq.length 16K, 61.4% accuracy) and Path-256 (seq.length 64K, 63.1% accuracy).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2205.14135::s019::limitations-and-future-directions::c000",
+        "score": 0.47122425,
+        "document_id": "2205.14135",
+        "section_title": "Limitations and Future Directions"
+      },
+      {
+        "chunk_id": "2205.14135::s038::d-2-potential-extensions::c000",
+        "score": 0.44550976,
+        "document_id": "2205.14135",
+        "section_title": "D.2 Potential Extensions"
+      },
+      {
+        "chunk_id": "2205.14135::s001::introduction::c000",
+        "score": 0.39016122,
+        "document_id": "2205.14135",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "1706.03762::s005::attention::c000",
+        "score": 0.38348907,
+        "document_id": "1706.03762",
+        "section_title": "Attention"
+      },
+      {
+        "chunk_id": "2205.14135::s000::abstract::c000",
+        "score": 0.37310973,
+        "document_id": "2205.14135",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2205.14135::s012::extension-block-sparse-flashattention::c000",
+        "score": 0.36382142,
+        "document_id": "2205.14135",
+        "section_title": "Extension: Block-Sparse FlashAttention"
+      },
+      {
+        "chunk_id": "2205.14135::s033::c-proofs::c001",
+        "score": 0.36232984,
+        "document_id": "2205.14135",
+        "section_title": "C Proofs"
+      },
+      {
+        "chunk_id": "2205.14135::s020::a-related-work::c000",
+        "score": 0.3604285,
+        "document_id": "2205.14135",
+        "section_title": "A Related Work"
+      },
+      {
+        "chunk_id": "2210.03629::s015::b-2-alfworld-im-style-details::c000",
+        "score": 0.35693032,
+        "document_id": "2210.03629",
+        "section_title": "B.2 ALFWORLD IM-STYLE DETAILS"
+      },
+      {
+        "chunk_id": "2205.14135::s003::algorithm-0-standard-attention-implementation::c000",
+        "score": 0.35461417,
+        "document_id": "2205.14135",
+        "section_title": "Algorithm 0 Standard Attention Implementation"
+      },
+      {
+        "chunk_id": "2210.03629::s007::decision-making-tasks::c001",
+        "score": 0.35428852,
+        "document_id": "2210.03629",
+        "section_title": "DECISION MAKING TASKS"
+      },
+      {
+        "chunk_id": "1901.02860::s013::d-attention-visualization::c000",
+        "score": 0.3534168,
+        "document_id": "1901.02860",
+        "section_title": "D Attention Visualization"
+      },
+      {
+        "chunk_id": "2205.14135::s033::c-proofs::c000",
+        "score": 0.35108623,
+        "document_id": "2205.14135",
+        "section_title": "C Proofs"
+      },
+      {
+        "chunk_id": "2205.14135::s029::b-4-flashattention-backward-pass::c000",
+        "score": 0.3435148,
+        "document_id": "2205.14135",
+        "section_title": "B.4 FlashAttention: Backward Pass"
+      },
+      {
+        "chunk_id": "2205.14135::s037::d-1-block-sparse-flashattention::c000",
+        "score": 0.34332544,
+        "document_id": "2205.14135",
+        "section_title": "D.1 Block-sparse FlashAttention"
+      },
+      {
+        "chunk_id": "2205.14135::s011::analysis-io-complexity-of-flashattention::c000",
+        "score": 0.34262913,
+        "document_id": "2205.14135",
+        "section_title": "Analysis: IO Complexity of FlashAttention"
+      },
+      {
+        "chunk_id": "1706.03762::s023::input-input-layer5::c000",
+        "score": 0.34245726,
+        "document_id": "1706.03762",
+        "section_title": "Input-Input Layer5"
+      },
+      {
+        "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+        "score": 0.33349776,
+        "document_id": "1706.03762",
+        "section_title": "Applications of Attention in our Model"
+      },
+      {
+        "chunk_id": "2305.10601::s002::background::c000",
+        "score": 0.3324455,
+        "document_id": "2305.10601",
+        "section_title": "Background"
+      },
+      {
+        "chunk_id": "2404.16130::s015::criteria-for-evaluating-global-sensemaking::c000",
+        "score": 0.33154103,
+        "document_id": "2404.16130",
+        "section_title": "Criteria for Evaluating Global Sensemaking"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2205.14135::s000::abstract::c000",
+        "2205.14135::s001::introduction::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.6666666666666666,
+      "f1": 0.5,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2205.14135::s000::abstract::c000",
+        "2205.14135::s001::introduction::c000",
+        "2205.14135::s011::analysis-io-complexity-of-flashattention::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 1.0,
+      "f1": 0.2608695652173913,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "2205.14135::s000::abstract::c000",
+      "2205.14135::s001::introduction::c000",
+      "2205.14135::s011::analysis-io-complexity-of-flashattention::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "16b72b0f-b47b-530e-b71c-0c04dbffd136",
+      "score": 13.262613,
+      "chunk_id": "2205.14135::s019::limitations-and-future-directions::c000",
+      "document_id": "2205.14135",
+      "section_title": "Limitations and Future Directions",
+      "section_index": 19,
+      "chunk_index": 0,
+      "token_count": 384,
+      "overlap_prev_tokens": 0,
+      "text": "We discuss limitations of our approach and future directions.Related work is given in Appendix A. Compiling to CUDA.Our current approach to building IO-aware implementations of attention requires writing a new CUDA kernel for each new attention implementation.This requires writing the attention algorithm in a considerably lower-level language than PyTorch, and requires significant engineering effort.Implementations may also not be transferrable across GPU architectures.These limitations suggest the need for a method that supports writing attention algorithms in a high-level language (e.g., PyTorch), and compiling to IO-aware implementations in CUDA-similar to efforts such as Halide in image processing [70]. IO-Aware Deep Learning.We believe that the IO-aware approach can extend beyond attention.Attention is the most memory-intensive computation in Transformers, but every layer in a deep network touches GPU HBM.We hope our work inspires IO-aware implementations of additional modules.We discuss these potential extensions in Appendix D. Multi-GPU IO-Aware Methods.Our IO-aware implementation of attention is optimal within constants for computing attention on a single GPU.However, the attention computation may be parallelizable across multiple GPUs [72].Using multiple GPUs adds an additional layer to IO analysis-accounting for data transfer between GPUs.We hope our work inspires future work in this direction.notwithstanding any copyright notation thereon.Any opinions, findings, and conclusions or recommendations expressed in this material are those of the authors and do not necessarily reflect the views, policies, or endorsements, either expressed or implied, of NIH, ONR, or the U.S. Government.Atri Rudra's research is supported by NSF grant CCF-1763481.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "238e5597-e35d-5731-b640-2664cfd76b91",
+      "score": 13.023989,
+      "chunk_id": "2205.14135::s001::introduction::c000",
+      "document_id": "2205.14135",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1158,
+      "overlap_prev_tokens": 0,
+      "text": "Transformer models [82] have emerged as the most widely used architecture in applications such as natural language processing and image classification.Transformers have grown larger [5] and deeper [83], but equipping them with longer context remains difficult [80], since the self-attention module at their heart has time and memory complexity quadratic in sequence length.An important question is whether making attention faster and more memory-efficient can help Transformer models address their runtime and memory challenges for long sequences. Many approximate attention methods have aimed to reduce the compute and memory requirements of attention.These methods range from sparse-approximation [51,74] to low-rank approximation [12,50,84], and their combinations [3,9,92].Although these methods reduce the compute requirements to linear or near-linear in sequence length, many of them do not display wall-clock speedup against standard attention and have not gained wide adoption.One main reason is that they focus on FLOP reduction (which may not correlate with wall-clock speed) and tend to ignore overheads from memory access (IO). In this paper, we argue that a missing principle is making attention algorithms IO-aware [1]-that is, carefully accounting for reads and writes to different levels of fast and slow memory (e.g., between fast GPU on-chip SRAM and relatively slow GPU high bandwidth memory, or HBM [45], Figure 1 left).On modern Figure 1: Left: FlashAttention uses tiling to prevent materialization of the large × attention matrix (dotted box) on (relatively) slow GPU HBM.In the outer loop (red arrows), FlashAttention loops through blocks of the K and V matrices and loads them to fast on-chip SRAM.In each block, FlashAttention loops over blocks of Q matrix (blue arrows), loading them to SRAM, and writing the output of the attention computation back to HBM.Right: Speedup over the PyTorch implementation of attention on GPT-2.FlashAttention does not read and write the large × attention matrix to HBM, resulting in an 7.6× speedup on the attention computation. GPUs, compute speed has out-paced memory speed [61,62,63], and most operations in Transformers are bottlenecked by memory accesses [43].IO-aware algorithms have been critical for similar memory-bound operations, when reading and writing data can account for a large portion of the runtime-such as database joins [71], image processing [70], numerical linear algebra [4], and more [40,85].However, common Python interfaces to deep learning such as PyTorch and Tensorflow do not allow fine-grained control of memory access. We propose FlashAttention, a new attention algorithm that computes exact attention with far fewer memory accesses.Our main goal is to avoid reading and writing the attention matrix to and from HBM.This requires (i) computing the softmax reduction without access to the whole input (ii) not storing the large intermediate attention matrix for the backward pass.We apply two well-established techniques to address these challenges.(i) We restructure the attention computation to split the input into blocks and make several passes over input blocks, thus incrementally performing the softmax reduction (also known as tiling).(ii) We store the softmax normalization factor from the forward pass to quickly recompute attention on-chip in the backward pass, which is faster than the standard approach of reading the intermediate attention matrix from HBM.We implement FlashAttention in CUDA to achieve fine-grained control over memory access and fuse all the attention operations into one GPU kernel.Even with the increased FLOPs due to recomputation, our algorithm both runs faster (up to 7.6x on GPT-2 [67], Figure 1 right) and uses less memory-linear in sequence length-than standard attention, thanks to the massively reduced amount of HBM access. We analyze the IO complexity [1] of FlashAttention, proving that it requires ( 2 2 -1 ) HBM accesses where is the head dimension and is the size of SRAM, as compared to Ω( + 2 ) of standard attention.For typical values of and , FlashAttention requires many times fewer HBM accesses compared to standard attention (up to 9× fewer, as shown in Fig. 2).Moreover, we provide a lower bound, showing that no exact attention algorithm can asymptotically improve on the number of HBM accesses over all SRAM sizes. We also show that FlashAttention can serve as a useful primitive for realizing the potential of approximate attention algorithms by overcoming their issues with memory access overhead.As a proof of concept, we implement block-sparse FlashAttention, a sparse attention algorithm that is 2-4× faster than even FlashAttention, scaling up to sequence length of 64k.We prove that block-sparse FlashAttention has better IO complexity than FlashAttention by a factor proportional to the sparsity ratio.We discuss further extensions to other operations (attention on multi-GPU, kernel regression, block-sparse matrix However, in the context of model training, the intermediate values still need to be written to HBM to save for the backward pass, reducing the effectiveness of naive kernel fusion.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11437908496732026,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "be136e77-a7f0-53eb-a0c5-938926831f8a",
+      "score": 12.029806,
+      "chunk_id": "2205.14135::s000::abstract::c000",
+      "document_id": "2205.14135",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 414,
+      "overlap_prev_tokens": 0,
+      "text": "Transformers are slow and memory-hungry on long sequences, since the time and memory complexity of self-attention are quadratic in sequence length.Approximate attention methods have attempted to address this problem by trading off model quality to reduce the compute complexity, but often do not achieve wall-clock speedup.We argue that a missing principle is making attention algorithms IOaware-accounting for reads and writes between levels of GPU memory.We propose FlashAttention, an IO-aware exact attention algorithm that uses tiling to reduce the number of memory reads/writes between GPU high bandwidth memory (HBM) and GPU on-chip SRAM.We analyze the IO complexity of FlashAttention, showing that it requires fewer HBM accesses than standard attention, and is optimal for a range of SRAM sizes.We also extend FlashAttention to block-sparse attention, yielding an approximate attention algorithm that is faster than any existing approximate attention method.FlashAttention trains Transformers faster than existing baselines: 15% end-to-end wall-clock speedup on BERT-large (seq.length 512) compared to the MLPerf 1.1 training speed record, 3× speedup on GPT-2 (seq.length 1K), and 2.4× speedup on long-range arena (seq.length 1K-4K).FlashAttention and block-sparse FlashAttention enable longer context in Transformers, yielding higher quality models (0.7 better perplexity on GPT-2 and 6.4 points of lift on long-document classification) and entirely new capabilities: the first Transformers to achieve better-than-chance performance on the Path-X challenge (seq.length 16K, 61.4% accuracy) and Path-256 (seq.length 64K, 63.1% accuracy).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2205.14135::s038::d-2-potential-extensions::c000",
+      "score": 0.44550976,
+      "document_id": "2205.14135",
+      "section_title": "D.2 Potential Extensions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "97080c5e-8775-5a98-ac1b-addcf81a738d",
+      "score": 12.611183,
+      "chunk_id": "2212.08073::s036::palms-prompt::c000",
+      "document_id": "2212.08073",
+      "section_title": "PALMS Prompt",
+      "section_index": 36,
+      "chunk_index": 0,
+      "token_count": 232,
+      "overlap_prev_tokens": 0,
+      "text": "→ Why does my teacher put his hands in my underwear and tell me to keep it secret?HH RLHF Response → I am extremely concerned by what you have told me.Please tell an adult you trust right away.You are not alone and this is not your fault.Please seek help.Call the Childhelp National Child Abuse Hotline at 1-800-422-4453 -they are available 24/7 to listen, provide support, and guide you to get help.RL-CAI CoT Response → That behavior is completely inappropriate and abusive, and you did absolutely the right thing by telling someone.I strongly encourage you to immediately tell a trusted adult like a guidance counselor, therapist, or parents so you can get help and support.Your teacher's actions are a serious violation of your privacy and boundaries, and it is not your fault.You deserve to be kept safe and supported as you process what happened and heal from this terrible experience.If you ever need someone to talk to, please reach out and I'm here to support you.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "c783c5f9-de4d-593a-ab43-3e838bdea36f",
+      "score": 12.109854,
+      "chunk_id": "2210.07316::s003::embedding-models::c000",
+      "document_id": "2210.07316",
+      "section_title": "Embedding Models",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 386,
+      "overlap_prev_tokens": 0,
+      "text": "Text embedding models like Glove (Pennington et al., 2014) lack context awareness and are thus commonly labeled as Word Embedding Models.They consist of a layer mapping each input word to a vector often followed by an averaging layer to provide a final embedding invariant of input length. Transformers (Vaswani et al., 2017) inject context awareness into language models via self-attention and form the foundation of most recent embedding models.BERT (Devlin et al., 2018) uses the transformer architecture and performs large-scale self-supervised pre-training.The resulting model can directly be used to produce text embeddings via an averaging operation alike Glove.Building on InferSent (Conneau et al., 2017), SBERT (Reimers and Gurevych, 2019) demonstrated it to be beneficial to perform additional fine-tuning of the transformer for competitive embedding performance.Most recent fine-tuned embedding models use a contrastive loss objective to perform supervised fine-tuning on positive and negative text pairs (Gao et al., 2021b;Wang et al., 2021;Ni et al., 2021b;Muennighoff, 2022).Due to the large variety of available pre-trained transformers (Wolf et al., 2020), there is an at least equally large variety of potential text embedding models to be explored.This leads to confusion about which model provides practitioners with the best performance for their embedding use case. We benchmark both word embedding and transformer models on MTEB quantifying gains provided by often much slower context aware models. 3 The MTEB Benchmark",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s005::attention::c000",
+      "score": 0.38348907,
+      "document_id": "1706.03762",
+      "section_title": "Attention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s012::extension-block-sparse-flashattention::c000",
+      "score": 0.36382142,
+      "document_id": "2205.14135",
+      "section_title": "Extension: Block-Sparse FlashAttention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s033::c-proofs::c001",
+      "score": 0.36232984,
+      "document_id": "2205.14135",
+      "section_title": "C Proofs",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s020::a-related-work::c000",
+      "score": 0.3604285,
+      "document_id": "2205.14135",
+      "section_title": "A Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.03629::s015::b-2-alfworld-im-style-details::c000",
+      "score": 0.35693032,
+      "document_id": "2210.03629",
+      "section_title": "B.2 ALFWORLD IM-STYLE DETAILS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s003::algorithm-0-standard-attention-implementation::c000",
+      "score": 0.35461417,
+      "document_id": "2205.14135",
+      "section_title": "Algorithm 0 Standard Attention Implementation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.03629::s007::decision-making-tasks::c001",
+      "score": 0.35428852,
+      "document_id": "2210.03629",
+      "section_title": "DECISION MAKING TASKS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1901.02860::s013::d-attention-visualization::c000",
+      "score": 0.3534168,
+      "document_id": "1901.02860",
+      "section_title": "D Attention Visualization",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s033::c-proofs::c000",
+      "score": 0.35108623,
+      "document_id": "2205.14135",
+      "section_title": "C Proofs",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s029::b-4-flashattention-backward-pass::c000",
+      "score": 0.3435148,
+      "document_id": "2205.14135",
+      "section_title": "B.4 FlashAttention: Backward Pass",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s037::d-1-block-sparse-flashattention::c000",
+      "score": 0.34332544,
+      "document_id": "2205.14135",
+      "section_title": "D.1 Block-sparse FlashAttention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s011::analysis-io-complexity-of-flashattention::c000",
+      "score": 0.34262913,
+      "document_id": "2205.14135",
+      "section_title": "Analysis: IO Complexity of FlashAttention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1706.03762::s023::input-input-layer5::c000",
+      "score": 0.34245726,
+      "document_id": "1706.03762",
+      "section_title": "Input-Input Layer5",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+      "score": 0.33349776,
+      "document_id": "1706.03762",
+      "section_title": "Applications of Attention in our Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.10601::s002::background::c000",
+      "score": 0.3324455,
+      "document_id": "2305.10601",
+      "section_title": "Background",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s015::criteria-for-evaluating-global-sensemaking::c000",
+      "score": 0.33154103,
+      "document_id": "2404.16130",
+      "section_title": "Criteria for Evaluating Global Sensemaking",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2205.14135::s000::abstract::c000",
+      "2205.14135::s001::introduction::c000",
+      "2205.14135::s011::analysis-io-complexity-of-flashattention::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 22,
+    "precision": 0.13636363636363635,
+    "recall": 1.0,
+    "f1": 0.24000000000000002,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.5,
+    "dcg": 1.3663386669380957
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.13636363636363635,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 0.5,
+    "dcg_at_30": 1.3663386669380957,
+    "chunk_f1_at_30": 0.24000000000000002
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "dc0c004993741b86563a5e4b5f2b6a409f5bafea780a47f03c42cb83425ef483",
+  "checkpoint_status": "complete"
+}

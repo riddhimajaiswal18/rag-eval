@@ -1,0 +1,598 @@
+{
+  "query_identifier": "cross_046",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_046 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Which reader architecture does the few-shot retrieval-augmented model build on and how does it process passages?",
+  "gold_chunk_ids": [
+    "2007.01282::s001::introduction::c000",
+    "2007.01282::s003::method::c000",
+    "2007.01282::s004::model::c000",
+    "2208.03299::s006::architecture::c000"
+  ],
+  "golden_chunk_count": 4,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "973b5529-ac57-5d1e-ba5a-38f639270ab2",
+        "score": 21.20788,
+        "chunk_id": "2208.03299::s020::pre-training::c000",
+        "document_id": "2208.03299",
+        "section_title": "Pre-training.",
+        "section_index": 20,
+        "chunk_index": 0,
+        "token_count": 757,
+        "overlap_prev_tokens": 0,
+        "text": "For the pre-training, we initialize the retriever module using the unsupervised Contriever model, which uses the BERT-base architecture.We initialize the language model with the T5 pre-trained weight.As the original T5 pre-trained model included supervised data in the training set, we use the version 1.1 models which were trained on unlabeled text only.Specifically, we initialize from the T5-lm-adapt variants due to their improved stability. For the ablation studies performed in Section 4.3 and Section 4.4, we use T5-XL which contains 3B weights.We pre-train all our models for 10,000 iterations, using AdamW with a batch size of 64 and a learning rate of 10 -4 for the reader and 10 -5 for the retriever with linear decay and 1,000 warmup steps.We refresh the index every 1,000 steps.This means that the index is recomputed 10 times during the pre-training, leading to an overhead of around 30%, compared to training with a fixed retriever.We set the number of retrieved documents to 20.We detail the hyperparameters used for the training of our final model at the beginning of Section 4.5.Fine-tuning.When performing a downstream task, either in a few-shot setting or with a large training set, we employ fine-tuning to adapt our models to these tasks.For the few-shot KILT ablation experiments, we perform a fixed number of fine-tuning iterations, instead of using early-stopping.More precisely, we decided to use 50 iterations for the 64-shot setting and 200 iterations in the 1024-shot setting.In both cases, we use a batch size of 32 examples, a learning rate of 4 × 10 -5 with linear decay and 5 warmup steps for both the reader and the retriever. Unlabeled datasets.Finally, we discuss the unlabeled text datasets that we use to train our models, which form the retrieval index.First, we consider the Dec. 20, 2021 Wikipedia dump, for which we keep the lists and infoboxes, which are linearized by adding a semi-colon separator between the entries.We split articles by section, and split long sections into passages of equal sizes and containing less than 200 words.This leads to a total of 37M passages, containing 78 words in average.We also use documents from the 2020-10 common crawl dump, preprocessed with the CCNet pipeline (Wenzek et al., 2020).We perform additional document filtering, in a similar fashion to Gopher (Rae et al., 2021).More precisely, we filter documents based on document length, average word length, ratio of alphanumeric characters and number of repeated tokens.This leads to a total of 350M passages.The same passages are used for the index and model pre-training.During pre-training, we ensure the passage we are training on is filtered out from the retrieved documents, to prevent the model from simply retrieving the passage it is de-nosing/generating, and trivially using it to solve the pre-training task.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "8a0dc221-085d-5821-a9b5-bc178191b6d7",
+        "score": 20.940502,
+        "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+        "document_id": "2208.03299",
+        "section_title": "Retrieval in natural language processing",
+        "section_index": 13,
+        "chunk_index": 0,
+        "token_count": 1420,
+        "overlap_prev_tokens": 0,
+        "text": "Retrieval for knowledge intensive tasks.Previous work has shown that retrieval improves performance across a variety of tasks such as question answering (Voorhees et al., 1999;Chen et al., 2017;Kwiatkowski et al., 2019), fact checking (Thorne et al., 2018), dialogue (Dinan et al., 2019) or citation recommendation (Petroni et al., 2022).Historically, this information retrieval step was implemented using term-matching methods, such as TF-IDF or BM25 (Jones, 1972;Robertson et al., 1995).For open-domain question answering (Voorhees et al., 1999), documents are often retrieved from Wikipedia (Chen et al., 2017).Recently, dense retrievers based on neural networks have become popular.These usually follow a dual-encoder architecture (Yih et al., 2011;Huang et al., 2013;Shen et al., 2014), where queries and passages are encoded independently as vectors, and relevance is computed using the inner product or Euclidean distance.Popular supervised retrievers include DPR (Karpukhin et al., 2020), which is trained to discriminate the relevant passage among negative passages, and extensions such as ANCE (Xiong et al., 2020) which improved the hard negatives mining process.We refer the reader to Yates et al. (2021) for a survey of dense retrieval techniques. After retrieval, the relevant documents are processed to produce the final output.In open-domain QA, models can extract a span of text from retrieved documents as the answer (Chen et al., 2017;Clark & Gardner, 2018;Wang et al., 2019;Karpukhin et al., 2020), a method inspired by reading comprehension (Richardson, 2013;Rajpurkar et al., 2016).Recently, generating the answer as free-form text, using a seq2seq model conditioned on retrieved documents have become prevalent (Lewis et al., 2020;Izacard & Grave, 2020;Min et al., 2020).These architectures have also been shown to reduce hallucination in dialogue agents (Shuster et al., 2021). Retriever training.The need for expensive query-document annotations for training the retriever can be bypassed, by leveraging signals from the language model, or using unsupervised learning.REALM (Guu et al., 2020) and RAG (Lewis et al., 2020) jointly train the retriever and language model by modelling documents as latent variable, and minimizing the objective with gradient descent.REALM pre-trains end-to-end with an MLM approach but uses an extractive BERT-style model (Devlin et al., 2019).Guu et al. (2020) also explore a query-side finetuning at finetuning time to avoid index refreshes, which is also explored in the context of phrase-based retrieval by Lee et al. (2021b).Izacard & Grave (2020) proposed to use cross-attention scores as supervision with knowledge distillation.Sachan et al. ( 2021) perform joint training of the reader and the retriever by leveraging the perplexity of the output generated by the reader.Sachan et al. (2021) and Lee et al. (2021a) both employ salient span masking to pre-train retrievers, leveraging the perplexity and attention scores from the language model.The inverse cloze task was proposed by Lee et al. (2019) to pre-train dense retrievers in an unsupervised way.Paranjape et al. (2021) propose a method to train retrieval-augmented generators using a second \"informed\" retriever with access to the output, which the test-time retriever can be distilled from, and Hofstätter et al. ( 2022) recently proposed a training set filtering/weighting approach to train stronger retrieval-augmented generators.Izacard et al. (2022) explored different contrastive learning methods to train retrievers, while Ram et al. (2022) used recurring spans within a document to create pseudo-positive query-document pairs.Retrieval-augmented language models.Continuous cache models (Grave et al., 2017b) defines a probability distribution over recent tokens, by computing the similarity between previous and current representations of tokens.This distribution is then interpolated with the distribution of the language model, to improve predictions.Later, the amount of tokens used to compute this distribution was extended to a much larger memory by leveraging approximate nearest neighbors search (Grave et al., 2017a).The related kNN-LM model (Khandelwal et al., 2020) replaced LSTMs by transformer networks, and scaled the memory to billions of tokens, leading to strong performance improvements.More recently, RETRO (Borgeaud et al., 2021) extended these by scaling the retrieval memory to trillions of tokens, and changing the model architecture to take retrieved documents as input. Retrieval-Augmentation with Search Engines.Recently, different works have proposed to train large language models to interact with a search engine, by generating text queries, and using the retrieved documents as additional context (Nakano et al., 2021;Thoppilan et al., 2022;Shuster et al., 2022).In the context of few-shot question answering, Lazaridou et al. (2022) used the question to perform a search query, and retrieved documents are added to the prompt of a large language model performing in-context learning.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5cb91773-d65c-5ea3-a5a1-c550413cec8a",
+        "score": 20.509521,
+        "chunk_id": "2208.03299::s004::section::c000",
+        "document_id": "2208.03299",
+        "section_title": "… …",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 801,
+        "overlap_prev_tokens": 0,
+        "text": "Figure 1: We introduce Atlas, a retrieval-augmented language model that exhibits strong few-shot performance on knowledge tasks, and uses retrieval during both pre-training and fine-tuning. demonstrate compelling few-shot learning capabilities.In this work we address this gap, and present Atlas, a retrieval-augmented language model capable of strong few-shot learning, despite having lower parameter counts than other powerful recent few-shot learners. Atlas retrieves relevant documents based on the current context by using a general-purpose dense retriever using a dual-encoder architecture, based on the Contriever (Izacard et al., 2022).The retrieved documents are processed, along with the current context, by a sequence-to-sequence model using the Fusion-in-Decoder architecture (Izacard & Grave, 2020) that generates the corresponding output.We study the impact of different techniques to train Atlas on its few-shot performance on a range of downstream tasks, including question answering and fact checking.We find that jointly pre-training the components is crucial for few-shot performance, and we carefully evaluate a number of existing and novel pre-training tasks and schemes for this purpose.Atlas achieves strong downstream performance in both few-shot and resource-rich settings.For example, with only 11B parameters, Atlas achieves an accuracy of 42.4% on NaturalQuestions using 64 training examples (45.1% with a Wikipedia-only index), outperforming PaLM (Chowdhery et al., 2022), a 540B parameter model by almost 3 points, and 64.0% in a full-dataset setting with a Wikipedia index, establishing a new state of the art by 8 points. In summary we make the following contributions: • A thorough study on how to design and train retrieval-augmented language models, with a focus on downstream few-shot learning and sample efficiency. • The findings of this study lead to a retrieval-augmented language model, called Atlas, that exhibits few-shot abilities that emerge at lower scale than standard LLM. • We provide an exploration of fine-tuning strategies to efficiently adapt both the retriever and the language model to the task at hand. • Thorough downstream experiments in few-shot settings, demonstrating state-of-the-art results on few-shot NaturalQuestions (+2.8%),TriviaQA (+3.3%),FEVER (+5.1%), and results on par or stronger than models with 15× more parameters on MMLU. • Experiments investigating full-dataset finetuning, setting new state-of-the-art results in NaturalQuestions (+8.1%),TriviaQA (+9.3%) and 5 KILT Tasks. • Experiments demonstrating the updatability and interpretability characteristics of Atlas. • Experiments demonstrating that a compressed index using product quantisation achieves comparable performance as an uncompressed index while resulting in a 5x memory reduction. Our code, pretrained Atlas checkpoints, and various supporting data are available at https://github.com/ facebookresearch/atlas Task Query Output Fact Checking Bermuda Triangle is in the western part of the Himalayas.False Question Answering who is playing the halftime show at super bowl 2016 Coldplay Entity Linking NTFS-3G is an open source <E>cross-platform</E> implementation of the Microsoft Windows NTFS file system with read-write support.Cross-platform software",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "735b85ee-78b8-5b51-a409-9d8a2ca2bb42",
+        "score": 20.230562,
+        "chunk_id": "2208.03299::s029::interpretability-and-leakage::c000",
+        "document_id": "2208.03299",
+        "section_title": "Interpretability and Leakage",
+        "section_index": 29,
+        "chunk_index": 0,
+        "token_count": 993,
+        "overlap_prev_tokens": 0,
+        "text": "An advantage of semi-parametric models like Atlas is the ability to inspect retrieved items to aid interpretability.To better understand how well Atlas retrieves, and how it uses retrieved passages, we examine the retrieved passages for multi-task few-shot MMLU.As shown in the left panel of Figure 3, the model retrieves the majority of its passages from CCNet (85% on average).Wikipedia makes up about 15% of retrieved passages, which is higher than we would expect under a uniform prior, given Wikipedia only makes up about 10% of the index.The fraction of Wikipedia retrieval varies between MMLU domains, with the model using Wikipedia to a greater extent for STEM domains, and least for social sciences.The domain making the greatest use of Wikipedia is \"abstract algebra\" (73%), and the least is \"moral scenarios\" (3%).We also note that the MMLU-finetuned Atlas does not make significant use of Wikipedia infobox passages. We can also analyse the content of passages to assess how they may useful for accomplishing the downstream task.The middle panel of Figure 3 shows how often retrieved documents contain the text of the correct answer option.There being at least one mention of the correct answer choice in 30% of test questions in the top 25 passages. 6The right panel shows that the accuracy on MMLU increases when the correct answer option text occurs more frequently in retrieved passages, rising from 55% for questions when the answer option does not appear, to 77% for questions mentioned more than 15 times. A human analysis of retrieved documents revealed that documents are helpful for answering questions in a number of different ways.Manual inspection of a sample of 50 correctly-answered questions revealed that 44% contained at least partially useful background information.These are documents that would improve the likelihood of a non-expert human answering correctly, such as contextual clues surrounding a quotation from a question, or helpful numerical figures for quantity-based questions, which help to narrow down the answer options to a smaller range.In a further 26% of cases, a passage contained all the necessary information to answer the question, stated in a straightforward way.If read competently, such passages make the question simple to answer, and often include information such as canonical definitions, or the exact numerical answer requested in the question.28% of retrieval sets did not contain obvious information which would make the question easier.Finally, 2% contained the verbatim question in a passage, together with its answer. Given that MMLU has been created from pre-existing exams, it is possible that these questions appear on the open web.Models trained on web data (or, in our case, retrieving from it) run the risk of answering correctly not through generalisation, but by verbatim memorisation, which could lead to misleadingly high scores.In some very large language models, which can verbatim memorize and recall large parts of their pre-training data (Carlini et al., 2021), efforts have sometimes been made to filter occurrences of downstream instances from pre-training data, but this has not been performed for MMLU in the literature.In order to assess the prevalence of MMLU leakage in our index, we manually checked retrieval results for questions where the longest n-gram overlap between the question (without answer options) and a passage was at least 75% the length of the question.This resulted in an estimate of leakage of 2.8% of questions from our CC-Net corpus. A benefit of retrieval-augmented models such as Atlas is the editability of its knowledge (see section 5.2 for additional analysis).To estimate pure, non-leaked performance, we can filter out any potentially-leaked passages from retrieved results and rerun the language model.The MMLU score drops slightly when controlling for this leakage from 56.4 to 55.8% (-.5%).We note that our CC-net corpus is relatively small compared to the pre-trained corpora of recent very large models, which are trained on up to 1.4 trillion tokens (Hoffmann et al., 2022), 35x the size of our index, making it likely that models trained on corpora of that size would observe more MMLU leaked examples, but detecting such leakage is challenging in non-retrieval augmented models.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5986262f-128a-5478-af34-25e29b7e8dbb",
+        "score": 19.561554,
+        "chunk_id": "2112.09118::s002::method::c000",
+        "document_id": "2112.09118",
+        "section_title": "Method",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 505,
+        "overlap_prev_tokens": 0,
+        "text": "In this section, we describe how to train a dense retriever with no supervision.We review the model architecture and then describe contrastive learning -a key component of its training. The objective of a retriever is to find relevant documents in a large collection for a given query.Thus, the retriever takes as input the set of documents and the query and outputs a relevance score for each document.A standard approach is to encode each query-document pair with a neural network (Nogueira & Cho, 2019).This procedure requires re-encoding every document for any new query and hence does not scale to large collections of documents.Instead, we follow standard approaches (Huang et al., 2013;Karpukhin et al., 2020) in information retrieval and use a bi-encoder architecture where documents and queries are encoded independently.The relevance score between a query and a document is given by the dot product between their representations after applying the encoder.More precisely, given a query q and document d, we encode each of them independently using the same model, f θ , parameterized by θ.The relevance score s(q, d) between a query q and a document d is then the dot product of the resulting representations: s(q, d) = f θ (q), f θ (d) . In practice, we use a transformer network for f θ to embed both queries and documents.Alternatively, two different encoders can be used to encode queries and documents respectively as in DPR (Karpukhin et al., 2020).Empirically, we observed that using the same encoder, such as in Xiong et al. (2020) and Reimers & Gurevych (2019), generally improves robustness in the context of zero-shot transfer or few-shot learning, while having no impact on other settings.Finally, the representation f θ (q) (resp.f θ (d)) for a query (resp.document) is obtained by averaging the hidden representations of the last layer.Following previous work on dense retrieval with neural networks, we use the BERT base uncased architecture and refer the reader to Devlin et al. (2019) for more details.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2212.09146::s010::retriever-augmented-language-models::c000",
+        "score": 0.694,
+        "document_id": "2212.09146",
+        "section_title": "Retriever-Augmented Language Models"
+      },
+      {
+        "chunk_id": "2208.03299::s032::discussion::c000",
+        "score": 0.6682507,
+        "document_id": "2208.03299",
+        "section_title": "Discussion"
+      },
+      {
+        "chunk_id": "2007.01282::s004::model::c000",
+        "score": 0.6662744,
+        "document_id": "2007.01282",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+        "score": 0.6554546,
+        "document_id": "2004.04906",
+        "section_title": "End-to-end QA System"
+      },
+      {
+        "chunk_id": "2208.03299::s037::a-2-1-training-details::c000",
+        "score": 0.6533633,
+        "document_id": "2208.03299",
+        "section_title": "A.2.1 Training Details"
+      },
+      {
+        "chunk_id": "2208.03299::s000::abstract::c000",
+        "score": 0.65181684,
+        "document_id": "2208.03299",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2208.03299::s004::section::c000",
+        "score": 0.65075326,
+        "document_id": "2208.03299",
+        "section_title": "… …"
+      },
+      {
+        "chunk_id": "2305.06983::s005::notations-and-definitions::c000",
+        "score": 0.6452491,
+        "document_id": "2305.06983",
+        "section_title": "Notations and Definitions"
+      },
+      {
+        "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+        "score": 0.63954985,
+        "document_id": "2004.04906",
+        "section_title": "Dense Passage Retriever (DPR)"
+      },
+      {
+        "chunk_id": "2208.03299::s006::architecture::c000",
+        "score": 0.63932526,
+        "document_id": "2208.03299",
+        "section_title": "Architecture"
+      },
+      {
+        "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+        "score": 0.63750124,
+        "document_id": "2002.08909",
+        "section_title": "Knowledge Retriever"
+      },
+      {
+        "chunk_id": "2005.11401::s018::related-work::c000",
+        "score": 0.6362907,
+        "document_id": "2005.11401",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+        "score": 0.63494587,
+        "document_id": "2208.03299",
+        "section_title": "Retrieval in natural language processing"
+      },
+      {
+        "chunk_id": "2112.04426::s016::question-answering::c000",
+        "score": 0.6342632,
+        "document_id": "2112.04426",
+        "section_title": "Question answering"
+      },
+      {
+        "chunk_id": "2004.04906::s020::results::c000",
+        "score": 0.63396555,
+        "document_id": "2004.04906",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2004.04906::s025::d-joint-training-of-retriever-and-reader::c000",
+        "score": 0.6293556,
+        "document_id": "2004.04906",
+        "section_title": "D Joint Training of Retriever and Reader"
+      },
+      {
+        "chunk_id": "2310.11511::s002::related-work::c000",
+        "score": 0.6291417,
+        "document_id": "2310.11511",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "2208.03299::s001::introduction::c000",
+        "score": 0.62792706,
+        "document_id": "2208.03299",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2305.06983::s004::retrieval-augmented-generation::c000",
+        "score": 0.6188189,
+        "document_id": "2305.06983",
+        "section_title": "Retrieval Augmented Generation"
+      },
+      {
+        "chunk_id": "2004.04906::s000::abstract::c000",
+        "score": 0.61868775,
+        "document_id": "2004.04906",
+        "section_title": "Abstract"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2007.01282::s004::model::c000",
+        "2208.03299::s006::architecture::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.5,
+      "f1": 0.16666666666666669,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [
+      "2007.01282::s004::model::c000",
+      "2208.03299::s006::architecture::c000"
+    ],
+    "golden_missed": [
+      "2007.01282::s001::introduction::c000",
+      "2007.01282::s003::method::c000"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "5cb91773-d65c-5ea3-a5a1-c550413cec8a",
+      "score": 20.509521,
+      "chunk_id": "2208.03299::s004::section::c000",
+      "document_id": "2208.03299",
+      "section_title": "… …",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 801,
+      "overlap_prev_tokens": 0,
+      "text": "Figure 1: We introduce Atlas, a retrieval-augmented language model that exhibits strong few-shot performance on knowledge tasks, and uses retrieval during both pre-training and fine-tuning. demonstrate compelling few-shot learning capabilities.In this work we address this gap, and present Atlas, a retrieval-augmented language model capable of strong few-shot learning, despite having lower parameter counts than other powerful recent few-shot learners. Atlas retrieves relevant documents based on the current context by using a general-purpose dense retriever using a dual-encoder architecture, based on the Contriever (Izacard et al., 2022).The retrieved documents are processed, along with the current context, by a sequence-to-sequence model using the Fusion-in-Decoder architecture (Izacard & Grave, 2020) that generates the corresponding output.We study the impact of different techniques to train Atlas on its few-shot performance on a range of downstream tasks, including question answering and fact checking.We find that jointly pre-training the components is crucial for few-shot performance, and we carefully evaluate a number of existing and novel pre-training tasks and schemes for this purpose.Atlas achieves strong downstream performance in both few-shot and resource-rich settings.For example, with only 11B parameters, Atlas achieves an accuracy of 42.4% on NaturalQuestions using 64 training examples (45.1% with a Wikipedia-only index), outperforming PaLM (Chowdhery et al., 2022), a 540B parameter model by almost 3 points, and 64.0% in a full-dataset setting with a Wikipedia index, establishing a new state of the art by 8 points. In summary we make the following contributions: • A thorough study on how to design and train retrieval-augmented language models, with a focus on downstream few-shot learning and sample efficiency. • The findings of this study lead to a retrieval-augmented language model, called Atlas, that exhibits few-shot abilities that emerge at lower scale than standard LLM. • We provide an exploration of fine-tuning strategies to efficiently adapt both the retriever and the language model to the task at hand. • Thorough downstream experiments in few-shot settings, demonstrating state-of-the-art results on few-shot NaturalQuestions (+2.8%),TriviaQA (+3.3%),FEVER (+5.1%), and results on par or stronger than models with 15× more parameters on MMLU. • Experiments investigating full-dataset finetuning, setting new state-of-the-art results in NaturalQuestions (+8.1%),TriviaQA (+9.3%) and 5 KILT Tasks. • Experiments demonstrating the updatability and interpretability characteristics of Atlas. • Experiments demonstrating that a compressed index using product quantisation achieves comparable performance as an uncompressed index while resulting in a 5x memory reduction. Our code, pretrained Atlas checkpoints, and various supporting data are available at https://github.com/ facebookresearch/atlas Task Query Output Fact Checking Bermuda Triangle is in the western part of the Himalayas.False Question Answering who is playing the halftime show at super bowl 2016 Coldplay Entity Linking NTFS-3G is an open source <E>cross-platform</E> implementation of the Microsoft Windows NTFS file system with read-write support.Cross-platform software",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10101010101010101,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "8a0dc221-085d-5821-a9b5-bc178191b6d7",
+      "score": 20.940502,
+      "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+      "document_id": "2208.03299",
+      "section_title": "Retrieval in natural language processing",
+      "section_index": 13,
+      "chunk_index": 0,
+      "token_count": 1420,
+      "overlap_prev_tokens": 0,
+      "text": "Retrieval for knowledge intensive tasks.Previous work has shown that retrieval improves performance across a variety of tasks such as question answering (Voorhees et al., 1999;Chen et al., 2017;Kwiatkowski et al., 2019), fact checking (Thorne et al., 2018), dialogue (Dinan et al., 2019) or citation recommendation (Petroni et al., 2022).Historically, this information retrieval step was implemented using term-matching methods, such as TF-IDF or BM25 (Jones, 1972;Robertson et al., 1995).For open-domain question answering (Voorhees et al., 1999), documents are often retrieved from Wikipedia (Chen et al., 2017).Recently, dense retrievers based on neural networks have become popular.These usually follow a dual-encoder architecture (Yih et al., 2011;Huang et al., 2013;Shen et al., 2014), where queries and passages are encoded independently as vectors, and relevance is computed using the inner product or Euclidean distance.Popular supervised retrievers include DPR (Karpukhin et al., 2020), which is trained to discriminate the relevant passage among negative passages, and extensions such as ANCE (Xiong et al., 2020) which improved the hard negatives mining process.We refer the reader to Yates et al. (2021) for a survey of dense retrieval techniques. After retrieval, the relevant documents are processed to produce the final output.In open-domain QA, models can extract a span of text from retrieved documents as the answer (Chen et al., 2017;Clark & Gardner, 2018;Wang et al., 2019;Karpukhin et al., 2020), a method inspired by reading comprehension (Richardson, 2013;Rajpurkar et al., 2016).Recently, generating the answer as free-form text, using a seq2seq model conditioned on retrieved documents have become prevalent (Lewis et al., 2020;Izacard & Grave, 2020;Min et al., 2020).These architectures have also been shown to reduce hallucination in dialogue agents (Shuster et al., 2021). Retriever training.The need for expensive query-document annotations for training the retriever can be bypassed, by leveraging signals from the language model, or using unsupervised learning.REALM (Guu et al., 2020) and RAG (Lewis et al., 2020) jointly train the retriever and language model by modelling documents as latent variable, and minimizing the objective with gradient descent.REALM pre-trains end-to-end with an MLM approach but uses an extractive BERT-style model (Devlin et al., 2019).Guu et al. (2020) also explore a query-side finetuning at finetuning time to avoid index refreshes, which is also explored in the context of phrase-based retrieval by Lee et al. (2021b).Izacard & Grave (2020) proposed to use cross-attention scores as supervision with knowledge distillation.Sachan et al. ( 2021) perform joint training of the reader and the retriever by leveraging the perplexity of the output generated by the reader.Sachan et al. (2021) and Lee et al. (2021a) both employ salient span masking to pre-train retrievers, leveraging the perplexity and attention scores from the language model.The inverse cloze task was proposed by Lee et al. (2019) to pre-train dense retrievers in an unsupervised way.Paranjape et al. (2021) propose a method to train retrieval-augmented generators using a second \"informed\" retriever with access to the output, which the test-time retriever can be distilled from, and Hofstätter et al. ( 2022) recently proposed a training set filtering/weighting approach to train stronger retrieval-augmented generators.Izacard et al. (2022) explored different contrastive learning methods to train retrievers, while Ram et al. (2022) used recurring spans within a document to create pseudo-positive query-document pairs.Retrieval-augmented language models.Continuous cache models (Grave et al., 2017b) defines a probability distribution over recent tokens, by computing the similarity between previous and current representations of tokens.This distribution is then interpolated with the distribution of the language model, to improve predictions.Later, the amount of tokens used to compute this distribution was extended to a much larger memory by leveraging approximate nearest neighbors search (Grave et al., 2017a).The related kNN-LM model (Khandelwal et al., 2020) replaced LSTMs by transformer networks, and scaled the memory to billions of tokens, leading to strong performance improvements.More recently, RETRO (Borgeaud et al., 2021) extended these by scaling the retrieval memory to trillions of tokens, and changing the model architecture to take retrieved documents as input. Retrieval-Augmentation with Search Engines.Recently, different works have proposed to train large language models to interact with a search engine, by generating text queries, and using the retrieved documents as additional context (Nakano et al., 2021;Thoppilan et al., 2022;Shuster et al., 2022).In the context of few-shot question answering, Lazaridou et al. (2022) used the question to perform a search query, and retrieved documents are added to the prompt of a large language model performing in-context learning.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09453781512605042,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "973b5529-ac57-5d1e-ba5a-38f639270ab2",
+      "score": 21.20788,
+      "chunk_id": "2208.03299::s020::pre-training::c000",
+      "document_id": "2208.03299",
+      "section_title": "Pre-training.",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 757,
+      "overlap_prev_tokens": 0,
+      "text": "For the pre-training, we initialize the retriever module using the unsupervised Contriever model, which uses the BERT-base architecture.We initialize the language model with the T5 pre-trained weight.As the original T5 pre-trained model included supervised data in the training set, we use the version 1.1 models which were trained on unlabeled text only.Specifically, we initialize from the T5-lm-adapt variants due to their improved stability. For the ablation studies performed in Section 4.3 and Section 4.4, we use T5-XL which contains 3B weights.We pre-train all our models for 10,000 iterations, using AdamW with a batch size of 64 and a learning rate of 10 -4 for the reader and 10 -5 for the retriever with linear decay and 1,000 warmup steps.We refresh the index every 1,000 steps.This means that the index is recomputed 10 times during the pre-training, leading to an overhead of around 30%, compared to training with a fixed retriever.We set the number of retrieved documents to 20.We detail the hyperparameters used for the training of our final model at the beginning of Section 4.5.Fine-tuning.When performing a downstream task, either in a few-shot setting or with a large training set, we employ fine-tuning to adapt our models to these tasks.For the few-shot KILT ablation experiments, we perform a fixed number of fine-tuning iterations, instead of using early-stopping.More precisely, we decided to use 50 iterations for the 64-shot setting and 200 iterations in the 1024-shot setting.In both cases, we use a batch size of 32 examples, a learning rate of 4 × 10 -5 with linear decay and 5 warmup steps for both the reader and the retriever. Unlabeled datasets.Finally, we discuss the unlabeled text datasets that we use to train our models, which form the retrieval index.First, we consider the Dec. 20, 2021 Wikipedia dump, for which we keep the lists and infoboxes, which are linearized by adding a semi-colon separator between the entries.We split articles by section, and split long sections into passages of equal sizes and containing less than 200 words.This leads to a total of 37M passages, containing 78 words in average.We also use documents from the 2020-10 common crawl dump, preprocessed with the CCNet pipeline (Wenzek et al., 2020).We perform additional document filtering, in a similar fashion to Gopher (Rae et al., 2021).More precisely, we filter documents based on document length, average word length, ratio of alphanumeric characters and number of repeated tokens.This leads to a total of 350M passages.The same passages are used for the index and model pre-training.During pre-training, we ensure the passage we are training on is filtered out from the retrieved documents, to prevent the model from simply retrieving the passage it is de-nosing/generating, and trivially using it to solve the pre-training task.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s010::retriever-augmented-language-models::c000",
+      "score": 0.694,
+      "document_id": "2212.09146",
+      "section_title": "Retriever-Augmented Language Models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s032::discussion::c000",
+      "score": 0.6682507,
+      "document_id": "2208.03299",
+      "section_title": "Discussion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.01282::s004::model::c000",
+      "score": 0.6662744,
+      "document_id": "2007.01282",
+      "section_title": "Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "id": "735b85ee-78b8-5b51-a409-9d8a2ca2bb42",
+      "score": 20.230562,
+      "chunk_id": "2208.03299::s029::interpretability-and-leakage::c000",
+      "document_id": "2208.03299",
+      "section_title": "Interpretability and Leakage",
+      "section_index": 29,
+      "chunk_index": 0,
+      "token_count": 993,
+      "overlap_prev_tokens": 0,
+      "text": "An advantage of semi-parametric models like Atlas is the ability to inspect retrieved items to aid interpretability.To better understand how well Atlas retrieves, and how it uses retrieved passages, we examine the retrieved passages for multi-task few-shot MMLU.As shown in the left panel of Figure 3, the model retrieves the majority of its passages from CCNet (85% on average).Wikipedia makes up about 15% of retrieved passages, which is higher than we would expect under a uniform prior, given Wikipedia only makes up about 10% of the index.The fraction of Wikipedia retrieval varies between MMLU domains, with the model using Wikipedia to a greater extent for STEM domains, and least for social sciences.The domain making the greatest use of Wikipedia is \"abstract algebra\" (73%), and the least is \"moral scenarios\" (3%).We also note that the MMLU-finetuned Atlas does not make significant use of Wikipedia infobox passages. We can also analyse the content of passages to assess how they may useful for accomplishing the downstream task.The middle panel of Figure 3 shows how often retrieved documents contain the text of the correct answer option.There being at least one mention of the correct answer choice in 30% of test questions in the top 25 passages. 6The right panel shows that the accuracy on MMLU increases when the correct answer option text occurs more frequently in retrieved passages, rising from 55% for questions when the answer option does not appear, to 77% for questions mentioned more than 15 times. A human analysis of retrieved documents revealed that documents are helpful for answering questions in a number of different ways.Manual inspection of a sample of 50 correctly-answered questions revealed that 44% contained at least partially useful background information.These are documents that would improve the likelihood of a non-expert human answering correctly, such as contextual clues surrounding a quotation from a question, or helpful numerical figures for quantity-based questions, which help to narrow down the answer options to a smaller range.In a further 26% of cases, a passage contained all the necessary information to answer the question, stated in a straightforward way.If read competently, such passages make the question simple to answer, and often include information such as canonical definitions, or the exact numerical answer requested in the question.28% of retrieval sets did not contain obvious information which would make the question easier.Finally, 2% contained the verbatim question in a passage, together with its answer. Given that MMLU has been created from pre-existing exams, it is possible that these questions appear on the open web.Models trained on web data (or, in our case, retrieving from it) run the risk of answering correctly not through generalisation, but by verbatim memorisation, which could lead to misleadingly high scores.In some very large language models, which can verbatim memorize and recall large parts of their pre-training data (Carlini et al., 2021), efforts have sometimes been made to filter occurrences of downstream instances from pre-training data, but this has not been performed for MMLU in the literature.In order to assess the prevalence of MMLU leakage in our index, we manually checked retrieval results for questions where the longest n-gram overlap between the question (without answer options) and a passage was at least 75% the length of the question.This resulted in an estimate of leakage of 2.8% of questions from our CC-Net corpus. A benefit of retrieval-augmented models such as Atlas is the editability of its knowledge (see section 5.2 for additional analysis).To estimate pure, non-leaked performance, we can filter out any potentially-leaked passages from retrieved results and rerun the language model.The MMLU score drops slightly when controlling for this leakage from 56.4 to 55.8% (-.5%).We note that our CC-net corpus is relatively small compared to the pre-trained corpora of recent very large models, which are trained on up to 1.4 trillion tokens (Hoffmann et al., 2022), 35x the size of our index, making it likely that models trained on corpora of that size would observe more MMLU leaked examples, but detecting such leakage is challenging in non-retrieval augmented models.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s019::end-to-end-qa-system::c000",
+      "score": 0.6554546,
+      "document_id": "2004.04906",
+      "section_title": "End-to-end QA System",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "id": "5986262f-128a-5478-af34-25e29b7e8dbb",
+      "score": 19.561554,
+      "chunk_id": "2112.09118::s002::method::c000",
+      "document_id": "2112.09118",
+      "section_title": "Method",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 505,
+      "overlap_prev_tokens": 0,
+      "text": "In this section, we describe how to train a dense retriever with no supervision.We review the model architecture and then describe contrastive learning -a key component of its training. The objective of a retriever is to find relevant documents in a large collection for a given query.Thus, the retriever takes as input the set of documents and the query and outputs a relevance score for each document.A standard approach is to encode each query-document pair with a neural network (Nogueira & Cho, 2019).This procedure requires re-encoding every document for any new query and hence does not scale to large collections of documents.Instead, we follow standard approaches (Huang et al., 2013;Karpukhin et al., 2020) in information retrieval and use a bi-encoder architecture where documents and queries are encoded independently.The relevance score between a query and a document is given by the dot product between their representations after applying the encoder.More precisely, given a query q and document d, we encode each of them independently using the same model, f θ , parameterized by θ.The relevance score s(q, d) between a query q and a document d is then the dot product of the resulting representations: s(q, d) = f θ (q), f θ (d) . In practice, we use a transformer network for f θ to embed both queries and documents.Alternatively, two different encoders can be used to encode queries and documents respectively as in DPR (Karpukhin et al., 2020).Empirically, we observed that using the same encoder, such as in Xiong et al. (2020) and Reimers & Gurevych (2019), generally improves robustness in the context of zero-shot transfer or few-shot learning, while having no impact on other settings.Finally, the representation f θ (q) (resp.f θ (d)) for a query (resp.document) is obtained by averaging the hidden representations of the last layer.Following previous work on dense retrieval with neural networks, we use the BERT base uncased architecture and refer the reader to Devlin et al. (2019) for more details.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s037::a-2-1-training-details::c000",
+      "score": 0.6533633,
+      "document_id": "2208.03299",
+      "section_title": "A.2.1 Training Details",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s000::abstract::c000",
+      "score": 0.65181684,
+      "document_id": "2208.03299",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s005::notations-and-definitions::c000",
+      "score": 0.6452491,
+      "document_id": "2305.06983",
+      "section_title": "Notations and Definitions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "score": 0.63954985,
+      "document_id": "2004.04906",
+      "section_title": "Dense Passage Retriever (DPR)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "score": 0.63932526,
+      "document_id": "2208.03299",
+      "section_title": "Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 14,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+      "score": 0.63750124,
+      "document_id": "2002.08909",
+      "section_title": "Knowledge Retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2005.11401::s018::related-work::c000",
+      "score": 0.6362907,
+      "document_id": "2005.11401",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s016::question-answering::c000",
+      "score": 0.6342632,
+      "document_id": "2112.04426",
+      "section_title": "Question answering",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s020::results::c000",
+      "score": 0.63396555,
+      "document_id": "2004.04906",
+      "section_title": "Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s025::d-joint-training-of-retriever-and-reader::c000",
+      "score": 0.6293556,
+      "document_id": "2004.04906",
+      "section_title": "D Joint Training of Retriever and Reader",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s002::related-work::c000",
+      "score": 0.6291417,
+      "document_id": "2310.11511",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s001::introduction::c000",
+      "score": 0.62792706,
+      "document_id": "2208.03299",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s004::retrieval-augmented-generation::c000",
+      "score": 0.6188189,
+      "document_id": "2305.06983",
+      "section_title": "Retrieval Augmented Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s000::abstract::c000",
+      "score": 0.61868775,
+      "document_id": "2004.04906",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2007.01282::s004::model::c000",
+      "2208.03299::s006::architecture::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 23,
+    "precision": 0.08695652173913043,
+    "recall": 0.5,
+    "f1": 0.14814814814814817,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.16666666666666666,
+    "dcg": 0.6121652119178377
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.08695652173913043,
+    "chunk_recall_at_30": 0.5,
+    "mrr_at_30": 0.16666666666666666,
+    "dcg_at_30": 0.6121652119178377,
+    "chunk_f1_at_30": 0.14814814814814817
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "6c562f02fed443c9398d9ef512d52cd85d4093c81b7d45670a8a35d3006a0d95",
+  "checkpoint_status": "complete"
+}

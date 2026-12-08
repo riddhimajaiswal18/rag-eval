@@ -1,0 +1,596 @@
+{
+  "query_identifier": "cross_216",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_216 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Which learned sparse retriever was trained and evaluated on this dataset?",
+  "gold_chunk_ids": [
+    "1611.09268::s003::the-ms-marco-dataset::c000",
+    "1611.09268::s007::the-passage-ranking-dataset::c000",
+    "1611.09268::s008::the-challenges::c000",
+    "2107.05720::s006::experimental-setting-and-results::c000"
+  ],
+  "golden_chunk_count": 4,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "37044843-551c-59ff-838e-de06af179700",
+        "score": 17.571053,
+        "chunk_id": "2004.04906::s000::abstract::c000",
+        "document_id": "2004.04906",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 241,
+        "overlap_prev_tokens": 0,
+        "text": "Open-domain question answering relies on efficient passage retrieval to select candidate contexts, where traditional sparse vector space models, such as TF-IDF or BM25, are the de facto method.In this work, we show that retrieval can be practically implemented using dense representations alone, where embeddings are learned from a small number of questions and passages by a simple dualencoder framework.When evaluated on a wide range of open-domain QA datasets, our dense retriever outperforms a strong Lucene-BM25 system greatly by 9%-19% absolute in terms of top-20 passage retrieval accuracy, and helps our end-to-end QA system establish new state-of-the-art on multiple open-domain QA benchmarks. 1 * Equal contribution 1 The code and trained models have been released at https://github.com/facebookresearch/DPR. 2 For instance, the exact match score on SQuAD v1.1 drops from above 80% to less than 40% (Yang et al., 2019a).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "2b9e8670-1f8b-55f4-8b68-35e69e8b2125",
+        "score": 15.6414385,
+        "chunk_id": "2104.08663::s009::experimental-setup::c000",
+        "document_id": "2104.08663",
+        "section_title": "Experimental Setup",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 1412,
+        "overlap_prev_tokens": 0,
+        "text": "We use BEIR to compare diverse, recent, state-of-the-art retrieval architectures with a focus on transformer-based neural approaches.We evaluate on publicly available pre-trained checkpoints, which we provide in Table 6.Due to the length limitations of transformer-based networks, we use only the first 512 word pieces within all documents in our experiments across all neural architectures. We group the models based on their architecture: (i) lexical, (ii) sparse, (iii) dense, (iv) late-interaction, and (v) re-ranking.Besides the included models, the BEIR benchmark is model agnostic and in future different model configurations can be easily incorporated within the benchmark. (i) Lexical Retrieval: (a) BM25 [55] is a commonly-used bag-of-words retrieval function based on token-matching between two high-dimensional sparse vectors with TF-IDF token weights.We use Anserini [36] with the default Lucene parameters (k=0.9 and b=0.4).We index the title (if available) and passage as separate fields for documents.In our leaderboard, we also tested Elasticsearch BM25 and Anserini + RM3 expansion, but found Anserini BM25 to perform the best. (ii) Sparse Retrieval: (a) DeepCT [11] uses a bert-base-uncased model trained on MS MARCO to learn the term weight frequencies (tf).It generates a pseudo-document with keywords multiplied with the learnt term-frequencies.We use the original setup of Dai and Callan [11] in combination with BM25 with default Anserini parameters which we empirically found to perform better over the tuned MS MARCO parameters.(b) SPARTA [79] computes similarity scores between the non-contextualized query embeddings from BERT with the contextualized document embeddings.These scores can be pre-computed for a given document, which results in a 30k dimensional sparse vector.As the original implementation is not publicly available, we re-implemented the approach.We fine-tune a DistilBERT [56] model on the MS MARCO dataset and use sparse-vectors with 2,000 non-zero entries.(c) DocT5query [47] is a popular document expansion technique using a T5 (base) [52] model trained on MS MARCO to generate synthetic queries and append them to the original document for lexical search.We replicate the setup of Nogueira and Lin [47] and generate 40 queries for each document and use BM25 with default Anserini parameters. (iii) Dense Retrieval: (a) DPR [31] is a two-tower bi-encoder trained with a single BM25 hard negative and in-batch negatives.We found the open-sourced Multi model to perform better over the single NQ model in our setting.The Multi-DPR model is a bert-base-uncased model trained on four QA datasets (including titles): NQ [34], TriviaQA [30], WebQuestions [4] and CuratedTREC [3].(b) ANCE [73] is a bi-encoder constructing hard negatives from an Approximate Nearest Neighbor (ANN) index of the corpus, which in parallel updates to select hard negative training instances during fine-tuning of the model.We use the publicly available RoBERTa [41] model trained on MS MARCO [45] for 600K steps for our experiments.(c) TAS-B [23] is a bi-encoder trained with Balanced Topic Aware Sampling using dual supervision from a cross-encoder and a ColBERT model.The model was trained with a combination of both a pairwise Margin-MSE [24] loss and an in-batch negative loss function.(d) GenQ: is an unsupervised domain-adaption approach for dense retrieval models by training on synthetically generated data.First, we fine-tune a T5 (base) [52] model on MS MARCO for 2 epochs.Then, for a target dataset we generate 5 queries for each document using a combination of top-k and nucleus-sampling (top-k: 25; top-p: 0.95).Due to resource constraints, we cap the maximum number of target documents in each dataset to 100K.For retrieval, we continue to fine-tune the TAS-B model using in-batch negatives on the synthetic queries and document pair data.Note, GenQ creates an independent model for each task. (iv) Late-Interaction: (a) ColBERT [32] encodes and represents the query and passage into a bag of multiple contextualized token embeddings.The late-interactions are aggregated with sum of the max-pooling query term and a dot-product across all passage terms.We use the ColBERT model as a dense-retriever (end-to-end retrieval as defined [32]): first top-k candidates are retrieved using ANN with faiss [29] (faiss depth = 100) and ColBERT re-ranks by computing the late aggregated interactions.We train a bert-base-uncased model, with maximum sequence length of 300 on the MS MARCO dataset for 300K steps. (v) Re-ranking model: (a) BM25 + CE [70] reranks the top-100 retrieved hits from a first-stage BM25 (Anserini) model.We evaluated 14 different cross-attentional re-ranking models that are publicly available on the HuggingFace model hub and found that a 6-layer, 384-h MiniLM [70] cross-encoder model offers the best performance on MS MARCO.The model was trained on MS MARCO using a knowledge distillation setup with an ensemble of three teacher models: BERT-base, BERT-large, and ALBERT-large models following the setup in Hofstätter et al. [24].",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "ec8a1c1a-a5cb-5b8d-be2a-c0f3fa99f3d8",
+        "score": 14.265641,
+        "chunk_id": "2007.00808::s013::conclusion::c000",
+        "document_id": "2007.00808",
+        "section_title": "CONCLUSION",
+        "section_index": 13,
+        "chunk_index": 0,
+        "token_count": 786,
+        "overlap_prev_tokens": 0,
+        "text": "In this paper, we first provide theoretical analyses on the convergence of representation learning in dense retrieval.We show that under common conditions in text retrieval, the local negatives used in DR training are uninformative, yield low gradient norms, and contribute little to the learning convergence.We then propose ANCE to eliminate this bottleneck by constructing training negatives globally from the entire corpus.Our experiments demonstrate the advantage of ANCE in web search, OpenQA, and the production system of a commercial search engine.Our studies empirically validate our theory that ANCE negatives have much bigger gradient norms, reduce the stochastic gradient variance, and improve training convergence.(Bajaj et al., 2016).The document corpus was post-constructed by back-filling the body texts of the passage's URLs and their labels were inherited from its passages (Craswell et al., 2020).The testing sets are labeled by NIST accessors on the top 10 ranked results from past Track participants (Craswell et al., 2020). TREC DL official metrics include NDCG@10 on test and MRR@10 on MARCO Passage Dev.MARCO Document Dev is noisy and the recall on the DL Track testing is less meaningful due to low label coverage on DR results.There is a two-year gap between the construction of the passage training data and the back-filling of their full document content.Some original documents were no longer available.There is also a decent amount of content changes in those documents during the two-year gap, and many no longer contain the passages.This back-filling perhaps is the reason why many Track participants found the passage training data is more effective than the inherited document labels.Note that the TREC testing labels are not influenced as the annotators were provided the same document contents when judging. All the TREC DL runs are trained using these training data.Their inference results on the testing queries of the document and the passage retrieval tasks were evaluated by NIST assessors in the standard TREC-style pooling technique (Voorhees, 2000).The pooling depth is set to 10, that is, the top 10 ranked results from all participated runs are evaluated, and these evaluated labels are released as the official TREC DL benchmarks for passage and document retrieval tasks.More Details on Baselines: The most representative sparse retrieval baselines in TREC DL include the standard BM25 (\"bm25base\" or \"bm25base_p\"), Best TREC Sparse Retrieval (\"bm25tuned_rm3\" or \"bm25tuned_prf_p\") with tuned query expansion (Lavrenko & Croft, 2017), and Best DeepCT (\"dct_tp_bm25e2\", doc only), which uses BERT to estimate the term importance for BM25 (Dai & Callan, 2019a).These three runs represent the standard sparse retrieval, best classical sparse retrieval, and the recent progress of using BERT to improve sparse retrieval.We also include the standard cascade retrieval-and-reranking systems BERT Reranker (\"bm25exp_marcomb\" or \"p_exp_rm3_bert\"), which is the best run using standard BERT on top of query/doc expansion, from the groups with multiple top MARCO runs (Nogueira & Cho, 2019;Nogueira et al., 2019).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5c3d0f07-3923-51fa-8d4a-9cfac50e6069",
+        "score": 13.914807,
+        "chunk_id": "2104.08663::s003::neural-retrieval::c000",
+        "document_id": "2104.08663",
+        "section_title": "Neural Retrieval",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 536,
+        "overlap_prev_tokens": 0,
+        "text": "Information retrieval is the process of searching and returning relevant documents for a query from a collection.In our paper, we focus on text retrieval and use document as a cover term for text of any length in the given collection and query for the user input, which can be of any length as well.Traditionally, lexical approaches like TF-IDF and BM25 [55] have dominated textual information retrieval.Recently, there is a strong interest in using neural networks to improve or replace these lexical approaches.In this section, we highlight a few neural-based approaches and we refer the reader to Lin et al. [37] for a recent survey in neural retrieval. Retriever-based Lexical approaches suffer from the lexical gap [5].To overcome this, earlier techniques proposed to improve lexical retrieval systems with neural networks.Sparse methods such as docT5query [48] identified document expansion terms using a sequence-to-sequence model that generated possible queries for which the given document would be relevant.DeepCT [11] on the other hand used a BERT [13] model to learn relevant term weights in a document and generated a pseudo-document representation.Both methods still rely on BM25 for the remaining parts.Similarly, SPARTA [79] learned token-level contextualized representations with BERT and converted the document into an efficient inverse index.More recently, dense retrieval approaches were proposed.They are capable of capturing semantic matches and try to overcome the (potential) lexical gap.Dense retrievers map queries and documents in a shared, dense vector space [18].This allowed the document representation to be pre-computed and indexed.A bi-encoder neural architecture based on pre-trained Transformers has shown strong performance for various open-domain question-answering tasks [19,31,35,43].This dense approach was recently extended by hybrid lexical-dense approaches which aims to combine the strengths of both approaches [17,57,42].Another parallel line of work proposed an unsupervised domain-adaption approach [35,43] for training dense retrievers by generating synthetic queries on a target domain.Lastly, ColBERT [32] (Contextualized late interaction over BERT) computes multiple contextualized embeddings on a token level for queries and documents and uses an maximum-similarity function for retrieving relevant documents.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "6a6b27d8-7551-5cb3-9bbd-e2dcba1dd8bc",
+        "score": 13.34059,
+        "chunk_id": "2404.10981::s023::retriever-and-generator::c000",
+        "document_id": "2404.10981",
+        "section_title": "Retriever and Generator",
+        "section_index": 23,
+        "chunk_index": 0,
+        "token_count": 978,
+        "overlap_prev_tokens": 0,
+        "text": "In RAG, the retriever and generator are central components, each playing a distinct role in the system's overall performance.Table 3 summarizes the retrievers and generators used across the studies discussed in this paper.The table reveals that while a wide range of advanced language models are employed as generators, many systems still rely on traditional retrievers like BM25, valued for their efficiency.This highlights the continued importance of optimizing retrieval methods while balancing computational demands.Interestingly, despite the availability of powerful models such as LLaMA2, GPT-3.5, and GPT-4, these are not widely adopted as generators.Instead, models like T5 remain prevalent, while more foundational retrieval approaches, such as those based on BERT, see limited use.The relative scarcity of IR-focused LLMs in retrievers suggests a promising avenue for future research and development in this domain.Impact of the Retriever.The results shown in Table 4 highlight the accuracy of GPT-3.5 across different corpora and retrievers on the Mirage benchmark [144].These findings underscore how retriever performance closely depends on the alignment between training data and the target corpus.For example, in the MEDRAG system, MedCPT-trained specifically on PubMed user logs-significantly improves retrieval performance when accessing the PubMed corpus.This illustrates the benefits of using domain-specific retrievers tailored to specialized datasets.In contrast, general-purpose retrievers like Contriever, which incorporate Wikipedia data during training, excel in retrieving information from Wikipedia, especially for tasks like MMLU-Med and MedQA-US.On the other hand, SPECTER, which focuses more on regularizing pairwise article distances than optimizing query-to-article relevance, underperforms on the MedCorp corpus.The study also explores combining multiple retrievers using Reciprocal Rank Fusion (RRF).However, results show that adding more retrievers does not always lead to better outcomes; for instance, excluding SPECTER in RRF-2 on Wikipedia yields better results than RRF-4, indicating that simply increasing the number of retrievers is not beneficial unless their strengths align with the retrieval task. Figure 5a illustrates how eRAG investigates the correlation between LLM performance and retrieval effectiveness on the NQ dataset using three retrievers with different characteristics: BM25 (lexical sparse), RetroMAE (dense) [143], and SPLADEv3 (learned sparse) [80].The initial retrievals are re-ranked using a DeBERTa-v3 [79] cross-encoder.The analysis demonstrates that as retrieval quality improves, LLM performance increases significantly across various models.Notably, reranking with SPLADEv3 and DeBERTa-v3 consistently achieves the best results across datasets and metrics.This underscores the critical role that high-quality retrieval plays in determining overall RAG system effectiveness, suggesting that IR-focused LLMs could be a valuable asset in enhancing generation performance. Impact of the Generator.The BERGEN study [114] compares the performance of LLMs with gold passages (Oracle) against closed-book settings without retrieval, as shown in Figure 5b.Surprisingly, the experiments do not reveal a straightforward relationship between model size and the performance gains from retrieval.For instance, smaller models like LLaMA2-7B benefit more Fig. 5. Retriever and generator experiment results sourced from eRAG [119] and BERGEN [114]. from retrieval than larger models like LLaMA2-70B.In fact, LLaMA2-7B with retrieval outperforms LLaMA2-70B in a closed-book setting, suggesting that retrieval augmentation can make smaller models more competitive.Similarly, results from the eRAG experiments in Figure 5c indicate that varying LLM sizes (e.g., T5-small vs. T5-base) does not significantly affect the correlation between eRAG and downstream performance.These findings highlight that retrieval quality has a more substantial impact on RAG performance than the choice of generator, reinforcing the notion that investing in better retrieval strategies often yields more benefits than relying solely on larger LLMs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2004.04906::s021::conclusion::c000",
+        "score": 0.68301654,
+        "document_id": "2004.04906",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2107.05720::s000::abstract::c000",
+        "score": 0.6827074,
+        "document_id": "2107.05720",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2004.04906::s013::sample-efficiency::c000",
+        "score": 0.6791069,
+        "document_id": "2004.04906",
+        "section_title": "Sample efficiency"
+      },
+      {
+        "chunk_id": "2107.05720::s007::conclusion::c000",
+        "score": 0.67715216,
+        "document_id": "2107.05720",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "2107.05720::s006::experimental-setting-and-results::c000",
+        "score": 0.67575455,
+        "document_id": "2107.05720",
+        "section_title": "EXPERIMENTAL SETTING AND RESULTS"
+      },
+      {
+        "chunk_id": "2112.09118::s009::baselines::c000",
+        "score": 0.67447877,
+        "document_id": "2112.09118",
+        "section_title": "Baselines"
+      },
+      {
+        "chunk_id": "2112.09118::s010::results::c001",
+        "score": 0.6695616,
+        "document_id": "2112.09118",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+        "score": 0.6661929,
+        "document_id": "2004.04906",
+        "section_title": "Experiments: Passage Retrieval"
+      },
+      {
+        "chunk_id": "2112.09118::s001::introduction::c000",
+        "score": 0.66574645,
+        "document_id": "2112.09118",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2210.10634::s005::evaluation::c000",
+        "score": 0.6594457,
+        "document_id": "2210.10634",
+        "section_title": "Evaluation"
+      },
+      {
+        "chunk_id": "2112.09118::s002::method::c000",
+        "score": 0.6571108,
+        "document_id": "2112.09118",
+        "section_title": "Method"
+      },
+      {
+        "chunk_id": "2112.09118::s008::datasets::c000",
+        "score": 0.65669644,
+        "document_id": "2112.09118",
+        "section_title": "Datasets"
+      },
+      {
+        "chunk_id": "2007.00808::s013::conclusion::c000",
+        "score": 0.65502095,
+        "document_id": "2007.00808",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "2303.07678::s006::main-results::c000",
+        "score": 0.64826477,
+        "document_id": "2303.07678",
+        "section_title": "Main Results"
+      },
+      {
+        "chunk_id": "2301.12652::s012::replug::c000",
+        "score": 0.6467557,
+        "document_id": "2301.12652",
+        "section_title": "REPLUG"
+      },
+      {
+        "chunk_id": "2112.09118::s000::abstract::c000",
+        "score": 0.64609313,
+        "document_id": "2112.09118",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2004.04906::s000::abstract::c000",
+        "score": 0.6452522,
+        "document_id": "2004.04906",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2004.04906::s020::results::c000",
+        "score": 0.64479744,
+        "document_id": "2004.04906",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2212.10496::s002::related-works::c000",
+        "score": 0.64124143,
+        "document_id": "2212.10496",
+        "section_title": "Related Works"
+      },
+      {
+        "chunk_id": "2107.05720::s001::introduction::c000",
+        "score": 0.6398895,
+        "document_id": "2107.05720",
+        "section_title": "INTRODUCTION"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2107.05720::s006::experimental-setting-and-results::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 20,
+      "precision": 0.05,
+      "recall": 0.25,
+      "f1": 0.08333333333333334,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [
+      "2107.05720::s006::experimental-setting-and-results::c000"
+    ],
+    "golden_missed": [
+      "1611.09268::s003::the-ms-marco-dataset::c000",
+      "1611.09268::s007::the-passage-ranking-dataset::c000",
+      "1611.09268::s008::the-challenges::c000"
+    ],
+    "recall": 0.25,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "37044843-551c-59ff-838e-de06af179700",
+      "score": 17.571053,
+      "chunk_id": "2004.04906::s000::abstract::c000",
+      "document_id": "2004.04906",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 241,
+      "overlap_prev_tokens": 0,
+      "text": "Open-domain question answering relies on efficient passage retrieval to select candidate contexts, where traditional sparse vector space models, such as TF-IDF or BM25, are the de facto method.In this work, we show that retrieval can be practically implemented using dense representations alone, where embeddings are learned from a small number of questions and passages by a simple dualencoder framework.When evaluated on a wide range of open-domain QA datasets, our dense retriever outperforms a strong Lucene-BM25 system greatly by 9%-19% absolute in terms of top-20 passage retrieval accuracy, and helps our end-to-end QA system establish new state-of-the-art on multiple open-domain QA benchmarks. 1 * Equal contribution 1 The code and trained models have been released at https://github.com/facebookresearch/DPR. 2 For instance, the exact match score on SQuAD v1.1 drops from above 80% to less than 40% (Yang et al., 2019a).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09375,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "ec8a1c1a-a5cb-5b8d-be2a-c0f3fa99f3d8",
+      "score": 14.265641,
+      "chunk_id": "2007.00808::s013::conclusion::c000",
+      "document_id": "2007.00808",
+      "section_title": "CONCLUSION",
+      "section_index": 13,
+      "chunk_index": 0,
+      "token_count": 786,
+      "overlap_prev_tokens": 0,
+      "text": "In this paper, we first provide theoretical analyses on the convergence of representation learning in dense retrieval.We show that under common conditions in text retrieval, the local negatives used in DR training are uninformative, yield low gradient norms, and contribute little to the learning convergence.We then propose ANCE to eliminate this bottleneck by constructing training negatives globally from the entire corpus.Our experiments demonstrate the advantage of ANCE in web search, OpenQA, and the production system of a commercial search engine.Our studies empirically validate our theory that ANCE negatives have much bigger gradient norms, reduce the stochastic gradient variance, and improve training convergence.(Bajaj et al., 2016).The document corpus was post-constructed by back-filling the body texts of the passage's URLs and their labels were inherited from its passages (Craswell et al., 2020).The testing sets are labeled by NIST accessors on the top 10 ranked results from past Track participants (Craswell et al., 2020). TREC DL official metrics include NDCG@10 on test and MRR@10 on MARCO Passage Dev.MARCO Document Dev is noisy and the recall on the DL Track testing is less meaningful due to low label coverage on DR results.There is a two-year gap between the construction of the passage training data and the back-filling of their full document content.Some original documents were no longer available.There is also a decent amount of content changes in those documents during the two-year gap, and many no longer contain the passages.This back-filling perhaps is the reason why many Track participants found the passage training data is more effective than the inherited document labels.Note that the TREC testing labels are not influenced as the annotators were provided the same document contents when judging. All the TREC DL runs are trained using these training data.Their inference results on the testing queries of the document and the passage retrieval tasks were evaluated by NIST assessors in the standard TREC-style pooling technique (Voorhees, 2000).The pooling depth is set to 10, that is, the top 10 ranked results from all participated runs are evaluated, and these evaluated labels are released as the official TREC DL benchmarks for passage and document retrieval tasks.More Details on Baselines: The most representative sparse retrieval baselines in TREC DL include the standard BM25 (\"bm25base\" or \"bm25base_p\"), Best TREC Sparse Retrieval (\"bm25tuned_rm3\" or \"bm25tuned_prf_p\") with tuned query expansion (Lavrenko & Croft, 2017), and Best DeepCT (\"dct_tp_bm25e2\", doc only), which uses BERT to estimate the term importance for BM25 (Dai & Callan, 2019a).These three runs represent the standard sparse retrieval, best classical sparse retrieval, and the recent progress of using BERT to improve sparse retrieval.We also include the standard cascade retrieval-and-reranking systems BERT Reranker (\"bm25exp_marcomb\" or \"p_exp_rm3_bert\"), which is the best run using standard BERT on top of query/doc expansion, from the groups with multiple top MARCO runs (Nogueira & Cho, 2019;Nogueira et al., 2019).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09126984126984126,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s021::conclusion::c000",
+      "score": 0.68301654,
+      "document_id": "2004.04906",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "2b9e8670-1f8b-55f4-8b68-35e69e8b2125",
+      "score": 15.6414385,
+      "chunk_id": "2104.08663::s009::experimental-setup::c000",
+      "document_id": "2104.08663",
+      "section_title": "Experimental Setup",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 1412,
+      "overlap_prev_tokens": 0,
+      "text": "We use BEIR to compare diverse, recent, state-of-the-art retrieval architectures with a focus on transformer-based neural approaches.We evaluate on publicly available pre-trained checkpoints, which we provide in Table 6.Due to the length limitations of transformer-based networks, we use only the first 512 word pieces within all documents in our experiments across all neural architectures. We group the models based on their architecture: (i) lexical, (ii) sparse, (iii) dense, (iv) late-interaction, and (v) re-ranking.Besides the included models, the BEIR benchmark is model agnostic and in future different model configurations can be easily incorporated within the benchmark. (i) Lexical Retrieval: (a) BM25 [55] is a commonly-used bag-of-words retrieval function based on token-matching between two high-dimensional sparse vectors with TF-IDF token weights.We use Anserini [36] with the default Lucene parameters (k=0.9 and b=0.4).We index the title (if available) and passage as separate fields for documents.In our leaderboard, we also tested Elasticsearch BM25 and Anserini + RM3 expansion, but found Anserini BM25 to perform the best. (ii) Sparse Retrieval: (a) DeepCT [11] uses a bert-base-uncased model trained on MS MARCO to learn the term weight frequencies (tf).It generates a pseudo-document with keywords multiplied with the learnt term-frequencies.We use the original setup of Dai and Callan [11] in combination with BM25 with default Anserini parameters which we empirically found to perform better over the tuned MS MARCO parameters.(b) SPARTA [79] computes similarity scores between the non-contextualized query embeddings from BERT with the contextualized document embeddings.These scores can be pre-computed for a given document, which results in a 30k dimensional sparse vector.As the original implementation is not publicly available, we re-implemented the approach.We fine-tune a DistilBERT [56] model on the MS MARCO dataset and use sparse-vectors with 2,000 non-zero entries.(c) DocT5query [47] is a popular document expansion technique using a T5 (base) [52] model trained on MS MARCO to generate synthetic queries and append them to the original document for lexical search.We replicate the setup of Nogueira and Lin [47] and generate 40 queries for each document and use BM25 with default Anserini parameters. (iii) Dense Retrieval: (a) DPR [31] is a two-tower bi-encoder trained with a single BM25 hard negative and in-batch negatives.We found the open-sourced Multi model to perform better over the single NQ model in our setting.The Multi-DPR model is a bert-base-uncased model trained on four QA datasets (including titles): NQ [34], TriviaQA [30], WebQuestions [4] and CuratedTREC [3].(b) ANCE [73] is a bi-encoder constructing hard negatives from an Approximate Nearest Neighbor (ANN) index of the corpus, which in parallel updates to select hard negative training instances during fine-tuning of the model.We use the publicly available RoBERTa [41] model trained on MS MARCO [45] for 600K steps for our experiments.(c) TAS-B [23] is a bi-encoder trained with Balanced Topic Aware Sampling using dual supervision from a cross-encoder and a ColBERT model.The model was trained with a combination of both a pairwise Margin-MSE [24] loss and an in-batch negative loss function.(d) GenQ: is an unsupervised domain-adaption approach for dense retrieval models by training on synthetically generated data.First, we fine-tune a T5 (base) [52] model on MS MARCO for 2 epochs.Then, for a target dataset we generate 5 queries for each document using a combination of top-k and nucleus-sampling (top-k: 25; top-p: 0.95).Due to resource constraints, we cap the maximum number of target documents in each dataset to 100K.For retrieval, we continue to fine-tune the TAS-B model using in-batch negatives on the synthetic queries and document pair data.Note, GenQ creates an independent model for each task. (iv) Late-Interaction: (a) ColBERT [32] encodes and represents the query and passage into a bag of multiple contextualized token embeddings.The late-interactions are aggregated with sum of the max-pooling query term and a dot-product across all passage terms.We use the ColBERT model as a dense-retriever (end-to-end retrieval as defined [32]): first top-k candidates are retrieved using ANN with faiss [29] (faiss depth = 100) and ColBERT re-ranks by computing the late aggregated interactions.We train a bert-base-uncased model, with maximum sequence length of 300 on the MS MARCO dataset for 300K steps. (v) Re-ranking model: (a) BM25 + CE [70] reranks the top-100 retrieved hits from a first-stage BM25 (Anserini) model.We evaluated 14 different cross-attentional re-ranking models that are publicly available on the HuggingFace model hub and found that a 6-layer, 384-h MiniLM [70] cross-encoder model offers the best performance on MS MARCO.The model was trained on MS MARCO using a knowledge distillation setup with an ensemble of three teacher models: BERT-base, BERT-large, and ALBERT-large models following the setup in Hofstätter et al. [24].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s000::abstract::c000",
+      "score": 0.6827074,
+      "document_id": "2107.05720",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s013::sample-efficiency::c000",
+      "score": 0.6791069,
+      "document_id": "2004.04906",
+      "section_title": "Sample efficiency",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "5c3d0f07-3923-51fa-8d4a-9cfac50e6069",
+      "score": 13.914807,
+      "chunk_id": "2104.08663::s003::neural-retrieval::c000",
+      "document_id": "2104.08663",
+      "section_title": "Neural Retrieval",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 536,
+      "overlap_prev_tokens": 0,
+      "text": "Information retrieval is the process of searching and returning relevant documents for a query from a collection.In our paper, we focus on text retrieval and use document as a cover term for text of any length in the given collection and query for the user input, which can be of any length as well.Traditionally, lexical approaches like TF-IDF and BM25 [55] have dominated textual information retrieval.Recently, there is a strong interest in using neural networks to improve or replace these lexical approaches.In this section, we highlight a few neural-based approaches and we refer the reader to Lin et al. [37] for a recent survey in neural retrieval. Retriever-based Lexical approaches suffer from the lexical gap [5].To overcome this, earlier techniques proposed to improve lexical retrieval systems with neural networks.Sparse methods such as docT5query [48] identified document expansion terms using a sequence-to-sequence model that generated possible queries for which the given document would be relevant.DeepCT [11] on the other hand used a BERT [13] model to learn relevant term weights in a document and generated a pseudo-document representation.Both methods still rely on BM25 for the remaining parts.Similarly, SPARTA [79] learned token-level contextualized representations with BERT and converted the document into an efficient inverse index.More recently, dense retrieval approaches were proposed.They are capable of capturing semantic matches and try to overcome the (potential) lexical gap.Dense retrievers map queries and documents in a shared, dense vector space [18].This allowed the document representation to be pre-computed and indexed.A bi-encoder neural architecture based on pre-trained Transformers has shown strong performance for various open-domain question-answering tasks [19,31,35,43].This dense approach was recently extended by hybrid lexical-dense approaches which aims to combine the strengths of both approaches [17,57,42].Another parallel line of work proposed an unsupervised domain-adaption approach [35,43] for training dense retrievers by generating synthetic queries on a target domain.Lastly, ColBERT [32] (Contextualized late interaction over BERT) computes multiple contextualized embeddings on a token level for queries and documents and uses an maximum-similarity function for retrieving relevant documents.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s007::conclusion::c000",
+      "score": 0.67715216,
+      "document_id": "2107.05720",
+      "section_title": "CONCLUSION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "id": "6a6b27d8-7551-5cb3-9bbd-e2dcba1dd8bc",
+      "score": 13.34059,
+      "chunk_id": "2404.10981::s023::retriever-and-generator::c000",
+      "document_id": "2404.10981",
+      "section_title": "Retriever and Generator",
+      "section_index": 23,
+      "chunk_index": 0,
+      "token_count": 978,
+      "overlap_prev_tokens": 0,
+      "text": "In RAG, the retriever and generator are central components, each playing a distinct role in the system's overall performance.Table 3 summarizes the retrievers and generators used across the studies discussed in this paper.The table reveals that while a wide range of advanced language models are employed as generators, many systems still rely on traditional retrievers like BM25, valued for their efficiency.This highlights the continued importance of optimizing retrieval methods while balancing computational demands.Interestingly, despite the availability of powerful models such as LLaMA2, GPT-3.5, and GPT-4, these are not widely adopted as generators.Instead, models like T5 remain prevalent, while more foundational retrieval approaches, such as those based on BERT, see limited use.The relative scarcity of IR-focused LLMs in retrievers suggests a promising avenue for future research and development in this domain.Impact of the Retriever.The results shown in Table 4 highlight the accuracy of GPT-3.5 across different corpora and retrievers on the Mirage benchmark [144].These findings underscore how retriever performance closely depends on the alignment between training data and the target corpus.For example, in the MEDRAG system, MedCPT-trained specifically on PubMed user logs-significantly improves retrieval performance when accessing the PubMed corpus.This illustrates the benefits of using domain-specific retrievers tailored to specialized datasets.In contrast, general-purpose retrievers like Contriever, which incorporate Wikipedia data during training, excel in retrieving information from Wikipedia, especially for tasks like MMLU-Med and MedQA-US.On the other hand, SPECTER, which focuses more on regularizing pairwise article distances than optimizing query-to-article relevance, underperforms on the MedCorp corpus.The study also explores combining multiple retrievers using Reciprocal Rank Fusion (RRF).However, results show that adding more retrievers does not always lead to better outcomes; for instance, excluding SPECTER in RRF-2 on Wikipedia yields better results than RRF-4, indicating that simply increasing the number of retrievers is not beneficial unless their strengths align with the retrieval task. Figure 5a illustrates how eRAG investigates the correlation between LLM performance and retrieval effectiveness on the NQ dataset using three retrievers with different characteristics: BM25 (lexical sparse), RetroMAE (dense) [143], and SPLADEv3 (learned sparse) [80].The initial retrievals are re-ranked using a DeBERTa-v3 [79] cross-encoder.The analysis demonstrates that as retrieval quality improves, LLM performance increases significantly across various models.Notably, reranking with SPLADEv3 and DeBERTa-v3 consistently achieves the best results across datasets and metrics.This underscores the critical role that high-quality retrieval plays in determining overall RAG system effectiveness, suggesting that IR-focused LLMs could be a valuable asset in enhancing generation performance. Impact of the Generator.The BERGEN study [114] compares the performance of LLMs with gold passages (Oracle) against closed-book settings without retrieval, as shown in Figure 5b.Surprisingly, the experiments do not reveal a straightforward relationship between model size and the performance gains from retrieval.For instance, smaller models like LLaMA2-7B benefit more Fig. 5. Retriever and generator experiment results sourced from eRAG [119] and BERGEN [114]. from retrieval than larger models like LLaMA2-70B.In fact, LLaMA2-7B with retrieval outperforms LLaMA2-70B in a closed-book setting, suggesting that retrieval augmentation can make smaller models more competitive.Similarly, results from the eRAG experiments in Figure 5c indicate that varying LLM sizes (e.g., T5-small vs. T5-base) does not significantly affect the correlation between eRAG and downstream performance.These findings highlight that retrieval quality has a more substantial impact on RAG performance than the choice of generator, reinforcing the notion that investing in better retrieval strategies often yields more benefits than relying solely on larger LLMs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s006::experimental-setting-and-results::c000",
+      "score": 0.67575455,
+      "document_id": "2107.05720",
+      "section_title": "EXPERIMENTAL SETTING AND RESULTS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2112.09118::s009::baselines::c000",
+      "score": 0.67447877,
+      "document_id": "2112.09118",
+      "section_title": "Baselines",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s010::results::c001",
+      "score": 0.6695616,
+      "document_id": "2112.09118",
+      "section_title": "Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+      "score": 0.6661929,
+      "document_id": "2004.04906",
+      "section_title": "Experiments: Passage Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s001::introduction::c000",
+      "score": 0.66574645,
+      "document_id": "2112.09118",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.10634::s005::evaluation::c000",
+      "score": 0.6594457,
+      "document_id": "2210.10634",
+      "section_title": "Evaluation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s002::method::c000",
+      "score": 0.6571108,
+      "document_id": "2112.09118",
+      "section_title": "Method",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s008::datasets::c000",
+      "score": 0.65669644,
+      "document_id": "2112.09118",
+      "section_title": "Datasets",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s006::main-results::c000",
+      "score": 0.64826477,
+      "document_id": "2303.07678",
+      "section_title": "Main Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s012::replug::c000",
+      "score": 0.6467557,
+      "document_id": "2301.12652",
+      "section_title": "REPLUG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s000::abstract::c000",
+      "score": 0.64609313,
+      "document_id": "2112.09118",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s020::results::c000",
+      "score": 0.64479744,
+      "document_id": "2004.04906",
+      "section_title": "Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10496::s002::related-works::c000",
+      "score": 0.64124143,
+      "document_id": "2212.10496",
+      "section_title": "Related Works",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s001::introduction::c000",
+      "score": 0.6398895,
+      "document_id": "2107.05720",
+      "section_title": "INTRODUCTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2107.05720::s006::experimental-setting-and-results::c000"
+    ],
+    "relevant_count": 1,
+    "retrieved_count": 23,
+    "precision": 0.043478260869565216,
+    "recall": 0.25,
+    "f1": 0.07407407407407408,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.1,
+    "dcg": 0.2890648263178879
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.043478260869565216,
+    "chunk_recall_at_30": 0.25,
+    "mrr_at_30": 0.1,
+    "dcg_at_30": 0.2890648263178879,
+    "chunk_f1_at_30": 0.07407407407407408
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "94f2f2c2d8a527fc2f6f0f7e863955c0029d8814b375d08c503669f0efe78959",
+  "checkpoint_status": "complete"
+}

@@ -1,0 +1,610 @@
+{
+  "query_identifier": "single_136",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_136 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "What computation combines query-key similarity with value vectors, and how does the parallel multi-head version differ?",
+  "gold_chunk_ids": [
+    "1706.03762::s005::attention::c000",
+    "1706.03762::s006::scaled-dot-product-attention::c000",
+    "1706.03762::s007::multi-head-attention::c000"
+  ],
+  "golden_chunk_count": 3,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "144802da-265d-5efc-bf29-e94dce3f404f",
+        "score": 26.178053,
+        "chunk_id": "1706.03762::s005::attention::c000",
+        "document_id": "1706.03762",
+        "section_title": "Attention",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 84,
+        "overlap_prev_tokens": 0,
+        "text": "An attention function can be described as mapping a query and a set of key-value pairs to an output, where the query, keys, values, and output are all vectors.The output is computed as a weighted sum Scaled Dot-Product Attention Multi-Head Attention of the values, where the weight assigned to each value is computed by a compatibility function of the query with the corresponding key.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "f4bab974-333c-5804-954b-0e44fd8d367a",
+        "score": 21.622631,
+        "chunk_id": "2309.06180::s009::pagedattention::c000",
+        "document_id": "2309.06180",
+        "section_title": "PagedAttention",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 578,
+        "overlap_prev_tokens": 0,
+        "text": "To address the memory challenges in §3, we introduce Page-dAttention, an attention algorithm inspired by the classic idea of paging [25] in operating systems.Unlike the traditional attention algorithms, PagedAttention allows storing continuous keys and values in non-contiguous memory space.Specifically, PagedAttention partitions the KV cache of each sequence into KV blocks.Each block contains the key and value vectors for a fixed number of tokens, 1 which we denote as KV 1 In Transformer, each token has a set of key and value vectors across layers and attention heads within a layer.All the key and value vectors can be managed together within a single KV block, or the key and value vectors at different heads and layers can each have a separate block and be managed in separate block tables.The two designs have no performance difference and we choose the second one for easy implementation. 𝐴 𝑖 𝑗 = exp(𝑞 ⊤ 𝑖 𝐾 𝑗 / √ 𝑑) ⌈𝑖/𝐵 ⌉ 𝑡 =1 exp(𝑞 ⊤ 𝑖 𝐾 𝑡 1/ √ 𝑑) , 𝑜 𝑖 = ⌈𝑖/𝐵 ⌉ ∑︁ 𝑗=1 𝑉 𝑗 𝐴 ⊤ 𝑖 𝑗 ,(4) where = ( ,( -1)+1 , . . ., , ) is the row vector of attention score on -th KV block. During the attention computation, the PagedAttention kernel identifies and fetches different KV blocks separately.We show an example of PagedAttention in Fig. 5: The key and value vectors are spread across three blocks, and the three blocks are not contiguous on the physical memory.At each time, the kernel multiplies the query vector of the query token (\"forth\") and the key vectors in a block (e.g., key vectors of \"Four score and seven\" for block 0) to compute the attention score , and later multiplies with the value vectors in a block to derive the final attention output . In summary, the PagedAttention algorithm allows the KV blocks to be stored in non-contiguous physical memory, which enables more flexible paged memory management in vLLM.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "852e1c0d-03cf-59b7-bfc6-8d782e587b75",
+        "score": 21.396786,
+        "chunk_id": "2309.06180::s003::transformer-based-large-language-models::c000",
+        "document_id": "2309.06180",
+        "section_title": "Transformer-Based Large Language Models",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 626,
+        "overlap_prev_tokens": 0,
+        "text": "The task of language modeling is to model the probability of a list of tokens ( 1 , . . ., ).Since language has a natural sequential ordering, it is common to factorize the joint probability over the whole sequence as the product of conditional probabilities (a.k.a.autoregressive decomposition [3]): 𝑃 (𝑥) = 𝑃 (𝑥 1 ) • 𝑃 (𝑥 2 | 𝑥 1 ) • • • 𝑃 (𝑥 𝑛 | 𝑥 1 , . . . , 𝑥 𝑛-1 ).(1) Transformers [53] have become the de facto standard architecture for modeling the probability above at a large scale.The most important component of a Transformer-based language model is its self-attention layers.For an input hidden state sequence ( 1 , . . ., ) ∈ R × , a self-attention layer first applies linear transformations on each position to get the query, key, and value vectors: 𝑞 𝑖 = 𝑊 𝑞 𝑥 𝑖 , 𝑘 𝑖 = 𝑊 𝑘 𝑥 𝑖 , 𝑣 𝑖 = 𝑊 𝑣 𝑥 𝑖 .(2) Then, the self-attention layer computes the attention score by multiplying the query vector at one position with all the key vectors before it and compute the output as the weighted average over the value vectors: 𝑎 𝑖 𝑗 = exp(𝑞 ⊤ 𝑖 𝑘 𝑗 / √ 𝑑) 𝑖 𝑡 =1 exp(𝑞 ⊤ 𝑖 𝑘 𝑡 / √ 𝑑) , 𝑜 𝑖 = 𝑖 ∑︁ 𝑗=1 𝑎 𝑖 𝑗 𝑣 𝑗 .(3) Besides the computation in Eq. 4, all other components in the Transformer model, including the embedding layer, feed-forward layer, layer normalization [2], residual connection [22], output logit computation, and the query, key, and value transformation in Eq. 2, are all applied independently position-wise in a form of = ( ).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "aacb2768-1991-56c0-8391-6017d9a224a7",
+        "score": 20.92448,
+        "chunk_id": "2309.06180::s004::llm-service-autoregressive-generation::c000",
+        "document_id": "2309.06180",
+        "section_title": "LLM Service & Autoregressive Generation",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 566,
+        "overlap_prev_tokens": 0,
+        "text": "Once trained, LLMs are often deployed as a conditional generation service (e.g., completion API [34] or chatbot [19,35]).A request to an LLM service provides a list of input prompt tokens ( 1 , . . ., ), and the LLM service generates a list of output tokens ( +1 , . . ., + ) according to Eq. 1.We refer to the concatenation of the prompt and output lists as sequence. Due to the decomposition in Eq. 1, the LLM can only sample and generate new tokens one by one, and the generation process of each new token depends on all the previous tokens in that sequence, specifically their key and value vectors.In this sequential generation process, the key and value vectors of existing tokens are often cached for generating future tokens, known as KV cache.Note that the KV cache of one token depends on all its previous tokens.This means that the KV cache of the same token appearing at different positions in a sequence will be different. Given a request prompt, the generation computation in the LLM service can be decomposed into two phases: The prompt phase takes the whole user prompt ( 1 , . . ., ) as input and computes the probability of the first new token ( +1 | 1 , . . ., ).During this process, also generates the key vectors 1 , . . ., and value vectors 1 , . . ., .Since prompt tokens 1 , . . ., are all known, the computation of the prompt phase can be parallelized using matrixmatrix multiplication operations.Therefore, this phase can efficiently use the parallelism inherent in GPUs. The autoregressive generation phase generates the remaining new tokens sequentially.At iteration , the model takes one token + as input and computes the probability ( + +1 | 1 , . . ., + ) with the key vectors 1 , . . ., + and value vectors 1 , . . ., + .Note that the key and value vectors at positions 1 to + -1 are cached at previous iterations, only the new key and value vector + and + are computed at this iteration.This phase completes either when the sequence reaches a maximum length (specified by users or limited by LLMs) or when an end-of-sequence (<eos>) token is emitted.The computation at different iterations cannot be parallelized due to the data dependency and often uses matrix-vector multiplication, which is less efficient.As a result, this phase severely underutilizes GPU computation and becomes memory-bound, being responsible for most portion of the latency of a single request.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "125ab50d-fc4d-515d-ae82-bb0a40679dea",
+        "score": 18.97153,
+        "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+        "document_id": "2306.07174",
+        "section_title": "Memory Retrieval and Fusion",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 720,
+        "overlap_prev_tokens": 0,
+        "text": "The long-term memory capability of LONGMEM is achieved via a memory-augmentation module for retrieval and fusion. Token-to-Chunk Memory Retrieval.Instead of performing token-to-token retrieval, we focus on token-to-chunk retrieval for acceleration and integrity.A text-chunk refers to an n-gram structure of chunk-size csz number of contiguous tokens.The memory bank stores cached key-value pairs at the level of token chunks.We divide the memory bank into M/csz attention key-value paired chunks and use the mean-pooled vector on the chunk-size dimension to get the key vector for retrieval.Then we retrieve the top-(K/csz) attention key-value chunks w.r.t the dot product between the attention query of the current input token and the mean-pooled attention key of a candidate chunk.Finally, we squeeze the chunk-size dimension for retrieved key-value paired chunks and flatten them into K key-value pairs at token-level { K j , V j } K j=1 .Adopting token-to-chunk retrieval reduces the size of the retrieval index and accelerates the process.Meanwhile, the retrieval accuracy can be further improved, which is also observed in [LGW + 23] and [BMH + 21].The hyperparameter chunk-size csz controls the granularity of retrieved contexts, which can be empirically adjusted based on downstream tasks.For instance, in-context learning requires more fine-grained label tokens from demonstration examples cached in memory, where a smaller csz is helpful. Memory Fusion.The memory fusion is performed within a special memory-augmented layer.As the conventional Transformer decoder layer uses the multi-head self-attention [VSP + 17], we follow [WRHS22] to extend it to a joint-attention mechanism and propose a long-term memory fusion process to enable each token to attend on both local contexts and retrieved memory contexts.With the head-wise hidden state output from previous layer H l-1 ∈ R |x|×d and the corresponding retrieved attention key-value pairs are { K i , V i } |x| i=1 ∈ R |x|×K×d , the output hidden state for the l-th memory-augmented layer H l is computed as: A = softmax( QK T √ d )V, M = Concat{softmax( Q i K T i √ d ) V i } |x| i=1 ,(2) H l = sigmoid(g) • A + (1 -sigmoid(g)) • M,(3) where Q, K, V, A, M ∈ R |x|×d , K is the number of retrieved attention key-value pairs in cached memory for each token, and g is a trainable head-wise gating vector.The hidden state output from previous layer H (l-1) is linearly projected into attention queries, keys, and values Q, K, V separately via three matrices W Q , W K , W V ∈ R d×d . It is worth noting that the retrieved attention key-value pairs in cached memory are distinct to each token.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "1706.03762::s007::multi-head-attention::c000",
+        "score": 0.746374,
+        "document_id": "1706.03762",
+        "section_title": "Multi-Head Attention"
+      },
+      {
+        "chunk_id": "1706.03762::s005::attention::c000",
+        "score": 0.6775255,
+        "document_id": "1706.03762",
+        "section_title": "Attention"
+      },
+      {
+        "chunk_id": "1706.03762::s006::scaled-dot-product-attention::c000",
+        "score": 0.60855365,
+        "document_id": "1706.03762",
+        "section_title": "Scaled Dot-Product Attention"
+      },
+      {
+        "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+        "score": 0.56392944,
+        "document_id": "1706.03762",
+        "section_title": "Applications of Attention in our Model"
+      },
+      {
+        "chunk_id": "2205.14135::s008::9::c000",
+        "score": 0.5556586,
+        "document_id": "2205.14135",
+        "section_title": "9:"
+      },
+      {
+        "chunk_id": "2205.14135::s002::standard-attention-implementation::c000",
+        "score": 0.54908586,
+        "document_id": "2205.14135",
+        "section_title": "Standard Attention Implementation"
+      },
+      {
+        "chunk_id": "2205.14135::s024::b-3-flashattention-forward-pass::c000",
+        "score": 0.5454213,
+        "document_id": "2205.14135",
+        "section_title": "B.3 FlashAttention: Forward Pass"
+      },
+      {
+        "chunk_id": "2205.14135::s022::b-1-memory-efficient-forward-pass::c000",
+        "score": 0.5454208,
+        "document_id": "2205.14135",
+        "section_title": "B.1 Memory-efficient forward pass"
+      },
+      {
+        "chunk_id": "2205.14135::s026::10::c000",
+        "score": 0.54296577,
+        "document_id": "2205.14135",
+        "section_title": "10:"
+      },
+      {
+        "chunk_id": "2205.14135::s034::10::c000",
+        "score": 0.5428957,
+        "document_id": "2205.14135",
+        "section_title": "10:"
+      },
+      {
+        "chunk_id": "1706.03762::s002::background::c000",
+        "score": 0.5350083,
+        "document_id": "1706.03762",
+        "section_title": "Background"
+      },
+      {
+        "chunk_id": "1706.03762::s012::why-self-attention::c000",
+        "score": 0.5350018,
+        "document_id": "1706.03762",
+        "section_title": "Why Self-Attention"
+      },
+      {
+        "chunk_id": "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+        "score": 0.53406113,
+        "document_id": "2205.14135",
+        "section_title": "An Efficient Attention Algorithm With Tiling and Recomputation"
+      },
+      {
+        "chunk_id": "2112.04426::s026::b-1-3-chunked-cross-attention-implementation::c000",
+        "score": 0.5303469,
+        "document_id": "2112.04426",
+        "section_title": "B.1.3. Chunked cross-attention implementation"
+      },
+      {
+        "chunk_id": "2205.14135::s005::section::c000",
+        "score": 0.5264344,
+        "document_id": "2205.14135",
+        "section_title": "𝑓 (𝑥) ℓ(𝑥)"
+      },
+      {
+        "chunk_id": "2205.14135::s025::algorithm-2-flashattention-forward-pass::c000",
+        "score": 0.52417815,
+        "document_id": "2205.14135",
+        "section_title": "Algorithm 2 FlashAttention Forward Pass"
+      },
+      {
+        "chunk_id": "2205.14135::s033::c-proofs::c000",
+        "score": 0.523839,
+        "document_id": "2205.14135",
+        "section_title": "C Proofs"
+      },
+      {
+        "chunk_id": "2205.14135::s023::b-2-memory-efficient-backward-pass::c000",
+        "score": 0.51577175,
+        "document_id": "2205.14135",
+        "section_title": "B.2 Memory-efficient backward pass"
+      },
+      {
+        "chunk_id": "1706.03762::s020::model-variations::c000",
+        "score": 0.5141405,
+        "document_id": "1706.03762",
+        "section_title": "Model Variations"
+      },
+      {
+        "chunk_id": "1706.03762::s010::embeddings-and-softmax::c000",
+        "score": 0.51220244,
+        "document_id": "1706.03762",
+        "section_title": "Embeddings and Softmax"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "1706.03762::s005::attention::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.3333333333333333,
+      "f1": 0.25,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1706.03762::s005::attention::c000",
+        "1706.03762::s006::scaled-dot-product-attention::c000",
+        "1706.03762::s007::multi-head-attention::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 1.0,
+      "f1": 0.2608695652173913,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 24,
+    "golden_found": [
+      "1706.03762::s005::attention::c000",
+      "1706.03762::s006::scaled-dot-product-attention::c000",
+      "1706.03762::s007::multi-head-attention::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "144802da-265d-5efc-bf29-e94dce3f404f",
+      "score": 26.178053,
+      "chunk_id": "1706.03762::s005::attention::c000",
+      "document_id": "1706.03762",
+      "section_title": "Attention",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 84,
+      "overlap_prev_tokens": 0,
+      "text": "An attention function can be described as mapping a query and a set of key-value pairs to an output, where the query, keys, values, and output are all vectors.The output is computed as a weighted sum Scaled Dot-Product Attention Multi-Head Attention of the values, where the weight assigned to each value is computed by a compatibility function of the query with the corresponding key.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1706.03762::s007::multi-head-attention::c000",
+      "score": 0.746374,
+      "document_id": "1706.03762",
+      "section_title": "Multi-Head Attention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "f4bab974-333c-5804-954b-0e44fd8d367a",
+      "score": 21.622631,
+      "chunk_id": "2309.06180::s009::pagedattention::c000",
+      "document_id": "2309.06180",
+      "section_title": "PagedAttention",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 578,
+      "overlap_prev_tokens": 0,
+      "text": "To address the memory challenges in §3, we introduce Page-dAttention, an attention algorithm inspired by the classic idea of paging [25] in operating systems.Unlike the traditional attention algorithms, PagedAttention allows storing continuous keys and values in non-contiguous memory space.Specifically, PagedAttention partitions the KV cache of each sequence into KV blocks.Each block contains the key and value vectors for a fixed number of tokens, 1 which we denote as KV 1 In Transformer, each token has a set of key and value vectors across layers and attention heads within a layer.All the key and value vectors can be managed together within a single KV block, or the key and value vectors at different heads and layers can each have a separate block and be managed in separate block tables.The two designs have no performance difference and we choose the second one for easy implementation. 𝐴 𝑖 𝑗 = exp(𝑞 ⊤ 𝑖 𝐾 𝑗 / √ 𝑑) ⌈𝑖/𝐵 ⌉ 𝑡 =1 exp(𝑞 ⊤ 𝑖 𝐾 𝑡 1/ √ 𝑑) , 𝑜 𝑖 = ⌈𝑖/𝐵 ⌉ ∑︁ 𝑗=1 𝑉 𝑗 𝐴 ⊤ 𝑖 𝑗 ,(4) where = ( ,( -1)+1 , . . ., , ) is the row vector of attention score on -th KV block. During the attention computation, the PagedAttention kernel identifies and fetches different KV blocks separately.We show an example of PagedAttention in Fig. 5: The key and value vectors are spread across three blocks, and the three blocks are not contiguous on the physical memory.At each time, the kernel multiplies the query vector of the query token (\"forth\") and the key vectors in a block (e.g., key vectors of \"Four score and seven\" for block 0) to compute the attention score , and later multiplies with the value vectors in a block to derive the final attention output . In summary, the PagedAttention algorithm allows the KV blocks to be stored in non-contiguous physical memory, which enables more flexible paged memory management in vLLM.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "852e1c0d-03cf-59b7-bfc6-8d782e587b75",
+      "score": 21.396786,
+      "chunk_id": "2309.06180::s003::transformer-based-large-language-models::c000",
+      "document_id": "2309.06180",
+      "section_title": "Transformer-Based Large Language Models",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 626,
+      "overlap_prev_tokens": 0,
+      "text": "The task of language modeling is to model the probability of a list of tokens ( 1 , . . ., ).Since language has a natural sequential ordering, it is common to factorize the joint probability over the whole sequence as the product of conditional probabilities (a.k.a.autoregressive decomposition [3]): 𝑃 (𝑥) = 𝑃 (𝑥 1 ) • 𝑃 (𝑥 2 | 𝑥 1 ) • • • 𝑃 (𝑥 𝑛 | 𝑥 1 , . . . , 𝑥 𝑛-1 ).(1) Transformers [53] have become the de facto standard architecture for modeling the probability above at a large scale.The most important component of a Transformer-based language model is its self-attention layers.For an input hidden state sequence ( 1 , . . ., ) ∈ R × , a self-attention layer first applies linear transformations on each position to get the query, key, and value vectors: 𝑞 𝑖 = 𝑊 𝑞 𝑥 𝑖 , 𝑘 𝑖 = 𝑊 𝑘 𝑥 𝑖 , 𝑣 𝑖 = 𝑊 𝑣 𝑥 𝑖 .(2) Then, the self-attention layer computes the attention score by multiplying the query vector at one position with all the key vectors before it and compute the output as the weighted average over the value vectors: 𝑎 𝑖 𝑗 = exp(𝑞 ⊤ 𝑖 𝑘 𝑗 / √ 𝑑) 𝑖 𝑡 =1 exp(𝑞 ⊤ 𝑖 𝑘 𝑡 / √ 𝑑) , 𝑜 𝑖 = 𝑖 ∑︁ 𝑗=1 𝑎 𝑖 𝑗 𝑣 𝑗 .(3) Besides the computation in Eq. 4, all other components in the Transformer model, including the embedding layer, feed-forward layer, layer normalization [2], residual connection [22], output logit computation, and the query, key, and value transformation in Eq. 2, are all applied independently position-wise in a form of = ( ).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s006::scaled-dot-product-attention::c000",
+      "score": 0.60855365,
+      "document_id": "1706.03762",
+      "section_title": "Scaled Dot-Product Attention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": true
+    },
+    {
+      "id": "aacb2768-1991-56c0-8391-6017d9a224a7",
+      "score": 20.92448,
+      "chunk_id": "2309.06180::s004::llm-service-autoregressive-generation::c000",
+      "document_id": "2309.06180",
+      "section_title": "LLM Service & Autoregressive Generation",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 566,
+      "overlap_prev_tokens": 0,
+      "text": "Once trained, LLMs are often deployed as a conditional generation service (e.g., completion API [34] or chatbot [19,35]).A request to an LLM service provides a list of input prompt tokens ( 1 , . . ., ), and the LLM service generates a list of output tokens ( +1 , . . ., + ) according to Eq. 1.We refer to the concatenation of the prompt and output lists as sequence. Due to the decomposition in Eq. 1, the LLM can only sample and generate new tokens one by one, and the generation process of each new token depends on all the previous tokens in that sequence, specifically their key and value vectors.In this sequential generation process, the key and value vectors of existing tokens are often cached for generating future tokens, known as KV cache.Note that the KV cache of one token depends on all its previous tokens.This means that the KV cache of the same token appearing at different positions in a sequence will be different. Given a request prompt, the generation computation in the LLM service can be decomposed into two phases: The prompt phase takes the whole user prompt ( 1 , . . ., ) as input and computes the probability of the first new token ( +1 | 1 , . . ., ).During this process, also generates the key vectors 1 , . . ., and value vectors 1 , . . ., .Since prompt tokens 1 , . . ., are all known, the computation of the prompt phase can be parallelized using matrixmatrix multiplication operations.Therefore, this phase can efficiently use the parallelism inherent in GPUs. The autoregressive generation phase generates the remaining new tokens sequentially.At iteration , the model takes one token + as input and computes the probability ( + +1 | 1 , . . ., + ) with the key vectors 1 , . . ., + and value vectors 1 , . . ., + .Note that the key and value vectors at positions 1 to + -1 are cached at previous iterations, only the new key and value vector + and + are computed at this iteration.This phase completes either when the sequence reaches a maximum length (specified by users or limited by LLMs) or when an end-of-sequence (<eos>) token is emitted.The computation at different iterations cannot be parallelized due to the data dependency and often uses matrix-vector multiplication, which is less efficient.As a result, this phase severely underutilizes GPU computation and becomes memory-bound, being responsible for most portion of the latency of a single request.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+      "score": 0.56392944,
+      "document_id": "1706.03762",
+      "section_title": "Applications of Attention in our Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "id": "125ab50d-fc4d-515d-ae82-bb0a40679dea",
+      "score": 18.97153,
+      "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+      "document_id": "2306.07174",
+      "section_title": "Memory Retrieval and Fusion",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 720,
+      "overlap_prev_tokens": 0,
+      "text": "The long-term memory capability of LONGMEM is achieved via a memory-augmentation module for retrieval and fusion. Token-to-Chunk Memory Retrieval.Instead of performing token-to-token retrieval, we focus on token-to-chunk retrieval for acceleration and integrity.A text-chunk refers to an n-gram structure of chunk-size csz number of contiguous tokens.The memory bank stores cached key-value pairs at the level of token chunks.We divide the memory bank into M/csz attention key-value paired chunks and use the mean-pooled vector on the chunk-size dimension to get the key vector for retrieval.Then we retrieve the top-(K/csz) attention key-value chunks w.r.t the dot product between the attention query of the current input token and the mean-pooled attention key of a candidate chunk.Finally, we squeeze the chunk-size dimension for retrieved key-value paired chunks and flatten them into K key-value pairs at token-level { K j , V j } K j=1 .Adopting token-to-chunk retrieval reduces the size of the retrieval index and accelerates the process.Meanwhile, the retrieval accuracy can be further improved, which is also observed in [LGW + 23] and [BMH + 21].The hyperparameter chunk-size csz controls the granularity of retrieved contexts, which can be empirically adjusted based on downstream tasks.For instance, in-context learning requires more fine-grained label tokens from demonstration examples cached in memory, where a smaller csz is helpful. Memory Fusion.The memory fusion is performed within a special memory-augmented layer.As the conventional Transformer decoder layer uses the multi-head self-attention [VSP + 17], we follow [WRHS22] to extend it to a joint-attention mechanism and propose a long-term memory fusion process to enable each token to attend on both local contexts and retrieved memory contexts.With the head-wise hidden state output from previous layer H l-1 ∈ R |x|×d and the corresponding retrieved attention key-value pairs are { K i , V i } |x| i=1 ∈ R |x|×K×d , the output hidden state for the l-th memory-augmented layer H l is computed as: A = softmax( QK T √ d )V, M = Concat{softmax( Q i K T i √ d ) V i } |x| i=1 ,(2) H l = sigmoid(g) • A + (1 -sigmoid(g)) • M,(3) where Q, K, V, A, M ∈ R |x|×d , K is the number of retrieved attention key-value pairs in cached memory for each token, and g is a trainable head-wise gating vector.The hidden state output from previous layer H (l-1) is linearly projected into attention queries, keys, and values Q, K, V separately via three matrices W Q , W K , W V ∈ R d×d . It is worth noting that the retrieved attention key-value pairs in cached memory are distinct to each token.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s008::9::c000",
+      "score": 0.5556586,
+      "document_id": "2205.14135",
+      "section_title": "9:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s002::standard-attention-implementation::c000",
+      "score": 0.54908586,
+      "document_id": "2205.14135",
+      "section_title": "Standard Attention Implementation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s024::b-3-flashattention-forward-pass::c000",
+      "score": 0.5454213,
+      "document_id": "2205.14135",
+      "section_title": "B.3 FlashAttention: Forward Pass",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s022::b-1-memory-efficient-forward-pass::c000",
+      "score": 0.5454208,
+      "document_id": "2205.14135",
+      "section_title": "B.1 Memory-efficient forward pass",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s026::10::c000",
+      "score": 0.54296577,
+      "document_id": "2205.14135",
+      "section_title": "10:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s034::10::c000",
+      "score": 0.5428957,
+      "document_id": "2205.14135",
+      "section_title": "10:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s002::background::c000",
+      "score": 0.5350083,
+      "document_id": "1706.03762",
+      "section_title": "Background",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s012::why-self-attention::c000",
+      "score": 0.5350018,
+      "document_id": "1706.03762",
+      "section_title": "Why Self-Attention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+      "score": 0.53406113,
+      "document_id": "2205.14135",
+      "section_title": "An Efficient Attention Algorithm With Tiling and Recomputation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s026::b-1-3-chunked-cross-attention-implementation::c000",
+      "score": 0.5303469,
+      "document_id": "2112.04426",
+      "section_title": "B.1.3. Chunked cross-attention implementation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s005::section::c000",
+      "score": 0.5264344,
+      "document_id": "2205.14135",
+      "section_title": "𝑓 (𝑥) ℓ(𝑥)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s025::algorithm-2-flashattention-forward-pass::c000",
+      "score": 0.52417815,
+      "document_id": "2205.14135",
+      "section_title": "Algorithm 2 FlashAttention Forward Pass",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s033::c-proofs::c000",
+      "score": 0.523839,
+      "document_id": "2205.14135",
+      "section_title": "C Proofs",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s023::b-2-memory-efficient-backward-pass::c000",
+      "score": 0.51577175,
+      "document_id": "2205.14135",
+      "section_title": "B.2 Memory-efficient backward pass",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s020::model-variations::c000",
+      "score": 0.5141405,
+      "document_id": "1706.03762",
+      "section_title": "Model Variations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 23,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s010::embeddings-and-softmax::c000",
+      "score": 0.51220244,
+      "document_id": "1706.03762",
+      "section_title": "Embeddings and Softmax",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 24,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1706.03762::s005::attention::c000",
+      "1706.03762::s006::scaled-dot-product-attention::c000",
+      "1706.03762::s007::multi-head-attention::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 24,
+    "precision": 0.125,
+    "recall": 1.0,
+    "f1": 0.2222222222222222,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.0177825608059994
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.125,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.0177825608059994,
+    "chunk_f1_at_30": 0.2222222222222222
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "b3208bea9edd3651263e0f15634d4816554381de0a57e52ce1bb10e36ad855ae",
+  "checkpoint_status": "complete"
+}

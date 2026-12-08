@@ -1,0 +1,576 @@
+{
+  "query_identifier": "cross_293",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_293 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Training memory is limited. How do low-rank adapters and memory-efficient attention both help?",
+  "gold_chunk_ids": [
+    "2106.09685::s000::abstract::c000",
+    "2106.09685::s002::section::c000",
+    "2106.09685::s004::problem-statement::c000",
+    "2205.14135::s000::abstract::c000",
+    "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+    "2205.14135::s011::analysis-io-complexity-of-flashattention::c000",
+    "2205.14135::s018::benchmarking-attention::c000"
+  ],
+  "golden_chunk_count": 7,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "0724963f-322a-515f-a525-ee28595b2671",
+        "score": 22.286615,
+        "chunk_id": "2205.14135::s020::a-related-work::c000",
+        "document_id": "2205.14135",
+        "section_title": "A Related Work",
+        "section_index": 20,
+        "chunk_index": 0,
+        "token_count": 1020,
+        "overlap_prev_tokens": 0,
+        "text": "IO-Aware Runtime Optimization.The broad concept of optimizing for reading and writing to fast/slow memory has a long history in computer science and has been known by many names.We draw the most direct connection to the literature of analyzing I/O complexity in this work [1], but concepts of memory hierarchies are fundamental and has appeared in many forms, from the working set model [21], to data locality [86], to the Roofline model of arithmetic intensity [85], to analyses of scalability [59], to standard textbook treatments of computer architecture [40].We hope that this work encourages the community to adopt these ideas in more parts of the deep learning stack. Efficient ML Models with Structured Matrices.Matrix multiply is the core computational bottleneck of most machine learning models.To reduce the computational complexity, there have been numerous approaches to learn over a more efficient set of matrices.These matrices are called structured matrices, which have subquadratic (( 2 ) for dimension × ) number of parameters and runtime.Most common examples of structured matrices are sparse and low-rank matrices, along with fast transforms commonly encountered in signal processing (Fourier, Chebyshev, sine/cosine, orthogonal polynomials).There have been several more general classes of structured matrices proposed in machine learning: Toeplitz-like [78], low-displacement rank [49], quasi-separable [25]).The butterfly pattern we use for our block-sparse attention is motivated by the fact that butterfly matrices [15,64] and their products have been shown to be able to express any structured matrices with almost optimal runtime and number of parameters [16,20].However, even though structured matrices are efficient in theory, they have not seen wide adoption since it is hard to translate their efficiency to wall-clock speedup since dense unconstrained matrix multiply has very optimize implementation, a phenomenon known as the hardware lottery [41].Extensions of butterfly matrices [17,18] aimed to make butterfly matrices more hardware-friendly. Sparse Training.Our block-sparse FlashAttention can be seen as a step towards making sparse model training more efficient.Sparse models have seen success in compressing models for inference (pruning) by sparsifying the weight matrices [23,38,39,55,76].For model training, the lottery tickets hypothesis [28,29,30] suggests that there are a set of small sub-networks derived from a larger dense network that performs as well as the original dense network.Out block-sparse FlashAttention can also be seen as a fixed lottery ticket in the context of attention: we fix the sparsity pattern to be the butterfly pattern through training, and observe that it performs almost as well as the (dense) FlashAttention on the Long-range Arena tasks. Efficient Transformer.Transformer-based models have become the most widely-used architecture in natural language processing [22] and computer vision [24,91].However, one of their computational bottlenecks is that their time and memory scales quadratic in the sequence length.There are numerous approaches to overcome this bottleneck, including approximation with hashing (i.e., sparse) such as Reformer [51] and Smyrf [19] and with low-rank approximation such as Performer [12,54].One can even combine sparse and low-rank approximation for better accuracy (e.g., Longformer [3], BigBird [92], Scatterbrain [9], Long-short transformer [94], Combiner [73]).Other approaches include compressing along the sequence dimension to attend to multiple tokens at once [52,57,79,89].One can also attend over the states from previous sequences to help lengthen the context (e.g., Transformer-XL [14] and Compressive Transformer [69]).We recommend the survey [81] for more details. There are several lines of work on developing other modules instead of attention to model longer context.HiPPO [35] and its extensions, most notably S4 [31,36,37] projects the history on a polynomial basis, allowing accurate reconstruction of the history through state-space models.They combine the strengths of CNNs (efficient training), RNNs (efficient inference), and continuous models (robust to change in sampling rates).LambdaNetworks [2], AFT [93] and FLASH [42] are other attempts at replacing attention in the context of image classification and language modeling.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "238e5597-e35d-5731-b640-2664cfd76b91",
+        "score": 19.468761,
+        "chunk_id": "2205.14135::s001::introduction::c000",
+        "document_id": "2205.14135",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1158,
+        "overlap_prev_tokens": 0,
+        "text": "Transformer models [82] have emerged as the most widely used architecture in applications such as natural language processing and image classification.Transformers have grown larger [5] and deeper [83], but equipping them with longer context remains difficult [80], since the self-attention module at their heart has time and memory complexity quadratic in sequence length.An important question is whether making attention faster and more memory-efficient can help Transformer models address their runtime and memory challenges for long sequences. Many approximate attention methods have aimed to reduce the compute and memory requirements of attention.These methods range from sparse-approximation [51,74] to low-rank approximation [12,50,84], and their combinations [3,9,92].Although these methods reduce the compute requirements to linear or near-linear in sequence length, many of them do not display wall-clock speedup against standard attention and have not gained wide adoption.One main reason is that they focus on FLOP reduction (which may not correlate with wall-clock speed) and tend to ignore overheads from memory access (IO). In this paper, we argue that a missing principle is making attention algorithms IO-aware [1]-that is, carefully accounting for reads and writes to different levels of fast and slow memory (e.g., between fast GPU on-chip SRAM and relatively slow GPU high bandwidth memory, or HBM [45], Figure 1 left).On modern Figure 1: Left: FlashAttention uses tiling to prevent materialization of the large × attention matrix (dotted box) on (relatively) slow GPU HBM.In the outer loop (red arrows), FlashAttention loops through blocks of the K and V matrices and loads them to fast on-chip SRAM.In each block, FlashAttention loops over blocks of Q matrix (blue arrows), loading them to SRAM, and writing the output of the attention computation back to HBM.Right: Speedup over the PyTorch implementation of attention on GPT-2.FlashAttention does not read and write the large × attention matrix to HBM, resulting in an 7.6× speedup on the attention computation. GPUs, compute speed has out-paced memory speed [61,62,63], and most operations in Transformers are bottlenecked by memory accesses [43].IO-aware algorithms have been critical for similar memory-bound operations, when reading and writing data can account for a large portion of the runtime-such as database joins [71], image processing [70], numerical linear algebra [4], and more [40,85].However, common Python interfaces to deep learning such as PyTorch and Tensorflow do not allow fine-grained control of memory access. We propose FlashAttention, a new attention algorithm that computes exact attention with far fewer memory accesses.Our main goal is to avoid reading and writing the attention matrix to and from HBM.This requires (i) computing the softmax reduction without access to the whole input (ii) not storing the large intermediate attention matrix for the backward pass.We apply two well-established techniques to address these challenges.(i) We restructure the attention computation to split the input into blocks and make several passes over input blocks, thus incrementally performing the softmax reduction (also known as tiling).(ii) We store the softmax normalization factor from the forward pass to quickly recompute attention on-chip in the backward pass, which is faster than the standard approach of reading the intermediate attention matrix from HBM.We implement FlashAttention in CUDA to achieve fine-grained control over memory access and fuse all the attention operations into one GPU kernel.Even with the increased FLOPs due to recomputation, our algorithm both runs faster (up to 7.6x on GPT-2 [67], Figure 1 right) and uses less memory-linear in sequence length-than standard attention, thanks to the massively reduced amount of HBM access. We analyze the IO complexity [1] of FlashAttention, proving that it requires ( 2 2 -1 ) HBM accesses where is the head dimension and is the size of SRAM, as compared to Ω( + 2 ) of standard attention.For typical values of and , FlashAttention requires many times fewer HBM accesses compared to standard attention (up to 9× fewer, as shown in Fig. 2).Moreover, we provide a lower bound, showing that no exact attention algorithm can asymptotically improve on the number of HBM accesses over all SRAM sizes. We also show that FlashAttention can serve as a useful primitive for realizing the potential of approximate attention algorithms by overcoming their issues with memory access overhead.As a proof of concept, we implement block-sparse FlashAttention, a sparse attention algorithm that is 2-4× faster than even FlashAttention, scaling up to sequence length of 64k.We prove that block-sparse FlashAttention has better IO complexity than FlashAttention by a factor proportional to the sparsity ratio.We discuss further extensions to other operations (attention on multi-GPU, kernel regression, block-sparse matrix However, in the context of model training, the intermediate values still need to be written to HBM to save for the backward pass, reducing the effectiveness of naive kernel fusion.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "6c4781dd-659e-51c6-9bda-9bd32635e4f4",
+        "score": 18.681957,
+        "chunk_id": "2205.14135::s038::d-2-potential-extensions::c000",
+        "document_id": "2205.14135",
+        "section_title": "D.2 Potential Extensions",
+        "section_index": 38,
+        "chunk_index": 0,
+        "token_count": 405,
+        "overlap_prev_tokens": 0,
+        "text": "We discuss here a few potential extensions of the IO-aware approach to speed up deep learning training. Multi-GPU Attention.Large language models are trained on hundreds or thousands of GPUs, and one typically splits the attention computation between 4-8 GPUs on the same node [77].This introduces another level of memory hierarchy: beside GPU SRAM and GPU HBM, we also have the HBM of other GPUs.For very long sequences, the different GPUs on the same node can cooperate to compute attention by taking into account the asymmetry of different levels of memory hierarchy. Sparse MLP layers.Typical dense MLP layers are compute-bound and not memory-bound.To improve their efficiency, MLP layers with sparse weight matrices can be used [17].However, many sparse MLP layers are instead memory-bound, and their speedup is often not proportional to the sparsity.We believe that an IO-aware implementation can alleviate this issue and realize the benefits of sparsity.We are excited about future work in this direction, to reduce the computational requirement of large models and improve their wall-block runtime. Kernel machine learning.Our approach in FlashAttention relies on the fact that the × attention matrix is a function of a low-rank matrix QK (of rank ).As a result, we can repeatedly load the inputs Q, K and recompute the block of the attention matrix that we need, significantly reducing HBM access.As similar scenario happens in kernel machine learning: each element of the × kernel matrix K is a function of two vectors of size , as it measures the similarity between two datapoints and .The KeOps library [8,26] is a successful example of how reducing memory reads/writes can speed up kernel operations.We hope that this will motivate kernel methods that focus more on reducing IOs instead of just FLOPs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "bbe9a98f-0248-533c-beca-c950cbfcf0ad",
+        "score": 18.67424,
+        "chunk_id": "2106.09685::s002::section::c000",
+        "document_id": "2106.09685",
+        "section_title": "𝑊 ∈ ℝ 𝑑×𝑑",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 415,
+        "overlap_prev_tokens": 0,
+        "text": "We take inspiration from Li et al. (2018a); Aghajanyan et al. (2020) which show that the learned over-parametrized models in fact reside on a low intrinsic dimension.We hypothesize that the change in weights during model adaptation also has a low \"intrinsic rank\", leading to our proposed Low-Rank Adaptation (LoRA) approach.LoRA allows us to train some dense layers in a neural network indirectly by optimizing rank decomposition matrices of the dense layers' change during adaptation instead, while keeping the pre-trained weights frozen, as shown in Figure 1.Using GPT-3 175B as an example, we show that a very low rank (i.e., r in Figure 1 can be one or two) suffices even when the full rank (i.e., d) is as high as 12,288, making LoRA both storage-and compute-efficient. LoRA possesses several key advantages. • A pre-trained model can be shared and used to build many small LoRA modules for different tasks.We can freeze the shared model and efficiently switch tasks by replacing the matrices A and B in Figure 1, reducing the storage requirement and task-switching overhead significantly. • LoRA makes training more efficient and lowers the hardware barrier to entry by up to 3 times when using adaptive optimizers since we do not need to calculate the gradients or maintain the optimizer states for most parameters.Instead, we only optimize the injected, much smaller low-rank matrices. • Our simple linear design allows us to merge the trainable matrices with the frozen weights when deployed, introducing no inference latency compared to a fully fine-tuned model, by construction. • LoRA is orthogonal to many prior methods and can be combined with many of them, such as prefix-tuning.We provide an example in Appendix E.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "e9b3ae20-e5e4-54bc-b286-bf7c328678a3",
+        "score": 18.045984,
+        "chunk_id": "2106.09685::s000::abstract::c000",
+        "document_id": "2106.09685",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 419,
+        "overlap_prev_tokens": 0,
+        "text": "An important paradigm of natural language processing consists of large-scale pretraining on general domain data and adaptation to particular tasks or domains.As we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible.Using GPT-3 175B as an example -deploying independent instances of fine-tuned models, each with 175B parameters, is prohibitively expensive.We propose Low-Rank Adaptation, or LoRA, which freezes the pretrained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture, greatly reducing the number of trainable parameters for downstream tasks.Compared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times.LoRA performs on-par or better than finetuning in model quality on RoBERTa, DeBERTa, GPT-2, and GPT-3, despite having fewer trainable parameters, a higher training throughput, and, unlike adapters, no additional inference latency.We also provide an empirical investigation into rank-deficiency in language model adaptation, which sheds light on the efficacy of LoRA.We release a package that facilitates the integration of LoRA with PyTorch models and provide our implementations and model checkpoints for RoBERTa, DeBERTa, and GPT-2 at https://github.com/microsoft/LoRA. * Equal contribution. 0Compared to V1, this draft includes better baselines, experiments on GLUE, and more on adapter latency. 1 While GPT-3 175B achieves non-trivial performance with few-shot learning, fine-tuning boosts its performance significantly as shown in Appendix A.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2106.09685::s002::section::c000",
+        "score": 0.6496109,
+        "document_id": "2106.09685",
+        "section_title": "𝑊 ∈ ℝ 𝑑×𝑑"
+      },
+      {
+        "chunk_id": "2106.09685::s008::applying-lora-to-transformer::c000",
+        "score": 0.6467781,
+        "document_id": "2106.09685",
+        "section_title": "APPLYING LORA TO TRANSFORMER"
+      },
+      {
+        "chunk_id": "2106.09685::s013::scaling-up-to-gpt-3-175b::c000",
+        "score": 0.6349584,
+        "document_id": "2106.09685",
+        "section_title": "SCALING UP TO GPT-3 175B"
+      },
+      {
+        "chunk_id": "2106.09685::s000::abstract::c000",
+        "score": 0.62440914,
+        "document_id": "2106.09685",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2205.14135::s021::b-algorithm-details::c000",
+        "score": 0.6214504,
+        "document_id": "2205.14135",
+        "section_title": "B Algorithm Details"
+      },
+      {
+        "chunk_id": "2106.09685::s007::low-rank-parametrized-update-matrices::c000",
+        "score": 0.61314476,
+        "document_id": "2106.09685",
+        "section_title": "LOW-RANK-PARAMETRIZED UPDATE MATRICES"
+      },
+      {
+        "chunk_id": "2106.09685::s005::aren-t-existing-solutions-good-enough::c000",
+        "score": 0.6066421,
+        "document_id": "2106.09685",
+        "section_title": "AREN'T EXISTING SOLUTIONS GOOD ENOUGH?"
+      },
+      {
+        "chunk_id": "2205.14135::s001::introduction::c000",
+        "score": 0.60353255,
+        "document_id": "2205.14135",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2106.09685::s015::which-weight-matrices-in-transformer-should-we-apply-lora-to::c000",
+        "score": 0.5989779,
+        "document_id": "2106.09685",
+        "section_title": "WHICH WEIGHT MATRICES IN TRANSFORMER SHOULD WE APPLY LORA TO?"
+      },
+      {
+        "chunk_id": "2106.09685::s014::understanding-the-low-rank-updates::c000",
+        "score": 0.59820473,
+        "document_id": "2106.09685",
+        "section_title": "UNDERSTANDING THE LOW-RANK UPDATES"
+      },
+      {
+        "chunk_id": "2106.09685::s019::b-inference-latency-introduced-by-adapter-layers::c000",
+        "score": 0.59434104,
+        "document_id": "2106.09685",
+        "section_title": "B INFERENCE LATENCY INTRODUCED BY ADAPTER LAYERS"
+      },
+      {
+        "chunk_id": "2205.14135::s023::b-2-memory-efficient-backward-pass::c000",
+        "score": 0.5913479,
+        "document_id": "2205.14135",
+        "section_title": "B.2 Memory-efficient backward pass"
+      },
+      {
+        "chunk_id": "2306.07174::s007::training-setup::c000",
+        "score": 0.5898069,
+        "document_id": "2306.07174",
+        "section_title": "Training Setup"
+      },
+      {
+        "chunk_id": "2106.09685::s018::conclusion-and-future-work::c000",
+        "score": 0.588762,
+        "document_id": "2106.09685",
+        "section_title": "CONCLUSION AND FUTURE WORK"
+      },
+      {
+        "chunk_id": "2205.14135::s000::abstract::c000",
+        "score": 0.58605915,
+        "document_id": "2205.14135",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2205.14135::s022::b-1-memory-efficient-forward-pass::c000",
+        "score": 0.5853991,
+        "document_id": "2205.14135",
+        "section_title": "B.1 Memory-efficient forward pass"
+      },
+      {
+        "chunk_id": "2106.09685::s010::baselines::c000",
+        "score": 0.58357,
+        "document_id": "2106.09685",
+        "section_title": "BASELINES"
+      },
+      {
+        "chunk_id": "2205.14135::s020::a-related-work::c000",
+        "score": 0.5777062,
+        "document_id": "2205.14135",
+        "section_title": "A Related Work"
+      },
+      {
+        "chunk_id": "2205.14135::s013::experiments::c000",
+        "score": 0.5702362,
+        "document_id": "2205.14135",
+        "section_title": "Experiments"
+      },
+      {
+        "chunk_id": "2205.14135::s038::d-2-potential-extensions::c000",
+        "score": 0.56827414,
+        "document_id": "2205.14135",
+        "section_title": "D.2 Potential Extensions"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2106.09685::s000::abstract::c000",
+        "2106.09685::s002::section::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.2857142857142857,
+      "f1": 0.3333333333333333,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2106.09685::s000::abstract::c000",
+        "2106.09685::s002::section::c000",
+        "2205.14135::s000::abstract::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.42857142857142855,
+      "f1": 0.2222222222222222,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 20,
+    "golden_found": [
+      "2106.09685::s000::abstract::c000",
+      "2106.09685::s002::section::c000",
+      "2205.14135::s000::abstract::c000"
+    ],
+    "golden_missed": [
+      "2106.09685::s004::problem-statement::c000",
+      "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+      "2205.14135::s011::analysis-io-complexity-of-flashattention::c000",
+      "2205.14135::s018::benchmarking-attention::c000"
+    ],
+    "recall": 0.42857142857142855,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "bbe9a98f-0248-533c-beca-c950cbfcf0ad",
+      "score": 18.67424,
+      "chunk_id": "2106.09685::s002::section::c000",
+      "document_id": "2106.09685",
+      "section_title": "𝑊 ∈ ℝ 𝑑×𝑑",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 415,
+      "overlap_prev_tokens": 0,
+      "text": "We take inspiration from Li et al. (2018a); Aghajanyan et al. (2020) which show that the learned over-parametrized models in fact reside on a low intrinsic dimension.We hypothesize that the change in weights during model adaptation also has a low \"intrinsic rank\", leading to our proposed Low-Rank Adaptation (LoRA) approach.LoRA allows us to train some dense layers in a neural network indirectly by optimizing rank decomposition matrices of the dense layers' change during adaptation instead, while keeping the pre-trained weights frozen, as shown in Figure 1.Using GPT-3 175B as an example, we show that a very low rank (i.e., r in Figure 1 can be one or two) suffices even when the full rank (i.e., d) is as high as 12,288, making LoRA both storage-and compute-efficient. LoRA possesses several key advantages. • A pre-trained model can be shared and used to build many small LoRA modules for different tasks.We can freeze the shared model and efficiently switch tasks by replacing the matrices A and B in Figure 1, reducing the storage requirement and task-switching overhead significantly. • LoRA makes training more efficient and lowers the hardware barrier to entry by up to 3 times when using adaptive optimizers since we do not need to calculate the gradients or maintain the optimizer states for most parameters.Instead, we only optimize the injected, much smaller low-rank matrices. • Our simple linear design allows us to merge the trainable matrices with the frozen weights when deployed, introducing no inference latency compared to a fully fine-tuned model, by construction. • LoRA is orthogonal to many prior methods and can be combined with many of them, such as prefix-tuning.We provide an example in Appendix E.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11513157894736842,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "e9b3ae20-e5e4-54bc-b286-bf7c328678a3",
+      "score": 18.045984,
+      "chunk_id": "2106.09685::s000::abstract::c000",
+      "document_id": "2106.09685",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 419,
+      "overlap_prev_tokens": 0,
+      "text": "An important paradigm of natural language processing consists of large-scale pretraining on general domain data and adaptation to particular tasks or domains.As we pre-train larger models, full fine-tuning, which retrains all model parameters, becomes less feasible.Using GPT-3 175B as an example -deploying independent instances of fine-tuned models, each with 175B parameters, is prohibitively expensive.We propose Low-Rank Adaptation, or LoRA, which freezes the pretrained model weights and injects trainable rank decomposition matrices into each layer of the Transformer architecture, greatly reducing the number of trainable parameters for downstream tasks.Compared to GPT-3 175B fine-tuned with Adam, LoRA can reduce the number of trainable parameters by 10,000 times and the GPU memory requirement by 3 times.LoRA performs on-par or better than finetuning in model quality on RoBERTa, DeBERTa, GPT-2, and GPT-3, despite having fewer trainable parameters, a higher training throughput, and, unlike adapters, no additional inference latency.We also provide an empirical investigation into rank-deficiency in language model adaptation, which sheds light on the efficacy of LoRA.We release a package that facilitates the integration of LoRA with PyTorch models and provide our implementations and model checkpoints for RoBERTa, DeBERTa, and GPT-2 at https://github.com/microsoft/LoRA. * Equal contribution. 0Compared to V1, this draft includes better baselines, experiments on GLUE, and more on adapter latency. 1 While GPT-3 175B achieves non-trivial performance with few-shot learning, fine-tuning boosts its performance significantly as shown in Appendix A.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10263157894736842,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "238e5597-e35d-5731-b640-2664cfd76b91",
+      "score": 19.468761,
+      "chunk_id": "2205.14135::s001::introduction::c000",
+      "document_id": "2205.14135",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1158,
+      "overlap_prev_tokens": 0,
+      "text": "Transformer models [82] have emerged as the most widely used architecture in applications such as natural language processing and image classification.Transformers have grown larger [5] and deeper [83], but equipping them with longer context remains difficult [80], since the self-attention module at their heart has time and memory complexity quadratic in sequence length.An important question is whether making attention faster and more memory-efficient can help Transformer models address their runtime and memory challenges for long sequences. Many approximate attention methods have aimed to reduce the compute and memory requirements of attention.These methods range from sparse-approximation [51,74] to low-rank approximation [12,50,84], and their combinations [3,9,92].Although these methods reduce the compute requirements to linear or near-linear in sequence length, many of them do not display wall-clock speedup against standard attention and have not gained wide adoption.One main reason is that they focus on FLOP reduction (which may not correlate with wall-clock speed) and tend to ignore overheads from memory access (IO). In this paper, we argue that a missing principle is making attention algorithms IO-aware [1]-that is, carefully accounting for reads and writes to different levels of fast and slow memory (e.g., between fast GPU on-chip SRAM and relatively slow GPU high bandwidth memory, or HBM [45], Figure 1 left).On modern Figure 1: Left: FlashAttention uses tiling to prevent materialization of the large × attention matrix (dotted box) on (relatively) slow GPU HBM.In the outer loop (red arrows), FlashAttention loops through blocks of the K and V matrices and loads them to fast on-chip SRAM.In each block, FlashAttention loops over blocks of Q matrix (blue arrows), loading them to SRAM, and writing the output of the attention computation back to HBM.Right: Speedup over the PyTorch implementation of attention on GPT-2.FlashAttention does not read and write the large × attention matrix to HBM, resulting in an 7.6× speedup on the attention computation. GPUs, compute speed has out-paced memory speed [61,62,63], and most operations in Transformers are bottlenecked by memory accesses [43].IO-aware algorithms have been critical for similar memory-bound operations, when reading and writing data can account for a large portion of the runtime-such as database joins [71], image processing [70], numerical linear algebra [4], and more [40,85].However, common Python interfaces to deep learning such as PyTorch and Tensorflow do not allow fine-grained control of memory access. We propose FlashAttention, a new attention algorithm that computes exact attention with far fewer memory accesses.Our main goal is to avoid reading and writing the attention matrix to and from HBM.This requires (i) computing the softmax reduction without access to the whole input (ii) not storing the large intermediate attention matrix for the backward pass.We apply two well-established techniques to address these challenges.(i) We restructure the attention computation to split the input into blocks and make several passes over input blocks, thus incrementally performing the softmax reduction (also known as tiling).(ii) We store the softmax normalization factor from the forward pass to quickly recompute attention on-chip in the backward pass, which is faster than the standard approach of reading the intermediate attention matrix from HBM.We implement FlashAttention in CUDA to achieve fine-grained control over memory access and fuse all the attention operations into one GPU kernel.Even with the increased FLOPs due to recomputation, our algorithm both runs faster (up to 7.6x on GPT-2 [67], Figure 1 right) and uses less memory-linear in sequence length-than standard attention, thanks to the massively reduced amount of HBM access. We analyze the IO complexity [1] of FlashAttention, proving that it requires ( 2 2 -1 ) HBM accesses where is the head dimension and is the size of SRAM, as compared to Ω( + 2 ) of standard attention.For typical values of and , FlashAttention requires many times fewer HBM accesses compared to standard attention (up to 9× fewer, as shown in Fig. 2).Moreover, we provide a lower bound, showing that no exact attention algorithm can asymptotically improve on the number of HBM accesses over all SRAM sizes. We also show that FlashAttention can serve as a useful primitive for realizing the potential of approximate attention algorithms by overcoming their issues with memory access overhead.As a proof of concept, we implement block-sparse FlashAttention, a sparse attention algorithm that is 2-4× faster than even FlashAttention, scaling up to sequence length of 64k.We prove that block-sparse FlashAttention has better IO complexity than FlashAttention by a factor proportional to the sparsity ratio.We discuss further extensions to other operations (attention on multi-GPU, kernel regression, block-sparse matrix However, in the context of model training, the intermediate values still need to be written to HBM to save for the backward pass, reducing the effectiveness of naive kernel fusion.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10230179028132992,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "0724963f-322a-515f-a525-ee28595b2671",
+      "score": 22.286615,
+      "chunk_id": "2205.14135::s020::a-related-work::c000",
+      "document_id": "2205.14135",
+      "section_title": "A Related Work",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 1020,
+      "overlap_prev_tokens": 0,
+      "text": "IO-Aware Runtime Optimization.The broad concept of optimizing for reading and writing to fast/slow memory has a long history in computer science and has been known by many names.We draw the most direct connection to the literature of analyzing I/O complexity in this work [1], but concepts of memory hierarchies are fundamental and has appeared in many forms, from the working set model [21], to data locality [86], to the Roofline model of arithmetic intensity [85], to analyses of scalability [59], to standard textbook treatments of computer architecture [40].We hope that this work encourages the community to adopt these ideas in more parts of the deep learning stack. Efficient ML Models with Structured Matrices.Matrix multiply is the core computational bottleneck of most machine learning models.To reduce the computational complexity, there have been numerous approaches to learn over a more efficient set of matrices.These matrices are called structured matrices, which have subquadratic (( 2 ) for dimension × ) number of parameters and runtime.Most common examples of structured matrices are sparse and low-rank matrices, along with fast transforms commonly encountered in signal processing (Fourier, Chebyshev, sine/cosine, orthogonal polynomials).There have been several more general classes of structured matrices proposed in machine learning: Toeplitz-like [78], low-displacement rank [49], quasi-separable [25]).The butterfly pattern we use for our block-sparse attention is motivated by the fact that butterfly matrices [15,64] and their products have been shown to be able to express any structured matrices with almost optimal runtime and number of parameters [16,20].However, even though structured matrices are efficient in theory, they have not seen wide adoption since it is hard to translate their efficiency to wall-clock speedup since dense unconstrained matrix multiply has very optimize implementation, a phenomenon known as the hardware lottery [41].Extensions of butterfly matrices [17,18] aimed to make butterfly matrices more hardware-friendly. Sparse Training.Our block-sparse FlashAttention can be seen as a step towards making sparse model training more efficient.Sparse models have seen success in compressing models for inference (pruning) by sparsifying the weight matrices [23,38,39,55,76].For model training, the lottery tickets hypothesis [28,29,30] suggests that there are a set of small sub-networks derived from a larger dense network that performs as well as the original dense network.Out block-sparse FlashAttention can also be seen as a fixed lottery ticket in the context of attention: we fix the sparsity pattern to be the butterfly pattern through training, and observe that it performs almost as well as the (dense) FlashAttention on the Long-range Arena tasks. Efficient Transformer.Transformer-based models have become the most widely-used architecture in natural language processing [22] and computer vision [24,91].However, one of their computational bottlenecks is that their time and memory scales quadratic in the sequence length.There are numerous approaches to overcome this bottleneck, including approximation with hashing (i.e., sparse) such as Reformer [51] and Smyrf [19] and with low-rank approximation such as Performer [12,54].One can even combine sparse and low-rank approximation for better accuracy (e.g., Longformer [3], BigBird [92], Scatterbrain [9], Long-short transformer [94], Combiner [73]).Other approaches include compressing along the sequence dimension to attend to multiple tokens at once [52,57,79,89].One can also attend over the states from previous sequences to help lengthen the context (e.g., Transformer-XL [14] and Compressive Transformer [69]).We recommend the survey [81] for more details. There are several lines of work on developing other modules instead of attention to model longer context.HiPPO [35] and its extensions, most notably S4 [31,36,37] projects the history on a polynomial basis, allowing accurate reconstruction of the history through state-space models.They combine the strengths of CNNs (efficient training), RNNs (efficient inference), and continuous models (robust to change in sampling rates).LambdaNetworks [2], AFT [93] and FLASH [42] are other attempts at replacing attention in the context of image classification and language modeling.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.0928030303030303,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "6c4781dd-659e-51c6-9bda-9bd32635e4f4",
+      "score": 18.681957,
+      "chunk_id": "2205.14135::s038::d-2-potential-extensions::c000",
+      "document_id": "2205.14135",
+      "section_title": "D.2 Potential Extensions",
+      "section_index": 38,
+      "chunk_index": 0,
+      "token_count": 405,
+      "overlap_prev_tokens": 0,
+      "text": "We discuss here a few potential extensions of the IO-aware approach to speed up deep learning training. Multi-GPU Attention.Large language models are trained on hundreds or thousands of GPUs, and one typically splits the attention computation between 4-8 GPUs on the same node [77].This introduces another level of memory hierarchy: beside GPU SRAM and GPU HBM, we also have the HBM of other GPUs.For very long sequences, the different GPUs on the same node can cooperate to compute attention by taking into account the asymmetry of different levels of memory hierarchy. Sparse MLP layers.Typical dense MLP layers are compute-bound and not memory-bound.To improve their efficiency, MLP layers with sparse weight matrices can be used [17].However, many sparse MLP layers are instead memory-bound, and their speedup is often not proportional to the sparsity.We believe that an IO-aware implementation can alleviate this issue and realize the benefits of sparsity.We are excited about future work in this direction, to reduce the computational requirement of large models and improve their wall-block runtime. Kernel machine learning.Our approach in FlashAttention relies on the fact that the × attention matrix is a function of a low-rank matrix QK (of rank ).As a result, we can repeatedly load the inputs Q, K and recompute the block of the attention matrix that we need, significantly reducing HBM access.As similar scenario happens in kernel machine learning: each element of the × kernel matrix K is a function of two vectors of size , as it measures the similarity between two datapoints and .The KeOps library [8,26] is a successful example of how reducing memory reads/writes can speed up kernel operations.We hope that this will motivate kernel methods that focus more on reducing IOs instead of just FLOPs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08412698412698412,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s008::applying-lora-to-transformer::c000",
+      "score": 0.6467781,
+      "document_id": "2106.09685",
+      "section_title": "APPLYING LORA TO TRANSFORMER",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s013::scaling-up-to-gpt-3-175b::c000",
+      "score": 0.6349584,
+      "document_id": "2106.09685",
+      "section_title": "SCALING UP TO GPT-3 175B",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s021::b-algorithm-details::c000",
+      "score": 0.6214504,
+      "document_id": "2205.14135",
+      "section_title": "B Algorithm Details",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s007::low-rank-parametrized-update-matrices::c000",
+      "score": 0.61314476,
+      "document_id": "2106.09685",
+      "section_title": "LOW-RANK-PARAMETRIZED UPDATE MATRICES",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s005::aren-t-existing-solutions-good-enough::c000",
+      "score": 0.6066421,
+      "document_id": "2106.09685",
+      "section_title": "AREN'T EXISTING SOLUTIONS GOOD ENOUGH?",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s015::which-weight-matrices-in-transformer-should-we-apply-lora-to::c000",
+      "score": 0.5989779,
+      "document_id": "2106.09685",
+      "section_title": "WHICH WEIGHT MATRICES IN TRANSFORMER SHOULD WE APPLY LORA TO?",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s014::understanding-the-low-rank-updates::c000",
+      "score": 0.59820473,
+      "document_id": "2106.09685",
+      "section_title": "UNDERSTANDING THE LOW-RANK UPDATES",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s019::b-inference-latency-introduced-by-adapter-layers::c000",
+      "score": 0.59434104,
+      "document_id": "2106.09685",
+      "section_title": "B INFERENCE LATENCY INTRODUCED BY ADAPTER LAYERS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s023::b-2-memory-efficient-backward-pass::c000",
+      "score": 0.5913479,
+      "document_id": "2205.14135",
+      "section_title": "B.2 Memory-efficient backward pass",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s007::training-setup::c000",
+      "score": 0.5898069,
+      "document_id": "2306.07174",
+      "section_title": "Training Setup",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s018::conclusion-and-future-work::c000",
+      "score": 0.588762,
+      "document_id": "2106.09685",
+      "section_title": "CONCLUSION AND FUTURE WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s000::abstract::c000",
+      "score": 0.58605915,
+      "document_id": "2205.14135",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2205.14135::s022::b-1-memory-efficient-forward-pass::c000",
+      "score": 0.5853991,
+      "document_id": "2205.14135",
+      "section_title": "B.1 Memory-efficient forward pass",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s010::baselines::c000",
+      "score": 0.58357,
+      "document_id": "2106.09685",
+      "section_title": "BASELINES",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s013::experiments::c000",
+      "score": 0.5702362,
+      "document_id": "2205.14135",
+      "section_title": "Experiments",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2106.09685::s000::abstract::c000",
+      "2106.09685::s002::section::c000",
+      "2205.14135::s000::abstract::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 20,
+    "precision": 0.15,
+    "recall": 0.42857142857142855,
+    "f1": 0.2222222222222222,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.870742220139589
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.15,
+    "chunk_recall_at_30": 0.42857142857142855,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.870742220139589,
+    "chunk_f1_at_30": 0.2222222222222222
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "53f5d094c281cef5a799a6ba63b37ebedc909167cf28f9c9d42be4664efbf680",
+  "checkpoint_status": "complete"
+}

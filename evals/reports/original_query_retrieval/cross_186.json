@@ -1,0 +1,600 @@
+{
+  "query_identifier": "cross_186",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_186 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How is answer relevance computed with embedding similarity, and which embedding approach is typical?",
+  "gold_chunk_ids": [
+    "1908.10084::s001::introduction::c000",
+    "1908.10084::s003::model::c000",
+    "1908.10084::s005::evaluation-semantic-textual-similarity::c000",
+    "2309.15217::s004::evaluation-strategies::c000"
+  ],
+  "golden_chunk_count": 4,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "642e59e2-2cc8-56d9-a08f-b4b98bf19af9",
+        "score": 17.439625,
+        "chunk_id": "2309.15217::s004::evaluation-strategies::c000",
+        "document_id": "2309.15217",
+        "section_title": "Evaluation Strategies",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 926,
+        "overlap_prev_tokens": 0,
+        "text": "We consider a standard RAG setting, where given a question q, the system first retrieves some context c(q) and then uses the retrieved context to generate an answer a s (q).When building a RAG system, we usually do not have access to human-annotated datasets or reference answers.We therefore focus on metrics that are fully self-contained and reference-free.We focus in particular three quality aspects, which we argue are of central importance.First, Faithfulness refers to the idea that the answer should be grounded in the given context.This is important to avoid hallucinations, and to ensure that the retrieved context can act as a justification for the generated answer.Indeed, RAG systems are often used in applications where the factual consistency of the generated text w.r.t. the grounded sources is highly important, e.g. in domains such as law, where information is constantly evolving.Second, Answer Relevance refers to the idea that the generated answer should address the actual question that was provided.Finally, Context Relevance refers to the idea that the retrieved context should be focused, containing as little irrelevant information as possible.This is important given the cost associated with feeding long context passages to LLMs.Moreover, when context passages are too long, LLMs are often less effective in exploiting that context, especially for information that is provided in the middle of the context passage (Liu et al., 2023). We now explain how these three quality aspects can be measured in a fully automated way, by prompting an LLM.In our implementation and experiments, all prompts are evaluated using the gpt-3.5-turbo-16kmodel, which is available through the OpenAI APIfoot_1 . Faithfulness We say that the answer a s (q) is faithful to the context c(q) if the claims that are made in the answer can be inferred from the context.To estimate faithfulness, we first use an LLM to extract a set of statements, S(a s (q)).The aim of this step is to decompose longer sentences into shorter and more focused assertions.We use the following prompt for this stepfoot_2 : Given a question and answer, create one or more statements from each sentence in the given answer.question: [question] answer: [answer] where [question] and [answer] refer to the given question and answer.For each statement s i in S, the LLM determines if s i can be inferred from c(q) using a verification function v(s i , c(q)).This verification step is carried out using the following prompt: Consider the given context and following statements, then determine whether they are supported by the information present in the context.Provide a brief explanation for each statement before arriving at the verdict (Yes/No).Provide a final verdict for each statement in order at the end in the given format.Do not deviate from the specified format.statement: [statement 1] ... statement: [statement n] The final faithfulness score, F , is then computed as F = |V | |S| , where |V | is the number of statements that were supported according to the LLM and |S| is the total number of statements. Answer relevance We say that the answer a s (q) is relevant if it directly addresses the question in an appropriate way.In particular, our assessment of answer relevance does not take into account factuality, but penalises cases where the answer is incomplete or where it contains redundant information.To estimate answer relevance, for the given answer a s (q), we prompt the LLM to generate n potential questions q i based on a s (q), as follows: Generate a question for the given answer. answer: [answer] We then obtain embeddings for all questions using the text-embedding-ada-002 model, available from the OpenAI API.For each q i , we calculate the similarity sim(q, q i ) with the original question q, as the cosine between the corresponding embeddings.The answer relevance score, AR, for question q is then computed as: AR = 1 n n i=1 sim(q, q i ) (1) This metric evaluates how closely the generated answer aligns with the initial question or instruction.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "4d412951-9383-596c-bd77-afd50403d6a8",
+        "score": 15.736709,
+        "chunk_id": "2212.10496::s001::introduction::c000",
+        "document_id": "2212.10496",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1413,
+        "overlap_prev_tokens": 0,
+        "text": "Dense retrieval (Lee et al., 2019;Karpukhin et al., 2020), the method of retrieving documents using semantic embedding similarities, has been shown successful across tasks like web search, question answering, and fact verification.A variety of methods such as negative mining (Xiong et al., 2021;Qu et al., 2021), distillation (Qu et al., 2021;Lin et al., 2021b;Hofstätter et al., 2021) and task-specific pre-training (Izacard et al., 2021;Gao and Callan, 2021;Lu et al., 2021;Gao and Callan, 2022;Liu and Shao, 2022) have been proposed to improve the effectiveness of supervised dense retrieval models. On the other hand, zero-shot dense retrieval still remains difficult.Many recent works consider the alternative transfer learning setup, where the dense retrievers are trained on a high-resource dataset and then evaluated on queries from new tasks.The MS-MARCO collection (Bajaj et al., 2016), a massive judged dataset with a large number of judged querydocument pairs, is arguably the most commonly used.As argued by Izacard et al. (2021), in practice, however, the existence of such a large dataset cannot always be assumed.Even MS-MARCO restricts commercial use and cannot be adopted in a variety of real-world search scenarios. In this paper, we aim to build effective fully zero-shot dense retrieval systems that require no relevance supervision, work out-of-box and generalize across tasks.As supervision is not available, we start by examining self-supervised representation learning methods.Modern deep learning enables two distinct learning algorithms.At the token level, generative large language models (LLM) pretrained on large corpus have demonstrated strong natural language understanding (NLU) and generation (NLG) capabilities (Brown et al., 2020;Chen et al., 2021;Rae et al., 2021;Hoffmann et al., 2022;Thoppilan et al., 2022;Chowdhery et al., 2022).At the document level, text (chunk) encoders pre-trained with contrastive objectives learn to encode document-document similarity into inner-product (Izacard et al., 2021;Gao and Callan, 2022).On top of these, one extra insight into LLM is borrowed: the LLMs further trained to follow instructions can zero-shot generalize to diverse unseen instructions (Ouyang et al., 2022;Sanh et al., 2022;Min et al., 2022;Wei et al., 2022).Ouyang et al. (2022) show that with a small amount of data, GPT-3 (Brown et al., 2020) models can be aligned HyDE GPT Contriever how long does it take to remove wisdom tooth It usually takes between 30 minutes and two hours to remove a wisdom tooth... How wisdom teeth are removed... Some ... a few minutes, whereas others can take 20 minutes or longer.... How has the COVID-19 pandemic impacted mental health?...depression and anxiety had increased by 20% since the start of the pandemic... ... two studies investigating COVID-19 patients ... significantly higher level of depressive ... write a passage to answer the question write a scientific paper passage to answer the question 인간은 언제 불을 사용했는가?write a passage in Korean to answer the question in detail 인간이 불을 사용한 기록은 약 800만년 전부터 나타난다... ... 불을 처음 사용한 시기는 호모 에렉투스가 살았던 142만 년 전으 로 거슬러간다... instruction query generated document real document to human intent to follow instructions. With these ingredients, we propose to pivot through Hypothetical Document Embeddings (HyDE), and decompose dense retrieval into two tasks, a generative task performed by an instruction-following language model and a document-document similarity task performed by a contrastive encoder (Figure 1).First, we feed the query to the generative model and instruct it to \"write a document that answers the question\", i.e. a hypothetical document.We expect the generative process to capture \"relevance\" by giving an example; the generated document is not real, can contain factual errors but is like a relevant document.In the second step, we use an unsupervised contrastive encoder to encode this document into an embedding vector.Here, we expect the encoder's dense bottleneck to serve a lossy compressor, where the extra (hallucinated) details are filtered out from the embedding.We use this vector to search against the corpus embeddings.The most similar real documents are retrieved and returned.The retrieval leverages document-document similarity encoded in the inner-product during contrastive training.Note that, interestingly, with HyDE factorization, the query-document similarity score is no longer explicitly modeled nor computed.Instead, the retrieval task is cast into two NLU and NLG tasks. HyDE appears unsupervised.No model is trained in HyDE: both the generative model and the contrastive encoder remain intact.Supervision signals were only involved in instruction learning of our backbone LLM. In our experiments, we show HyDE using Instruct-GPT (Ouyang et al., 2022) and Contriever (Izacard et al., 2021) as backbone models significantly outperforms the previous state-of-the-art Contrieveronly zero-shot no-relevance system on 11 queries sets, covering tasks like Web Search, Question Answering, Fact Verification and languages like Swahili, Korean, Japanese.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "4e738c6d-1334-546d-ae67-98192847ec6e",
+        "score": 15.5115385,
+        "chunk_id": "2312.10997::s011::d-embedding::c000",
+        "document_id": "2312.10997",
+        "section_title": "D. Embedding",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 722,
+        "overlap_prev_tokens": 0,
+        "text": "In RAG, retrieval is achieved by calculating the similarity (e.g.cosine similarity) between the embeddings of the question and document chunks, where the semantic representation capability of embedding models plays a key role.This mainly includes a sparse encoder (BM25) and a dense retriever (BERT architecture Pre-training language models).Recent research has introduced prominent embedding models such as AngIE, Voyage, BGE,etc [94]- [96], which are benefit from multi-task instruct tuning.Hugging Face's MTEB leaderboard 7 evaluates embedding models across 8 tasks, covering 58 datasests.Additionally, C-MTEB focuses on Chinese capability, covering 6 tasks and 35 datasets.There is no one-size-fits-all answer to \"which embedding model to use.\"However, some specific models are better suited for particular use cases. 1) Mix/hybrid Retrieval : Sparse and dense embedding approaches capture different relevance features and can benefit from each other by leveraging complementary relevance information.For instance, sparse retrieval models can be used to provide initial search results for training dense retrieval models.Additionally, pre-training language models (PLMs) can be utilized to learn term weights to enhance sparse retrieval.Specifically, it also demonstrates that sparse retrieval models can enhance the zero-shot retrieval capability of dense retrieval models and assist dense retrievers in handling queries containing rare entities, thereby improving robustness. 2) Fine-tuning Embedding Model: In instances where the context significantly deviates from pre-training corpus, particularly within highly specialized disciplines such as healthcare, legal practice, and other sectors replete with proprietary jargon, fine-tuning the embedding model on your own domain dataset becomes essential to mitigate such discrepancies. In addition to supplementing domain knowledge, another purpose of fine-tuning is to align the retriever and generator, for example, using the results of LLM as the supervision signal for fine-tuning, known as LSR (LM-supervised Retriever).PROMPTAGATOR [21] utilizes the LLM as a few-shot query generator to create task-specific retrievers, addressing challenges in supervised fine-tuning, particularly in data-scarce domains.Another approach, LLM-Embedder [97], exploits LLMs to generate reward signals across multiple downstream tasks.The retriever is fine-tuned with two types of supervised signals: hard labels for the dataset and soft rewards from the LLMs.This dual-signal approach fosters a more effective fine-tuning process, tailoring the embedding model to diverse downstream applications.REPLUG [72] utilizes a retriever and an LLM to calculate the probability distributions of the retrieved documents and then performs supervised training by computing the KL divergence.This straightforward and effective training method enhances the performance of the retrieval model by using an LM as the supervisory signal, eliminating the need for specific cross-attention mechanisms.Moreover, inspired by RLHF (Reinforcement Learning from Human Feedback), utilizing LM-based feedback to reinforce the retriever through reinforcement learning.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "23ca2fdc-ae09-5db7-bb82-3b102b7babf3",
+        "score": 15.125304,
+        "chunk_id": "2405.07437::s009::generation-metrics::c000",
+        "document_id": "2405.07437",
+        "section_title": "Generation Metrics",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 1294,
+        "overlap_prev_tokens": 0,
+        "text": "In the realm of generation, evaluation transcends the mere accuracy of generated responses, venturing into the quality of text in terms of coherence, relevance, fluency, and alignment with human judgment.This necessitates metrics that can assess the nuanced aspects of language production, including factual correctness, readability, and user satisfaction with the generated content.The traditional metrics like BLEU, ROUGE, and F1 Score continue to play a crucial role, emphasizing the significance of precision and recall in determining response quality.Yet, the advent of metrics such as Misleading Rate, Mistake Reappearance Rate, and Error Detection Rate highlights an evolving understanding of RAG systems' distinct challenges [38]. The evaluation done by humans is still a very significant standard to compare the performance of generation models with one another or with the ground truth.The approach of employing LLMs as evaluative judges [75] is a versatile and automatic method for quality assessment, catering to instances where traditional ground truths may be elusive [14].This methodology benefits from employing prediction-powered inference (PPI) and context relevance scoring, offering a nuanced lens through which LLM output can be assessed.[49] The strategic use of detailed prompt templates ensures a guided assessment aligned with human preferences, effectively standardizing evaluations across various content dimensions [1].This shift towards leveraging LLMs as arbiters mark a significant progression towards automated and context-responsive evaluation frameworks, enriching the evaluation landscape with minimal reliance on reference comparisons. -ROUGE Recall-Oriented Understudy for Gisting Evaluation (ROUGE) [37] is a set of metrics designed to evaluate the quality of summaries by comparing them to human-generated reference summaries.ROUGE can be indicative of the content overlap between the generated text and the reference text.The variants of ROUGEs measure the overlap of n-grams (ROUGE-N, ROUGGE-W), word subsequences (ROUGE-L, ROUGGE-S), and word pairs between the system-generated summary and the reference summaries.-BLEU Bilingual Evaluation Understudy (BLEU) [43] is a metric for evaluating the quality of machine-translated text against one or more reference translations.BLEU calculates the precision of n-grams in the generated text compared to the reference text and then applies a brevity penalty to discourage overly short translations.BLEU has limitations, such as not accounting for the fluency or grammaticality of the generated text.-BertScore BertScore [72] leverages the contextual embedding from pre-trained transformers like BERT to evaluate the semantic similarity between generated text and reference text.BertScore computes token-level similarity using contextual embedding and produces precision, recall, and F1 scores.Unlike n-gram-based metrics, BertScore captures the meaning of words in context, making it more robust to paraphrasing and more sensitive to semantic equivalence.-LLM as a Judge Using \"LLM as a Judge\" for evaluating generated text is a more recent approach.[75] In this method, LLMs are used to score the generated text based on criteria such as coherence, relevance, and fluency.The LLM can be optionally finetuned on human judgments to predict the quality of unseen text or used to generate evaluations in a zero-shot or few-shot setting.This approach leverages the LLM's understanding of language and context to provide a more nuanced text quality assessment.For instance, [1] illustrates how providing LLM judges with detailed scoring guidelines, such as a scale from 1 to 5, can standardize the evaluation process.This methodology encompasses critical aspects of content assessment, including coherence, relevance, fluency, coverage, diversity, and detail -both in the context of answer evaluation and query formulation. Additional Requirements These additional requirements, such as latency, diversity, noise robustness, negative rejection, and counterfactual robustness, are used to ensure the practical applicability of RAG systems in real-world scenarios aligned with human preference.This section delves into the metrics used for evaluating these additional requirements, highlighting their significance in the comprehensive assessment of RAG systems. Latency measures the time taken by the RAG system to finish the response of one query.It is a critical factor for user experience, especially in interactive applications such as chatbots or search engines [20].Single Query Latency: The mean time is taken to process a single query, including both retrieval and generating phases. Diversity evaluates the variety and breadth of information retrieved and generated by the RAG system.It ensures that the system can provide a wide range of perspectives and avoid redundancy in responses [4].Cosine Similarity / Cosine Distance: The cosine similarity/distance calculates embeddings of retrieved documents or generated responses.[30] Lower cosine similarity scores indicate higher diversity, suggesting that the system can retrieve or generate a broader spectrum of information. Noise Robustness measures the RAG system's ability to handle irrelevant or misleading information without compromising the quality of the response [38].The metrics Misleading Rate and Mistake Reappearance Rate are described in [38], providing detailed descriptions tailored to the specific dataset and experimental setup.[58] Negative Rejection evaluates the system's capability to withhold responses when the available information is insufficient or too ambiguous to provide an accurate answer [6].Rejection Rate: The rate at which the system refrains from generating a response. Counterfactual Robustness Counterfactual robustness assesses the system's ability to identify and disregard incorrect or counterfactual information within the retrieved documents [39].Error Detection Rate: The ratio of counterfactual statements detected in retrieved information.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "d73c3e15-230e-5353-9173-6a526096c26f",
+        "score": 14.631102,
+        "chunk_id": "2402.03216::s001::introduction::c000",
+        "document_id": "2402.03216",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1203,
+        "overlap_prev_tokens": 0,
+        "text": "Embedding models are a critical form of DNN application in natural language processing.They encode the textual data in the latent space, where the underlying semantics of the data can be expressed by the output embeddings (Reimers and Gurevych, 2019;Ni et al., 2022).With the advent of pre-trained language models, the quality of text embeddings have been substantially improved, making them imperative components for the information retrieval (IR) system.One common form of embedding-based IR application is dense retrieval, where relevant answers to the query can be retrieved based on the embedding similarity (Karpukhin et al., 2020;Xiong et al., 2020;Neelakantan et al., 2022;Wang et al., 2022;Xiao et al., 2023).Besides, the embedding model can also be applied to other IR tasks, such as multi-vector retrieval where the fine-grained relevance between query and document is computed based on the interaction score of multiple embeddings (Khattab and Zaharia, 2020), and sparse or lexical retrieval where the importance of each term is estimated by its output embedding (Gao et al., 2021a;Lin and Ma, 2021;Dai and Callan, 2020). Despite the widespread popularity of text embeddings, the existing methods are still limited in versatility.First of all, most of the embedding models are tailored only for English, leaving few viable options for the other languages.Secondly, the existing embedding models are usually trained for one single retrieval functionality.However, typical IR systems call for the compound workflow of multiple retrieval methods.Thirdly, it is challenging to train a competitive long-document retriever due to the overwhelming training cost, where most of the embedding models can only support short inputs. To address the above challenges, we introduce M3-Embedding, which is pronounced for its breakthrough of versatility in working languages, retrieval functionalities, and input granularities.Particularly, M3-Embedding is proficient in multi-linguality, which is able to support more than 100 world languages.By learning a common semantic space for different languages, enables both multilingual retrieval within each language and crosslingual retrieval between different languages.Besides, it is able to generate versatile embeddings to support different retrieval functionalities, not just dense retrieval, but also sparse retrieval and multivector retrieval.Finally, M3-Embedding is learned to process different input granularities, spanning from short inputs like sentences and passages, to long documents of up to 8,192 input tokens. The training of M3-Embedding poses a significant challenge.In our work, the following technical contributions are made to optimize the embedding quality.Firstly, we propose a novel self knowledge distillation framework, where the multiple retrieval functionalities can be jointly learned and mutually reinforced.In M3-Embedding, the [CLS] embedding is used for dense retrieval, while embeddings from other tokens are used for sparse retrieval and multi-vector retrieval.Based on the principle of ensemble learning (Bühlmann, 2012), such heterogenous predictors can be combined as a stronger predictor.Thus, we integrate the relevance scores from different retrieval functions as the teacher signal, which is used to enhance the learning process via knowledge distillation.Secondly, we optimize the batching strategy to achieve a large batch size and high training throughput, which substantially contributes to the discriminativeness of embeddings.Last but not least, we perform extensive and high-quality data curation.Our dataset includes three sources: 1) the extraction of unsupervised data from massive multi-lingual corpora, 2) the integration of closely related supervised data, 3) the synthesization of scarce training data.The three data sources are complement to each other and applied to different training stages, which lays a solid foundation for the versatile text embeddings. M3-Embedding exhibits a remarkable versatility in our experiments.It achieves superior retrieval quality for a variety of languages, leading to state-of-the-art performances on popular multilingual and cross-lingual benchmarks like MIR-ACL (Zhang et al., 2023c) and MKQA (Longpre et al., 2021).It effectively learns the three retrieval functionalities, which can not only work individually but also work together for an even stronger retrieval quality.It also well maintains its superior capability across different input granularities within 8192 tokens, which outperforms the existing methods by a notable advantage. Our contributions are summarized as follows.1) We present M3-Embedding, which achieves unprecedented versatility in multi-linguality, multifunctionality, and multi-granularity.2) We propose a novel training framework of self-knowledge distillation and optimize the batching strategy for efficient training.We also create high-quality training resource based on comprehensive data curation.3) Our model, code, and data is publicly available, offering critical resources for both direct usage and future development of text embeddings.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2408.08067::s030::answer-similarity::c000",
+        "score": 0.67195183,
+        "document_id": "2408.08067",
+        "section_title": "Answer Similarity"
+      },
+      {
+        "chunk_id": "2004.13969::s004::embedding-retrieval-model::c000",
+        "score": 0.6560307,
+        "document_id": "2004.13969",
+        "section_title": "Embedding Retrieval Model"
+      },
+      {
+        "chunk_id": "2402.03216::s005::hybrid-retrieval::c000",
+        "score": 0.63301665,
+        "document_id": "2402.03216",
+        "section_title": "Hybrid Retrieval"
+      },
+      {
+        "chunk_id": "2301.12652::s004::document-retrieval::c000",
+        "score": 0.6282568,
+        "document_id": "2301.12652",
+        "section_title": "Document Retrieval"
+      },
+      {
+        "chunk_id": "2004.12832::s004::architecture::c000",
+        "score": 0.6260202,
+        "document_id": "2004.12832",
+        "section_title": "Architecture"
+      },
+      {
+        "chunk_id": "2309.15217::s005::context-relevance::c000",
+        "score": 0.6246083,
+        "document_id": "2309.15217",
+        "section_title": "Context relevance"
+      },
+      {
+        "chunk_id": "2004.12832::s006::late-interaction::c000",
+        "score": 0.6232696,
+        "document_id": "2004.12832",
+        "section_title": "Late Interaction"
+      },
+      {
+        "chunk_id": "2402.07630::s014::retrieval::c000",
+        "score": 0.62125754,
+        "document_id": "2402.07630",
+        "section_title": "Retrieval"
+      },
+      {
+        "chunk_id": "2210.07316::s005::tasks-and-evaluation::c005",
+        "score": 0.6116836,
+        "document_id": "2210.07316",
+        "section_title": "Tasks and Evaluation"
+      },
+      {
+        "chunk_id": "2301.12652::s007::computing-retrieval-likelihood::c000",
+        "score": 0.60877556,
+        "document_id": "2301.12652",
+        "section_title": "Computing Retrieval Likelihood"
+      },
+      {
+        "chunk_id": "2311.09476::s018::a-4-gpt-prompting-for-answer-relevance-scoring::c000",
+        "score": 0.6075685,
+        "document_id": "2311.09476",
+        "section_title": "A.4 GPT Prompting for Answer Relevance Scoring"
+      },
+      {
+        "chunk_id": "2312.10997::s011::d-embedding::c000",
+        "score": 0.60601413,
+        "document_id": "2312.10997",
+        "section_title": "D. Embedding"
+      },
+      {
+        "chunk_id": "2212.03533::s010::semantic-textual-similarity::c000",
+        "score": 0.6057413,
+        "document_id": "2212.03533",
+        "section_title": "Semantic Textual Similarity"
+      },
+      {
+        "chunk_id": "2212.03533::s007::applications-to-text-embedding-tasks::c000",
+        "score": 0.6024994,
+        "document_id": "2212.03533",
+        "section_title": "Applications to Text Embedding Tasks"
+      },
+      {
+        "chunk_id": "2309.15217::s004::evaluation-strategies::c000",
+        "score": 0.6007612,
+        "document_id": "2309.15217",
+        "section_title": "Evaluation Strategies"
+      },
+      {
+        "chunk_id": "2408.08067::s029::answer-relevance::c000",
+        "score": 0.5977568,
+        "document_id": "2408.08067",
+        "section_title": "Answer Relevance"
+      },
+      {
+        "chunk_id": "2004.04906::s005::training::c000",
+        "score": 0.59426445,
+        "document_id": "2004.04906",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2301.12652::s005::input-reformulation::c000",
+        "score": 0.5892791,
+        "document_id": "2301.12652",
+        "section_title": "Input Reformulation"
+      },
+      {
+        "chunk_id": "1908.10084::s005::evaluation-semantic-textual-similarity::c000",
+        "score": 0.58907187,
+        "document_id": "1908.10084",
+        "section_title": "Evaluation -Semantic Textual Similarity"
+      },
+      {
+        "chunk_id": "2408.08067::s027::groundedness::c000",
+        "score": 0.5882358,
+        "document_id": "2408.08067",
+        "section_title": "Groundedness"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2309.15217::s004::evaluation-strategies::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.25,
+      "f1": 0.22222222222222224,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1908.10084::s005::evaluation-semantic-textual-similarity::c000",
+        "2309.15217::s004::evaluation-strategies::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.5,
+      "f1": 0.16666666666666669,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [
+      "1908.10084::s005::evaluation-semantic-textual-similarity::c000",
+      "2309.15217::s004::evaluation-strategies::c000"
+    ],
+    "golden_missed": [
+      "1908.10084::s001::introduction::c000",
+      "1908.10084::s003::model::c000"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "642e59e2-2cc8-56d9-a08f-b4b98bf19af9",
+      "score": 17.439625,
+      "chunk_id": "2309.15217::s004::evaluation-strategies::c000",
+      "document_id": "2309.15217",
+      "section_title": "Evaluation Strategies",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 926,
+      "overlap_prev_tokens": 0,
+      "text": "We consider a standard RAG setting, where given a question q, the system first retrieves some context c(q) and then uses the retrieved context to generate an answer a s (q).When building a RAG system, we usually do not have access to human-annotated datasets or reference answers.We therefore focus on metrics that are fully self-contained and reference-free.We focus in particular three quality aspects, which we argue are of central importance.First, Faithfulness refers to the idea that the answer should be grounded in the given context.This is important to avoid hallucinations, and to ensure that the retrieved context can act as a justification for the generated answer.Indeed, RAG systems are often used in applications where the factual consistency of the generated text w.r.t. the grounded sources is highly important, e.g. in domains such as law, where information is constantly evolving.Second, Answer Relevance refers to the idea that the generated answer should address the actual question that was provided.Finally, Context Relevance refers to the idea that the retrieved context should be focused, containing as little irrelevant information as possible.This is important given the cost associated with feeding long context passages to LLMs.Moreover, when context passages are too long, LLMs are often less effective in exploiting that context, especially for information that is provided in the middle of the context passage (Liu et al., 2023). We now explain how these three quality aspects can be measured in a fully automated way, by prompting an LLM.In our implementation and experiments, all prompts are evaluated using the gpt-3.5-turbo-16kmodel, which is available through the OpenAI APIfoot_1 . Faithfulness We say that the answer a s (q) is faithful to the context c(q) if the claims that are made in the answer can be inferred from the context.To estimate faithfulness, we first use an LLM to extract a set of statements, S(a s (q)).The aim of this step is to decompose longer sentences into shorter and more focused assertions.We use the following prompt for this stepfoot_2 : Given a question and answer, create one or more statements from each sentence in the given answer.question: [question] answer: [answer] where [question] and [answer] refer to the given question and answer.For each statement s i in S, the LLM determines if s i can be inferred from c(q) using a verification function v(s i , c(q)).This verification step is carried out using the following prompt: Consider the given context and following statements, then determine whether they are supported by the information present in the context.Provide a brief explanation for each statement before arriving at the verdict (Yes/No).Provide a final verdict for each statement in order at the end in the given format.Do not deviate from the specified format.statement: [statement 1] ... statement: [statement n] The final faithfulness score, F , is then computed as F = |V | |S| , where |V | is the number of statements that were supported according to the LLM and |S| is the total number of statements. Answer relevance We say that the answer a s (q) is relevant if it directly addresses the question in an appropriate way.In particular, our assessment of answer relevance does not take into account factuality, but penalises cases where the answer is incomplete or where it contains redundant information.To estimate answer relevance, for the given answer a s (q), we prompt the LLM to generate n potential questions q i based on a s (q), as follows: Generate a question for the given answer. answer: [answer] We then obtain embeddings for all questions using the text-embedding-ada-002 model, available from the OpenAI API.For each q i , we calculate the similarity sim(q, q i ) with the original question q, as the cosine between the corresponding embeddings.The answer relevance score, AR, for question q is then computed as: AR = 1 n n i=1 sim(q, q i ) (1) This metric evaluates how closely the generated answer aligns with the initial question or instruction.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09583333333333333,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "4e738c6d-1334-546d-ae67-98192847ec6e",
+      "score": 15.5115385,
+      "chunk_id": "2312.10997::s011::d-embedding::c000",
+      "document_id": "2312.10997",
+      "section_title": "D. Embedding",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 722,
+      "overlap_prev_tokens": 0,
+      "text": "In RAG, retrieval is achieved by calculating the similarity (e.g.cosine similarity) between the embeddings of the question and document chunks, where the semantic representation capability of embedding models plays a key role.This mainly includes a sparse encoder (BM25) and a dense retriever (BERT architecture Pre-training language models).Recent research has introduced prominent embedding models such as AngIE, Voyage, BGE,etc [94]- [96], which are benefit from multi-task instruct tuning.Hugging Face's MTEB leaderboard 7 evaluates embedding models across 8 tasks, covering 58 datasests.Additionally, C-MTEB focuses on Chinese capability, covering 6 tasks and 35 datasets.There is no one-size-fits-all answer to \"which embedding model to use.\"However, some specific models are better suited for particular use cases. 1) Mix/hybrid Retrieval : Sparse and dense embedding approaches capture different relevance features and can benefit from each other by leveraging complementary relevance information.For instance, sparse retrieval models can be used to provide initial search results for training dense retrieval models.Additionally, pre-training language models (PLMs) can be utilized to learn term weights to enhance sparse retrieval.Specifically, it also demonstrates that sparse retrieval models can enhance the zero-shot retrieval capability of dense retrieval models and assist dense retrievers in handling queries containing rare entities, thereby improving robustness. 2) Fine-tuning Embedding Model: In instances where the context significantly deviates from pre-training corpus, particularly within highly specialized disciplines such as healthcare, legal practice, and other sectors replete with proprietary jargon, fine-tuning the embedding model on your own domain dataset becomes essential to mitigate such discrepancies. In addition to supplementing domain knowledge, another purpose of fine-tuning is to align the retriever and generator, for example, using the results of LLM as the supervision signal for fine-tuning, known as LSR (LM-supervised Retriever).PROMPTAGATOR [21] utilizes the LLM as a few-shot query generator to create task-specific retrievers, addressing challenges in supervised fine-tuning, particularly in data-scarce domains.Another approach, LLM-Embedder [97], exploits LLMs to generate reward signals across multiple downstream tasks.The retriever is fine-tuned with two types of supervised signals: hard labels for the dataset and soft rewards from the LLMs.This dual-signal approach fosters a more effective fine-tuning process, tailoring the embedding model to diverse downstream applications.REPLUG [72] utilizes a retriever and an LLM to calculate the probability distributions of the retrieved documents and then performs supervised training by computing the KL divergence.This straightforward and effective training method enhances the performance of the retrieval model by using an LM as the supervisory signal, eliminating the need for specific cross-attention mechanisms.Moreover, inspired by RLHF (Reinforcement Learning from Human Feedback), utilizing LM-based feedback to reinforce the retriever through reinforcement learning.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09259259259259259,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s030::answer-similarity::c000",
+      "score": 0.67195183,
+      "document_id": "2408.08067",
+      "section_title": "Answer Similarity",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "4d412951-9383-596c-bd77-afd50403d6a8",
+      "score": 15.736709,
+      "chunk_id": "2212.10496::s001::introduction::c000",
+      "document_id": "2212.10496",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1413,
+      "overlap_prev_tokens": 0,
+      "text": "Dense retrieval (Lee et al., 2019;Karpukhin et al., 2020), the method of retrieving documents using semantic embedding similarities, has been shown successful across tasks like web search, question answering, and fact verification.A variety of methods such as negative mining (Xiong et al., 2021;Qu et al., 2021), distillation (Qu et al., 2021;Lin et al., 2021b;Hofstätter et al., 2021) and task-specific pre-training (Izacard et al., 2021;Gao and Callan, 2021;Lu et al., 2021;Gao and Callan, 2022;Liu and Shao, 2022) have been proposed to improve the effectiveness of supervised dense retrieval models. On the other hand, zero-shot dense retrieval still remains difficult.Many recent works consider the alternative transfer learning setup, where the dense retrievers are trained on a high-resource dataset and then evaluated on queries from new tasks.The MS-MARCO collection (Bajaj et al., 2016), a massive judged dataset with a large number of judged querydocument pairs, is arguably the most commonly used.As argued by Izacard et al. (2021), in practice, however, the existence of such a large dataset cannot always be assumed.Even MS-MARCO restricts commercial use and cannot be adopted in a variety of real-world search scenarios. In this paper, we aim to build effective fully zero-shot dense retrieval systems that require no relevance supervision, work out-of-box and generalize across tasks.As supervision is not available, we start by examining self-supervised representation learning methods.Modern deep learning enables two distinct learning algorithms.At the token level, generative large language models (LLM) pretrained on large corpus have demonstrated strong natural language understanding (NLU) and generation (NLG) capabilities (Brown et al., 2020;Chen et al., 2021;Rae et al., 2021;Hoffmann et al., 2022;Thoppilan et al., 2022;Chowdhery et al., 2022).At the document level, text (chunk) encoders pre-trained with contrastive objectives learn to encode document-document similarity into inner-product (Izacard et al., 2021;Gao and Callan, 2022).On top of these, one extra insight into LLM is borrowed: the LLMs further trained to follow instructions can zero-shot generalize to diverse unseen instructions (Ouyang et al., 2022;Sanh et al., 2022;Min et al., 2022;Wei et al., 2022).Ouyang et al. (2022) show that with a small amount of data, GPT-3 (Brown et al., 2020) models can be aligned HyDE GPT Contriever how long does it take to remove wisdom tooth It usually takes between 30 minutes and two hours to remove a wisdom tooth... How wisdom teeth are removed... Some ... a few minutes, whereas others can take 20 minutes or longer.... How has the COVID-19 pandemic impacted mental health?...depression and anxiety had increased by 20% since the start of the pandemic... ... two studies investigating COVID-19 patients ... significantly higher level of depressive ... write a passage to answer the question write a scientific paper passage to answer the question 인간은 언제 불을 사용했는가?write a passage in Korean to answer the question in detail 인간이 불을 사용한 기록은 약 800만년 전부터 나타난다... ... 불을 처음 사용한 시기는 호모 에렉투스가 살았던 142만 년 전으 로 거슬러간다... instruction query generated document real document to human intent to follow instructions. With these ingredients, we propose to pivot through Hypothetical Document Embeddings (HyDE), and decompose dense retrieval into two tasks, a generative task performed by an instruction-following language model and a document-document similarity task performed by a contrastive encoder (Figure 1).First, we feed the query to the generative model and instruct it to \"write a document that answers the question\", i.e. a hypothetical document.We expect the generative process to capture \"relevance\" by giving an example; the generated document is not real, can contain factual errors but is like a relevant document.In the second step, we use an unsupervised contrastive encoder to encode this document into an embedding vector.Here, we expect the encoder's dense bottleneck to serve a lossy compressor, where the extra (hallucinated) details are filtered out from the embedding.We use this vector to search against the corpus embeddings.The most similar real documents are retrieved and returned.The retrieval leverages document-document similarity encoded in the inner-product during contrastive training.Note that, interestingly, with HyDE factorization, the query-document similarity score is no longer explicitly modeled nor computed.Instead, the retrieval task is cast into two NLU and NLG tasks. HyDE appears unsupervised.No model is trained in HyDE: both the generative model and the contrastive encoder remain intact.Supervision signals were only involved in instruction learning of our backbone LLM. In our experiments, we show HyDE using Instruct-GPT (Ouyang et al., 2022) and Contriever (Izacard et al., 2021) as backbone models significantly outperforms the previous state-of-the-art Contrieveronly zero-shot no-relevance system on 11 queries sets, covering tasks like Web Search, Question Answering, Fact Verification and languages like Swahili, Korean, Japanese.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s004::embedding-retrieval-model::c000",
+      "score": 0.6560307,
+      "document_id": "2004.13969",
+      "section_title": "Embedding Retrieval Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.03216::s005::hybrid-retrieval::c000",
+      "score": 0.63301665,
+      "document_id": "2402.03216",
+      "section_title": "Hybrid Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "23ca2fdc-ae09-5db7-bb82-3b102b7babf3",
+      "score": 15.125304,
+      "chunk_id": "2405.07437::s009::generation-metrics::c000",
+      "document_id": "2405.07437",
+      "section_title": "Generation Metrics",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 1294,
+      "overlap_prev_tokens": 0,
+      "text": "In the realm of generation, evaluation transcends the mere accuracy of generated responses, venturing into the quality of text in terms of coherence, relevance, fluency, and alignment with human judgment.This necessitates metrics that can assess the nuanced aspects of language production, including factual correctness, readability, and user satisfaction with the generated content.The traditional metrics like BLEU, ROUGE, and F1 Score continue to play a crucial role, emphasizing the significance of precision and recall in determining response quality.Yet, the advent of metrics such as Misleading Rate, Mistake Reappearance Rate, and Error Detection Rate highlights an evolving understanding of RAG systems' distinct challenges [38]. The evaluation done by humans is still a very significant standard to compare the performance of generation models with one another or with the ground truth.The approach of employing LLMs as evaluative judges [75] is a versatile and automatic method for quality assessment, catering to instances where traditional ground truths may be elusive [14].This methodology benefits from employing prediction-powered inference (PPI) and context relevance scoring, offering a nuanced lens through which LLM output can be assessed.[49] The strategic use of detailed prompt templates ensures a guided assessment aligned with human preferences, effectively standardizing evaluations across various content dimensions [1].This shift towards leveraging LLMs as arbiters mark a significant progression towards automated and context-responsive evaluation frameworks, enriching the evaluation landscape with minimal reliance on reference comparisons. -ROUGE Recall-Oriented Understudy for Gisting Evaluation (ROUGE) [37] is a set of metrics designed to evaluate the quality of summaries by comparing them to human-generated reference summaries.ROUGE can be indicative of the content overlap between the generated text and the reference text.The variants of ROUGEs measure the overlap of n-grams (ROUGE-N, ROUGGE-W), word subsequences (ROUGE-L, ROUGGE-S), and word pairs between the system-generated summary and the reference summaries.-BLEU Bilingual Evaluation Understudy (BLEU) [43] is a metric for evaluating the quality of machine-translated text against one or more reference translations.BLEU calculates the precision of n-grams in the generated text compared to the reference text and then applies a brevity penalty to discourage overly short translations.BLEU has limitations, such as not accounting for the fluency or grammaticality of the generated text.-BertScore BertScore [72] leverages the contextual embedding from pre-trained transformers like BERT to evaluate the semantic similarity between generated text and reference text.BertScore computes token-level similarity using contextual embedding and produces precision, recall, and F1 scores.Unlike n-gram-based metrics, BertScore captures the meaning of words in context, making it more robust to paraphrasing and more sensitive to semantic equivalence.-LLM as a Judge Using \"LLM as a Judge\" for evaluating generated text is a more recent approach.[75] In this method, LLMs are used to score the generated text based on criteria such as coherence, relevance, and fluency.The LLM can be optionally finetuned on human judgments to predict the quality of unseen text or used to generate evaluations in a zero-shot or few-shot setting.This approach leverages the LLM's understanding of language and context to provide a more nuanced text quality assessment.For instance, [1] illustrates how providing LLM judges with detailed scoring guidelines, such as a scale from 1 to 5, can standardize the evaluation process.This methodology encompasses critical aspects of content assessment, including coherence, relevance, fluency, coverage, diversity, and detail -both in the context of answer evaluation and query formulation. Additional Requirements These additional requirements, such as latency, diversity, noise robustness, negative rejection, and counterfactual robustness, are used to ensure the practical applicability of RAG systems in real-world scenarios aligned with human preference.This section delves into the metrics used for evaluating these additional requirements, highlighting their significance in the comprehensive assessment of RAG systems. Latency measures the time taken by the RAG system to finish the response of one query.It is a critical factor for user experience, especially in interactive applications such as chatbots or search engines [20].Single Query Latency: The mean time is taken to process a single query, including both retrieval and generating phases. Diversity evaluates the variety and breadth of information retrieved and generated by the RAG system.It ensures that the system can provide a wide range of perspectives and avoid redundancy in responses [4].Cosine Similarity / Cosine Distance: The cosine similarity/distance calculates embeddings of retrieved documents or generated responses.[30] Lower cosine similarity scores indicate higher diversity, suggesting that the system can retrieve or generate a broader spectrum of information. Noise Robustness measures the RAG system's ability to handle irrelevant or misleading information without compromising the quality of the response [38].The metrics Misleading Rate and Mistake Reappearance Rate are described in [38], providing detailed descriptions tailored to the specific dataset and experimental setup.[58] Negative Rejection evaluates the system's capability to withhold responses when the available information is insufficient or too ambiguous to provide an accurate answer [6].Rejection Rate: The rate at which the system refrains from generating a response. Counterfactual Robustness Counterfactual robustness assesses the system's ability to identify and disregard incorrect or counterfactual information within the retrieved documents [39].Error Detection Rate: The ratio of counterfactual statements detected in retrieved information.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s004::document-retrieval::c000",
+      "score": 0.6282568,
+      "document_id": "2301.12652",
+      "section_title": "Document Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "id": "d73c3e15-230e-5353-9173-6a526096c26f",
+      "score": 14.631102,
+      "chunk_id": "2402.03216::s001::introduction::c000",
+      "document_id": "2402.03216",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1203,
+      "overlap_prev_tokens": 0,
+      "text": "Embedding models are a critical form of DNN application in natural language processing.They encode the textual data in the latent space, where the underlying semantics of the data can be expressed by the output embeddings (Reimers and Gurevych, 2019;Ni et al., 2022).With the advent of pre-trained language models, the quality of text embeddings have been substantially improved, making them imperative components for the information retrieval (IR) system.One common form of embedding-based IR application is dense retrieval, where relevant answers to the query can be retrieved based on the embedding similarity (Karpukhin et al., 2020;Xiong et al., 2020;Neelakantan et al., 2022;Wang et al., 2022;Xiao et al., 2023).Besides, the embedding model can also be applied to other IR tasks, such as multi-vector retrieval where the fine-grained relevance between query and document is computed based on the interaction score of multiple embeddings (Khattab and Zaharia, 2020), and sparse or lexical retrieval where the importance of each term is estimated by its output embedding (Gao et al., 2021a;Lin and Ma, 2021;Dai and Callan, 2020). Despite the widespread popularity of text embeddings, the existing methods are still limited in versatility.First of all, most of the embedding models are tailored only for English, leaving few viable options for the other languages.Secondly, the existing embedding models are usually trained for one single retrieval functionality.However, typical IR systems call for the compound workflow of multiple retrieval methods.Thirdly, it is challenging to train a competitive long-document retriever due to the overwhelming training cost, where most of the embedding models can only support short inputs. To address the above challenges, we introduce M3-Embedding, which is pronounced for its breakthrough of versatility in working languages, retrieval functionalities, and input granularities.Particularly, M3-Embedding is proficient in multi-linguality, which is able to support more than 100 world languages.By learning a common semantic space for different languages, enables both multilingual retrieval within each language and crosslingual retrieval between different languages.Besides, it is able to generate versatile embeddings to support different retrieval functionalities, not just dense retrieval, but also sparse retrieval and multivector retrieval.Finally, M3-Embedding is learned to process different input granularities, spanning from short inputs like sentences and passages, to long documents of up to 8,192 input tokens. The training of M3-Embedding poses a significant challenge.In our work, the following technical contributions are made to optimize the embedding quality.Firstly, we propose a novel self knowledge distillation framework, where the multiple retrieval functionalities can be jointly learned and mutually reinforced.In M3-Embedding, the [CLS] embedding is used for dense retrieval, while embeddings from other tokens are used for sparse retrieval and multi-vector retrieval.Based on the principle of ensemble learning (Bühlmann, 2012), such heterogenous predictors can be combined as a stronger predictor.Thus, we integrate the relevance scores from different retrieval functions as the teacher signal, which is used to enhance the learning process via knowledge distillation.Secondly, we optimize the batching strategy to achieve a large batch size and high training throughput, which substantially contributes to the discriminativeness of embeddings.Last but not least, we perform extensive and high-quality data curation.Our dataset includes three sources: 1) the extraction of unsupervised data from massive multi-lingual corpora, 2) the integration of closely related supervised data, 3) the synthesization of scarce training data.The three data sources are complement to each other and applied to different training stages, which lays a solid foundation for the versatile text embeddings. M3-Embedding exhibits a remarkable versatility in our experiments.It achieves superior retrieval quality for a variety of languages, leading to state-of-the-art performances on popular multilingual and cross-lingual benchmarks like MIR-ACL (Zhang et al., 2023c) and MKQA (Longpre et al., 2021).It effectively learns the three retrieval functionalities, which can not only work individually but also work together for an even stronger retrieval quality.It also well maintains its superior capability across different input granularities within 8192 tokens, which outperforms the existing methods by a notable advantage. Our contributions are summarized as follows.1) We present M3-Embedding, which achieves unprecedented versatility in multi-linguality, multifunctionality, and multi-granularity.2) We propose a novel training framework of self-knowledge distillation and optimize the batching strategy for efficient training.We also create high-quality training resource based on comprehensive data curation.3) Our model, code, and data is publicly available, offering critical resources for both direct usage and future development of text embeddings.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s004::architecture::c000",
+      "score": 0.6260202,
+      "document_id": "2004.12832",
+      "section_title": "Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.15217::s005::context-relevance::c000",
+      "score": 0.6246083,
+      "document_id": "2309.15217",
+      "section_title": "Context relevance",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s006::late-interaction::c000",
+      "score": 0.6232696,
+      "document_id": "2004.12832",
+      "section_title": "Late Interaction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s014::retrieval::c000",
+      "score": 0.62125754,
+      "document_id": "2402.07630",
+      "section_title": "Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.07316::s005::tasks-and-evaluation::c005",
+      "score": 0.6116836,
+      "document_id": "2210.07316",
+      "section_title": "Tasks and Evaluation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s007::computing-retrieval-likelihood::c000",
+      "score": 0.60877556,
+      "document_id": "2301.12652",
+      "section_title": "Computing Retrieval Likelihood",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2311.09476::s018::a-4-gpt-prompting-for-answer-relevance-scoring::c000",
+      "score": 0.6075685,
+      "document_id": "2311.09476",
+      "section_title": "A.4 GPT Prompting for Answer Relevance Scoring",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.03533::s010::semantic-textual-similarity::c000",
+      "score": 0.6057413,
+      "document_id": "2212.03533",
+      "section_title": "Semantic Textual Similarity",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.03533::s007::applications-to-text-embedding-tasks::c000",
+      "score": 0.6024994,
+      "document_id": "2212.03533",
+      "section_title": "Applications to Text Embedding Tasks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s029::answer-relevance::c000",
+      "score": 0.5977568,
+      "document_id": "2408.08067",
+      "section_title": "Answer Relevance",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s005::training::c000",
+      "score": 0.59426445,
+      "document_id": "2004.04906",
+      "section_title": "Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s005::input-reformulation::c000",
+      "score": 0.5892791,
+      "document_id": "2301.12652",
+      "section_title": "Input Reformulation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10084::s005::evaluation-semantic-textual-similarity::c000",
+      "score": 0.58907187,
+      "document_id": "1908.10084",
+      "section_title": "Evaluation -Semantic Textual Similarity",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2408.08067::s027::groundedness::c000",
+      "score": 0.5882358,
+      "document_id": "2408.08067",
+      "section_title": "Groundedness",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1908.10084::s005::evaluation-semantic-textual-similarity::c000",
+      "2309.15217::s004::evaluation-strategies::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 23,
+    "precision": 0.08695652173913043,
+    "recall": 0.5,
+    "f1": 0.14814814814814817,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.2210647294575037
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.08695652173913043,
+    "chunk_recall_at_30": 0.5,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.2210647294575037,
+    "chunk_f1_at_30": 0.14814814814814817
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "6dea2206bc9ea3de0d39b1120d15febbb46afcd189c9ed3f196ed1c591906d93",
+  "checkpoint_status": "complete"
+}

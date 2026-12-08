@@ -1,0 +1,598 @@
+{
+  "query_identifier": "cross_234",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_234 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How does embedding dimensionality affect index cost, for a graph index and for a 7B LLM-based embedder?",
+  "gold_chunk_ids": [
+    "1603.09320::s007::influence-of-the-construction-parameters::c000",
+    "1603.09320::s007::influence-of-the-construction-parameters::c001",
+    "1603.09320::s010::memory-cost::c000",
+    "2401.00368::s014::limitations::c000"
+  ],
+  "golden_chunk_count": 4,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "da52d7ef-3d7f-596a-8877-af9a8805400a",
+        "score": 22.302977,
+        "chunk_id": "2402.07630::s016::answer-generation::c000",
+        "document_id": "2402.07630",
+        "section_title": "Answer Generation",
+        "section_index": 16,
+        "chunk_index": 0,
+        "token_count": 595,
+        "overlap_prev_tokens": 0,
+        "text": "Graph Encoder.Let S * = (V * , E * ) represent the retrieved subgraph.We use a graph encoder to model the structure of this graph, specifically using a standard Graph Attention Network (GAT) [43].Our approach for encoding the retrieved subgraph is defined as follows: h g = POOL(GNN ϕ1 (S * )) ∈ R dg ,(9) Here, POOL denotes the mean pooling operation, and d g is the dimension of the graph encoder. Projection Layer.We incorporate a multilayer perceptron (MLP) to align the graph token with the vector space of the LLM: ĥg = MLP ϕ2 (h g ) ∈ R d l ,(10) where d l is the dimension of the LLM's hidden embedding. Text Embedder.To leverage the text-reasoning capabilities of LLMs, we transform the retrieved subgraph S * into a textual format.This transformation involves flattening the textual attributes of the nodes and edges, as illustrated in the green box in Figure 2. We refer to this operation as textualize(•).Subsequently, we combine the textualized graph with the query to generate a response.Let x q denote the query; we concatenate it with the textualized graph textualize(S * ).We then map the result to an embedding h t using a text embedder, which is the first layer of a pretrained and frozen LLM: h t = TextEmbedder([textualize(S * ); x q ]) ∈ R L×d l ,(11) where [; ] represents the concatenation operation, and L is the number of tokens. LLM Generation with Graph Prompt Tuning.The final stage involves generating the answer Y given the graph token ĥg , acting as a soft prompt, and the text embedder output h t .These inputs are fed through the self-attention layers of a pretrained frozen LLM, with parameter θ.The generation process is represented as follows: p θ,ϕ1,ϕ2 (Y |S * , x q ) = r i=1 p θ,ϕ1,ϕ2 (y i |y <i , [ ĥg ; h t ]),(12) where [ ĥg ; h t ] concatenates the graph token ĥg and the text embedder output h t .While θ is frozen, the graph token ĥg receives gradients, enabling the optimization of the parameters of the graph encoder ϕ 1 and the projection layer ϕ 2 through standard backpropagation. 6 Experiments",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "e22567e4-9e0e-515a-859b-7f6eae3c2acd",
+        "score": 20.958036,
+        "chunk_id": "2401.00368::s012::analysis-of-training-hyperparameters::c000",
+        "document_id": "2401.00368",
+        "section_title": "Analysis of Training Hyperparameters",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 184,
+        "overlap_prev_tokens": 0,
+        "text": "Table 5 presents the results under different configurations.We notice that the Mistral-7B initialization holds an advantage over LLaMA-2 7B, in line with the findings from Mistral-7B technical report (Jiang et al., 2023).The choice of pooling types and LoRA ranks does not affect the overall performance substantially, hence we adhere to the default setting despite the marginal superiority of LoRA rank 8. On the other hand, the way of adding instructions has a considerable impact on the performance.We conjecture that natural language instructions better inform the model regarding the embedding task at hand, and thus enable the model to generate more discriminative embeddings.Our framework also provides a way to customize the behavior of text embeddings through instructions without the need to fine-tune the model or re-build document index.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "13d64e4d-13c2-593b-9288-fcd4beeae999",
+        "score": 17.788147,
+        "chunk_id": "2402.07630::s026::b-2-details-of-model-configurations::c000",
+        "document_id": "2402.07630",
+        "section_title": "B.2 Details of Model Configurations",
+        "section_index": 26,
+        "chunk_index": 0,
+        "token_count": 673,
+        "overlap_prev_tokens": 0,
+        "text": "In our experiments, we consider three model configurations: 1) Inference-only: Using a frozen LLM for direct question answering with textual graph and question, see Figure 4. • Zero-shot.In this approach, the model is given a textual graph description and a task description, and is immediately asked to produce the desired output.No additional examples or demonstrations are provided. • Zero-CoT.Zero-shot Chain-of-thought (Zero-CoT) prompting [18] is a follow-up to CoT prompting [45], which introduces an incredibly simple zero shot prompt by appending the words \"Let's think step by step.\" to the end of a question. • CoT-BAG.Build-a-Graph Prompting (BAG) [44] is a prompting technique that adds \"Let's construct a graph with the nodes and edges first.\"after the textual description of the graph is explicitly given. • KAPING.KAPING [1] is a zero-shot knowledge-augmented prompting method for knowledge graph question answering.It first retrieves triples related to the question from the graph, then prepends them to the input question in the form of a prompt, which is then forwarded to LLMs to generate the answer. 2) Frozen LLM w/ prompt tuning (PT): Keeping the parameters of the LLM frozen and adapting only the prompt.This includes soft prompt tuning (see Figure 5a), GraphToken [31], which is a graph prompt tuning method, and our G-Retriever method (see Figure5b). LLM (Self Attention Layers) LLM (Text Embedder) prompt bieber frozen trainable node_id, node_attr 0,p!nk 1,gender 2,1club.fm:power ... src, edge_attr, dst 0,is_reviewed,1 2,artist,0 3,contributions,4 ... Question: What is the name of justin bieber brother?Answer: (a) Prompt Tuning Graph Encoder LLM (Self Attention Layers) LLM (Text Embedder) bieber jaxon Projection node_id, node_attr 15, justin bieber 294, jaxon bieber 356, jeremy bieber 551, src, edge_attr, dst 294, parents, 356 356, children, 15 551, sibling, 294 551, sibling, 15 Question: What is the name of justin bieber brother?Answer: frozen trainable (b) G-Retriever 3) Tuned LLM: Fine-tuning the LLM with LoRA.This includes standard fine-tuning of an LLM for downstream tasks using LoRA (see Figure 6a) and G-Retriever with LoRA (see Figure 6b).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "d09be501-36ed-5445-901c-97d18950f178",
+        "score": 16.841803,
+        "chunk_id": "2402.07630::s025::llm::c000",
+        "document_id": "2402.07630",
+        "section_title": "LLM.",
+        "section_index": 25,
+        "chunk_index": 0,
+        "token_count": 421,
+        "overlap_prev_tokens": 0,
+        "text": "We use the open-sourced Llama2-7b [42] as the LLM backbone.In fine-tuning the LLM with LoRA [10], the lora_r parameter (dimension for LoRA update matrices) is set to 8, and lora_alpha (scaling factor) is set to 16.The dropout rate is set to 0.05.In prompt tuning, the LLM is configured with 10 virtual tokens.The number of max text length is 512, the number of max new tokens, i.e., the maximum numbers of tokens to generate, is 32. PCST.For retrieval over graphs via PCST, for the SceneGraphs dataset, we select the top k nodes and edges, setting k to 3. Here, the cost of edges, denoted as C e , is set to 1. Regarding the WebQSP dataset, we set k = 3 for nodes and k = 5 for edges, with the edge cost, C e , adjusted to 0.5.For the ExplaGraphs dataset, which is characterized by a small graph size averaging 5.17 nodes and 4.25 edges (as detailed in Table 2), the entire graph can fit in the LLM's context window size.Consequently, we aim to retrieve the whole graph by setting k to 0, effectively returning the original graph unaltered. Optimization.We use the AdamW [27] optimizer.We set the initial learning rate at 1e-5, with a weight decay of 0.05.The learning rate decays with a half-cycle cosine decay after the warm-up period.The batch size is 4, and the number of epochs is 10.To prevent overfitting and ensure training efficiency, an early stopping mechanism is implemented with a patience setting of 2 epochs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "11f6aaa4-9e3c-5bde-b798-e4a7cfd953c6",
+        "score": 15.681671,
+        "chunk_id": "2404.16130::s026::conclusion::c000",
+        "document_id": "2404.16130",
+        "section_title": "Conclusion",
+        "section_index": 26,
+        "chunk_index": 0,
+        "token_count": 140,
+        "overlap_prev_tokens": 0,
+        "text": "We have presented GraphRAG, a RAG approach that combines knowledge graph generation and query-focused summarization (QFS) to support human sensemaking over entire text corpora.Initial evaluations show substantial improvements over a vector RAG baseline for both the comprehensiveness and diversity of answers, as well as favorable comparisons to a global but graph-free approach using map-reduce source text summarization.For situations requiring many global queries over the same dataset, summaries of root-level communities in the entity-based graph index provide a data index that is both superior to vector RAG and achieves competitive performance to other global methods at a fraction of the token cost.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2401.00368::s014::limitations::c000",
+        "score": 0.62468004,
+        "document_id": "2401.00368",
+        "section_title": "Limitations"
+      },
+      {
+        "chunk_id": "2402.07630::s017::experiment-setup::c000",
+        "score": 0.57862353,
+        "document_id": "2402.07630",
+        "section_title": "Experiment Setup"
+      },
+      {
+        "chunk_id": "2208.03299::s010::efficient-retriever-fine-tuning::c000",
+        "score": 0.5665796,
+        "document_id": "2208.03299",
+        "section_title": "Efficient retriever fine-tuning"
+      },
+      {
+        "chunk_id": "2208.03299::s031::index-compression::c000",
+        "score": 0.56612957,
+        "document_id": "2208.03299",
+        "section_title": "Index Compression"
+      },
+      {
+        "chunk_id": "2004.12832::s016::indexing-roughput-footprint::c000",
+        "score": 0.5641112,
+        "document_id": "2004.12832",
+        "section_title": "Indexing roughput & Footprint"
+      },
+      {
+        "chunk_id": "2312.10997::s009::b-indexing-optimization::c000",
+        "score": 0.56091005,
+        "document_id": "2312.10997",
+        "section_title": "B. Indexing Optimization"
+      },
+      {
+        "chunk_id": "2112.01488::s016::efficiency::c000",
+        "score": 0.54425573,
+        "document_id": "2112.01488",
+        "section_title": "Efficiency"
+      },
+      {
+        "chunk_id": "2404.16130::s020::configuration::c000",
+        "score": 0.5429114,
+        "document_id": "2404.16130",
+        "section_title": "Configuration"
+      },
+      {
+        "chunk_id": "2405.14831::s005::detailed-methodology::c000",
+        "score": 0.5415351,
+        "document_id": "2405.14831",
+        "section_title": "Detailed Methodology"
+      },
+      {
+        "chunk_id": "2404.10981::s010::indexing::c000",
+        "score": 0.53764737,
+        "document_id": "2404.10981",
+        "section_title": "Indexing"
+      },
+      {
+        "chunk_id": "2404.16130::s006::indexing-time-query-time-pipeline-stage::c000",
+        "score": 0.53436804,
+        "document_id": "2404.16130",
+        "section_title": "Indexing Time Query Time Pipeline Stage"
+      },
+      {
+        "chunk_id": "2208.03299::s011::full-index-update::c000",
+        "score": 0.531687,
+        "document_id": "2208.03299",
+        "section_title": "Full index update."
+      },
+      {
+        "chunk_id": "2401.00368::s012::analysis-of-training-hyperparameters::c000",
+        "score": 0.5263308,
+        "document_id": "2401.00368",
+        "section_title": "Analysis of Training Hyperparameters"
+      },
+      {
+        "chunk_id": "2401.00368::s005::training::c000",
+        "score": 0.5229085,
+        "document_id": "2401.00368",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2303.07678::s011::limitations::c000",
+        "score": 0.52136505,
+        "document_id": "2303.07678",
+        "section_title": "Limitations"
+      },
+      {
+        "chunk_id": "2402.07630::s016::answer-generation::c000",
+        "score": 0.51683897,
+        "document_id": "2402.07630",
+        "section_title": "Answer Generation"
+      },
+      {
+        "chunk_id": "1603.09320::s010::memory-cost::c000",
+        "score": 0.51524466,
+        "document_id": "1603.09320",
+        "section_title": "Memory cost"
+      },
+      {
+        "chunk_id": "2112.01488::s010::indexing::c000",
+        "score": 0.51464593,
+        "document_id": "2112.01488",
+        "section_title": "Indexing"
+      },
+      {
+        "chunk_id": "2208.03299::s012::re-ranking::c000",
+        "score": 0.5138773,
+        "document_id": "2208.03299",
+        "section_title": "Re-ranking."
+      },
+      {
+        "chunk_id": "2402.07630::s013::indexing::c000",
+        "score": 0.51116085,
+        "document_id": "2402.07630",
+        "section_title": "Indexing"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1603.09320::s010::memory-cost::c000",
+        "2401.00368::s014::limitations::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.5,
+      "f1": 0.16666666666666669,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [
+      "1603.09320::s010::memory-cost::c000",
+      "2401.00368::s014::limitations::c000"
+    ],
+    "golden_missed": [
+      "1603.09320::s007::influence-of-the-construction-parameters::c000",
+      "1603.09320::s007::influence-of-the-construction-parameters::c001"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "da52d7ef-3d7f-596a-8877-af9a8805400a",
+      "score": 22.302977,
+      "chunk_id": "2402.07630::s016::answer-generation::c000",
+      "document_id": "2402.07630",
+      "section_title": "Answer Generation",
+      "section_index": 16,
+      "chunk_index": 0,
+      "token_count": 595,
+      "overlap_prev_tokens": 0,
+      "text": "Graph Encoder.Let S * = (V * , E * ) represent the retrieved subgraph.We use a graph encoder to model the structure of this graph, specifically using a standard Graph Attention Network (GAT) [43].Our approach for encoding the retrieved subgraph is defined as follows: h g = POOL(GNN ϕ1 (S * )) ∈ R dg ,(9) Here, POOL denotes the mean pooling operation, and d g is the dimension of the graph encoder. Projection Layer.We incorporate a multilayer perceptron (MLP) to align the graph token with the vector space of the LLM: ĥg = MLP ϕ2 (h g ) ∈ R d l ,(10) where d l is the dimension of the LLM's hidden embedding. Text Embedder.To leverage the text-reasoning capabilities of LLMs, we transform the retrieved subgraph S * into a textual format.This transformation involves flattening the textual attributes of the nodes and edges, as illustrated in the green box in Figure 2. We refer to this operation as textualize(•).Subsequently, we combine the textualized graph with the query to generate a response.Let x q denote the query; we concatenate it with the textualized graph textualize(S * ).We then map the result to an embedding h t using a text embedder, which is the first layer of a pretrained and frozen LLM: h t = TextEmbedder([textualize(S * ); x q ]) ∈ R L×d l ,(11) where [; ] represents the concatenation operation, and L is the number of tokens. LLM Generation with Graph Prompt Tuning.The final stage involves generating the answer Y given the graph token ĥg , acting as a soft prompt, and the text embedder output h t .These inputs are fed through the self-attention layers of a pretrained frozen LLM, with parameter θ.The generation process is represented as follows: p θ,ϕ1,ϕ2 (Y |S * , x q ) = r i=1 p θ,ϕ1,ϕ2 (y i |y <i , [ ĥg ; h t ]),(12) where [ ĥg ; h t ] concatenates the graph token ĥg and the text embedder output h t .While θ is frozen, the graph token ĥg receives gradients, enabling the optimization of the parameters of the graph encoder ϕ 1 and the projection layer ϕ 2 through standard backpropagation. 6 Experiments",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09475806451612903,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "e22567e4-9e0e-515a-859b-7f6eae3c2acd",
+      "score": 20.958036,
+      "chunk_id": "2401.00368::s012::analysis-of-training-hyperparameters::c000",
+      "document_id": "2401.00368",
+      "section_title": "Analysis of Training Hyperparameters",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 184,
+      "overlap_prev_tokens": 0,
+      "text": "Table 5 presents the results under different configurations.We notice that the Mistral-7B initialization holds an advantage over LLaMA-2 7B, in line with the findings from Mistral-7B technical report (Jiang et al., 2023).The choice of pooling types and LoRA ranks does not affect the overall performance substantially, hence we adhere to the default setting despite the marginal superiority of LoRA rank 8. On the other hand, the way of adding instructions has a considerable impact on the performance.We conjecture that natural language instructions better inform the model regarding the embedding task at hand, and thus enable the model to generate more discriminative embeddings.Our framework also provides a way to customize the behavior of text embeddings through instructions without the need to fine-tune the model or re-build document index.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09453781512605042,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00368::s014::limitations::c000",
+      "score": 0.62468004,
+      "document_id": "2401.00368",
+      "section_title": "Limitations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2402.07630::s017::experiment-setup::c000",
+      "score": 0.57862353,
+      "document_id": "2402.07630",
+      "section_title": "Experiment Setup",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "13d64e4d-13c2-593b-9288-fcd4beeae999",
+      "score": 17.788147,
+      "chunk_id": "2402.07630::s026::b-2-details-of-model-configurations::c000",
+      "document_id": "2402.07630",
+      "section_title": "B.2 Details of Model Configurations",
+      "section_index": 26,
+      "chunk_index": 0,
+      "token_count": 673,
+      "overlap_prev_tokens": 0,
+      "text": "In our experiments, we consider three model configurations: 1) Inference-only: Using a frozen LLM for direct question answering with textual graph and question, see Figure 4. • Zero-shot.In this approach, the model is given a textual graph description and a task description, and is immediately asked to produce the desired output.No additional examples or demonstrations are provided. • Zero-CoT.Zero-shot Chain-of-thought (Zero-CoT) prompting [18] is a follow-up to CoT prompting [45], which introduces an incredibly simple zero shot prompt by appending the words \"Let's think step by step.\" to the end of a question. • CoT-BAG.Build-a-Graph Prompting (BAG) [44] is a prompting technique that adds \"Let's construct a graph with the nodes and edges first.\"after the textual description of the graph is explicitly given. • KAPING.KAPING [1] is a zero-shot knowledge-augmented prompting method for knowledge graph question answering.It first retrieves triples related to the question from the graph, then prepends them to the input question in the form of a prompt, which is then forwarded to LLMs to generate the answer. 2) Frozen LLM w/ prompt tuning (PT): Keeping the parameters of the LLM frozen and adapting only the prompt.This includes soft prompt tuning (see Figure 5a), GraphToken [31], which is a graph prompt tuning method, and our G-Retriever method (see Figure5b). LLM (Self Attention Layers) LLM (Text Embedder) prompt bieber frozen trainable node_id, node_attr 0,p!nk 1,gender 2,1club.fm:power ... src, edge_attr, dst 0,is_reviewed,1 2,artist,0 3,contributions,4 ... Question: What is the name of justin bieber brother?Answer: (a) Prompt Tuning Graph Encoder LLM (Self Attention Layers) LLM (Text Embedder) bieber jaxon Projection node_id, node_attr 15, justin bieber 294, jaxon bieber 356, jeremy bieber 551, src, edge_attr, dst 294, parents, 356 356, children, 15 551, sibling, 294 551, sibling, 15 Question: What is the name of justin bieber brother?Answer: frozen trainable (b) G-Retriever 3) Tuned LLM: Fine-tuning the LLM with LoRA.This includes standard fine-tuning of an LLM for downstream tasks using LoRA (see Figure 6a) and G-Retriever with LoRA (see Figure 6b).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s010::efficient-retriever-fine-tuning::c000",
+      "score": 0.5665796,
+      "document_id": "2208.03299",
+      "section_title": "Efficient retriever fine-tuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "d09be501-36ed-5445-901c-97d18950f178",
+      "score": 16.841803,
+      "chunk_id": "2402.07630::s025::llm::c000",
+      "document_id": "2402.07630",
+      "section_title": "LLM.",
+      "section_index": 25,
+      "chunk_index": 0,
+      "token_count": 421,
+      "overlap_prev_tokens": 0,
+      "text": "We use the open-sourced Llama2-7b [42] as the LLM backbone.In fine-tuning the LLM with LoRA [10], the lora_r parameter (dimension for LoRA update matrices) is set to 8, and lora_alpha (scaling factor) is set to 16.The dropout rate is set to 0.05.In prompt tuning, the LLM is configured with 10 virtual tokens.The number of max text length is 512, the number of max new tokens, i.e., the maximum numbers of tokens to generate, is 32. PCST.For retrieval over graphs via PCST, for the SceneGraphs dataset, we select the top k nodes and edges, setting k to 3. Here, the cost of edges, denoted as C e , is set to 1. Regarding the WebQSP dataset, we set k = 3 for nodes and k = 5 for edges, with the edge cost, C e , adjusted to 0.5.For the ExplaGraphs dataset, which is characterized by a small graph size averaging 5.17 nodes and 4.25 edges (as detailed in Table 2), the entire graph can fit in the LLM's context window size.Consequently, we aim to retrieve the whole graph by setting k to 0, effectively returning the original graph unaltered. Optimization.We use the AdamW [27] optimizer.We set the initial learning rate at 1e-5, with a weight decay of 0.05.The learning rate decays with a half-cycle cosine decay after the warm-up period.The batch size is 4, and the number of epochs is 10.To prevent overfitting and ensure training efficiency, an early stopping mechanism is implemented with a patience setting of 2 epochs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s031::index-compression::c000",
+      "score": 0.56612957,
+      "document_id": "2208.03299",
+      "section_title": "Index Compression",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "id": "11f6aaa4-9e3c-5bde-b798-e4a7cfd953c6",
+      "score": 15.681671,
+      "chunk_id": "2404.16130::s026::conclusion::c000",
+      "document_id": "2404.16130",
+      "section_title": "Conclusion",
+      "section_index": 26,
+      "chunk_index": 0,
+      "token_count": 140,
+      "overlap_prev_tokens": 0,
+      "text": "We have presented GraphRAG, a RAG approach that combines knowledge graph generation and query-focused summarization (QFS) to support human sensemaking over entire text corpora.Initial evaluations show substantial improvements over a vector RAG baseline for both the comprehensiveness and diversity of answers, as well as favorable comparisons to a global but graph-free approach using map-reduce source text summarization.For situations requiring many global queries over the same dataset, summaries of root-level communities in the entity-based graph index provide a data index that is both superior to vector RAG and achieves competitive performance to other global methods at a fraction of the token cost.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s016::indexing-roughput-footprint::c000",
+      "score": 0.5641112,
+      "document_id": "2004.12832",
+      "section_title": "Indexing roughput & Footprint",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s009::b-indexing-optimization::c000",
+      "score": 0.56091005,
+      "document_id": "2312.10997",
+      "section_title": "B. Indexing Optimization",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.01488::s016::efficiency::c000",
+      "score": 0.54425573,
+      "document_id": "2112.01488",
+      "section_title": "Efficiency",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s020::configuration::c000",
+      "score": 0.5429114,
+      "document_id": "2404.16130",
+      "section_title": "Configuration",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s005::detailed-methodology::c000",
+      "score": 0.5415351,
+      "document_id": "2405.14831",
+      "section_title": "Detailed Methodology",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s010::indexing::c000",
+      "score": 0.53764737,
+      "document_id": "2404.10981",
+      "section_title": "Indexing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s006::indexing-time-query-time-pipeline-stage::c000",
+      "score": 0.53436804,
+      "document_id": "2404.16130",
+      "section_title": "Indexing Time Query Time Pipeline Stage",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s011::full-index-update::c000",
+      "score": 0.531687,
+      "document_id": "2208.03299",
+      "section_title": "Full index update.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00368::s005::training::c000",
+      "score": 0.5229085,
+      "document_id": "2401.00368",
+      "section_title": "Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s011::limitations::c000",
+      "score": 0.52136505,
+      "document_id": "2303.07678",
+      "section_title": "Limitations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1603.09320::s010::memory-cost::c000",
+      "score": 0.51524466,
+      "document_id": "1603.09320",
+      "section_title": "Memory cost",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2112.01488::s010::indexing::c000",
+      "score": 0.51464593,
+      "document_id": "2112.01488",
+      "section_title": "Indexing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s012::re-ranking::c000",
+      "score": 0.5138773,
+      "document_id": "2208.03299",
+      "section_title": "Re-ranking.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s013::indexing::c000",
+      "score": 0.51116085,
+      "document_id": "2402.07630",
+      "section_title": "Indexing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1603.09320::s010::memory-cost::c000",
+      "2401.00368::s014::limitations::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 23,
+    "precision": 0.08695652173913043,
+    "recall": 0.5,
+    "f1": 0.14814814814814817,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.3333333333333333,
+    "dcg": 0.727670248696953
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.08695652173913043,
+    "chunk_recall_at_30": 0.5,
+    "mrr_at_30": 0.3333333333333333,
+    "dcg_at_30": 0.727670248696953,
+    "chunk_f1_at_30": 0.14814814814814817
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "1959aae90c6d899d8a399dc222d6eac5856183387bd6ade5d2106d82b23a408e",
+  "checkpoint_status": "complete"
+}

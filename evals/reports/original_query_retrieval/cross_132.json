@@ -1,0 +1,578 @@
+{
+  "query_identifier": "cross_132",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_132 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How can query expansion and sparse expansion both bridge vocabulary mismatch?",
+  "gold_chunk_ids": [
+    "2107.05720::s001::introduction::c000",
+    "2107.05720::s004::sparterm::c000",
+    "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000",
+    "2303.07678::s000::abstract::c000",
+    "2303.07678::s001::introduction::c000",
+    "2303.07678::s008::case-analysis::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "4fb21e30-3eab-5942-a0d2-eab7ab6b745d",
+        "score": 25.976995,
+        "chunk_id": "2107.05720::s001::introduction::c000",
+        "document_id": "2107.05720",
+        "section_title": "INTRODUCTION",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 574,
+        "overlap_prev_tokens": 0,
+        "text": "The release of large pre-trained language models like BERT [7] has shaken-up Natural Language Processing and Information Retrieval.These models have shown a strong ability to adapt to various tasks by simple fine-tuning.At the beginning of 2019, Nogueira and Cho [17] achieved state-of-the-art results -by a large margin -on the MS MARCO passage re-ranking task, paving the way for LM-based neural ranking models.Because of strict efficiency requirements, these models have initially been used as re-rankers in a two-stage ranking pipeline, where first-stage retrieval -or candidate generation -is conducted with bag-of-words models (e.g.BM25) that rely on inverted indexes.While BOW models remain strong baselines [27], they suffer from the long standing vocabulary mismatch problem, where relevant documents might not contain terms that appear in the query.Thus, there have been attempts to substitute standard BOW approaches by learned (neural) rankers.Designing such models poses several challenges regarding efficiency and scalability: therefore there is a need for methods where most of the computation can be done offline and online inference is fast.Dense retrieval with approximate nearest neighbors search has shown impressive results [8,15,26], but is still combined with BOW models because of its inability to explicitly model term matching.Hence, there has recently been a growing interest in learning sparse representations for queries and documents [1,4,19,28,29].By doing so, models can inherit from the desirable properties of BOW models like exact-match of (possibly latent) terms, efficiency of inverted indexes and interpretability.Additionally, by modeling implicit or explicit (latent, contextualized) expansion mechanismssimilarly to standard expansion models in IR -these models can reduce the vocabulary mismatch. The contributions of this paper are threefold: (1) we build upon SparTerm [1], and show that a mild tuning of hyperparameters brings improvements that largely outperform the results reported in the original paper; (2) we propose the SParse Lexical AnD Expansion (SPLADE) model, based on a logarithmic activation and sparse regularization.SPLADE performs an efficient document expansion [1,16], with competitive results with respect to complex training pipelines for dense models like ANCE [26]; (3) finally, we show how the sparsity regularization can be controlled to influence the trade-off between efficiency (in terms of the number of floating-point operations) and effectiveness.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5305d598-4ed7-57e7-8318-fabec3fd8809",
+        "score": 24.25684,
+        "chunk_id": "2107.05720::s002::related-works::c000",
+        "document_id": "2107.05720",
+        "section_title": "RELATED WORKS",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 797,
+        "overlap_prev_tokens": 0,
+        "text": "Dense retrieval based on BERT Siamese models [22] has become the standard approach for candidate generation in Question Answering and IR [8,10,12,15,25].While the backbone of these models remains the same, recent works highlight the critical aspects of the training strategy to obtain state-of-the-art results, ranging from improved negative sampling [8,25] to distillation [11,15].ColBERT [13] pushes things further: the postponed token-level interactions allow to efficiently apply the model for first-stage retrieval, benefiting of the effectiveness of modeling fine-grained interactions, at the cost of storing embeddings for each (sub)term -raising concerns about the actual scalability of the approach for large collections.To the best of our knowledge, very few studies have discussed the impact of using approximate nearest neighbors arXiv:2107.05720v1[cs.IR] 12 Jul 2021 (ANN) search on IR metrics [2,23].Due to the moderate size of the MS MARCO collection, results are usually reported with an exact, brute-force search, therefore giving no indication on the effective computing cost. An alternative to dense indexes is term-based ones.Building on standard BOW models, Zamani et al. first introduced SNRM [28]: the model embeds documents and queries in a sparse high-dimensional latent space by means of ℓ 1 regularization on representations.However, SNRM effectiveness remains limited and its efficiency has been questioned [20].More recently, there have been attempts to transfer the knowledge from pre-trained LM to sparse approaches.Based on BERT, DeepCT [4][5][6] focused on learning contextualized term weights in the full vocabulary space -akin to BOW term weights.However, as the vocabulary associated with a document remains the same, this type of approach does not solve the vocabulary mismatch, as acknowledged by the use of query expansion for retrieval [4].A first solution to this problem consists in expanding documents using generative approaches such as doc2query [19] and docTTTTTquery [18] to predict expansion words for documents.The document expansion adds new terms to documents -hence fighting the vocabulary mismatch -as well as repeats existing terms, implicitly performing re-weighting by boosting important terms.These methods are however limited by the way they are trained (predicting queries), which is indirect in nature and limit their progress.A second solution to this problem, that has been chosen by recent works such as [1,16,29], is to estimate the importance of each term of the vocabulary implied by each term of the document, i.e. to compute an interaction matrix between the document or query tokens and all the tokens from the vocabulary.This is followed by an aggregation mechanism (roughly sum for SparTerm [1], max for EPIC [16] and SPARTA [29]), that allows to compute an importance weight for each term of the vocabulary, for the full document or query.However, EPIC and SPARTA (document) representations are not sparse enough by construction -unless resorting on top- pooling -contrary to SparTerm, for which fast retrieval is thus possible.Furthermore, the latter does not include (like SNRM) an explicit sparsity regularization, which hinders its performance.Our SPLADE model relies on such regularization, as well as other key changes, that boost both the efficiency and the effectiveness of this type of models.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c838a226-d970-5aee-9555-0a2adf188fa0",
+        "score": 18.070232,
+        "chunk_id": "2303.07678::s001::introduction::c000",
+        "document_id": "2303.07678",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 870,
+        "overlap_prev_tokens": 0,
+        "text": "Information retrieval (IR) aims to locate relevant documents from a large corpus given a user issued query.It is a core component in modern search engines and researchers have invested for decades in this field.There are two mainstream paradigms for IR: lexical-based sparse retrieval, such as BM25, and embedding-based dense retrieval (Xiong et al., 2021;Qu et al., 2021).Although dense retrievers perform better when large amounts of labeled data are available (Karpukhin et al., 2020), BM25 remains competitive on out-ofdomain datasets (Thakur et al., 2021). Query expansion (Rocchio, 1971;Lavrenko and Croft, 2001) is a long-standing technique that rewrites the query based on pseudo-relevance feedback or external knowledge sources such as WordNet.For sparse retrieval, it can help bridge the lexical gap between the query and the documents.However, query expansion methods like RM3 (Lavrenko and Croft, 2001;Lv and Zhai, 2009) have only shown limited success on popular datasets (Campos et al., 2016), and most state-ofthe-art dense retrievers do not adopt this technique.In the meantime, document expansion methods like doc2query (Nogueira et al., 2019) have proven to be effective for sparse retrieval. In this paper, we demonstrate the effectiveness of LLMs (Brown et al., 2020) as query expansion models by generating pseudo-documents conditioned on few-shot prompts.Given that search queries are often short, ambiguous, or lack necessary background information, LLMs can provide relevant information to guide retrieval systems, as they memorize an enormous amount of knowledge and language patterns by pre-training on trillions of tokens. Our proposed method, called query2doc, generates pseudo-documents by few-shot prompting LLMs and concatenates them with the original query to form a new query.This method is simple to implement and does not require any changes in training pipelines or model architectures, making it orthogonal to the progress in the field of LLMs and information retrieval.Future methods can easily build upon our query expansion framework. For in-domain evaluation, we adopt the MS-MARCO passage ranking (Campos et al., 2016), TREC DL 2019 and 2020 datasets.Pseudodocuments are generated by prompting an improved version of GPT-3 text-davinci-003 from OpenAI (Brown et al., 2020).Results show that query2doc substantially improves the off-theshelf BM25 algorithm without fine-tuning any model, particularly for hard queries from the TREC DL track.Strong dense retrievers, including DPR (Karpukhin et al., 2020), SimLM (Wang et al., 2023), and E5 (Wang et al., 2022) also benefit from query2doc, although the gains tend to be diminishing when distilling from a strong cross-encoder based re-ranker.Experiments in zero-shot OOD settings demonstrate that our method outperforms strong baselines on most arXiv:2303.07678v2[cs.IR] 11 Oct 2023 datasets.Further analysis also reveals the importance of model scales: query2doc works best when combined with the most capable LLMs while small language models only provide marginal improvements over baselines.To aid reproduction, we release all the generations from text-davinci-003 at https://huggingface.co/datasets/ intfloat/query2doc_msmarco.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "b73af55f-5d4a-5b89-895d-c8ccc196b302",
+        "score": 17.317768,
+        "chunk_id": "2404.10981::s011::query-manipulation::c000",
+        "document_id": "2404.10981",
+        "section_title": "Query Manipulation",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 1055,
+        "overlap_prev_tokens": 0,
+        "text": "Query manipulation is pivotal in enhancing the effectiveness and accuracy of modern IR systems.By refining users' original queries, it addresses challenges such as ambiguous phrasing and vocabulary mismatches between the query and target documents.This process involves more than merely replacing words with synonyms; it requires a deep understanding of user intent and the context of the query, particularly in complex tasks like RAG.Effective query manipulation significantly boosts retrieval performance, which in turn can greatly impact the quality of generated outputs.The three primary approaches to query manipulation are query expansion, query reformulation, and prompt-based rewriting. Query Expansion.Query expansion involves augmenting the original query with additional terms or phrases that are related to or synonymous with the query terms.In the context of LLMs, query expansion can be more sophisticated, utilizing the model's extensive knowledge to generate contextually relevant expansions.This technique aims to improve recall by ensuring that the retrieval process captures a broader range of relevant documents, accommodating different terminologies or expressions.Techniques such as synonym expansion, semantic similarity, or leveraging external knowledge bases are commonly employed in query expansion.For example, the method described in FiD [58] expands the query by retrieving a wider range of passages using both sparse and dense retrieval techniques, enabling the model to aggregate evidence from multiple sources and thereby improving the accuracy and robustness of generated answers.A more advanced form of query expansion is demonstrated in Query2doc [137], where pseudo-documents generated by LLMs enhance the original query, effectively bridging the gap between the user's input and the corpus information, which benefits both sparse and dense retrieval systems.Similarly, KnowledGPT [140] broadens the scope of information accessed during retrieval by leveraging external knowledge bases, further refining the retrieval process.The RARG [159] framework uses an evidence-driven query expansion approach, incorporating a wide array of supporting documents to generate informed and accurate counter-misinformation responses. Query Reformulation.Query reformulation involves rephrasing or restructuring the original query to enhance its effectiveness.This might include making the wording more specific, removing vague terms, or adjusting the syntax to better align with the retrieval system's requirements.With LLMs, query reformulation can be dynamically driven by understanding the user's intent and context, allowing for more precise modifications that lead to improved retrieval results.This reformulation process can also be informed by past queries or user interactions, adapting the query to better fit the specific retrieval task.For instance, the RQ-RAG [12] model represents an advanced form of query reformulation by rewriting, decomposing, and disambiguating queries, making it particularly effective in scenarios that demand complex query handling.This approach ensures that the refined query better matches the needed context, improving the relevance of retrieved information.Rewrite-Retrieve-Read framework [94] adjusts the original query to optimize the retrieval process, allowing the system to more effectively leverage retrieved data for generating accurate responses.Additionally, FLARE [65] exemplifies query reformulation through its active retrieval-augmented generation approach, which iteratively refines the query based on a feedback loop between retrieval and generation, thereby enhancing the accuracy and relevance of the retrieved information. Prompt-based Rewriting.Prompt-based rewriting, particularly in the context of LLMs, represents an innovative approach where the original query is embedded within a larger prompt or context to guide the LLM's response.This technique harnesses the model's ability to understand and generate language within a specific context, effectively rewriting the query to align with the desired output.Prompt-based rewriting is especially powerful in scenarios where the retrieval process is integrated into a generative workflow, allowing the system to adapt the query to various stages of retrieval and generation.This approach may also involve dynamic prompts that evolve based on interaction, further refining the retrieval process.For example, Step-Back [163] refines the query context through carefully crafted prompts that guide the LLM's reasoning process, ensuring that the outputs are more aligned with the user's intent, particularly in complex reasoning tasks.The CoK [86] method focuses on dynamically adapting the knowledge source and using prompts to rewrite the context in which a query is interpreted.This approach leverages prompt-based rewriting to enable the LLM to effectively integrate and ground its responses based on various heterogeneous knowledge sources.Additionally, Promptagator [27] discusses using prompt-based techniques to adapt and rewrite the query to better align with the retrieval system's expectations, particularly in few-shot learning scenarios.These prompts guide the model in generating or refining the query to optimize retrieval results.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "29b1986d-12a7-596f-a39f-c6a63875bf19",
+        "score": 17.109396,
+        "chunk_id": "2303.07678::s006::main-results::c000",
+        "document_id": "2303.07678",
+        "section_title": "Main Results",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 340,
+        "overlap_prev_tokens": 0,
+        "text": "In Table 1, we list the results on the MS-MARCO passage ranking and TREC DL datasets.For sparse retrieval, \"BM25 + query2doc\" beats the BM25 baseline with over 15% improvements on TREC DL 2019 and 2020 datasets.Our manual inspection reveals that most queries from the TREC DL track are long-tailed entity-centric queries, which benefit more from the exact lexical match.The traditional query expansion method RM3 only marginally improves the R@1k metric.Although the document expansion method docT5query achieves better numbers on the MS-MARCO dev set, it requires training a T5-based query generator with all the available labeled data, while \"BM25 + query2doc\" does not require any model fine-tuning. For dense retrieval, the model variants that combine with query2doc also outperform the corresponding baselines on all metrics.However, the gain brought by query2doc tends to diminish when using intermediate pre-training or knowledge distillation from cross-encoder re-rankers, as shown by the \"SimLM + query2doc\" and \"E5 + query2doc\" results. For zero-shot out-of-domain retrieval, the results are mixed as shown in Table 2. Entity-centric datasets like DBpedia see the largest improvements.On the NFCorpus and Scifact datasets, we observe a minor decrease in ranking quality.This is likely due to the distribution mismatch between training and evaluation.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2107.05720::s001::introduction::c000",
+        "score": 0.6041354,
+        "document_id": "2107.05720",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "2107.05720::s002::related-works::c000",
+        "score": 0.5964793,
+        "document_id": "2107.05720",
+        "section_title": "RELATED WORKS"
+      },
+      {
+        "chunk_id": "2303.07678::s009::related-work::c000",
+        "score": 0.5852958,
+        "document_id": "2303.07678",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2107.05720::s004::sparterm::c000",
+        "score": 0.5754247,
+        "document_id": "2107.05720",
+        "section_title": "SparTerm"
+      },
+      {
+        "chunk_id": "2303.07678::s000::abstract::c000",
+        "score": 0.5580368,
+        "document_id": "2303.07678",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2107.05720::s007::conclusion::c000",
+        "score": 0.52608943,
+        "document_id": "2107.05720",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "2312.10997::s010::c-query-optimization::c000",
+        "score": 0.5227303,
+        "document_id": "2312.10997",
+        "section_title": "C. Query Optimization"
+      },
+      {
+        "chunk_id": "2303.07678::s001::introduction::c000",
+        "score": 0.5204551,
+        "document_id": "2303.07678",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2107.05720::s000::abstract::c000",
+        "score": 0.51436925,
+        "document_id": "2107.05720",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2404.10981::s011::query-manipulation::c000",
+        "score": 0.51412493,
+        "document_id": "2404.10981",
+        "section_title": "Query Manipulation"
+      },
+      {
+        "chunk_id": "2303.07678::s010::conclusion::c000",
+        "score": 0.50925297,
+        "document_id": "2303.07678",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2303.07678::s006::main-results::c000",
+        "score": 0.50535166,
+        "document_id": "2303.07678",
+        "section_title": "Main Results"
+      },
+      {
+        "chunk_id": "2107.05720::s006::experimental-setting-and-results::c000",
+        "score": 0.5053399,
+        "document_id": "2107.05720",
+        "section_title": "EXPERIMENTAL SETTING AND RESULTS"
+      },
+      {
+        "chunk_id": "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000",
+        "score": 0.5049293,
+        "document_id": "2107.05720",
+        "section_title": "SPLADE: SParse Lexical AnD Expansion model"
+      },
+      {
+        "chunk_id": "2104.08663::s003::neural-retrieval::c000",
+        "score": 0.50044733,
+        "document_id": "2104.08663",
+        "section_title": "Neural Retrieval"
+      },
+      {
+        "chunk_id": "2404.10981::s010::indexing::c000",
+        "score": 0.49337405,
+        "document_id": "2404.10981",
+        "section_title": "Indexing"
+      },
+      {
+        "chunk_id": "2104.08663::s010::results-and-analysis::c000",
+        "score": 0.49147698,
+        "document_id": "2104.08663",
+        "section_title": "Results and Analysis"
+      },
+      {
+        "chunk_id": "2004.13969::s012::case-study-the-goods-and-the-new-challenges::c000",
+        "score": 0.48790413,
+        "document_id": "2004.13969",
+        "section_title": "Case Study: The Goods and the new Challenges"
+      },
+      {
+        "chunk_id": "2004.13969::s003::lexical-retrieval-model::c000",
+        "score": 0.48713076,
+        "document_id": "2004.13969",
+        "section_title": "Lexical Retrieval Model"
+      },
+      {
+        "chunk_id": "2004.04906::s016::qualitative-analysis::c000",
+        "score": 0.48468107,
+        "document_id": "2004.04906",
+        "section_title": "Qualitative Analysis"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2107.05720::s001::introduction::c000",
+        "2303.07678::s001::introduction::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.3333333333333333,
+      "f1": 0.3636363636363636,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2107.05720::s001::introduction::c000",
+        "2107.05720::s004::sparterm::c000",
+        "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000",
+        "2303.07678::s000::abstract::c000",
+        "2303.07678::s001::introduction::c000"
+      ],
+      "relevant_count": 5,
+      "retrieved_count": 20,
+      "precision": 0.25,
+      "recall": 0.8333333333333334,
+      "f1": 0.3846153846153846,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 20,
+    "golden_found": [
+      "2107.05720::s001::introduction::c000",
+      "2107.05720::s004::sparterm::c000",
+      "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000",
+      "2303.07678::s000::abstract::c000",
+      "2303.07678::s001::introduction::c000"
+    ],
+    "golden_missed": [
+      "2303.07678::s008::case-analysis::c000"
+    ],
+    "recall": 0.8333333333333334,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "4fb21e30-3eab-5942-a0d2-eab7ab6b745d",
+      "score": 25.976995,
+      "chunk_id": "2107.05720::s001::introduction::c000",
+      "document_id": "2107.05720",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 574,
+      "overlap_prev_tokens": 0,
+      "text": "The release of large pre-trained language models like BERT [7] has shaken-up Natural Language Processing and Information Retrieval.These models have shown a strong ability to adapt to various tasks by simple fine-tuning.At the beginning of 2019, Nogueira and Cho [17] achieved state-of-the-art results -by a large margin -on the MS MARCO passage re-ranking task, paving the way for LM-based neural ranking models.Because of strict efficiency requirements, these models have initially been used as re-rankers in a two-stage ranking pipeline, where first-stage retrieval -or candidate generation -is conducted with bag-of-words models (e.g.BM25) that rely on inverted indexes.While BOW models remain strong baselines [27], they suffer from the long standing vocabulary mismatch problem, where relevant documents might not contain terms that appear in the query.Thus, there have been attempts to substitute standard BOW approaches by learned (neural) rankers.Designing such models poses several challenges regarding efficiency and scalability: therefore there is a need for methods where most of the computation can be done offline and online inference is fast.Dense retrieval with approximate nearest neighbors search has shown impressive results [8,15,26], but is still combined with BOW models because of its inability to explicitly model term matching.Hence, there has recently been a growing interest in learning sparse representations for queries and documents [1,4,19,28,29].By doing so, models can inherit from the desirable properties of BOW models like exact-match of (possibly latent) terms, efficiency of inverted indexes and interpretability.Additionally, by modeling implicit or explicit (latent, contextualized) expansion mechanismssimilarly to standard expansion models in IR -these models can reduce the vocabulary mismatch. The contributions of this paper are threefold: (1) we build upon SparTerm [1], and show that a mild tuning of hyperparameters brings improvements that largely outperform the results reported in the original paper; (2) we propose the SParse Lexical AnD Expansion (SPLADE) model, based on a logarithmic activation and sparse regularization.SPLADE performs an efficient document expansion [1,16], with competitive results with respect to complex training pipelines for dense models like ANCE [26]; (3) finally, we show how the sparsity regularization can be controlled to influence the trade-off between efficiency (in terms of the number of floating-point operations) and effectiveness.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "5305d598-4ed7-57e7-8318-fabec3fd8809",
+      "score": 24.25684,
+      "chunk_id": "2107.05720::s002::related-works::c000",
+      "document_id": "2107.05720",
+      "section_title": "RELATED WORKS",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 797,
+      "overlap_prev_tokens": 0,
+      "text": "Dense retrieval based on BERT Siamese models [22] has become the standard approach for candidate generation in Question Answering and IR [8,10,12,15,25].While the backbone of these models remains the same, recent works highlight the critical aspects of the training strategy to obtain state-of-the-art results, ranging from improved negative sampling [8,25] to distillation [11,15].ColBERT [13] pushes things further: the postponed token-level interactions allow to efficiently apply the model for first-stage retrieval, benefiting of the effectiveness of modeling fine-grained interactions, at the cost of storing embeddings for each (sub)term -raising concerns about the actual scalability of the approach for large collections.To the best of our knowledge, very few studies have discussed the impact of using approximate nearest neighbors arXiv:2107.05720v1[cs.IR] 12 Jul 2021 (ANN) search on IR metrics [2,23].Due to the moderate size of the MS MARCO collection, results are usually reported with an exact, brute-force search, therefore giving no indication on the effective computing cost. An alternative to dense indexes is term-based ones.Building on standard BOW models, Zamani et al. first introduced SNRM [28]: the model embeds documents and queries in a sparse high-dimensional latent space by means of ℓ 1 regularization on representations.However, SNRM effectiveness remains limited and its efficiency has been questioned [20].More recently, there have been attempts to transfer the knowledge from pre-trained LM to sparse approaches.Based on BERT, DeepCT [4][5][6] focused on learning contextualized term weights in the full vocabulary space -akin to BOW term weights.However, as the vocabulary associated with a document remains the same, this type of approach does not solve the vocabulary mismatch, as acknowledged by the use of query expansion for retrieval [4].A first solution to this problem consists in expanding documents using generative approaches such as doc2query [19] and docTTTTTquery [18] to predict expansion words for documents.The document expansion adds new terms to documents -hence fighting the vocabulary mismatch -as well as repeats existing terms, implicitly performing re-weighting by boosting important terms.These methods are however limited by the way they are trained (predicting queries), which is indirect in nature and limit their progress.A second solution to this problem, that has been chosen by recent works such as [1,16,29], is to estimate the importance of each term of the vocabulary implied by each term of the document, i.e. to compute an interaction matrix between the document or query tokens and all the tokens from the vocabulary.This is followed by an aggregation mechanism (roughly sum for SparTerm [1], max for EPIC [16] and SPARTA [29]), that allows to compute an importance weight for each term of the vocabulary, for the full document or query.However, EPIC and SPARTA (document) representations are not sparse enough by construction -unless resorting on top- pooling -contrary to SparTerm, for which fast retrieval is thus possible.Furthermore, the latter does not include (like SNRM) an explicit sparsity regularization, which hinders its performance.Our SPLADE model relies on such regularization, as well as other key changes, that boost both the efficiency and the effectiveness of this type of models.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11764705882352941,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "c838a226-d970-5aee-9555-0a2adf188fa0",
+      "score": 18.070232,
+      "chunk_id": "2303.07678::s001::introduction::c000",
+      "document_id": "2303.07678",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 870,
+      "overlap_prev_tokens": 0,
+      "text": "Information retrieval (IR) aims to locate relevant documents from a large corpus given a user issued query.It is a core component in modern search engines and researchers have invested for decades in this field.There are two mainstream paradigms for IR: lexical-based sparse retrieval, such as BM25, and embedding-based dense retrieval (Xiong et al., 2021;Qu et al., 2021).Although dense retrievers perform better when large amounts of labeled data are available (Karpukhin et al., 2020), BM25 remains competitive on out-ofdomain datasets (Thakur et al., 2021). Query expansion (Rocchio, 1971;Lavrenko and Croft, 2001) is a long-standing technique that rewrites the query based on pseudo-relevance feedback or external knowledge sources such as WordNet.For sparse retrieval, it can help bridge the lexical gap between the query and the documents.However, query expansion methods like RM3 (Lavrenko and Croft, 2001;Lv and Zhai, 2009) have only shown limited success on popular datasets (Campos et al., 2016), and most state-ofthe-art dense retrievers do not adopt this technique.In the meantime, document expansion methods like doc2query (Nogueira et al., 2019) have proven to be effective for sparse retrieval. In this paper, we demonstrate the effectiveness of LLMs (Brown et al., 2020) as query expansion models by generating pseudo-documents conditioned on few-shot prompts.Given that search queries are often short, ambiguous, or lack necessary background information, LLMs can provide relevant information to guide retrieval systems, as they memorize an enormous amount of knowledge and language patterns by pre-training on trillions of tokens. Our proposed method, called query2doc, generates pseudo-documents by few-shot prompting LLMs and concatenates them with the original query to form a new query.This method is simple to implement and does not require any changes in training pipelines or model architectures, making it orthogonal to the progress in the field of LLMs and information retrieval.Future methods can easily build upon our query expansion framework. For in-domain evaluation, we adopt the MS-MARCO passage ranking (Campos et al., 2016), TREC DL 2019 and 2020 datasets.Pseudodocuments are generated by prompting an improved version of GPT-3 text-davinci-003 from OpenAI (Brown et al., 2020).Results show that query2doc substantially improves the off-theshelf BM25 algorithm without fine-tuning any model, particularly for hard queries from the TREC DL track.Strong dense retrievers, including DPR (Karpukhin et al., 2020), SimLM (Wang et al., 2023), and E5 (Wang et al., 2022) also benefit from query2doc, although the gains tend to be diminishing when distilling from a strong cross-encoder based re-ranker.Experiments in zero-shot OOD settings demonstrate that our method outperforms strong baselines on most arXiv:2303.07678v2[cs.IR] 11 Oct 2023 datasets.Further analysis also reveals the importance of model scales: query2doc works best when combined with the most capable LLMs while small language models only provide marginal improvements over baselines.To aid reproduction, we release all the generations from text-davinci-003 at https://huggingface.co/datasets/ intfloat/query2doc_msmarco.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09903381642512077,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "id": "b73af55f-5d4a-5b89-895d-c8ccc196b302",
+      "score": 17.317768,
+      "chunk_id": "2404.10981::s011::query-manipulation::c000",
+      "document_id": "2404.10981",
+      "section_title": "Query Manipulation",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 1055,
+      "overlap_prev_tokens": 0,
+      "text": "Query manipulation is pivotal in enhancing the effectiveness and accuracy of modern IR systems.By refining users' original queries, it addresses challenges such as ambiguous phrasing and vocabulary mismatches between the query and target documents.This process involves more than merely replacing words with synonyms; it requires a deep understanding of user intent and the context of the query, particularly in complex tasks like RAG.Effective query manipulation significantly boosts retrieval performance, which in turn can greatly impact the quality of generated outputs.The three primary approaches to query manipulation are query expansion, query reformulation, and prompt-based rewriting. Query Expansion.Query expansion involves augmenting the original query with additional terms or phrases that are related to or synonymous with the query terms.In the context of LLMs, query expansion can be more sophisticated, utilizing the model's extensive knowledge to generate contextually relevant expansions.This technique aims to improve recall by ensuring that the retrieval process captures a broader range of relevant documents, accommodating different terminologies or expressions.Techniques such as synonym expansion, semantic similarity, or leveraging external knowledge bases are commonly employed in query expansion.For example, the method described in FiD [58] expands the query by retrieving a wider range of passages using both sparse and dense retrieval techniques, enabling the model to aggregate evidence from multiple sources and thereby improving the accuracy and robustness of generated answers.A more advanced form of query expansion is demonstrated in Query2doc [137], where pseudo-documents generated by LLMs enhance the original query, effectively bridging the gap between the user's input and the corpus information, which benefits both sparse and dense retrieval systems.Similarly, KnowledGPT [140] broadens the scope of information accessed during retrieval by leveraging external knowledge bases, further refining the retrieval process.The RARG [159] framework uses an evidence-driven query expansion approach, incorporating a wide array of supporting documents to generate informed and accurate counter-misinformation responses. Query Reformulation.Query reformulation involves rephrasing or restructuring the original query to enhance its effectiveness.This might include making the wording more specific, removing vague terms, or adjusting the syntax to better align with the retrieval system's requirements.With LLMs, query reformulation can be dynamically driven by understanding the user's intent and context, allowing for more precise modifications that lead to improved retrieval results.This reformulation process can also be informed by past queries or user interactions, adapting the query to better fit the specific retrieval task.For instance, the RQ-RAG [12] model represents an advanced form of query reformulation by rewriting, decomposing, and disambiguating queries, making it particularly effective in scenarios that demand complex query handling.This approach ensures that the refined query better matches the needed context, improving the relevance of retrieved information.Rewrite-Retrieve-Read framework [94] adjusts the original query to optimize the retrieval process, allowing the system to more effectively leverage retrieved data for generating accurate responses.Additionally, FLARE [65] exemplifies query reformulation through its active retrieval-augmented generation approach, which iteratively refines the query based on a feedback loop between retrieval and generation, thereby enhancing the accuracy and relevance of the retrieved information. Prompt-based Rewriting.Prompt-based rewriting, particularly in the context of LLMs, represents an innovative approach where the original query is embedded within a larger prompt or context to guide the LLM's response.This technique harnesses the model's ability to understand and generate language within a specific context, effectively rewriting the query to align with the desired output.Prompt-based rewriting is especially powerful in scenarios where the retrieval process is integrated into a generative workflow, allowing the system to adapt the query to various stages of retrieval and generation.This approach may also involve dynamic prompts that evolve based on interaction, further refining the retrieval process.For example, Step-Back [163] refines the query context through carefully crafted prompts that guide the LLM's reasoning process, ensuring that the outputs are more aligned with the user's intent, particularly in complex reasoning tasks.The CoK [86] method focuses on dynamically adapting the knowledge source and using prompts to rewrite the context in which a query is interpreted.This approach leverages prompt-based rewriting to enable the LLM to effectively integrate and ground its responses based on various heterogeneous knowledge sources.Additionally, Promptagator [27] discusses using prompt-based techniques to adapt and rewrite the query to better align with the retrieval system's expectations, particularly in few-shot learning scenarios.These prompts guide the model in generating or refining the query to optimize retrieval results.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09263157894736843,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "29b1986d-12a7-596f-a39f-c6a63875bf19",
+      "score": 17.109396,
+      "chunk_id": "2303.07678::s006::main-results::c000",
+      "document_id": "2303.07678",
+      "section_title": "Main Results",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 340,
+      "overlap_prev_tokens": 0,
+      "text": "In Table 1, we list the results on the MS-MARCO passage ranking and TREC DL datasets.For sparse retrieval, \"BM25 + query2doc\" beats the BM25 baseline with over 15% improvements on TREC DL 2019 and 2020 datasets.Our manual inspection reveals that most queries from the TREC DL track are long-tailed entity-centric queries, which benefit more from the exact lexical match.The traditional query expansion method RM3 only marginally improves the R@1k metric.Although the document expansion method docT5query achieves better numbers on the MS-MARCO dev set, it requires training a T5-based query generator with all the available labeled data, while \"BM25 + query2doc\" does not require any model fine-tuning. For dense retrieval, the model variants that combine with query2doc also outperform the corresponding baselines on all metrics.However, the gain brought by query2doc tends to diminish when using intermediate pre-training or knowledge distillation from cross-encoder re-rankers, as shown by the \"SimLM + query2doc\" and \"E5 + query2doc\" results. For zero-shot out-of-domain retrieval, the results are mixed as shown in Table 2. Entity-centric datasets like DBpedia see the largest improvements.On the NFCorpus and Scifact datasets, we observe a minor decrease in ranking quality.This is likely due to the distribution mismatch between training and evaluation.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08703703703703704,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s009::related-work::c000",
+      "score": 0.5852958,
+      "document_id": "2303.07678",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s004::sparterm::c000",
+      "score": 0.5754247,
+      "document_id": "2107.05720",
+      "section_title": "SparTerm",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2303.07678::s000::abstract::c000",
+      "score": 0.5580368,
+      "document_id": "2303.07678",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2107.05720::s007::conclusion::c000",
+      "score": 0.52608943,
+      "document_id": "2107.05720",
+      "section_title": "CONCLUSION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s010::c-query-optimization::c000",
+      "score": 0.5227303,
+      "document_id": "2312.10997",
+      "section_title": "C. Query Optimization",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s000::abstract::c000",
+      "score": 0.51436925,
+      "document_id": "2107.05720",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s010::conclusion::c000",
+      "score": 0.50925297,
+      "document_id": "2303.07678",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s006::experimental-setting-and-results::c000",
+      "score": 0.5053399,
+      "document_id": "2107.05720",
+      "section_title": "EXPERIMENTAL SETTING AND RESULTS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000",
+      "score": 0.5049293,
+      "document_id": "2107.05720",
+      "section_title": "SPLADE: SParse Lexical AnD Expansion model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 14,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2104.08663::s003::neural-retrieval::c000",
+      "score": 0.50044733,
+      "document_id": "2104.08663",
+      "section_title": "Neural Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s010::indexing::c000",
+      "score": 0.49337405,
+      "document_id": "2404.10981",
+      "section_title": "Indexing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08663::s010::results-and-analysis::c000",
+      "score": 0.49147698,
+      "document_id": "2104.08663",
+      "section_title": "Results and Analysis",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s012::case-study-the-goods-and-the-new-challenges::c000",
+      "score": 0.48790413,
+      "document_id": "2004.13969",
+      "section_title": "Case Study: The Goods and the new Challenges",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s003::lexical-retrieval-model::c000",
+      "score": 0.48713076,
+      "document_id": "2004.13969",
+      "section_title": "Lexical Retrieval Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s016::qualitative-analysis::c000",
+      "score": 0.48468107,
+      "document_id": "2004.04906",
+      "section_title": "Qualitative Analysis",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 20,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2107.05720::s001::introduction::c000",
+      "2107.05720::s004::sparterm::c000",
+      "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000",
+      "2303.07678::s000::abstract::c000",
+      "2303.07678::s001::introduction::c000"
+    ],
+    "relevant_count": 5,
+    "retrieved_count": 20,
+    "precision": 0.25,
+    "recall": 0.8333333333333334,
+    "f1": 0.3846153846153846,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.4047562349288776
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.25,
+    "chunk_recall_at_30": 0.8333333333333334,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.4047562349288776,
+    "chunk_f1_at_30": 0.3846153846153846
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "be16c29a2bb5066ddcb116b4d82eaa4ac3a1f19475fba84899e11627ac79698b",
+  "checkpoint_status": "complete"
+}

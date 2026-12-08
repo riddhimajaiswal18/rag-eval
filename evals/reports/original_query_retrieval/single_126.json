@@ -1,0 +1,591 @@
+{
+  "query_identifier": "single_126",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_126 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "What does the cascade strategy achieve?",
+  "gold_chunk_ids": [
+    "2305.05176::s000::abstract::c000",
+    "2305.05176::s001::introduction::c000",
+    "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c000",
+    "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c001",
+    "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c002"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "c89c2abd-271a-551a-adc3-6b87cf6eb470",
+        "score": 14.301893,
+        "chunk_id": "2305.05176::s006::discussions-limitations-and-future-prospects::c000",
+        "document_id": "2305.05176",
+        "section_title": "Discussions, Limitations and Future Prospects",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 480,
+        "overlap_prev_tokens": 0,
+        "text": "The substantial cost of employing LLMs in real-world scenarios presents a considerable barrier to their widespread usage.In this paper, we outline and discuss practical strategies for reducing the inference cost of using LLM APIs.We also developed FrugalGPT to illustrate one of the cost-saving strategies, LLM cascade.Our empirical findings show that FrugalGPT can reduce costs by up to 98% while preserving the performance of cutting-edge LLMs. FrugalGPT lays the groundwork for optimizing task performance with LLM APIs under budget constraints; however, it has some limitations.To train the LLM cascade strategy in FrugalGPT, we need some labeled examples.And in order for the cascade to work well, the training examples should be from the same or similar distribution as the test examples.Moreover, learning the LLM cascade itself requires resources.We view this as an one-time upfront cost; this is beneficial when the final query dataset is larger than the data used to train the cascade.There are also other promising strategies for cost saving, such as speeding up attention computation itself, that we do not discuss here.Given the rapid development of LLM, this paper is not meant to be comprehensive or to provide a definitive solution.Our goal is to lay a foundation for this important research agenda and to demonstrate that even simple cascade can already achieve promising savings. There are also many related directions for future exploration.While FrugalGPT concentrates on balancing performance and cost, real-world applications call for the evaluation of other critical factors, including latency, fairness, privacy, and environmental impact.Incorporating these elements into optimization methodologies while maintaining performance and cost-effectiveness is an important avenue for future research.Furthermore, utilizing LLMs in risk-critical applications necessitates the careful quantification of uncertainty in LLM-generated outputs.As the field progresses, addressing the environmental ramifications of training and deploying LLMs demands a joint effort from LLM users and API providers.The continuous evolution of LLMs and their applications will inevitably unveil new challenges and opportunities, fostering further research and development in this dynamic field.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "0ac257cf-c988-55b8-9e95-9815d32a48ca",
+        "score": 11.002564,
+        "chunk_id": "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+        "document_id": "2305.05176",
+        "section_title": "How to Use LLMs Affordably and Accurately",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 1439,
+        "overlap_prev_tokens": 0,
+        "text": "Now we present our vision on how to use LLM APIs within a budget.As shown in Figure 1 (b), we discuss three cost-reduction strategies, namely, prompt adaptation, LLM approximation, and LLM cascade.Strategy 1: Prompt adaptation.The cost of an LLM query increases linearly with the size of the prompt.Consequently, a logical approach to reduce the cost of using LLM APIs involves decreasing the prompt's size, a process we refer to as prompt adaptation.Prompt selection (as illustrated in Figure 2 (a)) is a natural example of prompt adaptation: rather than employing a prompt containing numerous examples that demonstrate how to perform a task, one can retain a small subset of examples in the prompt.This results in a smaller prompt and subsequently lower cost.An intriguing challenge of prompt selection lies in determining which examples to maintain for various queries without compromising task performance. An additional instantiation is query concatenation (Figure 2 (b)).It is important to note that processing queries individually necessitates sending the same prompt to an LLM API multiple times.Therefore, the fundamental concept of query concatenation involves sending the prompt only once to the LLM API while allowing it to address multiple queries, thereby preventing redundant prompt processing.To accomplish this, several queries must be concatenated into a single query, and the prompt must explicitly request the LLM API to process multiple queries.For instance, to handle two queries using one prompt, the examples presented in the prompt can include both queries followed by their corresponding answers. Strategy 2: LLM approximation.The concept of LLM approximation is quite simple: if an LLM API is too costly to utilize, one can approximate it using more affordable models or infrastructures.One example is the completion cache: as depicted in Figure 2 (c), the fundamental idea involves storing the response locally in a cache (e.g., a database) when submitting a query to an LLM API.To process a new query, we first verify if a similar query has been previously answered.If so, the response is retrieved from the cache.An LLM API is invoked only if no similar query is discovered in the cache.The completion cache provides substantial cost savings when similar queries are frequently posed.For instance, consider a search engine powered by an LLM API.If numerous users search for the same or similar keywords simultaneously, the completion cache facilitates answering all their queries by invoking the LLM only once. Another example of LLM approximation is model fine-tuning.As shown in Figure 2(d), this process consists of three steps: first, collect a powerful but expensive LLM API's responses to a few queries; second, use the responses to fine-tune a smaller and more affordable AI model; and finally, employ the fine-tuned model for new queries.In addition to cost savings, the fine-tuned model often does not require lengthy prompts, thus providing latency improvements as a byproduct. Strategy 3: LLM cascade.The increasing availability of LLM APIs with heterogeneous performance and costs presents a unique opportunity for data-adaptive LLM selection.Different LLM APIs have their own strengths and weaknesses for various queries.Consequently, appropriately selecting which LLMs to use can provide both cost reduction and performance improvements.LLM cascade, as illustrated in Figure 2 (e), is one such example.LLM cascade sends a query to a list of LLM APIs sequentially.If one LLM API's response is reliable, then its response is returned, and no further LLMs in the list are needed.The remaining LLM APIs are queried only if the previous APIs' generations are deemed insufficiently reliable.Query cost is significantly reduced if the first few APIs are relatively inexpensive and produce reliable generations. The key components of LLM cascade consist of two elements: (i) a generation scoring function and (ii) an LLM router.The generation scoring function, denoted by g(•, •) : Q × A → [0, 1], generates a reliability score given a query and an answer produced by an LLM API.The LLM router selects m LLM APIs to include in the list.Let L L L ∈ [K] m denote the indexes of the m APIs selected by the router.Given a new query, it iteratively invokes the ith API in the list to obtain an answer f Li (q).Then, it uses the scoring function to generate a score g(q, f Li (q)).It returns the generation if the score is higher than a threshold τ τ τ i , and queries the next service otherwise. The scoring function can be obtained by training a simple regression model that learns whether a generation is correct from the query and a generated answer.Learning the selected list L L L and the threshold vectors τ τ τ can be modeled as a constraint optimization problem: max L L L,τ τ τ E [r(a, f Lz (q))] s.t. E z i=1 cLi,2 f Li (q) + cLi,1 q + cLi,0 ≤ b, z = arg min i g(q, f Li (q)) ≥ τ τ τ i Here, z denotes the LLM API at which the router stops and returns the answer, the first constraint ensures the average cost is bounded by the budget, and the objective measures the quality of the generation f Lz (q) for a query q compared to the true answer a.This problem is inherently a mixedinteger optimization and thus computationally expensive to solve.To address this issue, we develop a specialized optimizer that (i) prunes the search space of L L L by ignoring any list of LLMs with small answer disagreement, and (ii) approximates the objective by interpolating it within a few samples.This results in an efficient implementation with satisfactory performance, as shown later in Figure 5. Compositions.Combining approaches within and across different strategies can lead to further cost reduction and performance enhancement.For instance, joint prompt and LLM selection is a composition of prompt selection and LLM cascade: for a given query, it searches for the smallest prompt and most affordable LLM that achieves satisfactory task performance.Another example is to search across both existing LLM APIs and fine-tuned models.It is important to note that the composition of different approaches also increases the computational costs for training.Consequently, this paves the way for investigating trade-offs between query costs, task performance, and computational costs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "a04b93e0-46b2-500f-bf43-2edd59ccdbae",
+        "score": 9.546892,
+        "chunk_id": "1611.09268::s010::experimental-results-on-v1-1-dataset::c000",
+        "document_id": "1611.09268",
+        "section_title": "Experimental results on v1.1 dataset",
+        "section_index": 10,
+        "chunk_index": 0,
+        "token_count": 424,
+        "overlap_prev_tokens": 0,
+        "text": "We group the questions in MS MARCO by the segment annotation, as described in Section 3. The complexity of the answers varies significantly between categories.For example, the answers to Yes/No questions are binary.The answers to entity questions can be a single entity name or phrasee.g., the answer \"Rome\" for the question what is the capital of Italy\".However, for descriptive questions, a longer textual answer is often necessary-e.g., \"What is the agenda for Hollande's state visit to Washington?\".The evaluation strategy that is appropriate for Yes/No answer questions may not be appropriate for benchmarking on questions that require longer answer generation.Therefore, in our experiments we employ different evaluation metrics for different categories, building on metrics proposed initially by [Mitra et al., 2016].We use accuracy and precision-recall measures for numeric answers and apply metrics like ROUGE-L [Lin, 2004] and phrasing-aware evaluation framework [Mitra et al., 2016] for long textual answers.The phrasing-aware evaluation framework aims to deal with the diversity of natural language in evaluating long textual answers.The evaluation requires several reference answers per question that are each curated by a different human editor, thus providing a natural way to estimate how diversely a group of individuals may phrase the answer to the same question.A family of pairwise similarity-based metrics can used to incorporate consensus between different reference answers for evaluation.These metrics are simple modifications to metrics like BLEU [Papineni et al., 2002] and METEOR [Banerjee and Lavie, 2005] and are shown to achieve better correlation with human judgments.Accordingly, as part of our experiments, a subset of MS MARCO where each question has multiple answers is used to evaluate model performance with both BLEU and pa-BLEU as metrics.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "54ae762f-8738-5829-8efe-03d792afaaf4",
+        "score": 8.95751,
+        "chunk_id": "2208.03299::s012::re-ranking::c000",
+        "document_id": "2208.03299",
+        "section_title": "Re-ranking.",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 402,
+        "overlap_prev_tokens": 0,
+        "text": "A second strategy is to retrieve a larger number of documents L with the retriever, and to re-embed and rerank these documents with the up-to-date retriever, and pass the resulting top-K to the language model.In that case, the overhead of reranking the top-L documents is equal to B × L × P retr .Since we perform this operation at every time step, the overhead is equal to L × P retr 4 × K × P lm . Using the same assumption as before, we finally get that the overhead is of the order of L 100×K .If we re-rank 10x more documents than what the language model processes (i.e., L = 10 × K), we get an overhead of 10%.However, note that if many updates are performed on the retriever, the index might still need to be fully updated, as the true top-k documents may not be retrieved in the top-L results from the stale index.In practice, it is possible to track the positions of the top-K re-ranked documents in the top-L, and estimate when the index needs to be updated. Query-side fine-tuning.Finally, the last strategy is to decouple the encoding of the queries and documents.In this case, we fix the parameters corresponding to the document encoder, and only train the parameters corresponding to the query encoder.Thus, the embeddings of documents are fixed, and we do not need to refresh the index, and thus there is no computational overhead.As we will see in practice, the impact of fixing the documents encoder varies greatly for different tasks when a large training dataset is available.For most of the few-shot settings that we consider, query-side finetuning does not have large performance impact, and sometimes even slightly improves performance.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "673b6559-1e8c-5581-9d84-d5909d4438c0",
+        "score": 8.954239,
+        "chunk_id": "2205.13147::s021::ds::c001",
+        "document_id": "2205.13147",
+        "section_title": "Ds",
+        "section_index": 21,
+        "chunk_index": 1,
+        "token_count": 1836,
+        "overlap_prev_tokens": 93,
+        "text": "61.65 60.72 69.26 68.67 68.15 67.53 384 492 70.54 83.88 87.28 64.55 62.94 61.93 61.01 69.51 68.92 68.40 67.78 768 984 70.96 84.05 87.44 64.79 63.15 62.15 61.22 69.72 69.10 68.56 67.95 1536 1968 71.19 84.17 87.5764.94 63.29 62.26 61.32 69.85 69.21 68.66 68.04 MRL 8 10 62.19 77.05 81.34 56.74 55.47 54.76 54.12 62.06 61.81 61.54 61.17 16 20 67.91 81.44 85.00 62.94 61.79 61.16 60.64 67.93 67.71 67.48 67.20 32 41 69.46 83.01 86.30 64.21 62.96 62.22 61.58 69.18 68.87 68.54 68.17 64 82 70.17 83.53 86.95 64.69 63.33 62.53 61.80 69.67 69.25 68.89 68.42 128 164 70.52 83.98 87.25 64.94 63.50 62.63 61.83 69.93 69.44 69.02 68.50 256 328 70.62 84.17 87.38 65.04 63.56 62.66 61.81 70.02 69.52 69.07 68.50 512 656 70.82 84.31 87.55 65.14 63.5762.62 61.73 70.12 69.53 69.04 68.45 1024 1312 70.89 84.44 87.68 65.16 63.58 62.60 61.68 70.14 69.54 69.01 68.41 2048 2624 70.97 84.41 87.74 65.20 63.5762.56 61.60 70.18 69.52 68.98 68.35 MRL Interpolated 12 15 65.89 80.04 83.68 60.84 59.66 58.98 58.37 65.94 65.72 65.45 65.08 24 31 68.76 82.48 85.87 63.64 62.42 61.74 61.13 68.64 68.35 68.07 67.7148 61 69.96 83.40 86.65 64.58 63.2 62.42 61.72 69.53 69.10 68.75 68.32 96 123 70.40 83.83 87.04 64.86 63.46 62.62 61.84 69.82 69.38 68.98 68.48 192 246 70.64 84.09 87.37 65.00 63.53 62.66 61.83 69.98 69.4969.05 68.50 384 492 70.69 84.25 87.41 65.09 63.56 62.64 61.76 70.05 69.51 69.04 68.46 768 984 70.84 84.40 87.63 65.16 63.59 62.62 61.71 70.14 69.55 69.03 68.44 1536 1968 70.88 84.39 87.71 65.18 63.59 62.58 61.64 70.16 69.54 68.99 68.38 Funnel Retrieval.We also designed a simple cascade policy which we call funnel retrieval to successively improve and refine the k-NN shortlist at increasing D s .This was an attempt to remove the dependence on manual choice of D s & D r .We retrieved a shortlist at D s and then re-ranked the shortlist five times while simultaneously increasing D r (rerank cascade) and decreasing the shortlist length (shortlist cascade), which resembles a funnel structure.We tabulate the performance of funnel retrieval in various configurations in Table 13 on ImageNet-1K, and in Table 14 on ImageNet-4K. With funnel retrieval on ImageNet-1K, we were able to achieve top-1 accuracy within 0.1% of retrieval with D s = 2048 (as in Table 8) with a funnel with D s = 16, with 128× less MFLOPs.Similarly, we are able to achieve equivalent top-1 accuracy within 0.15% of retrieval at D s = 2048 (as in Table 10) with funnel retrieval at D s = 32 on ImageNet-4K, with 64× less MFLOPs.This demonstrates that with funnel retrieval, we can emulate the performance of retrieval with D s = 2048 with a fraction of the MFLOPs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+        "score": 0.4920686,
+        "document_id": "2305.05176",
+        "section_title": "How to Use LLMs Affordably and Accurately"
+      },
+      {
+        "chunk_id": "2404.10981::s014::retrieval-strategy::c000",
+        "score": 0.46284878,
+        "document_id": "2404.10981",
+        "section_title": "Retrieval Strategy"
+      },
+      {
+        "chunk_id": "2305.05176::s006::discussions-limitations-and-future-prospects::c000",
+        "score": 0.4501174,
+        "document_id": "2305.05176",
+        "section_title": "Discussions, Limitations and Future Prospects"
+      },
+      {
+        "chunk_id": "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c000",
+        "score": 0.4452696,
+        "document_id": "2305.05176",
+        "section_title": "LLM Cascade Reduces Cost and Improves Accuracy"
+      },
+      {
+        "chunk_id": "1809.09600::s015::c-full-wiki-setting-details::c000",
+        "score": 0.42877153,
+        "document_id": "1809.09600",
+        "section_title": "C Full Wiki Setting Details"
+      },
+      {
+        "chunk_id": "2205.13147::s008::adaptive-classification::c000",
+        "score": 0.42285445,
+        "document_id": "2205.13147",
+        "section_title": "Adaptive Classification"
+      },
+      {
+        "chunk_id": "2404.10981::s014::retrieval-strategy::c001",
+        "score": 0.41998255,
+        "document_id": "2404.10981",
+        "section_title": "Retrieval Strategy"
+      },
+      {
+        "chunk_id": "2401.00396::s025::hallucination-suppression::c000",
+        "score": 0.3928209,
+        "document_id": "2401.00396",
+        "section_title": "Hallucination Suppression"
+      },
+      {
+        "chunk_id": "2305.05176::s000::abstract::c000",
+        "score": 0.3923698,
+        "document_id": "2305.05176",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c002",
+        "score": 0.38860053,
+        "document_id": "2305.05176",
+        "section_title": "LLM Cascade Reduces Cost and Improves Accuracy"
+      },
+      {
+        "chunk_id": "2404.10981::s005::rag-paradigm::c000",
+        "score": 0.38843924,
+        "document_id": "2404.10981",
+        "section_title": "RAG Paradigm"
+      },
+      {
+        "chunk_id": "2403.14403::s013::main-results::c000",
+        "score": 0.38393113,
+        "document_id": "2403.14403",
+        "section_title": "Main Results"
+      },
+      {
+        "chunk_id": "2403.14403::s008::models::c000",
+        "score": 0.3773599,
+        "document_id": "2403.14403",
+        "section_title": "Models"
+      },
+      {
+        "chunk_id": "2201.11903::s014::c-extended-related-work::c000",
+        "score": 0.3749407,
+        "document_id": "2201.11903",
+        "section_title": "C Extended Related Work"
+      },
+      {
+        "chunk_id": "2301.12652::s020::analysis::c000",
+        "score": 0.36870912,
+        "document_id": "2301.12652",
+        "section_title": "Analysis"
+      },
+      {
+        "chunk_id": "2401.18059::s003::methods::c001",
+        "score": 0.36511838,
+        "document_id": "2401.18059",
+        "section_title": "METHODS"
+      },
+      {
+        "chunk_id": "2205.10625::s000::abstract::c000",
+        "score": 0.3635575,
+        "document_id": "2205.10625",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2205.13147::s021::ds::c001",
+        "score": 0.36070728,
+        "document_id": "2205.13147",
+        "section_title": "Ds"
+      },
+      {
+        "chunk_id": "2404.10981::s017::enhancing::c000",
+        "score": 0.36062527,
+        "document_id": "2404.10981",
+        "section_title": "Enhancing"
+      },
+      {
+        "chunk_id": "2312.10997::s004::b-advanced-rag::c000",
+        "score": 0.36046243,
+        "document_id": "2312.10997",
+        "section_title": "B. Advanced RAG"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2305.05176::s000::abstract::c000",
+        "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c000",
+        "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c002"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.6,
+      "f1": 0.24,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "2305.05176::s000::abstract::c000",
+      "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c000",
+      "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c002"
+    ],
+    "golden_missed": [
+      "2305.05176::s001::introduction::c000",
+      "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c001"
+    ],
+    "recall": 0.6,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "0ac257cf-c988-55b8-9e95-9815d32a48ca",
+      "score": 11.002564,
+      "chunk_id": "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+      "document_id": "2305.05176",
+      "section_title": "How to Use LLMs Affordably and Accurately",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 1439,
+      "overlap_prev_tokens": 0,
+      "text": "Now we present our vision on how to use LLM APIs within a budget.As shown in Figure 1 (b), we discuss three cost-reduction strategies, namely, prompt adaptation, LLM approximation, and LLM cascade.Strategy 1: Prompt adaptation.The cost of an LLM query increases linearly with the size of the prompt.Consequently, a logical approach to reduce the cost of using LLM APIs involves decreasing the prompt's size, a process we refer to as prompt adaptation.Prompt selection (as illustrated in Figure 2 (a)) is a natural example of prompt adaptation: rather than employing a prompt containing numerous examples that demonstrate how to perform a task, one can retain a small subset of examples in the prompt.This results in a smaller prompt and subsequently lower cost.An intriguing challenge of prompt selection lies in determining which examples to maintain for various queries without compromising task performance. An additional instantiation is query concatenation (Figure 2 (b)).It is important to note that processing queries individually necessitates sending the same prompt to an LLM API multiple times.Therefore, the fundamental concept of query concatenation involves sending the prompt only once to the LLM API while allowing it to address multiple queries, thereby preventing redundant prompt processing.To accomplish this, several queries must be concatenated into a single query, and the prompt must explicitly request the LLM API to process multiple queries.For instance, to handle two queries using one prompt, the examples presented in the prompt can include both queries followed by their corresponding answers. Strategy 2: LLM approximation.The concept of LLM approximation is quite simple: if an LLM API is too costly to utilize, one can approximate it using more affordable models or infrastructures.One example is the completion cache: as depicted in Figure 2 (c), the fundamental idea involves storing the response locally in a cache (e.g., a database) when submitting a query to an LLM API.To process a new query, we first verify if a similar query has been previously answered.If so, the response is retrieved from the cache.An LLM API is invoked only if no similar query is discovered in the cache.The completion cache provides substantial cost savings when similar queries are frequently posed.For instance, consider a search engine powered by an LLM API.If numerous users search for the same or similar keywords simultaneously, the completion cache facilitates answering all their queries by invoking the LLM only once. Another example of LLM approximation is model fine-tuning.As shown in Figure 2(d), this process consists of three steps: first, collect a powerful but expensive LLM API's responses to a few queries; second, use the responses to fine-tune a smaller and more affordable AI model; and finally, employ the fine-tuned model for new queries.In addition to cost savings, the fine-tuned model often does not require lengthy prompts, thus providing latency improvements as a byproduct. Strategy 3: LLM cascade.The increasing availability of LLM APIs with heterogeneous performance and costs presents a unique opportunity for data-adaptive LLM selection.Different LLM APIs have their own strengths and weaknesses for various queries.Consequently, appropriately selecting which LLMs to use can provide both cost reduction and performance improvements.LLM cascade, as illustrated in Figure 2 (e), is one such example.LLM cascade sends a query to a list of LLM APIs sequentially.If one LLM API's response is reliable, then its response is returned, and no further LLMs in the list are needed.The remaining LLM APIs are queried only if the previous APIs' generations are deemed insufficiently reliable.Query cost is significantly reduced if the first few APIs are relatively inexpensive and produce reliable generations. The key components of LLM cascade consist of two elements: (i) a generation scoring function and (ii) an LLM router.The generation scoring function, denoted by g(•, •) : Q × A → [0, 1], generates a reliability score given a query and an answer produced by an LLM API.The LLM router selects m LLM APIs to include in the list.Let L L L ∈ [K] m denote the indexes of the m APIs selected by the router.Given a new query, it iteratively invokes the ith API in the list to obtain an answer f Li (q).Then, it uses the scoring function to generate a score g(q, f Li (q)).It returns the generation if the score is higher than a threshold τ τ τ i , and queries the next service otherwise. The scoring function can be obtained by training a simple regression model that learns whether a generation is correct from the query and a generated answer.Learning the selected list L L L and the threshold vectors τ τ τ can be modeled as a constraint optimization problem: max L L L,τ τ τ E [r(a, f Lz (q))] s.t. E z i=1 cLi,2 f Li (q) + cLi,1 q + cLi,0 ≤ b, z = arg min i g(q, f Li (q)) ≥ τ τ τ i Here, z denotes the LLM API at which the router stops and returns the answer, the first constraint ensures the average cost is bounded by the budget, and the objective measures the quality of the generation f Lz (q) for a query q compared to the true answer a.This problem is inherently a mixedinteger optimization and thus computationally expensive to solve.To address this issue, we develop a specialized optimizer that (i) prunes the search space of L L L by ignoring any list of LLMs with small answer disagreement, and (ii) approximates the objective by interpolating it within a few samples.This results in an efficient implementation with satisfactory performance, as shown later in Figure 5. Compositions.Combining approaches within and across different strategies can lead to further cost reduction and performance enhancement.For instance, joint prompt and LLM selection is a composition of prompt selection and LLM cascade: for a given query, it searches for the smallest prompt and most affordable LLM that achieves satisfactory task performance.Another example is to search across both existing LLM APIs and fine-tuned models.It is important to note that the composition of different approaches also increases the computational costs for training.Consequently, this paves the way for investigating trade-offs between query costs, task performance, and computational costs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "c89c2abd-271a-551a-adc3-6b87cf6eb470",
+      "score": 14.301893,
+      "chunk_id": "2305.05176::s006::discussions-limitations-and-future-prospects::c000",
+      "document_id": "2305.05176",
+      "section_title": "Discussions, Limitations and Future Prospects",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 480,
+      "overlap_prev_tokens": 0,
+      "text": "The substantial cost of employing LLMs in real-world scenarios presents a considerable barrier to their widespread usage.In this paper, we outline and discuss practical strategies for reducing the inference cost of using LLM APIs.We also developed FrugalGPT to illustrate one of the cost-saving strategies, LLM cascade.Our empirical findings show that FrugalGPT can reduce costs by up to 98% while preserving the performance of cutting-edge LLMs. FrugalGPT lays the groundwork for optimizing task performance with LLM APIs under budget constraints; however, it has some limitations.To train the LLM cascade strategy in FrugalGPT, we need some labeled examples.And in order for the cascade to work well, the training examples should be from the same or similar distribution as the test examples.Moreover, learning the LLM cascade itself requires resources.We view this as an one-time upfront cost; this is beneficial when the final query dataset is larger than the data used to train the cascade.There are also other promising strategies for cost saving, such as speeding up attention computation itself, that we do not discuss here.Given the rapid development of LLM, this paper is not meant to be comprehensive or to provide a definitive solution.Our goal is to lay a foundation for this important research agenda and to demonstrate that even simple cascade can already achieve promising savings. There are also many related directions for future exploration.While FrugalGPT concentrates on balancing performance and cost, real-world applications call for the evaluation of other critical factors, including latency, fairness, privacy, and environmental impact.Incorporating these elements into optimization methodologies while maintaining performance and cost-effectiveness is an important avenue for future research.Furthermore, utilizing LLMs in risk-critical applications necessitates the careful quantification of uncertainty in LLM-generated outputs.As the field progresses, addressing the environmental ramifications of training and deploying LLMs demands a joint effort from LLM users and API providers.The continuous evolution of LLMs and their applications will inevitably unveil new challenges and opportunities, fostering further research and development in this dynamic field.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11805555555555555,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "673b6559-1e8c-5581-9d84-d5909d4438c0",
+      "score": 8.954239,
+      "chunk_id": "2205.13147::s021::ds::c001",
+      "document_id": "2205.13147",
+      "section_title": "Ds",
+      "section_index": 21,
+      "chunk_index": 1,
+      "token_count": 1836,
+      "overlap_prev_tokens": 93,
+      "text": "61.65 60.72 69.26 68.67 68.15 67.53 384 492 70.54 83.88 87.28 64.55 62.94 61.93 61.01 69.51 68.92 68.40 67.78 768 984 70.96 84.05 87.44 64.79 63.15 62.15 61.22 69.72 69.10 68.56 67.95 1536 1968 71.19 84.17 87.5764.94 63.29 62.26 61.32 69.85 69.21 68.66 68.04 MRL 8 10 62.19 77.05 81.34 56.74 55.47 54.76 54.12 62.06 61.81 61.54 61.17 16 20 67.91 81.44 85.00 62.94 61.79 61.16 60.64 67.93 67.71 67.48 67.20 32 41 69.46 83.01 86.30 64.21 62.96 62.22 61.58 69.18 68.87 68.54 68.17 64 82 70.17 83.53 86.95 64.69 63.33 62.53 61.80 69.67 69.25 68.89 68.42 128 164 70.52 83.98 87.25 64.94 63.50 62.63 61.83 69.93 69.44 69.02 68.50 256 328 70.62 84.17 87.38 65.04 63.56 62.66 61.81 70.02 69.52 69.07 68.50 512 656 70.82 84.31 87.55 65.14 63.5762.62 61.73 70.12 69.53 69.04 68.45 1024 1312 70.89 84.44 87.68 65.16 63.58 62.60 61.68 70.14 69.54 69.01 68.41 2048 2624 70.97 84.41 87.74 65.20 63.5762.56 61.60 70.18 69.52 68.98 68.35 MRL Interpolated 12 15 65.89 80.04 83.68 60.84 59.66 58.98 58.37 65.94 65.72 65.45 65.08 24 31 68.76 82.48 85.87 63.64 62.42 61.74 61.13 68.64 68.35 68.07 67.7148 61 69.96 83.40 86.65 64.58 63.2 62.42 61.72 69.53 69.10 68.75 68.32 96 123 70.40 83.83 87.04 64.86 63.46 62.62 61.84 69.82 69.38 68.98 68.48 192 246 70.64 84.09 87.37 65.00 63.53 62.66 61.83 69.98 69.4969.05 68.50 384 492 70.69 84.25 87.41 65.09 63.56 62.64 61.76 70.05 69.51 69.04 68.46 768 984 70.84 84.40 87.63 65.16 63.59 62.62 61.71 70.14 69.55 69.03 68.44 1536 1968 70.88 84.39 87.71 65.18 63.59 62.58 61.64 70.16 69.54 68.99 68.38 Funnel Retrieval.We also designed a simple cascade policy which we call funnel retrieval to successively improve and refine the k-NN shortlist at increasing D s .This was an attempt to remove the dependence on manual choice of D s & D r .We retrieved a shortlist at D s and then re-ranked the shortlist five times while simultaneously increasing D r (rerank cascade) and decreasing the shortlist length (shortlist cascade), which resembles a funnel structure.We tabulate the performance of funnel retrieval in various configurations in Table 13 on ImageNet-1K, and in Table 14 on ImageNet-4K. With funnel retrieval on ImageNet-1K, we were able to achieve top-1 accuracy within 0.1% of retrieval with D s = 2048 (as in Table 8) with a funnel with D s = 16, with 128× less MFLOPs.Similarly, we are able to achieve equivalent top-1 accuracy within 0.15% of retrieval at D s = 2048 (as in Table 10) with funnel retrieval at D s = 32 on ImageNet-4K, with 64× less MFLOPs.This demonstrates that with funnel retrieval, we can emulate the performance of retrieval with D s = 2048 with a fraction of the MFLOPs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.0803030303030303,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s014::retrieval-strategy::c000",
+      "score": 0.46284878,
+      "document_id": "2404.10981",
+      "section_title": "Retrieval Strategy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "a04b93e0-46b2-500f-bf43-2edd59ccdbae",
+      "score": 9.546892,
+      "chunk_id": "1611.09268::s010::experimental-results-on-v1-1-dataset::c000",
+      "document_id": "1611.09268",
+      "section_title": "Experimental results on v1.1 dataset",
+      "section_index": 10,
+      "chunk_index": 0,
+      "token_count": 424,
+      "overlap_prev_tokens": 0,
+      "text": "We group the questions in MS MARCO by the segment annotation, as described in Section 3. The complexity of the answers varies significantly between categories.For example, the answers to Yes/No questions are binary.The answers to entity questions can be a single entity name or phrasee.g., the answer \"Rome\" for the question what is the capital of Italy\".However, for descriptive questions, a longer textual answer is often necessary-e.g., \"What is the agenda for Hollande's state visit to Washington?\".The evaluation strategy that is appropriate for Yes/No answer questions may not be appropriate for benchmarking on questions that require longer answer generation.Therefore, in our experiments we employ different evaluation metrics for different categories, building on metrics proposed initially by [Mitra et al., 2016].We use accuracy and precision-recall measures for numeric answers and apply metrics like ROUGE-L [Lin, 2004] and phrasing-aware evaluation framework [Mitra et al., 2016] for long textual answers.The phrasing-aware evaluation framework aims to deal with the diversity of natural language in evaluating long textual answers.The evaluation requires several reference answers per question that are each curated by a different human editor, thus providing a natural way to estimate how diversely a group of individuals may phrase the answer to the same question.A family of pairwise similarity-based metrics can used to incorporate consensus between different reference answers for evaluation.These metrics are simple modifications to metrics like BLEU [Papineni et al., 2002] and METEOR [Banerjee and Lavie, 2005] and are shown to achieve better correlation with human judgments.Accordingly, as part of our experiments, a subset of MS MARCO where each question has multiple answers is used to evaluate model performance with both BLEU and pa-BLEU as metrics.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "54ae762f-8738-5829-8efe-03d792afaaf4",
+      "score": 8.95751,
+      "chunk_id": "2208.03299::s012::re-ranking::c000",
+      "document_id": "2208.03299",
+      "section_title": "Re-ranking.",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 402,
+      "overlap_prev_tokens": 0,
+      "text": "A second strategy is to retrieve a larger number of documents L with the retriever, and to re-embed and rerank these documents with the up-to-date retriever, and pass the resulting top-K to the language model.In that case, the overhead of reranking the top-L documents is equal to B × L × P retr .Since we perform this operation at every time step, the overhead is equal to L × P retr 4 × K × P lm . Using the same assumption as before, we finally get that the overhead is of the order of L 100×K .If we re-rank 10x more documents than what the language model processes (i.e., L = 10 × K), we get an overhead of 10%.However, note that if many updates are performed on the retriever, the index might still need to be fully updated, as the true top-k documents may not be retrieved in the top-L results from the stale index.In practice, it is possible to track the positions of the top-K re-ranked documents in the top-L, and estimate when the index needs to be updated. Query-side fine-tuning.Finally, the last strategy is to decouple the encoding of the queries and documents.In this case, we fix the parameters corresponding to the document encoder, and only train the parameters corresponding to the query encoder.Thus, the embeddings of documents are fixed, and we do not need to refresh the index, and thus there is no computational overhead.As we will see in practice, the impact of fixing the documents encoder varies greatly for different tasks when a large training dataset is available.For most of the few-shot settings that we consider, query-side finetuning does not have large performance impact, and sometimes even slightly improves performance.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c000",
+      "score": 0.4452696,
+      "document_id": "2305.05176",
+      "section_title": "LLM Cascade Reduces Cost and Improves Accuracy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1809.09600::s015::c-full-wiki-setting-details::c000",
+      "score": 0.42877153,
+      "document_id": "1809.09600",
+      "section_title": "C Full Wiki Setting Details",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.13147::s008::adaptive-classification::c000",
+      "score": 0.42285445,
+      "document_id": "2205.13147",
+      "section_title": "Adaptive Classification",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s014::retrieval-strategy::c001",
+      "score": 0.41998255,
+      "document_id": "2404.10981",
+      "section_title": "Retrieval Strategy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s025::hallucination-suppression::c000",
+      "score": 0.3928209,
+      "document_id": "2401.00396",
+      "section_title": "Hallucination Suppression",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.05176::s000::abstract::c000",
+      "score": 0.3923698,
+      "document_id": "2305.05176",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c002",
+      "score": 0.38860053,
+      "document_id": "2305.05176",
+      "section_title": "LLM Cascade Reduces Cost and Improves Accuracy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2404.10981::s005::rag-paradigm::c000",
+      "score": 0.38843924,
+      "document_id": "2404.10981",
+      "section_title": "RAG Paradigm",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2403.14403::s013::main-results::c000",
+      "score": 0.38393113,
+      "document_id": "2403.14403",
+      "section_title": "Main Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2403.14403::s008::models::c000",
+      "score": 0.3773599,
+      "document_id": "2403.14403",
+      "section_title": "Models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.11903::s014::c-extended-related-work::c000",
+      "score": 0.3749407,
+      "document_id": "2201.11903",
+      "section_title": "C Extended Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s020::analysis::c000",
+      "score": 0.36870912,
+      "document_id": "2301.12652",
+      "section_title": "Analysis",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.18059::s003::methods::c001",
+      "score": 0.36511838,
+      "document_id": "2401.18059",
+      "section_title": "METHODS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.10625::s000::abstract::c000",
+      "score": 0.3635575,
+      "document_id": "2205.10625",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s017::enhancing::c000",
+      "score": 0.36062527,
+      "document_id": "2404.10981",
+      "section_title": "Enhancing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s004::b-advanced-rag::c000",
+      "score": 0.36046243,
+      "document_id": "2312.10997",
+      "section_title": "B. Advanced RAG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2305.05176::s000::abstract::c000",
+      "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c000",
+      "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c002"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 22,
+    "precision": 0.13636363636363635,
+    "recall": 0.6,
+    "f1": 0.22222222222222218,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.14285714285714285,
+    "dcg": 0.8662210227978466
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.13636363636363635,
+    "chunk_recall_at_30": 0.6,
+    "mrr_at_30": 0.14285714285714285,
+    "dcg_at_30": 0.8662210227978466,
+    "chunk_f1_at_30": 0.22222222222222218
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "3c2203cc3539a19a6cff0bf79bb0c8070b785c31dcb52d841665c0cab5b57d5f",
+  "checkpoint_status": "complete"
+}

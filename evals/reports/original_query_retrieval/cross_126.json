@@ -1,0 +1,569 @@
+{
+  "query_identifier": "cross_126",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_126 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Query-time LLM generation to improve retrieval: hypothetical answer documents versus expansion by appending pseudo-documents.",
+  "gold_chunk_ids": [
+    "2212.10496::s000::abstract::c000",
+    "2212.10496::s001::introduction::c000",
+    "2212.10496::s006::hyde::c000",
+    "2303.07678::s000::abstract::c000",
+    "2303.07678::s002::method::c000",
+    "2303.07678::s003::llm-prompts::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "a3d1e84c-27a6-52e1-8072-00d9a14e5e7f",
+        "score": 28.902668,
+        "chunk_id": "2303.07678::s009::related-work::c000",
+        "document_id": "2303.07678",
+        "section_title": "Related Work",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 650,
+        "overlap_prev_tokens": 0,
+        "text": "Query Expansion and Document Expansion are two classical techniques to improve retrieval quality, particularly for sparse retrieval systems.Both techniques aim to minimize the lexical gap between the query and the documents.Query expansion typically involves rewriting the query based on relevance feedback (Lavrenko and Croft, 2001;Rocchio, 1971) or lexical resources such as WordNet (Miller, 1992).In cases where labels are not available, the top-k retrieved documents can serve as pseudo-relevance feedback signals (Lv and Zhai, 2009).Liu et al. fine-tunes an encoder-decoder model to generate contextual clues.In contrast, document expansion enriches the document representation by appending additional relevant terms.Doc2query (Nogueira et al., 2019) trains a seq2seq model to predict pseudo-queries based on documents and then adds generated pseudo-queries to the document index.Learned sparse retrieval models such as SPLADE (Formal et al., 2021) and uniCOIL (Lin and Ma, 2021) also learn document term weighting in an end-to-end fashion.However, most state-of-the-art dense retrievers (Ren et al., 2021;Wang et al., 2023) do not adopt any expansion techniques.Our paper demonstrates that strong dense retrievers also benefit from query expansion using LLMs.Large Language Models (LLMs) such as GPT-3 (Brown et al., 2020), PaLM (Chowdhery et al., 2022), and LLaMA (Touvron et al., 2023) are trained on trillions of tokens with billions of param-eters, exhibiting unparalleled generalization ability across various tasks.LLMs can follow instructions in a zero-shot manner or conduct in-context learning through few-shot prompting.Labeling a few high-quality examples only requires minimal human effort.In this paper, we employ few-shot prompting to generate pseudo-documents from a given query.A closely related recent work HyDE (Gao et al., 2022) instead focuses on the zeroshot setting and uses embeddings of the pseudodocuments for similarity search.HyDE implicitly assumes that the groundtruth document and pseudodocuments express the same semantics in different words, which may not hold for some queries.In the field of question answering, RECITE (Sun et al., 2022) and GENREAD (Yu et al., 2022) demonstrate that LLMs are powerful context generators and can encode abundant factual knowledge.However, as our analysis shows, LLMs can sometimes generate false claims, hindering their practical application in critical areas.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "8e130786-caa6-5bbf-bf07-f9b425a4777f",
+        "score": 23.921307,
+        "chunk_id": "2312.10997::s010::c-query-optimization::c000",
+        "document_id": "2312.10997",
+        "section_title": "C. Query Optimization",
+        "section_index": 10,
+        "chunk_index": 0,
+        "token_count": 768,
+        "overlap_prev_tokens": 0,
+        "text": "One of the primary challenges with Naive RAG is its direct reliance on the user's original query as the basis for retrieval.Formulating a precise and clear question is difficult, and imprudent queries result in subpar retrieval effectiveness.Sometimes, the question itself is complex, and the language is not well-organized.Another difficulty lies in language complexity ambiguity.Language models often struggle when dealing with specialized vocabulary or ambiguous abbreviations with multiple meanings.For instance, they may not discern whether \"LLM\" refers to large language model or a Master of Laws in a legal context. 1) Query Expansion: Expanding a single query into multiple queries enriches the content of the query, providing further context to address any lack of specific nuances, thereby ensuring the optimal relevance of the generated answers. Multi-Query.By employing prompt engineering to expand queries via LLMs, these queries can then be executed in parallel.The expansion of queries is not random, but rather meticulously designed. Sub-Query.The process of sub-question planning represents the generation of the necessary sub-questions to contextualize and fully answer the original question when combined.This process of adding relevant context is, in principle, similar to query expansion.Specifically, a complex question can be decomposed into a series of simpler sub-questions using the least-to-most prompting method [92]. Chain-of-Verification(CoVe).The expanded queries undergo validation by LLM to achieve the effect of reducing hallucinations.Validated expanded queries typically exhibit higher reliability [93]. 2) Query Transformation: The core concept is to retrieve chunks based on a transformed query instead of the user's original query. Query Rewrite.The original queries are not always optimal for LLM retrieval, especially in real-world scenarios.Therefore, we can prompt LLM to rewrite the queries.In addition to using LLM for query rewriting, specialized smaller language models, such as RRR (Rewrite-retrieve-read) [7].The implementation of the query rewrite method in the Taobao, known as BEQUE [9] has notably enhanced recall effectiveness for long-tail queries, resulting in a rise in GMV. Another query transformation method is to use prompt engineering to let LLM generate a query based on the original query for subsequent retrieval.HyDE [11] construct hypothetical documents (assumed answers to the original query).It focuses on embedding similarity from answer to answer rather than seeking embedding similarity for the problem or query.Using the Step-back Prompting method [10], the original query is abstracted to generate a high-level concept question (step-back question).In the RAG system, both the step-back question and the original query are used for retrieval, and both the results are utilized as the basis for language model answer generation. 3) Query Routing: Based on varying queries, routing to distinct RAG pipeline,which is suitable for a versatile RAG system designed to accommodate diverse scenarios. Metadata Router/ Filter.The first step involves extracting keywords (entity) from the query, followed by filtering based on the keywords and metadata within the chunks to narrow down the search scope. Semantic Router is another method of routing involves leveraging the semantic information of the query.Specific apprach see Semantic Router 6 .Certainly, a hybrid routing approach can also be employed, combining both semantic and metadata-based methods for enhanced query routing.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "b73af55f-5d4a-5b89-895d-c8ccc196b302",
+        "score": 23.731588,
+        "chunk_id": "2404.10981::s011::query-manipulation::c000",
+        "document_id": "2404.10981",
+        "section_title": "Query Manipulation",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 1055,
+        "overlap_prev_tokens": 0,
+        "text": "Query manipulation is pivotal in enhancing the effectiveness and accuracy of modern IR systems.By refining users' original queries, it addresses challenges such as ambiguous phrasing and vocabulary mismatches between the query and target documents.This process involves more than merely replacing words with synonyms; it requires a deep understanding of user intent and the context of the query, particularly in complex tasks like RAG.Effective query manipulation significantly boosts retrieval performance, which in turn can greatly impact the quality of generated outputs.The three primary approaches to query manipulation are query expansion, query reformulation, and prompt-based rewriting. Query Expansion.Query expansion involves augmenting the original query with additional terms or phrases that are related to or synonymous with the query terms.In the context of LLMs, query expansion can be more sophisticated, utilizing the model's extensive knowledge to generate contextually relevant expansions.This technique aims to improve recall by ensuring that the retrieval process captures a broader range of relevant documents, accommodating different terminologies or expressions.Techniques such as synonym expansion, semantic similarity, or leveraging external knowledge bases are commonly employed in query expansion.For example, the method described in FiD [58] expands the query by retrieving a wider range of passages using both sparse and dense retrieval techniques, enabling the model to aggregate evidence from multiple sources and thereby improving the accuracy and robustness of generated answers.A more advanced form of query expansion is demonstrated in Query2doc [137], where pseudo-documents generated by LLMs enhance the original query, effectively bridging the gap between the user's input and the corpus information, which benefits both sparse and dense retrieval systems.Similarly, KnowledGPT [140] broadens the scope of information accessed during retrieval by leveraging external knowledge bases, further refining the retrieval process.The RARG [159] framework uses an evidence-driven query expansion approach, incorporating a wide array of supporting documents to generate informed and accurate counter-misinformation responses. Query Reformulation.Query reformulation involves rephrasing or restructuring the original query to enhance its effectiveness.This might include making the wording more specific, removing vague terms, or adjusting the syntax to better align with the retrieval system's requirements.With LLMs, query reformulation can be dynamically driven by understanding the user's intent and context, allowing for more precise modifications that lead to improved retrieval results.This reformulation process can also be informed by past queries or user interactions, adapting the query to better fit the specific retrieval task.For instance, the RQ-RAG [12] model represents an advanced form of query reformulation by rewriting, decomposing, and disambiguating queries, making it particularly effective in scenarios that demand complex query handling.This approach ensures that the refined query better matches the needed context, improving the relevance of retrieved information.Rewrite-Retrieve-Read framework [94] adjusts the original query to optimize the retrieval process, allowing the system to more effectively leverage retrieved data for generating accurate responses.Additionally, FLARE [65] exemplifies query reformulation through its active retrieval-augmented generation approach, which iteratively refines the query based on a feedback loop between retrieval and generation, thereby enhancing the accuracy and relevance of the retrieved information. Prompt-based Rewriting.Prompt-based rewriting, particularly in the context of LLMs, represents an innovative approach where the original query is embedded within a larger prompt or context to guide the LLM's response.This technique harnesses the model's ability to understand and generate language within a specific context, effectively rewriting the query to align with the desired output.Prompt-based rewriting is especially powerful in scenarios where the retrieval process is integrated into a generative workflow, allowing the system to adapt the query to various stages of retrieval and generation.This approach may also involve dynamic prompts that evolve based on interaction, further refining the retrieval process.For example, Step-Back [163] refines the query context through carefully crafted prompts that guide the LLM's reasoning process, ensuring that the outputs are more aligned with the user's intent, particularly in complex reasoning tasks.The CoK [86] method focuses on dynamically adapting the knowledge source and using prompts to rewrite the context in which a query is interpreted.This approach leverages prompt-based rewriting to enable the LLM to effectively integrate and ground its responses based on various heterogeneous knowledge sources.Additionally, Promptagator [27] discusses using prompt-based techniques to adapt and rewrite the query to better align with the retrieval system's expectations, particularly in few-shot learning scenarios.These prompts guide the model in generating or refining the query to optimize retrieval results.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "7bbd61af-629d-500c-8f47-ea828ca2e96a",
+        "score": 22.80479,
+        "chunk_id": "2303.07678::s000::abstract::c000",
+        "document_id": "2303.07678",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 201,
+        "overlap_prev_tokens": 0,
+        "text": "This paper introduces a simple yet effective query expansion approach, denoted as query2doc, to improve both sparse and dense retrieval systems.The proposed method first generates pseudo-documents by few-shot prompting large language models (LLMs), and then expands the query with generated pseudodocuments.LLMs are trained on web-scale text corpora and are adept at knowledge memorization.The pseudo-documents from LLMs often contain highly relevant information that can aid in query disambiguation and guide the retrievers.Experimental results demonstrate that query2doc boosts the performance of BM25 by 3% to 15% on ad-hoc IR datasets, such as MS-MARCO and TREC DL, without any model fine-tuning.Furthermore, our method also benefits state-of-the-art dense retrievers in terms of both in-domain and out-of-domain results.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "f5ee24d1-c8f3-597f-a96e-b37e786964a0",
+        "score": 20.910269,
+        "chunk_id": "2303.07678::s010::conclusion::c000",
+        "document_id": "2303.07678",
+        "section_title": "Conclusion",
+        "section_index": 10,
+        "chunk_index": 0,
+        "token_count": 93,
+        "overlap_prev_tokens": 0,
+        "text": "This paper presents a simple method query2doc to leverage LLMs for query expansion.It first prompts LLMs with few-shot examples to generate pseudo-documents and then integrates with existing sparse or dense retrievers by augmenting queries with generated pseudo-documents.The underlying motivation is to distill the LLMs through prompting.Despite its simplicity, empirical evaluations demonstrate consistent improvements across various retrieval models and datasets.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2303.07678::s010::conclusion::c000",
+        "score": 0.7624964,
+        "document_id": "2303.07678",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2303.07678::s009::related-work::c000",
+        "score": 0.7257381,
+        "document_id": "2303.07678",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2303.07678::s000::abstract::c000",
+        "score": 0.720876,
+        "document_id": "2303.07678",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2303.07678::s001::introduction::c000",
+        "score": 0.71742773,
+        "document_id": "2303.07678",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2404.10981::s011::query-manipulation::c000",
+        "score": 0.6909139,
+        "document_id": "2404.10981",
+        "section_title": "Query Manipulation"
+      },
+      {
+        "chunk_id": "2305.06983::s005::notations-and-definitions::c000",
+        "score": 0.6500247,
+        "document_id": "2305.06983",
+        "section_title": "Notations and Definitions"
+      },
+      {
+        "chunk_id": "2303.07678::s005::comparison-with-pseudo-relevance-feedback::c000",
+        "score": 0.6476082,
+        "document_id": "2303.07678",
+        "section_title": "Comparison with Pseudo-relevance Feedback"
+      },
+      {
+        "chunk_id": "2303.07678::s007::analysis::c000",
+        "score": 0.6471938,
+        "document_id": "2303.07678",
+        "section_title": "Analysis"
+      },
+      {
+        "chunk_id": "2401.15884::s000::abstract::c000",
+        "score": 0.6248672,
+        "document_id": "2401.15884",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2305.06983::s007::active-retrieval-augmented-generation::c000",
+        "score": 0.6226126,
+        "document_id": "2305.06983",
+        "section_title": "Active Retrieval Augmented Generation"
+      },
+      {
+        "chunk_id": "2303.07678::s011::limitations::c000",
+        "score": 0.61790663,
+        "document_id": "2303.07678",
+        "section_title": "Limitations"
+      },
+      {
+        "chunk_id": "2312.10997::s010::c-query-optimization::c000",
+        "score": 0.61784816,
+        "document_id": "2312.10997",
+        "section_title": "C. Query Optimization"
+      },
+      {
+        "chunk_id": "2404.10981::s012::data-modification::c000",
+        "score": 0.6143582,
+        "document_id": "2404.10981",
+        "section_title": "Data Modification"
+      },
+      {
+        "chunk_id": "2404.10981::s017::enhancing::c000",
+        "score": 0.6129744,
+        "document_id": "2404.10981",
+        "section_title": "Enhancing"
+      },
+      {
+        "chunk_id": "2403.14403::s002::related-work::c000",
+        "score": 0.61034584,
+        "document_id": "2403.14403",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2305.06983::s012::confidence-based-query-formulation::c000",
+        "score": 0.60933775,
+        "document_id": "2305.06983",
+        "section_title": "Confidence-based Query Formulation"
+      },
+      {
+        "chunk_id": "2305.06983::s004::retrieval-augmented-generation::c000",
+        "score": 0.6093324,
+        "document_id": "2305.06983",
+        "section_title": "Retrieval Augmented Generation"
+      },
+      {
+        "chunk_id": "2310.11511::s002::related-work::c000",
+        "score": 0.6085191,
+        "document_id": "2310.11511",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "2305.06983::s014::multi-time-retrieval-baselines::c000",
+        "score": 0.60569936,
+        "document_id": "2305.06983",
+        "section_title": "Multi-time Retrieval Baselines"
+      },
+      {
+        "chunk_id": "2301.12652::s005::input-reformulation::c000",
+        "score": 0.60516,
+        "document_id": "2301.12652",
+        "section_title": "Input Reformulation"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2303.07678::s000::abstract::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.16666666666666666,
+      "f1": 0.1818181818181818,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2303.07678::s000::abstract::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 20,
+      "precision": 0.05,
+      "recall": 0.16666666666666666,
+      "f1": 0.07692307692307691,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 20,
+    "golden_found": [
+      "2303.07678::s000::abstract::c000"
+    ],
+    "golden_missed": [
+      "2212.10496::s000::abstract::c000",
+      "2212.10496::s001::introduction::c000",
+      "2212.10496::s006::hyde::c000",
+      "2303.07678::s002::method::c000",
+      "2303.07678::s003::llm-prompts::c000"
+    ],
+    "recall": 0.16666666666666666,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "a3d1e84c-27a6-52e1-8072-00d9a14e5e7f",
+      "score": 28.902668,
+      "chunk_id": "2303.07678::s009::related-work::c000",
+      "document_id": "2303.07678",
+      "section_title": "Related Work",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 650,
+      "overlap_prev_tokens": 0,
+      "text": "Query Expansion and Document Expansion are two classical techniques to improve retrieval quality, particularly for sparse retrieval systems.Both techniques aim to minimize the lexical gap between the query and the documents.Query expansion typically involves rewriting the query based on relevance feedback (Lavrenko and Croft, 2001;Rocchio, 1971) or lexical resources such as WordNet (Miller, 1992).In cases where labels are not available, the top-k retrieved documents can serve as pseudo-relevance feedback signals (Lv and Zhai, 2009).Liu et al. fine-tunes an encoder-decoder model to generate contextual clues.In contrast, document expansion enriches the document representation by appending additional relevant terms.Doc2query (Nogueira et al., 2019) trains a seq2seq model to predict pseudo-queries based on documents and then adds generated pseudo-queries to the document index.Learned sparse retrieval models such as SPLADE (Formal et al., 2021) and uniCOIL (Lin and Ma, 2021) also learn document term weighting in an end-to-end fashion.However, most state-of-the-art dense retrievers (Ren et al., 2021;Wang et al., 2023) do not adopt any expansion techniques.Our paper demonstrates that strong dense retrievers also benefit from query expansion using LLMs.Large Language Models (LLMs) such as GPT-3 (Brown et al., 2020), PaLM (Chowdhery et al., 2022), and LLaMA (Touvron et al., 2023) are trained on trillions of tokens with billions of param-eters, exhibiting unparalleled generalization ability across various tasks.LLMs can follow instructions in a zero-shot manner or conduct in-context learning through few-shot prompting.Labeling a few high-quality examples only requires minimal human effort.In this paper, we employ few-shot prompting to generate pseudo-documents from a given query.A closely related recent work HyDE (Gao et al., 2022) instead focuses on the zeroshot setting and uses embeddings of the pseudodocuments for similarity search.HyDE implicitly assumes that the groundtruth document and pseudodocuments express the same semantics in different words, which may not hold for some queries.In the field of question answering, RECITE (Sun et al., 2022) and GENREAD (Yu et al., 2022) demonstrate that LLMs are powerful context generators and can encode abundant factual knowledge.However, as our analysis shows, LLMs can sometimes generate false claims, hindering their practical application in critical areas.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "f5ee24d1-c8f3-597f-a96e-b37e786964a0",
+      "score": 20.910269,
+      "chunk_id": "2303.07678::s010::conclusion::c000",
+      "document_id": "2303.07678",
+      "section_title": "Conclusion",
+      "section_index": 10,
+      "chunk_index": 0,
+      "token_count": 93,
+      "overlap_prev_tokens": 0,
+      "text": "This paper presents a simple method query2doc to leverage LLMs for query expansion.It first prompts LLMs with few-shot examples to generate pseudo-documents and then integrates with existing sparse or dense retrievers by augmenting queries with generated pseudo-documents.The underlying motivation is to distill the LLMs through prompting.Despite its simplicity, empirical evaluations demonstrate consistent improvements across various retrieval models and datasets.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1125,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "7bbd61af-629d-500c-8f47-ea828ca2e96a",
+      "score": 22.80479,
+      "chunk_id": "2303.07678::s000::abstract::c000",
+      "document_id": "2303.07678",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 201,
+      "overlap_prev_tokens": 0,
+      "text": "This paper introduces a simple yet effective query expansion approach, denoted as query2doc, to improve both sparse and dense retrieval systems.The proposed method first generates pseudo-documents by few-shot prompting large language models (LLMs), and then expands the query with generated pseudodocuments.LLMs are trained on web-scale text corpora and are adept at knowledge memorization.The pseudo-documents from LLMs often contain highly relevant information that can aid in query disambiguation and guide the retrievers.Experimental results demonstrate that query2doc boosts the performance of BM25 by 3% to 15% on ad-hoc IR datasets, such as MS-MARCO and TREC DL, without any model fine-tuning.Furthermore, our method also benefits state-of-the-art dense retrievers in terms of both in-domain and out-of-domain results.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10818713450292397,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "id": "b73af55f-5d4a-5b89-895d-c8ccc196b302",
+      "score": 23.731588,
+      "chunk_id": "2404.10981::s011::query-manipulation::c000",
+      "document_id": "2404.10981",
+      "section_title": "Query Manipulation",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 1055,
+      "overlap_prev_tokens": 0,
+      "text": "Query manipulation is pivotal in enhancing the effectiveness and accuracy of modern IR systems.By refining users' original queries, it addresses challenges such as ambiguous phrasing and vocabulary mismatches between the query and target documents.This process involves more than merely replacing words with synonyms; it requires a deep understanding of user intent and the context of the query, particularly in complex tasks like RAG.Effective query manipulation significantly boosts retrieval performance, which in turn can greatly impact the quality of generated outputs.The three primary approaches to query manipulation are query expansion, query reformulation, and prompt-based rewriting. Query Expansion.Query expansion involves augmenting the original query with additional terms or phrases that are related to or synonymous with the query terms.In the context of LLMs, query expansion can be more sophisticated, utilizing the model's extensive knowledge to generate contextually relevant expansions.This technique aims to improve recall by ensuring that the retrieval process captures a broader range of relevant documents, accommodating different terminologies or expressions.Techniques such as synonym expansion, semantic similarity, or leveraging external knowledge bases are commonly employed in query expansion.For example, the method described in FiD [58] expands the query by retrieving a wider range of passages using both sparse and dense retrieval techniques, enabling the model to aggregate evidence from multiple sources and thereby improving the accuracy and robustness of generated answers.A more advanced form of query expansion is demonstrated in Query2doc [137], where pseudo-documents generated by LLMs enhance the original query, effectively bridging the gap between the user's input and the corpus information, which benefits both sparse and dense retrieval systems.Similarly, KnowledGPT [140] broadens the scope of information accessed during retrieval by leveraging external knowledge bases, further refining the retrieval process.The RARG [159] framework uses an evidence-driven query expansion approach, incorporating a wide array of supporting documents to generate informed and accurate counter-misinformation responses. Query Reformulation.Query reformulation involves rephrasing or restructuring the original query to enhance its effectiveness.This might include making the wording more specific, removing vague terms, or adjusting the syntax to better align with the retrieval system's requirements.With LLMs, query reformulation can be dynamically driven by understanding the user's intent and context, allowing for more precise modifications that lead to improved retrieval results.This reformulation process can also be informed by past queries or user interactions, adapting the query to better fit the specific retrieval task.For instance, the RQ-RAG [12] model represents an advanced form of query reformulation by rewriting, decomposing, and disambiguating queries, making it particularly effective in scenarios that demand complex query handling.This approach ensures that the refined query better matches the needed context, improving the relevance of retrieved information.Rewrite-Retrieve-Read framework [94] adjusts the original query to optimize the retrieval process, allowing the system to more effectively leverage retrieved data for generating accurate responses.Additionally, FLARE [65] exemplifies query reformulation through its active retrieval-augmented generation approach, which iteratively refines the query based on a feedback loop between retrieval and generation, thereby enhancing the accuracy and relevance of the retrieved information. Prompt-based Rewriting.Prompt-based rewriting, particularly in the context of LLMs, represents an innovative approach where the original query is embedded within a larger prompt or context to guide the LLM's response.This technique harnesses the model's ability to understand and generate language within a specific context, effectively rewriting the query to align with the desired output.Prompt-based rewriting is especially powerful in scenarios where the retrieval process is integrated into a generative workflow, allowing the system to adapt the query to various stages of retrieval and generation.This approach may also involve dynamic prompts that evolve based on interaction, further refining the retrieval process.For example, Step-Back [163] refines the query context through carefully crafted prompts that guide the LLM's reasoning process, ensuring that the outputs are more aligned with the user's intent, particularly in complex reasoning tasks.The CoK [86] method focuses on dynamically adapting the knowledge source and using prompts to rewrite the context in which a query is interpreted.This approach leverages prompt-based rewriting to enable the LLM to effectively integrate and ground its responses based on various heterogeneous knowledge sources.Additionally, Promptagator [27] discusses using prompt-based techniques to adapt and rewrite the query to better align with the retrieval system's expectations, particularly in few-shot learning scenarios.These prompts guide the model in generating or refining the query to optimize retrieval results.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10555555555555556,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "8e130786-caa6-5bbf-bf07-f9b425a4777f",
+      "score": 23.921307,
+      "chunk_id": "2312.10997::s010::c-query-optimization::c000",
+      "document_id": "2312.10997",
+      "section_title": "C. Query Optimization",
+      "section_index": 10,
+      "chunk_index": 0,
+      "token_count": 768,
+      "overlap_prev_tokens": 0,
+      "text": "One of the primary challenges with Naive RAG is its direct reliance on the user's original query as the basis for retrieval.Formulating a precise and clear question is difficult, and imprudent queries result in subpar retrieval effectiveness.Sometimes, the question itself is complex, and the language is not well-organized.Another difficulty lies in language complexity ambiguity.Language models often struggle when dealing with specialized vocabulary or ambiguous abbreviations with multiple meanings.For instance, they may not discern whether \"LLM\" refers to large language model or a Master of Laws in a legal context. 1) Query Expansion: Expanding a single query into multiple queries enriches the content of the query, providing further context to address any lack of specific nuances, thereby ensuring the optimal relevance of the generated answers. Multi-Query.By employing prompt engineering to expand queries via LLMs, these queries can then be executed in parallel.The expansion of queries is not random, but rather meticulously designed. Sub-Query.The process of sub-question planning represents the generation of the necessary sub-questions to contextualize and fully answer the original question when combined.This process of adding relevant context is, in principle, similar to query expansion.Specifically, a complex question can be decomposed into a series of simpler sub-questions using the least-to-most prompting method [92]. Chain-of-Verification(CoVe).The expanded queries undergo validation by LLM to achieve the effect of reducing hallucinations.Validated expanded queries typically exhibit higher reliability [93]. 2) Query Transformation: The core concept is to retrieve chunks based on a transformed query instead of the user's original query. Query Rewrite.The original queries are not always optimal for LLM retrieval, especially in real-world scenarios.Therefore, we can prompt LLM to rewrite the queries.In addition to using LLM for query rewriting, specialized smaller language models, such as RRR (Rewrite-retrieve-read) [7].The implementation of the query rewrite method in the Taobao, known as BEQUE [9] has notably enhanced recall effectiveness for long-tail queries, resulting in a rise in GMV. Another query transformation method is to use prompt engineering to let LLM generate a query based on the original query for subsequent retrieval.HyDE [11] construct hypothetical documents (assumed answers to the original query).It focuses on embedding similarity from answer to answer rather than seeking embedding similarity for the problem or query.Using the Step-back Prompting method [10], the original query is abstracted to generate a high-level concept question (step-back question).In the RAG system, both the step-back question and the original query are used for retrieval, and both the results are utilized as the basis for language model answer generation. 3) Query Routing: Based on varying queries, routing to distinct RAG pipeline,which is suitable for a versatile RAG system designed to accommodate diverse scenarios. Metadata Router/ Filter.The first step involves extracting keywords (entity) from the query, followed by filtering based on the keywords and metadata within the chunks to narrow down the search scope. Semantic Router is another method of routing involves leveraging the semantic information of the query.Specific apprach see Semantic Router 6 .Certainly, a hybrid routing approach can also be employed, combining both semantic and metadata-based methods for enhanced query routing.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09586056644880174,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s001::introduction::c000",
+      "score": 0.71742773,
+      "document_id": "2303.07678",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s005::notations-and-definitions::c000",
+      "score": 0.6500247,
+      "document_id": "2305.06983",
+      "section_title": "Notations and Definitions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s005::comparison-with-pseudo-relevance-feedback::c000",
+      "score": 0.6476082,
+      "document_id": "2303.07678",
+      "section_title": "Comparison with Pseudo-relevance Feedback",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s007::analysis::c000",
+      "score": 0.6471938,
+      "document_id": "2303.07678",
+      "section_title": "Analysis",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.15884::s000::abstract::c000",
+      "score": 0.6248672,
+      "document_id": "2401.15884",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s007::active-retrieval-augmented-generation::c000",
+      "score": 0.6226126,
+      "document_id": "2305.06983",
+      "section_title": "Active Retrieval Augmented Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s011::limitations::c000",
+      "score": 0.61790663,
+      "document_id": "2303.07678",
+      "section_title": "Limitations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s012::data-modification::c000",
+      "score": 0.6143582,
+      "document_id": "2404.10981",
+      "section_title": "Data Modification",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s017::enhancing::c000",
+      "score": 0.6129744,
+      "document_id": "2404.10981",
+      "section_title": "Enhancing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2403.14403::s002::related-work::c000",
+      "score": 0.61034584,
+      "document_id": "2403.14403",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s012::confidence-based-query-formulation::c000",
+      "score": 0.60933775,
+      "document_id": "2305.06983",
+      "section_title": "Confidence-based Query Formulation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s004::retrieval-augmented-generation::c000",
+      "score": 0.6093324,
+      "document_id": "2305.06983",
+      "section_title": "Retrieval Augmented Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s002::related-work::c000",
+      "score": 0.6085191,
+      "document_id": "2310.11511",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s014::multi-time-retrieval-baselines::c000",
+      "score": 0.60569936,
+      "document_id": "2305.06983",
+      "section_title": "Multi-time Retrieval Baselines",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s005::input-reformulation::c000",
+      "score": 0.60516,
+      "document_id": "2301.12652",
+      "section_title": "Input Reformulation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 20,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2303.07678::s000::abstract::c000"
+    ],
+    "relevant_count": 1,
+    "retrieved_count": 20,
+    "precision": 0.05,
+    "recall": 0.16666666666666666,
+    "f1": 0.07692307692307691,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.3333333333333333,
+    "dcg": 0.5
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.05,
+    "chunk_recall_at_30": 0.16666666666666666,
+    "mrr_at_30": 0.3333333333333333,
+    "dcg_at_30": 0.5,
+    "chunk_f1_at_30": 0.07692307692307691
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "b968725103b3d5af03075ec399a8c6a9e2351fea3fd66e538b1800ede2a7d424",
+  "checkpoint_status": "complete"
+}

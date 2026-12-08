@@ -1,0 +1,562 @@
+{
+  "query_identifier": "single_043",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_043 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How does the sparse model derive its term weights and expansion, and how is sparsity enforced?",
+  "gold_chunk_ids": [
+    "2107.05720::s004::sparterm::c000",
+    "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000"
+  ],
+  "golden_chunk_count": 2,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "5305d598-4ed7-57e7-8318-fabec3fd8809",
+        "score": 27.363174,
+        "chunk_id": "2107.05720::s002::related-works::c000",
+        "document_id": "2107.05720",
+        "section_title": "RELATED WORKS",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 797,
+        "overlap_prev_tokens": 0,
+        "text": "Dense retrieval based on BERT Siamese models [22] has become the standard approach for candidate generation in Question Answering and IR [8,10,12,15,25].While the backbone of these models remains the same, recent works highlight the critical aspects of the training strategy to obtain state-of-the-art results, ranging from improved negative sampling [8,25] to distillation [11,15].ColBERT [13] pushes things further: the postponed token-level interactions allow to efficiently apply the model for first-stage retrieval, benefiting of the effectiveness of modeling fine-grained interactions, at the cost of storing embeddings for each (sub)term -raising concerns about the actual scalability of the approach for large collections.To the best of our knowledge, very few studies have discussed the impact of using approximate nearest neighbors arXiv:2107.05720v1[cs.IR] 12 Jul 2021 (ANN) search on IR metrics [2,23].Due to the moderate size of the MS MARCO collection, results are usually reported with an exact, brute-force search, therefore giving no indication on the effective computing cost. An alternative to dense indexes is term-based ones.Building on standard BOW models, Zamani et al. first introduced SNRM [28]: the model embeds documents and queries in a sparse high-dimensional latent space by means of ℓ 1 regularization on representations.However, SNRM effectiveness remains limited and its efficiency has been questioned [20].More recently, there have been attempts to transfer the knowledge from pre-trained LM to sparse approaches.Based on BERT, DeepCT [4][5][6] focused on learning contextualized term weights in the full vocabulary space -akin to BOW term weights.However, as the vocabulary associated with a document remains the same, this type of approach does not solve the vocabulary mismatch, as acknowledged by the use of query expansion for retrieval [4].A first solution to this problem consists in expanding documents using generative approaches such as doc2query [19] and docTTTTTquery [18] to predict expansion words for documents.The document expansion adds new terms to documents -hence fighting the vocabulary mismatch -as well as repeats existing terms, implicitly performing re-weighting by boosting important terms.These methods are however limited by the way they are trained (predicting queries), which is indirect in nature and limit their progress.A second solution to this problem, that has been chosen by recent works such as [1,16,29], is to estimate the importance of each term of the vocabulary implied by each term of the document, i.e. to compute an interaction matrix between the document or query tokens and all the tokens from the vocabulary.This is followed by an aggregation mechanism (roughly sum for SparTerm [1], max for EPIC [16] and SPARTA [29]), that allows to compute an importance weight for each term of the vocabulary, for the full document or query.However, EPIC and SPARTA (document) representations are not sparse enough by construction -unless resorting on top- pooling -contrary to SparTerm, for which fast retrieval is thus possible.Furthermore, the latter does not include (like SNRM) an explicit sparsity regularization, which hinders its performance.Our SPLADE model relies on such regularization, as well as other key changes, that boost both the efficiency and the effectiveness of this type of models.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c114b11f-681c-5010-b5a3-f168b3c9a87d",
+        "score": 25.0981,
+        "chunk_id": "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000",
+        "document_id": "2107.05720",
+        "section_title": "SPLADE: SParse Lexical AnD Expansion model",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 1019,
+        "overlap_prev_tokens": 0,
+        "text": "In the following, we propose slight, but essential changes to the SparTerm model that dramatically improve its performance. Model.We introduce a minor change in the importance estimation from Eq. 2, by introducing a log-saturation effect which prevents some terms to dominate and naturally ensures sparsity in representations: 𝑤 𝑗 = ∑︁ 𝑖 ∈𝑡 log 1 + ReLU(𝑤 𝑖 𝑗 )(4) While it is intuitive that using a log-saturation prevents some terms from dominating -drawing a parallel with axiomatic approaches in IR and log(tf) models [9] -the implied sparsity can seem surprising at first, but, according to our experiments, it obtains better experimental results and allows already to obtain sparse solutions without any regularization. Ranking loss.Given a query in a batch, a positive document + , a (hard) negative document - (e.g.coming from BM25 sampling), and a set of negative documents in the batch (positive documents from other queries) { - , } , we consider the ranking loss from [8], which can be interpreted as the maximization of the probability of the document + being relevant among the documents + , - and { - , }: L 𝑟𝑎𝑛𝑘-𝐼 𝐵𝑁 = -log 𝑒 𝑠 (𝑞 𝑖 ,𝑑 + 𝑖 ) 𝑒 𝑠 (𝑞 𝑖 ,𝑑 + 𝑖 ) + 𝑒 𝑠 (𝑞 𝑖 ,𝑑 - 𝑖 ) + 𝑗 𝑒 𝑠 (𝑞 𝑖 ,𝑑 - 𝑖,𝑗 )(5) The in-batch negatives (IBN) sampling strategy is widely used for training image retrieval models, and has shown to be effective in learning first-stage rankers [8,12,15]. Learning sparse representations.The idea of learning sparse representations for first-stage retrieval dates back to SNRM [28], via ℓ 1 regularization.Later, [20] pointed-out that minimizing the ℓ 1 norm of representations does not result in the most efficient index, as nothing ensures that posting lists are evenly distributed.Note that this is even more true for standard indexes due to the Zipfian nature of the term frequency distribution.To obtain a well-balanced index, Paria et al. [20] introduce the FLOPS regularizer, a smooth relaxation of the average number of floating-point operations necessary to compute the score of a document, and hence directly related to the retrieval time.It is defined using as a continuous relaxation of the activation (i.e. the term has a non zero weight) probability for token , and estimated for documents in a batch of size by ā = 1 =1 ( ) .This gives the following regularization loss ℓ FLOPS = ∑︁ ∈ ā2 = ∑︁ ∈ 1 ∑︁ =1 ( ) 2 This differs from the ℓ 1 regularization used in SNRM [28] where the ā are not squared: using ℓ FLOPS thus pushes down high average term weight values, giving rise to a more balanced index. Overall loss.We propose to combine the best of both worlds for end-to-end training of sparse, expansion-aware representations of documents and queries.Thus, we discard the binary gating in SparTerm, and instead learn our log-saturated model (Eq.4) by jointly optimizing ranking and regularization losses: L = L 𝑟𝑎𝑛𝑘-𝐼 𝐵𝑁 + 𝜆 𝑞 L 𝑞 reg + 𝜆 𝑑 L 𝑑 reg (6) where L reg is a sparse regularization (ℓ 1 or ℓ FLOPS ).We use two distinct regularization weights ( and ) for queries and documents -allowing to put more pressure on the sparsity for queries, which is critical for fast retrieval.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "4fb21e30-3eab-5942-a0d2-eab7ab6b745d",
+        "score": 22.351255,
+        "chunk_id": "2107.05720::s001::introduction::c000",
+        "document_id": "2107.05720",
+        "section_title": "INTRODUCTION",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 574,
+        "overlap_prev_tokens": 0,
+        "text": "The release of large pre-trained language models like BERT [7] has shaken-up Natural Language Processing and Information Retrieval.These models have shown a strong ability to adapt to various tasks by simple fine-tuning.At the beginning of 2019, Nogueira and Cho [17] achieved state-of-the-art results -by a large margin -on the MS MARCO passage re-ranking task, paving the way for LM-based neural ranking models.Because of strict efficiency requirements, these models have initially been used as re-rankers in a two-stage ranking pipeline, where first-stage retrieval -or candidate generation -is conducted with bag-of-words models (e.g.BM25) that rely on inverted indexes.While BOW models remain strong baselines [27], they suffer from the long standing vocabulary mismatch problem, where relevant documents might not contain terms that appear in the query.Thus, there have been attempts to substitute standard BOW approaches by learned (neural) rankers.Designing such models poses several challenges regarding efficiency and scalability: therefore there is a need for methods where most of the computation can be done offline and online inference is fast.Dense retrieval with approximate nearest neighbors search has shown impressive results [8,15,26], but is still combined with BOW models because of its inability to explicitly model term matching.Hence, there has recently been a growing interest in learning sparse representations for queries and documents [1,4,19,28,29].By doing so, models can inherit from the desirable properties of BOW models like exact-match of (possibly latent) terms, efficiency of inverted indexes and interpretability.Additionally, by modeling implicit or explicit (latent, contextualized) expansion mechanismssimilarly to standard expansion models in IR -these models can reduce the vocabulary mismatch. The contributions of this paper are threefold: (1) we build upon SparTerm [1], and show that a mild tuning of hyperparameters brings improvements that largely outperform the results reported in the original paper; (2) we propose the SParse Lexical AnD Expansion (SPLADE) model, based on a logarithmic activation and sparse regularization.SPLADE performs an efficient document expansion [1,16], with competitive results with respect to complex training pipelines for dense models like ANCE [26]; (3) finally, we show how the sparsity regularization can be controlled to influence the trade-off between efficiency (in terms of the number of floating-point operations) and effectiveness.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c5c819a3-795f-51c5-8fae-ea677dc40915",
+        "score": 21.790401,
+        "chunk_id": "2107.05720::s007::conclusion::c000",
+        "document_id": "2107.05720",
+        "section_title": "CONCLUSION",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 171,
+        "overlap_prev_tokens": 0,
+        "text": "Recently, dense retrieval based on BERT has demonstrated its superiority for first-stage retrieval, questioning the competitiveness of traditional sparse models.In this work, we have proposed SPLADE, a sparse model revisiting query/document expansion.Our approach relies on in-batch negatives, logarithmic activation and FLOPS regularization to learn effective and efficient sparse representations.SPLADE is an appealing candidate for initial retrieval: it rivals the latest state-of-the-art dense retrieval models, its training procedure is straightforward, its sparsity/FLOPS can be controlled explicitly through the regularization, and it can operate on inverted indexes.In reason of its simplicity, SPLADE is a solid basis for further improvements in this line of research.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c4c0cc0f-47eb-5cfc-bf5b-289ac2c71c9d",
+        "score": 21.362267,
+        "chunk_id": "2107.05720::s000::abstract::c000",
+        "document_id": "2107.05720",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 193,
+        "overlap_prev_tokens": 0,
+        "text": "In neural Information Retrieval, ongoing research is directed towards improving the first retriever in ranking pipelines.Learning dense embeddings to conduct retrieval using efficient approximate nearest neighbors methods has proven to work well.Meanwhile, there has been a growing interest in learning sparse representations for documents and queries, that could inherit from the desirable properties of bag-of-words models such as the exact matching of terms and the efficiency of inverted indexes.In this work, we present a new first-stage ranker based on explicit sparsity regularization and a log-saturation effect on term weights, leading to highly sparse representations and competitive results with respect to state-ofthe-art dense and sparse methods.Our approach is simple, trained end-to-end in a single stage.We also explore the trade-off between effectiveness and efficiency, by controlling the contribution of the sparsity regularization.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2107.05720::s004::sparterm::c000",
+        "score": 0.6549605,
+        "document_id": "2107.05720",
+        "section_title": "SparTerm"
+      },
+      {
+        "chunk_id": "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000",
+        "score": 0.641788,
+        "document_id": "2107.05720",
+        "section_title": "SPLADE: SParse Lexical AnD Expansion model"
+      },
+      {
+        "chunk_id": "2107.05720::s003::sparse-lexical-representations-for-first-stage-ranking::c000",
+        "score": 0.60292125,
+        "document_id": "2107.05720",
+        "section_title": "SPARSE LEXICAL REPRESENTATIONS FOR FIRST-STAGE RANKING"
+      },
+      {
+        "chunk_id": "2107.05720::s001::introduction::c000",
+        "score": 0.5873239,
+        "document_id": "2107.05720",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "2107.05720::s000::abstract::c000",
+        "score": 0.58590645,
+        "document_id": "2107.05720",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2107.05720::s007::conclusion::c000",
+        "score": 0.5636253,
+        "document_id": "2107.05720",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "2107.05720::s002::related-works::c000",
+        "score": 0.5394127,
+        "document_id": "2107.05720",
+        "section_title": "RELATED WORKS"
+      },
+      {
+        "chunk_id": "2107.05720::s006::experimental-setting-and-results::c000",
+        "score": 0.53680515,
+        "document_id": "2107.05720",
+        "section_title": "EXPERIMENTAL SETTING AND RESULTS"
+      },
+      {
+        "chunk_id": "2303.07678::s009::related-work::c000",
+        "score": 0.5023248,
+        "document_id": "2303.07678",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2104.08663::s010::results-and-analysis::c000",
+        "score": 0.4855484,
+        "document_id": "2104.08663",
+        "section_title": "Results and Analysis"
+      },
+      {
+        "chunk_id": "2312.10997::s011::d-embedding::c000",
+        "score": 0.4760201,
+        "document_id": "2312.10997",
+        "section_title": "D. Embedding"
+      },
+      {
+        "chunk_id": "2106.09685::s006::our-method::c000",
+        "score": 0.46667513,
+        "document_id": "2106.09685",
+        "section_title": "OUR METHOD"
+      },
+      {
+        "chunk_id": "2303.07678::s000::abstract::c000",
+        "score": 0.46053845,
+        "document_id": "2303.07678",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2205.14135::s037::d-1-block-sparse-flashattention::c000",
+        "score": 0.45883763,
+        "document_id": "2205.14135",
+        "section_title": "D.1 Block-sparse FlashAttention"
+      },
+      {
+        "chunk_id": "2301.12652::s009::loss-function::c000",
+        "score": 0.45430255,
+        "document_id": "2301.12652",
+        "section_title": "Loss Function"
+      },
+      {
+        "chunk_id": "2303.07678::s006::main-results::c000",
+        "score": 0.45391122,
+        "document_id": "2303.07678",
+        "section_title": "Main Results"
+      },
+      {
+        "chunk_id": "2205.14135::s012::extension-block-sparse-flashattention::c000",
+        "score": 0.4527901,
+        "document_id": "2205.14135",
+        "section_title": "Extension: Block-Sparse FlashAttention"
+      },
+      {
+        "chunk_id": "1908.10396::s025::codebook-optimization-in-product-quantization::c000",
+        "score": 0.45236495,
+        "document_id": "1908.10396",
+        "section_title": "Codebook Optimization in Product Quantization"
+      },
+      {
+        "chunk_id": "2004.13969::s006::retrieval-with-clear::c000",
+        "score": 0.45012456,
+        "document_id": "2004.13969",
+        "section_title": "Retrieval with CLEAR"
+      },
+      {
+        "chunk_id": "2402.03216::s005::hybrid-retrieval::c000",
+        "score": 0.44894308,
+        "document_id": "2402.03216",
+        "section_title": "Hybrid Retrieval"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.5,
+      "f1": 0.28571428571428575,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2107.05720::s004::sparterm::c000",
+        "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 1.0,
+      "f1": 0.18181818181818182,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 20,
+    "golden_found": [
+      "2107.05720::s004::sparterm::c000",
+      "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "c114b11f-681c-5010-b5a3-f168b3c9a87d",
+      "score": 25.0981,
+      "chunk_id": "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000",
+      "document_id": "2107.05720",
+      "section_title": "SPLADE: SParse Lexical AnD Expansion model",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 1019,
+      "overlap_prev_tokens": 0,
+      "text": "In the following, we propose slight, but essential changes to the SparTerm model that dramatically improve its performance. Model.We introduce a minor change in the importance estimation from Eq. 2, by introducing a log-saturation effect which prevents some terms to dominate and naturally ensures sparsity in representations: 𝑤 𝑗 = ∑︁ 𝑖 ∈𝑡 log 1 + ReLU(𝑤 𝑖 𝑗 )(4) While it is intuitive that using a log-saturation prevents some terms from dominating -drawing a parallel with axiomatic approaches in IR and log(tf) models [9] -the implied sparsity can seem surprising at first, but, according to our experiments, it obtains better experimental results and allows already to obtain sparse solutions without any regularization. Ranking loss.Given a query in a batch, a positive document + , a (hard) negative document - (e.g.coming from BM25 sampling), and a set of negative documents in the batch (positive documents from other queries) { - , } , we consider the ranking loss from [8], which can be interpreted as the maximization of the probability of the document + being relevant among the documents + , - and { - , }: L 𝑟𝑎𝑛𝑘-𝐼 𝐵𝑁 = -log 𝑒 𝑠 (𝑞 𝑖 ,𝑑 + 𝑖 ) 𝑒 𝑠 (𝑞 𝑖 ,𝑑 + 𝑖 ) + 𝑒 𝑠 (𝑞 𝑖 ,𝑑 - 𝑖 ) + 𝑗 𝑒 𝑠 (𝑞 𝑖 ,𝑑 - 𝑖,𝑗 )(5) The in-batch negatives (IBN) sampling strategy is widely used for training image retrieval models, and has shown to be effective in learning first-stage rankers [8,12,15]. Learning sparse representations.The idea of learning sparse representations for first-stage retrieval dates back to SNRM [28], via ℓ 1 regularization.Later, [20] pointed-out that minimizing the ℓ 1 norm of representations does not result in the most efficient index, as nothing ensures that posting lists are evenly distributed.Note that this is even more true for standard indexes due to the Zipfian nature of the term frequency distribution.To obtain a well-balanced index, Paria et al. [20] introduce the FLOPS regularizer, a smooth relaxation of the average number of floating-point operations necessary to compute the score of a document, and hence directly related to the retrieval time.It is defined using as a continuous relaxation of the activation (i.e. the term has a non zero weight) probability for token , and estimated for documents in a batch of size by ā = 1 =1 ( ) .This gives the following regularization loss ℓ FLOPS = ∑︁ ∈ ā2 = ∑︁ ∈ 1 ∑︁ =1 ( ) 2 This differs from the ℓ 1 regularization used in SNRM [28] where the ā are not squared: using ℓ FLOPS thus pushes down high average term weight values, giving rise to a more balanced index. Overall loss.We propose to combine the best of both worlds for end-to-end training of sparse, expansion-aware representations of documents and queries.Thus, we discard the binary gating in SparTerm, and instead learn our log-saturated model (Eq.4) by jointly optimizing ranking and regularization losses: L = L 𝑟𝑎𝑛𝑘-𝐼 𝐵𝑁 + 𝜆 𝑞 L 𝑞 reg + 𝜆 𝑑 L 𝑑 reg (6) where L reg is a sparse regularization (ℓ 1 or ℓ FLOPS ).We use two distinct regularization weights ( and ) for queries and documents -allowing to put more pressure on the sparsity for queries, which is critical for fast retrieval.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11764705882352941,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "4fb21e30-3eab-5942-a0d2-eab7ab6b745d",
+      "score": 22.351255,
+      "chunk_id": "2107.05720::s001::introduction::c000",
+      "document_id": "2107.05720",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 574,
+      "overlap_prev_tokens": 0,
+      "text": "The release of large pre-trained language models like BERT [7] has shaken-up Natural Language Processing and Information Retrieval.These models have shown a strong ability to adapt to various tasks by simple fine-tuning.At the beginning of 2019, Nogueira and Cho [17] achieved state-of-the-art results -by a large margin -on the MS MARCO passage re-ranking task, paving the way for LM-based neural ranking models.Because of strict efficiency requirements, these models have initially been used as re-rankers in a two-stage ranking pipeline, where first-stage retrieval -or candidate generation -is conducted with bag-of-words models (e.g.BM25) that rely on inverted indexes.While BOW models remain strong baselines [27], they suffer from the long standing vocabulary mismatch problem, where relevant documents might not contain terms that appear in the query.Thus, there have been attempts to substitute standard BOW approaches by learned (neural) rankers.Designing such models poses several challenges regarding efficiency and scalability: therefore there is a need for methods where most of the computation can be done offline and online inference is fast.Dense retrieval with approximate nearest neighbors search has shown impressive results [8,15,26], but is still combined with BOW models because of its inability to explicitly model term matching.Hence, there has recently been a growing interest in learning sparse representations for queries and documents [1,4,19,28,29].By doing so, models can inherit from the desirable properties of BOW models like exact-match of (possibly latent) terms, efficiency of inverted indexes and interpretability.Additionally, by modeling implicit or explicit (latent, contextualized) expansion mechanismssimilarly to standard expansion models in IR -these models can reduce the vocabulary mismatch. The contributions of this paper are threefold: (1) we build upon SparTerm [1], and show that a mild tuning of hyperparameters brings improvements that largely outperform the results reported in the original paper; (2) we propose the SParse Lexical AnD Expansion (SPLADE) model, based on a logarithmic activation and sparse regularization.SPLADE performs an efficient document expansion [1,16], with competitive results with respect to complex training pipelines for dense models like ANCE [26]; (3) finally, we show how the sparsity regularization can be controlled to influence the trade-off between efficiency (in terms of the number of floating-point operations) and effectiveness.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10818713450292397,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "5305d598-4ed7-57e7-8318-fabec3fd8809",
+      "score": 27.363174,
+      "chunk_id": "2107.05720::s002::related-works::c000",
+      "document_id": "2107.05720",
+      "section_title": "RELATED WORKS",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 797,
+      "overlap_prev_tokens": 0,
+      "text": "Dense retrieval based on BERT Siamese models [22] has become the standard approach for candidate generation in Question Answering and IR [8,10,12,15,25].While the backbone of these models remains the same, recent works highlight the critical aspects of the training strategy to obtain state-of-the-art results, ranging from improved negative sampling [8,25] to distillation [11,15].ColBERT [13] pushes things further: the postponed token-level interactions allow to efficiently apply the model for first-stage retrieval, benefiting of the effectiveness of modeling fine-grained interactions, at the cost of storing embeddings for each (sub)term -raising concerns about the actual scalability of the approach for large collections.To the best of our knowledge, very few studies have discussed the impact of using approximate nearest neighbors arXiv:2107.05720v1[cs.IR] 12 Jul 2021 (ANN) search on IR metrics [2,23].Due to the moderate size of the MS MARCO collection, results are usually reported with an exact, brute-force search, therefore giving no indication on the effective computing cost. An alternative to dense indexes is term-based ones.Building on standard BOW models, Zamani et al. first introduced SNRM [28]: the model embeds documents and queries in a sparse high-dimensional latent space by means of ℓ 1 regularization on representations.However, SNRM effectiveness remains limited and its efficiency has been questioned [20].More recently, there have been attempts to transfer the knowledge from pre-trained LM to sparse approaches.Based on BERT, DeepCT [4][5][6] focused on learning contextualized term weights in the full vocabulary space -akin to BOW term weights.However, as the vocabulary associated with a document remains the same, this type of approach does not solve the vocabulary mismatch, as acknowledged by the use of query expansion for retrieval [4].A first solution to this problem consists in expanding documents using generative approaches such as doc2query [19] and docTTTTTquery [18] to predict expansion words for documents.The document expansion adds new terms to documents -hence fighting the vocabulary mismatch -as well as repeats existing terms, implicitly performing re-weighting by boosting important terms.These methods are however limited by the way they are trained (predicting queries), which is indirect in nature and limit their progress.A second solution to this problem, that has been chosen by recent works such as [1,16,29], is to estimate the importance of each term of the vocabulary implied by each term of the document, i.e. to compute an interaction matrix between the document or query tokens and all the tokens from the vocabulary.This is followed by an aggregation mechanism (roughly sum for SparTerm [1], max for EPIC [16] and SPARTA [29]), that allows to compute an importance weight for each term of the vocabulary, for the full document or query.However, EPIC and SPARTA (document) representations are not sparse enough by construction -unless resorting on top- pooling -contrary to SparTerm, for which fast retrieval is thus possible.Furthermore, the latter does not include (like SNRM) an explicit sparsity regularization, which hinders its performance.Our SPLADE model relies on such regularization, as well as other key changes, that boost both the efficiency and the effectiveness of this type of models.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10795454545454546,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "c5c819a3-795f-51c5-8fae-ea677dc40915",
+      "score": 21.790401,
+      "chunk_id": "2107.05720::s007::conclusion::c000",
+      "document_id": "2107.05720",
+      "section_title": "CONCLUSION",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 171,
+      "overlap_prev_tokens": 0,
+      "text": "Recently, dense retrieval based on BERT has demonstrated its superiority for first-stage retrieval, questioning the competitiveness of traditional sparse models.In this work, we have proposed SPLADE, a sparse model revisiting query/document expansion.Our approach relies on in-batch negatives, logarithmic activation and FLOPS regularization to learn effective and efficient sparse representations.SPLADE is an appealing candidate for initial retrieval: it rivals the latest state-of-the-art dense retrieval models, its training procedure is straightforward, its sparsity/FLOPS can be controlled explicitly through the regularization, and it can operate on inverted indexes.In reason of its simplicity, SPLADE is a solid basis for further improvements in this line of research.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10025062656641603,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "c4c0cc0f-47eb-5cfc-bf5b-289ac2c71c9d",
+      "score": 21.362267,
+      "chunk_id": "2107.05720::s000::abstract::c000",
+      "document_id": "2107.05720",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 193,
+      "overlap_prev_tokens": 0,
+      "text": "In neural Information Retrieval, ongoing research is directed towards improving the first retriever in ranking pipelines.Learning dense embeddings to conduct retrieval using efficient approximate nearest neighbors methods has proven to work well.Meanwhile, there has been a growing interest in learning sparse representations for documents and queries, that could inherit from the desirable properties of bag-of-words models such as the exact matching of terms and the efficiency of inverted indexes.In this work, we present a new first-stage ranker based on explicit sparsity regularization and a log-saturation effect on term weights, leading to highly sparse representations and competitive results with respect to state-ofthe-art dense and sparse methods.Our approach is simple, trained end-to-end in a single stage.We also explore the trade-off between effectiveness and efficiency, by controlling the contribution of the sparsity regularization.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s004::sparterm::c000",
+      "score": 0.6549605,
+      "document_id": "2107.05720",
+      "section_title": "SparTerm",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2107.05720::s003::sparse-lexical-representations-for-first-stage-ranking::c000",
+      "score": 0.60292125,
+      "document_id": "2107.05720",
+      "section_title": "SPARSE LEXICAL REPRESENTATIONS FOR FIRST-STAGE RANKING",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s006::experimental-setting-and-results::c000",
+      "score": 0.53680515,
+      "document_id": "2107.05720",
+      "section_title": "EXPERIMENTAL SETTING AND RESULTS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s009::related-work::c000",
+      "score": 0.5023248,
+      "document_id": "2303.07678",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08663::s010::results-and-analysis::c000",
+      "score": 0.4855484,
+      "document_id": "2104.08663",
+      "section_title": "Results and Analysis",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s011::d-embedding::c000",
+      "score": 0.4760201,
+      "document_id": "2312.10997",
+      "section_title": "D. Embedding",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2106.09685::s006::our-method::c000",
+      "score": 0.46667513,
+      "document_id": "2106.09685",
+      "section_title": "OUR METHOD",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s000::abstract::c000",
+      "score": 0.46053845,
+      "document_id": "2303.07678",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s037::d-1-block-sparse-flashattention::c000",
+      "score": 0.45883763,
+      "document_id": "2205.14135",
+      "section_title": "D.1 Block-sparse FlashAttention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s009::loss-function::c000",
+      "score": 0.45430255,
+      "document_id": "2301.12652",
+      "section_title": "Loss Function",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s006::main-results::c000",
+      "score": 0.45391122,
+      "document_id": "2303.07678",
+      "section_title": "Main Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s012::extension-block-sparse-flashattention::c000",
+      "score": 0.4527901,
+      "document_id": "2205.14135",
+      "section_title": "Extension: Block-Sparse FlashAttention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s025::codebook-optimization-in-product-quantization::c000",
+      "score": 0.45236495,
+      "document_id": "1908.10396",
+      "section_title": "Codebook Optimization in Product Quantization",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s006::retrieval-with-clear::c000",
+      "score": 0.45012456,
+      "document_id": "2004.13969",
+      "section_title": "Retrieval with CLEAR",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.03216::s005::hybrid-retrieval::c000",
+      "score": 0.44894308,
+      "document_id": "2402.03216",
+      "section_title": "Hybrid Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 20,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2107.05720::s004::sparterm::c000",
+      "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 20,
+    "precision": 0.1,
+    "recall": 1.0,
+    "f1": 0.18181818181818182,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.3562071871080221
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.1,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.3562071871080221,
+    "chunk_f1_at_30": 0.18181818181818182
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "6091ff7b7ce540051b728da7c5126fb90d3c198d6bfa8a022c80287a9e68645d",
+  "checkpoint_status": "complete"
+}

@@ -1,0 +1,580 @@
+{
+  "query_identifier": "cross_135",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_135 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Expansion versus iterative retrieval for multi-step questions: how do they differ?",
+  "gold_chunk_ids": [
+    "2212.10509::s000::abstract::c000",
+    "2212.10509::s001::introduction::c000",
+    "2212.10509::s002::related-work::c000",
+    "2303.07678::s000::abstract::c000",
+    "2303.07678::s002::method::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "41440513-7323-5d0f-a5c3-184c602e6f5d",
+        "score": 21.73002,
+        "chunk_id": "2212.10509::s002::related-work::c000",
+        "document_id": "2212.10509",
+        "section_title": "Related Work",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 983,
+        "overlap_prev_tokens": 0,
+        "text": "Prompting for Open-Domain QA.LLMs can learn various tasks by simply using a few examples as prompts (Brown et al., 2020).They've also been shown to answer complex questions by producing step-by-step reasoning (chain-ofthoughts, or CoT) when prompted with a few or zero demonstrations (Wei et al., 2022;Kojima et al., 2022).Prompting has been applied to open-domain QA (Lazaridou et al., 2022;Sun et al., 2022;Yu et al., 2023) but its value in improving retrieval and QA for multi-step open-domain questions remains relatively underexplored. Recently three approaches have been proposed for multi-step open-domain QA.SelfAsk (Press et al., 2022) prompts LLMs to decompose a question into subquestions and answers subquestions by a call to Google Search API.DecomP (Khot et al., 2023) is a general framework that decomposes a task and delegates sub-tasks to appropriate submodels.They also decompose questions but delegate retrieval to a BM25-based retriever.Both of these approaches are not developed for CoT reasoning, do not focus on the retrieval problem, and require a single-hop QA model to answer the decomposed questions.Recently proposed ReAct (Yao et al., 2022) system frames the problem as generating a sequence of reasoning and action steps.These steps are much more complex, rely on much larger models (PaLM-540B), and require fine-tuning to outperform CoT for multi-step ODQA.Furthermore, none of these works have been shown to be effective for smaller models without any training.While a direct comparison with these approaches is not straightforward (difference in knowledge corpus, LLMs, examples), we find that our ODQA performance is much higher than all their reported numbers where available ( §5). Supervised Multi-Step Open-Domain QA.Prior work has explored iterative retrieval for open-domain QA in a fully supervised setting.Das et al. (2019) proposes an iterative retrieval model that retrieves using a neural query representation and then updates it based on a reading comprehension model's output.Feldman and El-Yaniv (2019) apply similar neural query reformulation idea for multihop open-domain QA.Xiong et al. (2021) extends the widely-used Dense Passage Retrieval (DPR) (Karpukhin et al., 2020) to multihop setting, which has since been improved by Khattab et al. (2021).Asai et al. (2020) leverages the graph structure induced by the entity links present in Wikipedia paragraphs to perform iterative multi-step retrieval.GoldEn (Gold Entity) retriever (Qi et al., 2019) iteratively generates text queries based on paragraphs retrieved from an off-the-shelf retriever but requires training data for this next query generator.Nakano et al. (2021) used GPT3 to answer long-form questions by interacting with the browser but relied on human annotations of these interactions.All of these methods rely on supervised training on a large-scale dataset and can not be easily extended to a few-shot setting. 3 Chain-of-Thought-Guided Retrieval and Open-Domain QA Our goal is to answer a knowledge-intensive multistep reasoning question Q in a few-shot setting by using a knowledge source containing a large number of documents.To do this we follow a retrieve-and-read paradigm (Zhu et al., 2021), where the retriever first retrieves documents from the knowledge source and the QA model reads the retrieved documents and the question to generate the final answer.Our contribution is mainly in the retrieve step ( §3.1), and we use standard prompting strategies for the read step ( §3.2). As noted earlier, for multi-step reasoning, retrieval can help guide the next reasoning step, which in turn can inform what to retrieve next.This motivates our interleaving strategy, discussed next.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "944ae0aa-2bb6-5ed9-91e5-0ed7f9c5ccbf",
+        "score": 16.051706,
+        "chunk_id": "2404.10981::s014::retrieval-strategy::c000",
+        "document_id": "2404.10981",
+        "section_title": "Retrieval Strategy",
+        "section_index": 14,
+        "chunk_index": 0,
+        "token_count": 1822,
+        "overlap_prev_tokens": 0,
+        "text": "The retrieval strategies within RAG are vital for customizing the retrieval process to specific application needs, with each strategy offering distinct advantages and addressing particular challenges.In RAG, it is mostly the utilization of retrieval techniques rather than the exploration of retrieval algorithms that is involved, so it is the strategy of retrieval that is usually considered in searching and ranking.While basic RAGs are usually single-hop searches, i.e., they are retrieved only once as generated supplementary material, today's RAGs are mostly multi-hop searches, i.e., they are searched several times through different search strategies until they are satisfied.In terms of practical applications these strategies belong to the design on the engineering pipeline.Figure 4 shows a typical case of the RAG framework with iterative retrieval strategy.There are five main retrieval strategies in RAG: Basic Retrieval Strategy.Basic retrieval strategies typically follow a linear workflow, moving sequentially through pre-retrieval, retrieval, post-retrieval, and generation phases.The Atlas [94] framework exemplifies this straightforward approach, guiding the retrieval process efficiently from start to finish without iterations or complex conditional modifications.REPLUG [122] similarly follows this basic strategy, augmenting black-box language models with retrieval in a simple manner, where the retrieved information is directly used to enhance the generation process. Iterative Retrieval Strategy.For more complex scenarios, iterative retrieval strategies (Algorithm 1) are employed, where information is retrieved in multiple steps, each informed by previous results.IRCOT [131] exemplifies this by integrating retrieval with chain-of-thought reasoning, where the retrieval process is sequential and closely tied to reasoning steps.This method is particularly effective in scenarios requiring multi-step problem-solving, such as research assistance or complex queries that benefit from detailed exploration.ITER-RETGEN [121] also employs iterative retrieval, refining the process based on generated responses, allowing for continuous improvement and closer alignment between retrieval and generation.RQ-RAG [12] advances this approach by using techniques like query rewriting, decomposition, and disambiguation, refining the retrieval step-bystep to enhance the final output.PlanRAG [81] also fits within this strategy, iteratively refining the retrieval process based on generated content and feedback, ensuring that each step is better informed than the last. Recursive Retrieval Strategy.Recursive retrieval (Algorithm 2) involves retrieval that can call itself, creating a hierarchy or tree of retrievals.This method effectively handles hierarchical or layered information by breaking down complex queries into simpler sub-queries.It is particularly useful for hierarchical data exploration, knowledge base construction, and detailed information Algorithm 1 Iterative Retrieval Strategy in RAG Require: Query , Documents , Maximum Iterations , Retriever , Generator , Pre-retrieval Function , Post-retrieval Function Ensure: Final Output 1: Initialize ← 1 // Start iteration counter 2: while ≤ do 3: Pre-retrieval Phase 4: ′ ← () // Indexing, Query Manipulation, Data Modification 5: Retrieval Phase 6: ← ( ′ , ) // Search and initial ranking of documents 7: Post-retrieval Phase 8: ′ ← ( ′ , ) // Re-ranking and filtering to refine documents 9: Generation Phase 10: ← ( ′ , ′ ) // Generate output based on refined documents 11: if stopping condition met based on then 12: BREAK // Stop iterations if output is satisfactory 13: end if 14: Update ′ ← UpdateQuery(, ) // Refine query based on the generated output 15: ← + 1 // Increment iteration counter 16: end while 17: Final Synthesis 18: ← SynthesizeResults({ 1 , 2 , . . ., }) // Merge results 19: return retrieval.SURGE [70] leverages this strategy through knowledge graphs, where relevant subgraphs are extracted to enhance contextual understanding.The relational structure of knowledge graphs facilitates navigating multiple layers of information, ensuring accurate and contextually relevant retrieval.MEMWALKER [13] similarly adopts a recursive approach, processing long texts by constructing a memory tree of summaries.The system navigates through this tree to retrieve relevant information, effectively breaking down complex queries into manageable segments, which is particularly useful for handling long-context question answering.IMRAG [150] introduces a multi-round retrieval mechanism, where each round of retrieval is based on the model's internal monologues, progressively refining the search with each iteration.Selfmem [21] employs a selfmemory module, enabling the system to store and retrieve information recursively, building upon previously retrieved knowledge in a hierarchical manner.This recursive strategy enhances the system's ability to manage and integrate vast amounts of information across multiple retrieval iterations. Conditional Retrieval Strategy.Conditional retrieval strategies (Algorithm 3) are governed by specific conditions or rules, which may be predefined or dynamically determined during the process.This method ensures that retrieval aligns with specific constraints or criteria, enhancing relevance and specificity.It is particularly useful for compliance checking, rule-based recommendation systems, and context-sensitive information retrieval.PRCA [151] is a prime example, where retrieval strategies are adapted based on reward-driven adjustments, refining the context used by large language models to enhance precision and relevance.RARG [159] similarly emphasizes retrieval based on specific evidence conditions, ensuring that the retrieval process aligns with predefined requirements, which is critical for generating factual and polite responses.CRAG [149] adds another , Vol. 1, No. 1, Article .Publication date: August 2018.Algorithm 2 Recursive Retrieval Strategy in RAG Require: Initial Query , Documents , Maximum Depth , Retriever , Generator , Pre-retrieval Function , Post-retrieval Function , Sub-query Generation Function , Hierarchical Layer Building Function , Hierarchical Information Operating Function ℎ Ensure: Final Output 1: Build Hierarchical Layers (Pre-retrieval) 2: ℎ ← () // Build hierarchical layers based on the initial query 3: Initialize ← 0 // Start depth counter from 0 4: Initialize _ ← [] // Initialize list of sub-queries 5: while ≤ do 6: for each ′ ∈ _ do 7: Pre-retrieval Phase 8: ′ ← ℎ (ℎ, ′ ) // Adjust query based on hierarchical layers 9: ′ ← ( ′ ) // Query Manipulation, Indexing, and Data Modification 10: Retrieval Phase 11: ← ( ′ , ) // Retrieve documents for the current sub-query 12: Post-retrieval Phase 13: ′ ← ( ′ , ) // Re-ranking and filtering to refine documents 14: Generation Phase 15: ← ( ′ , ′ ) // Generate output based on refined documents 16: Sub-query Generation (if needed) 17: if additional refinement needed based on then 18: _ ← ( ) // Generate new sub-queries based on current output 19: end if 20: end for 21: ← + 1 // Increment depth counter 22: end while 23: Final Synthesis 24: ← SynthesizeResults({ 0 , 1 , . . ., }) // Merge results 25: return layer to this approach by incorporating a retrieval evaluator that assesses the quality of retrieved documents and triggers different actions based on confidence thresholds, ensuring that only the most relevant and accurate information is used in the generation process.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "8e130786-caa6-5bbf-bf07-f9b425a4777f",
+        "score": 15.582343,
+        "chunk_id": "2312.10997::s010::c-query-optimization::c000",
+        "document_id": "2312.10997",
+        "section_title": "C. Query Optimization",
+        "section_index": 10,
+        "chunk_index": 0,
+        "token_count": 768,
+        "overlap_prev_tokens": 0,
+        "text": "One of the primary challenges with Naive RAG is its direct reliance on the user's original query as the basis for retrieval.Formulating a precise and clear question is difficult, and imprudent queries result in subpar retrieval effectiveness.Sometimes, the question itself is complex, and the language is not well-organized.Another difficulty lies in language complexity ambiguity.Language models often struggle when dealing with specialized vocabulary or ambiguous abbreviations with multiple meanings.For instance, they may not discern whether \"LLM\" refers to large language model or a Master of Laws in a legal context. 1) Query Expansion: Expanding a single query into multiple queries enriches the content of the query, providing further context to address any lack of specific nuances, thereby ensuring the optimal relevance of the generated answers. Multi-Query.By employing prompt engineering to expand queries via LLMs, these queries can then be executed in parallel.The expansion of queries is not random, but rather meticulously designed. Sub-Query.The process of sub-question planning represents the generation of the necessary sub-questions to contextualize and fully answer the original question when combined.This process of adding relevant context is, in principle, similar to query expansion.Specifically, a complex question can be decomposed into a series of simpler sub-questions using the least-to-most prompting method [92]. Chain-of-Verification(CoVe).The expanded queries undergo validation by LLM to achieve the effect of reducing hallucinations.Validated expanded queries typically exhibit higher reliability [93]. 2) Query Transformation: The core concept is to retrieve chunks based on a transformed query instead of the user's original query. Query Rewrite.The original queries are not always optimal for LLM retrieval, especially in real-world scenarios.Therefore, we can prompt LLM to rewrite the queries.In addition to using LLM for query rewriting, specialized smaller language models, such as RRR (Rewrite-retrieve-read) [7].The implementation of the query rewrite method in the Taobao, known as BEQUE [9] has notably enhanced recall effectiveness for long-tail queries, resulting in a rise in GMV. Another query transformation method is to use prompt engineering to let LLM generate a query based on the original query for subsequent retrieval.HyDE [11] construct hypothetical documents (assumed answers to the original query).It focuses on embedding similarity from answer to answer rather than seeking embedding similarity for the problem or query.Using the Step-back Prompting method [10], the original query is abstracted to generate a high-level concept question (step-back question).In the RAG system, both the step-back question and the original query are used for retrieval, and both the results are utilized as the basis for language model answer generation. 3) Query Routing: Based on varying queries, routing to distinct RAG pipeline,which is suitable for a versatile RAG system designed to accommodate diverse scenarios. Metadata Router/ Filter.The first step involves extracting keywords (entity) from the query, followed by filtering based on the keywords and metadata within the chunks to narrow down the search scope. Semantic Router is another method of routing involves leveraging the semantic information of the query.Specific apprach see Semantic Router 6 .Certainly, a hybrid routing approach can also be employed, combining both semantic and metadata-based methods for enhanced query routing.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "0c862ffa-db3d-537e-ab53-b1d9fdffde40",
+        "score": 15.275823,
+        "chunk_id": "2403.14403::s001::introduction::c000",
+        "document_id": "2403.14403",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1664,
+        "overlap_prev_tokens": 0,
+        "text": "Recent Large Language Models (LLMs) (Brown et al., 2020;OpenAI, 2023;Touvron et al., 2023;Anil et al., 2023) Performance vs Time with GPT-3.5 Figure 1: QA performance (F1) and efficiency (Time/Query) for different retrieval-augmented generation approaches.We use the GPT-3.5-Turbo-Instructas the base LLM. answering (QA) (Yang et al., 2018;Kwiatkowski et al., 2019).However, they still generate factually incorrect answers since their knowledge solely relies on their parametric memory (Kasai et al., 2022;Mallen et al., 2023).Meanwhile, memorizing all the (ever-changing) world knowledge may not be possible.To address this problem, retrievalaugmented LLMs (Borgeaud et al., 2022;Izacard et al., 2023;Shi et al., 2023), which incorporate non-parametric knowledge into LLMs with additional retrieval modules, have gained much increasing attention.Specifically, these models access a knowledge base, which serves as an extensive repository of information across various subjects and disciplines, to retrieve information relevant to the given input, and then incorporate the retrieved information into LLMs, which enables them to stay accurate and current with the world knowledge. A particularly salient application of retrievalaugmented LLMs is to handling QA tasks, whose goal is to provide correct answers in response to user queries, especially those of high complexity.Early work on retrieval-augmented LLMs focuses primarily on single-hop queries (Lazaridou et al., 2022;Ram et al., 2023), whose answers are typically found within a single document; therefore, this approach involves retrieving a relevant document based on the query and subsequently integrating this information into QA models to formulate a response.However, unlike this single-hop QA, some queries require connecting and aggregating multiple documents, which are, furthermore, In response to a query, this single-step approach retrieves relevant documents and then generates an answer.However, it may not be sufficient for complex queries that require multi-step reasoning.(B) This multi-step approach iteratively retrieves documents and generates intermediate answers, which is powerful yet largely inefficient for the simple query since it requires multiple accesses to both LLMs and retrievers.(C) Our adaptive approach can select the most suitable strategy for retrieval-augmented LLMs, ranging from iterative, to single, to even no retrieval approaches, based on the complexity of given queries determined by our classifier. often not answerable through a single-step process of retrieval-and-response.An example query is 'When did the people who captured Malakoff come to the region where Philipsburg is located?', which requires four reasoning steps to solve.Therefore, to effectively handle such complex queries, recent studies have concentrated largely on multistep and multi-reasoning QA, which requires iterative accesses to both LLMs and retrievers multiple times (Press et al., 2023;Trivedi et al., 2023), at the cost of heavy computational overheads. Yet, we should rethink: In a real-world scenario, are all the requests from users complex?Instead, users might often ask simple and straightforward questions, while only occasionally asking complex ones.Specifically, a query such as 'Paris is the capital of what?' is likely to be asked more frequently, compared to the aforementioned multistep query, and this simpler query might also be easily answered by the LLMs themselves, without accessing external knowledge.In other words, a multi-step QA approach could give rise to unnecessary computational overhead for simple queries, even though it would be vital for complex queries (see Figure 2 (A)).On the other hand, handling complex queries with single-step-retrieval or even non-retrieval strategies would be largely insufficient (Figure 2 (B)).This suggests the need for an adaptive QA system, which can dynamically adjust the operational strategies of retrieval-augmented LLMs based on the query complexity.While some recent approaches are capable of doing this based on the frequency of entities in queries (Mallen et al., 2023) or on the generated outputs from models for multi-step QA (Trivedi et al., 2023), they are still suboptimal: the former methods are overly simplistic, failing to consider multi-hop queries; meanwhile, the latter are excessively complex, terminating answer solving steps after several rounds of module access. In this work, considering diverse complexity levels of real-world queries, we argue that previous one-size-fits-all approaches might be inadequate to cover all of them.Instead, we propose to select the most suitable strategy from a range of (retrievalaugmented) LLMs, each of which is tailored to the specific complexity of the input query.Notably, a critical step in this process is pre-defining the query complexity, which is instrumental in determining the most fitting model to it.In this work, we operationalize this process with a novel classifier, which is a smaller model trained to predict the complexity level of incoming queries (see Figure 2 (c)).Moreover, we automatically collect its training datasets without human labeling, by leveraging the predicted outcomes (i.e., which models accurately respond to which queries) as well as by capitalizing on the inherent biases in existing datasets (i.e., samples in the datasets are designed either for singlestep or for multi-step QA scenarios).This proposed method can offer a robust middle ground among the iterative LLM augmentation methods for complex queries, single-step methods for simpler queries, and even no-retrieval-augmented methods for the most straightforward queries (answerable by LLMs themselves), thus significantly enhancing the overall efficiency and accuracy, as shown in Figure 1.We refer to our framework as Adaptive Retrieval-Augmented Generation (Adaptive-RAG). We validate Adaptive-RAG using benchmark open-domain QA datasets, covering a wide range of query complexity from single-hop (Rajpurkar et al., 2016;Joshi et al., 2017;Kwiatkowski et al., 2019) to multi-hop (Yang et al., 2018;Ho et al., 2020;Trivedi et al., 2022b) queries.The experimental results show that ours significantly improves the overall accuracy and efficiency, compared to the prior adaptive strategies, on multiple LLMs, such as GPT-3.5 (Brown et al., 2020) and FLAN-T5 series (Chung et al., 2022). Our contributions and findings are threefold: • We point out the realistic scenario of queries of varying complexities, and find out that existing retrieval-augmented generation approaches tend to be overly simple or complex.• We adapt retrieval-augmented LLMs to the query complexity assessed by the classifier, which enables the utilization of the most suitable approach tailored to each query.• We show that our Adaptive-RAG is highly effective and efficient, balancing between the complexity and the simplicity for diverse queries.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "e3e186a2-e55c-549a-9fc5-71712515cbcc",
+        "score": 15.187605,
+        "chunk_id": "2405.14831::s019::hipporag-s-potential-path-finding-multi-hop-retrieval::c000",
+        "document_id": "2405.14831",
+        "section_title": "HippoRAG's Potential: Path-Finding Multi-Hop Retrieval",
+        "section_index": 19,
+        "chunk_index": 0,
+        "token_count": 315,
+        "overlap_prev_tokens": 0,
+        "text": "The second example in Table 7, also present in Figure 1, shows a type of questions that is trivial for informed humans but out of reach for current retrievers without further training.This type of questions, which we call path-finding multi-hop questions, requires identifying one path between a set of entities when many paths exist to explore instead of following a specific path, as in standard multi-hop questions. 5ore specifically, a simple iterative process can retrieve the appropriate passages for the first question by following the one path set by Alhandra's one place of birth, as seen by IRCoT's perfect performance.However, an iterative process would struggle to answer the second question given the many possible paths to explore-either through professors at Stanford University or professors working on the neuroscience of Alzheimer's.It is only by associating disparate information about Thomas Südhof that someone who knows about this professor would be able to answer this question easily.As seen in Table 7, both ColBERTv2 and IRCoT fail to extract the necessary passages since they cannot access these associations.On the other hand, HippoRAG leverages its web of associations in its hippocampal index and graph search algorithm to determine that Professor Thomas is relevant to this query and retrieves his passages appropriately.More examples of these path-finding multi-hop questions can be found in our case study in Appendix E. 6 Related Work",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2312.10997::s017::a-iterative-retrieval::c000",
+        "score": 0.6609807,
+        "document_id": "2312.10997",
+        "section_title": "A. Iterative Retrieval"
+      },
+      {
+        "chunk_id": "2212.09146::s013::multihop-retrieve-and-read::c000",
+        "score": 0.6134805,
+        "document_id": "2212.09146",
+        "section_title": "Multihop Retrieve-and-Read"
+      },
+      {
+        "chunk_id": "2404.10981::s014::retrieval-strategy::c000",
+        "score": 0.58437586,
+        "document_id": "2404.10981",
+        "section_title": "Retrieval Strategy"
+      },
+      {
+        "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+        "score": 0.57923174,
+        "document_id": "2312.10997",
+        "section_title": "V. AUGMENTATION PROCESS IN RAG"
+      },
+      {
+        "chunk_id": "2212.10509::s002::related-work::c000",
+        "score": 0.5776591,
+        "document_id": "2212.10509",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2305.06983::s021::related-work::c000",
+        "score": 0.5774677,
+        "document_id": "2305.06983",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2403.14403::s003::preliminaries::c000",
+        "score": 0.5594002,
+        "document_id": "2403.14403",
+        "section_title": "Preliminaries"
+      },
+      {
+        "chunk_id": "2404.10981::s014::retrieval-strategy::c001",
+        "score": 0.5529107,
+        "document_id": "2404.10981",
+        "section_title": "Retrieval Strategy"
+      },
+      {
+        "chunk_id": "2405.14831::s014::multi::c000",
+        "score": 0.5502785,
+        "document_id": "2405.14831",
+        "section_title": "Multi-"
+      },
+      {
+        "chunk_id": "2312.10997::s010::c-query-optimization::c000",
+        "score": 0.54526526,
+        "document_id": "2312.10997",
+        "section_title": "C. Query Optimization"
+      },
+      {
+        "chunk_id": "2404.10981::s011::query-manipulation::c000",
+        "score": 0.53532815,
+        "document_id": "2404.10981",
+        "section_title": "Query Manipulation"
+      },
+      {
+        "chunk_id": "2403.14403::s002::related-work::c000",
+        "score": 0.53494453,
+        "document_id": "2403.14403",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2305.06983::s019::ablation-study::c000",
+        "score": 0.5331337,
+        "document_id": "2305.06983",
+        "section_title": "Ablation Study"
+      },
+      {
+        "chunk_id": "2212.10509::s000::abstract::c000",
+        "score": 0.5279803,
+        "document_id": "2212.10509",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2405.14831::s019::hipporag-s-potential-path-finding-multi-hop-retrieval::c000",
+        "score": 0.526413,
+        "document_id": "2405.14831",
+        "section_title": "HippoRAG's Potential: Path-Finding Multi-Hop Retrieval"
+      },
+      {
+        "chunk_id": "2401.18059::s003::methods::c001",
+        "score": 0.5221727,
+        "document_id": "2401.18059",
+        "section_title": "METHODS"
+      },
+      {
+        "chunk_id": "2305.06983::s014::multi-time-retrieval-baselines::c000",
+        "score": 0.5218487,
+        "document_id": "2305.06983",
+        "section_title": "Multi-time Retrieval Baselines"
+      },
+      {
+        "chunk_id": "2212.10509::s007::results::c000",
+        "score": 0.52017945,
+        "document_id": "2212.10509",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2403.14403::s008::models::c000",
+        "score": 0.51859957,
+        "document_id": "2403.14403",
+        "section_title": "Models"
+      },
+      {
+        "chunk_id": "2405.14831::s007::baselines::c000",
+        "score": 0.51481956,
+        "document_id": "2405.14831",
+        "section_title": "Baselines"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2212.10509::s002::related-work::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.2,
+      "f1": 0.20000000000000004,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2212.10509::s000::abstract::c000",
+        "2212.10509::s002::related-work::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.4,
+      "f1": 0.16000000000000003,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2212.10509::s000::abstract::c000",
+      "2212.10509::s002::related-work::c000"
+    ],
+    "golden_missed": [
+      "2212.10509::s001::introduction::c000",
+      "2303.07678::s000::abstract::c000",
+      "2303.07678::s002::method::c000"
+    ],
+    "recall": 0.4,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "944ae0aa-2bb6-5ed9-91e5-0ed7f9c5ccbf",
+      "score": 16.051706,
+      "chunk_id": "2404.10981::s014::retrieval-strategy::c000",
+      "document_id": "2404.10981",
+      "section_title": "Retrieval Strategy",
+      "section_index": 14,
+      "chunk_index": 0,
+      "token_count": 1822,
+      "overlap_prev_tokens": 0,
+      "text": "The retrieval strategies within RAG are vital for customizing the retrieval process to specific application needs, with each strategy offering distinct advantages and addressing particular challenges.In RAG, it is mostly the utilization of retrieval techniques rather than the exploration of retrieval algorithms that is involved, so it is the strategy of retrieval that is usually considered in searching and ranking.While basic RAGs are usually single-hop searches, i.e., they are retrieved only once as generated supplementary material, today's RAGs are mostly multi-hop searches, i.e., they are searched several times through different search strategies until they are satisfied.In terms of practical applications these strategies belong to the design on the engineering pipeline.Figure 4 shows a typical case of the RAG framework with iterative retrieval strategy.There are five main retrieval strategies in RAG: Basic Retrieval Strategy.Basic retrieval strategies typically follow a linear workflow, moving sequentially through pre-retrieval, retrieval, post-retrieval, and generation phases.The Atlas [94] framework exemplifies this straightforward approach, guiding the retrieval process efficiently from start to finish without iterations or complex conditional modifications.REPLUG [122] similarly follows this basic strategy, augmenting black-box language models with retrieval in a simple manner, where the retrieved information is directly used to enhance the generation process. Iterative Retrieval Strategy.For more complex scenarios, iterative retrieval strategies (Algorithm 1) are employed, where information is retrieved in multiple steps, each informed by previous results.IRCOT [131] exemplifies this by integrating retrieval with chain-of-thought reasoning, where the retrieval process is sequential and closely tied to reasoning steps.This method is particularly effective in scenarios requiring multi-step problem-solving, such as research assistance or complex queries that benefit from detailed exploration.ITER-RETGEN [121] also employs iterative retrieval, refining the process based on generated responses, allowing for continuous improvement and closer alignment between retrieval and generation.RQ-RAG [12] advances this approach by using techniques like query rewriting, decomposition, and disambiguation, refining the retrieval step-bystep to enhance the final output.PlanRAG [81] also fits within this strategy, iteratively refining the retrieval process based on generated content and feedback, ensuring that each step is better informed than the last. Recursive Retrieval Strategy.Recursive retrieval (Algorithm 2) involves retrieval that can call itself, creating a hierarchy or tree of retrievals.This method effectively handles hierarchical or layered information by breaking down complex queries into simpler sub-queries.It is particularly useful for hierarchical data exploration, knowledge base construction, and detailed information Algorithm 1 Iterative Retrieval Strategy in RAG Require: Query , Documents , Maximum Iterations , Retriever , Generator , Pre-retrieval Function , Post-retrieval Function Ensure: Final Output 1: Initialize ← 1 // Start iteration counter 2: while ≤ do 3: Pre-retrieval Phase 4: ′ ← () // Indexing, Query Manipulation, Data Modification 5: Retrieval Phase 6: ← ( ′ , ) // Search and initial ranking of documents 7: Post-retrieval Phase 8: ′ ← ( ′ , ) // Re-ranking and filtering to refine documents 9: Generation Phase 10: ← ( ′ , ′ ) // Generate output based on refined documents 11: if stopping condition met based on then 12: BREAK // Stop iterations if output is satisfactory 13: end if 14: Update ′ ← UpdateQuery(, ) // Refine query based on the generated output 15: ← + 1 // Increment iteration counter 16: end while 17: Final Synthesis 18: ← SynthesizeResults({ 1 , 2 , . . ., }) // Merge results 19: return retrieval.SURGE [70] leverages this strategy through knowledge graphs, where relevant subgraphs are extracted to enhance contextual understanding.The relational structure of knowledge graphs facilitates navigating multiple layers of information, ensuring accurate and contextually relevant retrieval.MEMWALKER [13] similarly adopts a recursive approach, processing long texts by constructing a memory tree of summaries.The system navigates through this tree to retrieve relevant information, effectively breaking down complex queries into manageable segments, which is particularly useful for handling long-context question answering.IMRAG [150] introduces a multi-round retrieval mechanism, where each round of retrieval is based on the model's internal monologues, progressively refining the search with each iteration.Selfmem [21] employs a selfmemory module, enabling the system to store and retrieve information recursively, building upon previously retrieved knowledge in a hierarchical manner.This recursive strategy enhances the system's ability to manage and integrate vast amounts of information across multiple retrieval iterations. Conditional Retrieval Strategy.Conditional retrieval strategies (Algorithm 3) are governed by specific conditions or rules, which may be predefined or dynamically determined during the process.This method ensures that retrieval aligns with specific constraints or criteria, enhancing relevance and specificity.It is particularly useful for compliance checking, rule-based recommendation systems, and context-sensitive information retrieval.PRCA [151] is a prime example, where retrieval strategies are adapted based on reward-driven adjustments, refining the context used by large language models to enhance precision and relevance.RARG [159] similarly emphasizes retrieval based on specific evidence conditions, ensuring that the retrieval process aligns with predefined requirements, which is critical for generating factual and polite responses.CRAG [149] adds another , Vol. 1, No. 1, Article .Publication date: August 2018.Algorithm 2 Recursive Retrieval Strategy in RAG Require: Initial Query , Documents , Maximum Depth , Retriever , Generator , Pre-retrieval Function , Post-retrieval Function , Sub-query Generation Function , Hierarchical Layer Building Function , Hierarchical Information Operating Function ℎ Ensure: Final Output 1: Build Hierarchical Layers (Pre-retrieval) 2: ℎ ← () // Build hierarchical layers based on the initial query 3: Initialize ← 0 // Start depth counter from 0 4: Initialize _ ← [] // Initialize list of sub-queries 5: while ≤ do 6: for each ′ ∈ _ do 7: Pre-retrieval Phase 8: ′ ← ℎ (ℎ, ′ ) // Adjust query based on hierarchical layers 9: ′ ← ( ′ ) // Query Manipulation, Indexing, and Data Modification 10: Retrieval Phase 11: ← ( ′ , ) // Retrieve documents for the current sub-query 12: Post-retrieval Phase 13: ′ ← ( ′ , ) // Re-ranking and filtering to refine documents 14: Generation Phase 15: ← ( ′ , ′ ) // Generate output based on refined documents 16: Sub-query Generation (if needed) 17: if additional refinement needed based on then 18: _ ← ( ) // Generate new sub-queries based on current output 19: end if 20: end for 21: ← + 1 // Increment depth counter 22: end while 23: Final Synthesis 24: ← SynthesizeResults({ 0 , 1 , . . ., }) // Merge results 25: return layer to this approach by incorporating a retrieval evaluator that assesses the quality of retrieved documents and triggers different actions based on confidence thresholds, ensuring that only the most relevant and accurate information is used in the generation process.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11437908496732026,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "41440513-7323-5d0f-a5c3-184c602e6f5d",
+      "score": 21.73002,
+      "chunk_id": "2212.10509::s002::related-work::c000",
+      "document_id": "2212.10509",
+      "section_title": "Related Work",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 983,
+      "overlap_prev_tokens": 0,
+      "text": "Prompting for Open-Domain QA.LLMs can learn various tasks by simply using a few examples as prompts (Brown et al., 2020).They've also been shown to answer complex questions by producing step-by-step reasoning (chain-ofthoughts, or CoT) when prompted with a few or zero demonstrations (Wei et al., 2022;Kojima et al., 2022).Prompting has been applied to open-domain QA (Lazaridou et al., 2022;Sun et al., 2022;Yu et al., 2023) but its value in improving retrieval and QA for multi-step open-domain questions remains relatively underexplored. Recently three approaches have been proposed for multi-step open-domain QA.SelfAsk (Press et al., 2022) prompts LLMs to decompose a question into subquestions and answers subquestions by a call to Google Search API.DecomP (Khot et al., 2023) is a general framework that decomposes a task and delegates sub-tasks to appropriate submodels.They also decompose questions but delegate retrieval to a BM25-based retriever.Both of these approaches are not developed for CoT reasoning, do not focus on the retrieval problem, and require a single-hop QA model to answer the decomposed questions.Recently proposed ReAct (Yao et al., 2022) system frames the problem as generating a sequence of reasoning and action steps.These steps are much more complex, rely on much larger models (PaLM-540B), and require fine-tuning to outperform CoT for multi-step ODQA.Furthermore, none of these works have been shown to be effective for smaller models without any training.While a direct comparison with these approaches is not straightforward (difference in knowledge corpus, LLMs, examples), we find that our ODQA performance is much higher than all their reported numbers where available ( §5). Supervised Multi-Step Open-Domain QA.Prior work has explored iterative retrieval for open-domain QA in a fully supervised setting.Das et al. (2019) proposes an iterative retrieval model that retrieves using a neural query representation and then updates it based on a reading comprehension model's output.Feldman and El-Yaniv (2019) apply similar neural query reformulation idea for multihop open-domain QA.Xiong et al. (2021) extends the widely-used Dense Passage Retrieval (DPR) (Karpukhin et al., 2020) to multihop setting, which has since been improved by Khattab et al. (2021).Asai et al. (2020) leverages the graph structure induced by the entity links present in Wikipedia paragraphs to perform iterative multi-step retrieval.GoldEn (Gold Entity) retriever (Qi et al., 2019) iteratively generates text queries based on paragraphs retrieved from an off-the-shelf retriever but requires training data for this next query generator.Nakano et al. (2021) used GPT3 to answer long-form questions by interacting with the browser but relied on human annotations of these interactions.All of these methods rely on supervised training on a large-scale dataset and can not be easily extended to a few-shot setting. 3 Chain-of-Thought-Guided Retrieval and Open-Domain QA Our goal is to answer a knowledge-intensive multistep reasoning question Q in a few-shot setting by using a knowledge source containing a large number of documents.To do this we follow a retrieve-and-read paradigm (Zhu et al., 2021), where the retriever first retrieves documents from the knowledge source and the QA model reads the retrieved documents and the question to generate the final answer.Our contribution is mainly in the retrieve step ( §3.1), and we use standard prompting strategies for the read step ( §3.2). As noted earlier, for multi-step reasoning, retrieval can help guide the next reasoning step, which in turn can inform what to retrieve next.This motivates our interleaving strategy, discussed next.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1125,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "8e130786-caa6-5bbf-bf07-f9b425a4777f",
+      "score": 15.582343,
+      "chunk_id": "2312.10997::s010::c-query-optimization::c000",
+      "document_id": "2312.10997",
+      "section_title": "C. Query Optimization",
+      "section_index": 10,
+      "chunk_index": 0,
+      "token_count": 768,
+      "overlap_prev_tokens": 0,
+      "text": "One of the primary challenges with Naive RAG is its direct reliance on the user's original query as the basis for retrieval.Formulating a precise and clear question is difficult, and imprudent queries result in subpar retrieval effectiveness.Sometimes, the question itself is complex, and the language is not well-organized.Another difficulty lies in language complexity ambiguity.Language models often struggle when dealing with specialized vocabulary or ambiguous abbreviations with multiple meanings.For instance, they may not discern whether \"LLM\" refers to large language model or a Master of Laws in a legal context. 1) Query Expansion: Expanding a single query into multiple queries enriches the content of the query, providing further context to address any lack of specific nuances, thereby ensuring the optimal relevance of the generated answers. Multi-Query.By employing prompt engineering to expand queries via LLMs, these queries can then be executed in parallel.The expansion of queries is not random, but rather meticulously designed. Sub-Query.The process of sub-question planning represents the generation of the necessary sub-questions to contextualize and fully answer the original question when combined.This process of adding relevant context is, in principle, similar to query expansion.Specifically, a complex question can be decomposed into a series of simpler sub-questions using the least-to-most prompting method [92]. Chain-of-Verification(CoVe).The expanded queries undergo validation by LLM to achieve the effect of reducing hallucinations.Validated expanded queries typically exhibit higher reliability [93]. 2) Query Transformation: The core concept is to retrieve chunks based on a transformed query instead of the user's original query. Query Rewrite.The original queries are not always optimal for LLM retrieval, especially in real-world scenarios.Therefore, we can prompt LLM to rewrite the queries.In addition to using LLM for query rewriting, specialized smaller language models, such as RRR (Rewrite-retrieve-read) [7].The implementation of the query rewrite method in the Taobao, known as BEQUE [9] has notably enhanced recall effectiveness for long-tail queries, resulting in a rise in GMV. Another query transformation method is to use prompt engineering to let LLM generate a query based on the original query for subsequent retrieval.HyDE [11] construct hypothetical documents (assumed answers to the original query).It focuses on embedding similarity from answer to answer rather than seeking embedding similarity for the problem or query.Using the Step-back Prompting method [10], the original query is abstracted to generate a high-level concept question (step-back question).In the RAG system, both the step-back question and the original query are used for retrieval, and both the results are utilized as the basis for language model answer generation. 3) Query Routing: Based on varying queries, routing to distinct RAG pipeline,which is suitable for a versatile RAG system designed to accommodate diverse scenarios. Metadata Router/ Filter.The first step involves extracting keywords (entity) from the query, followed by filtering based on the keywords and metadata within the chunks to narrow down the search scope. Semantic Router is another method of routing involves leveraging the semantic information of the query.Specific apprach see Semantic Router 6 .Certainly, a hybrid routing approach can also be employed, combining both semantic and metadata-based methods for enhanced query routing.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09555555555555556,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "e3e186a2-e55c-549a-9fc5-71712515cbcc",
+      "score": 15.187605,
+      "chunk_id": "2405.14831::s019::hipporag-s-potential-path-finding-multi-hop-retrieval::c000",
+      "document_id": "2405.14831",
+      "section_title": "HippoRAG's Potential: Path-Finding Multi-Hop Retrieval",
+      "section_index": 19,
+      "chunk_index": 0,
+      "token_count": 315,
+      "overlap_prev_tokens": 0,
+      "text": "The second example in Table 7, also present in Figure 1, shows a type of questions that is trivial for informed humans but out of reach for current retrievers without further training.This type of questions, which we call path-finding multi-hop questions, requires identifying one path between a set of entities when many paths exist to explore instead of following a specific path, as in standard multi-hop questions. 5ore specifically, a simple iterative process can retrieve the appropriate passages for the first question by following the one path set by Alhandra's one place of birth, as seen by IRCoT's perfect performance.However, an iterative process would struggle to answer the second question given the many possible paths to explore-either through professors at Stanford University or professors working on the neuroscience of Alzheimer's.It is only by associating disparate information about Thomas Südhof that someone who knows about this professor would be able to answer this question easily.As seen in Table 7, both ColBERTv2 and IRCoT fail to extract the necessary passages since they cannot access these associations.On the other hand, HippoRAG leverages its web of associations in its hippocampal index and graph search algorithm to determine that Professor Thomas is relevant to this query and retrieves his passages appropriately.More examples of these path-finding multi-hop questions can be found in our case study in Appendix E. 6 Related Work",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08333333333333334,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s017::a-iterative-retrieval::c000",
+      "score": 0.6609807,
+      "document_id": "2312.10997",
+      "section_title": "A. Iterative Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s013::multihop-retrieve-and-read::c000",
+      "score": 0.6134805,
+      "document_id": "2212.09146",
+      "section_title": "Multihop Retrieve-and-Read",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "0c862ffa-db3d-537e-ab53-b1d9fdffde40",
+      "score": 15.275823,
+      "chunk_id": "2403.14403::s001::introduction::c000",
+      "document_id": "2403.14403",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1664,
+      "overlap_prev_tokens": 0,
+      "text": "Recent Large Language Models (LLMs) (Brown et al., 2020;OpenAI, 2023;Touvron et al., 2023;Anil et al., 2023) Performance vs Time with GPT-3.5 Figure 1: QA performance (F1) and efficiency (Time/Query) for different retrieval-augmented generation approaches.We use the GPT-3.5-Turbo-Instructas the base LLM. answering (QA) (Yang et al., 2018;Kwiatkowski et al., 2019).However, they still generate factually incorrect answers since their knowledge solely relies on their parametric memory (Kasai et al., 2022;Mallen et al., 2023).Meanwhile, memorizing all the (ever-changing) world knowledge may not be possible.To address this problem, retrievalaugmented LLMs (Borgeaud et al., 2022;Izacard et al., 2023;Shi et al., 2023), which incorporate non-parametric knowledge into LLMs with additional retrieval modules, have gained much increasing attention.Specifically, these models access a knowledge base, which serves as an extensive repository of information across various subjects and disciplines, to retrieve information relevant to the given input, and then incorporate the retrieved information into LLMs, which enables them to stay accurate and current with the world knowledge. A particularly salient application of retrievalaugmented LLMs is to handling QA tasks, whose goal is to provide correct answers in response to user queries, especially those of high complexity.Early work on retrieval-augmented LLMs focuses primarily on single-hop queries (Lazaridou et al., 2022;Ram et al., 2023), whose answers are typically found within a single document; therefore, this approach involves retrieving a relevant document based on the query and subsequently integrating this information into QA models to formulate a response.However, unlike this single-hop QA, some queries require connecting and aggregating multiple documents, which are, furthermore, In response to a query, this single-step approach retrieves relevant documents and then generates an answer.However, it may not be sufficient for complex queries that require multi-step reasoning.(B) This multi-step approach iteratively retrieves documents and generates intermediate answers, which is powerful yet largely inefficient for the simple query since it requires multiple accesses to both LLMs and retrievers.(C) Our adaptive approach can select the most suitable strategy for retrieval-augmented LLMs, ranging from iterative, to single, to even no retrieval approaches, based on the complexity of given queries determined by our classifier. often not answerable through a single-step process of retrieval-and-response.An example query is 'When did the people who captured Malakoff come to the region where Philipsburg is located?', which requires four reasoning steps to solve.Therefore, to effectively handle such complex queries, recent studies have concentrated largely on multistep and multi-reasoning QA, which requires iterative accesses to both LLMs and retrievers multiple times (Press et al., 2023;Trivedi et al., 2023), at the cost of heavy computational overheads. Yet, we should rethink: In a real-world scenario, are all the requests from users complex?Instead, users might often ask simple and straightforward questions, while only occasionally asking complex ones.Specifically, a query such as 'Paris is the capital of what?' is likely to be asked more frequently, compared to the aforementioned multistep query, and this simpler query might also be easily answered by the LLMs themselves, without accessing external knowledge.In other words, a multi-step QA approach could give rise to unnecessary computational overhead for simple queries, even though it would be vital for complex queries (see Figure 2 (A)).On the other hand, handling complex queries with single-step-retrieval or even non-retrieval strategies would be largely insufficient (Figure 2 (B)).This suggests the need for an adaptive QA system, which can dynamically adjust the operational strategies of retrieval-augmented LLMs based on the query complexity.While some recent approaches are capable of doing this based on the frequency of entities in queries (Mallen et al., 2023) or on the generated outputs from models for multi-step QA (Trivedi et al., 2023), they are still suboptimal: the former methods are overly simplistic, failing to consider multi-hop queries; meanwhile, the latter are excessively complex, terminating answer solving steps after several rounds of module access. In this work, considering diverse complexity levels of real-world queries, we argue that previous one-size-fits-all approaches might be inadequate to cover all of them.Instead, we propose to select the most suitable strategy from a range of (retrievalaugmented) LLMs, each of which is tailored to the specific complexity of the input query.Notably, a critical step in this process is pre-defining the query complexity, which is instrumental in determining the most fitting model to it.In this work, we operationalize this process with a novel classifier, which is a smaller model trained to predict the complexity level of incoming queries (see Figure 2 (c)).Moreover, we automatically collect its training datasets without human labeling, by leveraging the predicted outcomes (i.e., which models accurately respond to which queries) as well as by capitalizing on the inherent biases in existing datasets (i.e., samples in the datasets are designed either for singlestep or for multi-step QA scenarios).This proposed method can offer a robust middle ground among the iterative LLM augmentation methods for complex queries, single-step methods for simpler queries, and even no-retrieval-augmented methods for the most straightforward queries (answerable by LLMs themselves), thus significantly enhancing the overall efficiency and accuracy, as shown in Figure 1.We refer to our framework as Adaptive Retrieval-Augmented Generation (Adaptive-RAG). We validate Adaptive-RAG using benchmark open-domain QA datasets, covering a wide range of query complexity from single-hop (Rajpurkar et al., 2016;Joshi et al., 2017;Kwiatkowski et al., 2019) to multi-hop (Yang et al., 2018;Ho et al., 2020;Trivedi et al., 2022b) queries.The experimental results show that ours significantly improves the overall accuracy and efficiency, compared to the prior adaptive strategies, on multiple LLMs, such as GPT-3.5 (Brown et al., 2020) and FLAN-T5 series (Chung et al., 2022). Our contributions and findings are threefold: • We point out the realistic scenario of queries of varying complexities, and find out that existing retrieval-augmented generation approaches tend to be overly simple or complex.• We adapt retrieval-augmented LLMs to the query complexity assessed by the classifier, which enables the utilization of the most suitable approach tailored to each query.• We show that our Adaptive-RAG is highly effective and efficient, balancing between the complexity and the simplicity for diverse queries.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+      "score": 0.57923174,
+      "document_id": "2312.10997",
+      "section_title": "V. AUGMENTATION PROCESS IN RAG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s021::related-work::c000",
+      "score": 0.5774677,
+      "document_id": "2305.06983",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2403.14403::s003::preliminaries::c000",
+      "score": 0.5594002,
+      "document_id": "2403.14403",
+      "section_title": "Preliminaries",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s014::retrieval-strategy::c001",
+      "score": 0.5529107,
+      "document_id": "2404.10981",
+      "section_title": "Retrieval Strategy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s014::multi::c000",
+      "score": 0.5502785,
+      "document_id": "2405.14831",
+      "section_title": "Multi-",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s011::query-manipulation::c000",
+      "score": 0.53532815,
+      "document_id": "2404.10981",
+      "section_title": "Query Manipulation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2403.14403::s002::related-work::c000",
+      "score": 0.53494453,
+      "document_id": "2403.14403",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s019::ablation-study::c000",
+      "score": 0.5331337,
+      "document_id": "2305.06983",
+      "section_title": "Ablation Study",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10509::s000::abstract::c000",
+      "score": 0.5279803,
+      "document_id": "2212.10509",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2401.18059::s003::methods::c001",
+      "score": 0.5221727,
+      "document_id": "2401.18059",
+      "section_title": "METHODS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s014::multi-time-retrieval-baselines::c000",
+      "score": 0.5218487,
+      "document_id": "2305.06983",
+      "section_title": "Multi-time Retrieval Baselines",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10509::s007::results::c000",
+      "score": 0.52017945,
+      "document_id": "2212.10509",
+      "section_title": "Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2403.14403::s008::models::c000",
+      "score": 0.51859957,
+      "document_id": "2403.14403",
+      "section_title": "Models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s007::baselines::c000",
+      "score": 0.51481956,
+      "document_id": "2405.14831",
+      "section_title": "Baselines",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2212.10509::s000::abstract::c000",
+      "2212.10509::s002::related-work::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 21,
+    "precision": 0.09523809523809523,
+    "recall": 0.4,
+    "f1": 0.15384615384615385,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.5,
+    "dcg": 0.8755802956896835
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.09523809523809523,
+    "chunk_recall_at_30": 0.4,
+    "mrr_at_30": 0.5,
+    "dcg_at_30": 0.8755802956896835,
+    "chunk_f1_at_30": 0.15384615384615385
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "4c7274250d713c2c965f515c556c23ff2bc19c0352f89794e96119f8515abcef",
+  "checkpoint_status": "complete"
+}

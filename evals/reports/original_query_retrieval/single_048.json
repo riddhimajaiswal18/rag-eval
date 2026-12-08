@@ -1,0 +1,577 @@
+{
+  "query_identifier": "single_048",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_048 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Why are in-batch or BM25 negatives problematic for dense retrieval training?",
+  "gold_chunk_ids": [
+    "2007.00808::s000::abstract::c000",
+    "2007.00808::s001::introduction::c000",
+    "2007.00808::s003::analyses-on-the-convergence-of-dense-retrieval-training::c000"
+  ],
+  "golden_chunk_count": 3,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "3e49fc9d-6bff-5338-b548-a66e0433fa87",
+        "score": 23.336046,
+        "chunk_id": "2007.00808::s001::introduction::c000",
+        "document_id": "2007.00808",
+        "section_title": "INTRODUCTION",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1140,
+        "overlap_prev_tokens": 0,
+        "text": "Many language systems rely on text retrieval as their first step to find relevant information.For example, search ranking (Nogueira & Cho, 2019), open domain question answering (OpenQA) (Chen et al., 2017), and fact verification (Thorne et al., 2018) all first retrieve relevant documents for their later stage reranking, machine reading, and reasoning models.All these later-stage models enjoy the advancements of deep learning techniques (Rajpurkar et al., 2016;Wang et al., 2018), while, the first stage retrieval still mainly relies on matching discrete bag-of-words, e.g., BM25, which has become the bottleneck of many systems (Nogueira & Cho, 2019;Luan et al., 2020;Zhao et al., 2020). Dense Retrieval (DR) aims to overcome the sparse retrieval bottleneck by matching texts in a continuous representation space learned via deep neural networks (Lee et al., 2019;Karpukhin et al., 2020;Luan et al., 2020).It has many desired properties: fully learnable representation, easy integration with pretraining, and efficiency support from approximate nearest neighbor (ANN) search (Johnson et al., 2019).These make dense retrieval an intriguing potential choice to fundamentally overcome some intrinsic limitations of sparse retrieval, for example, vocabulary mismatch (Croft et al., 2010). A key challenge in DR is to construct proper negative instances during its representation learning (Karpukhin et al., 2020).Unlike in reranking where negatives are naturally the irrelevant documents from previous retrieval stages, in first stage retrieval, DR models have to distinguish relevant documents from all irrelevant ones in the entire corpus.As illustrated in Fig. 1, these global negatives are quite different from negatives retrieved by sparse models. Recent research explored various ways to construct negative training instances for dense retrieval (Huang et al., 2020;Karpukhin et al., 2020)., e.g., using contrastive learning (Faghri et al., 2017;Oord et al., 2018;He et al., 2019;Chen et al., 2020a) to select hard negatives in current or recent mini-batches.However, as observed in recent research (Karpukhin et al., 2020), the in-batch local negatives, though effective in learning word or visual representations, are not significantly better than spare-retrieved negatives in representation learning for dense retrieval.In addition, the accuracy of dense retrieval models often underperform BM25, especially on documents (Lee et al., 2019;Gao et al., 2020b;Luan et al., 2020).In this paper, we first theoretically analyze the convergence of dense retrieval training with negative sampling.Using the variance reduction framework (Alain et al., 2015;Katharopoulos & Fleuret, 2018), we show that, under conditions commonly met in dense retrieval, local in-batch negatives lead to diminishing gradient norms, resulted in high stochastic gradient variances and slow training convergence -the local negative sampling is the bottleneck of dense retrieval's effectiveness. Based on our analysis, we propose Approximate nearest neighbor Negative Contrastive Estimation (ANCE), a new contrastive representation learning mechanism for dense retrieval.Instead of random or in-batch local negatives, ANCE constructs global negatives using the beingoptimized DR model to retrieve from the entire corpus.This fundamentally aligns the distribution of negative samples in training and of irrelevant documents to separate in testing.From the variance reduction point of view, these ANCE negatives lift the upper bound of per instance gradient norm, reduce the variance of the stochastic gradient estimation, and lead to faster learning convergence. We implement ANCE using an asynchronously updated ANN index of the corpus representation.Similar to Guu et al. (2020), we maintain an Inferencer that parallelly computes the document encodings with a recent checkpoint from the being optimized DR model, and refresh the ANN index used for negative sampling once it finishes, to keep up with the model training.Our experiments demonstrate the advantage of ANCE in three text retrieval scenarios: standard web search (Craswell et al., 2020), OpenQA (Rajpurkar et al., 2016;Kwiatkowski et al., 2019), and in a commercial search engine's retrieval system.We also empirically validate our theory that the gradient norms on ANCE sampled negatives are much bigger than local negatives and thus improve the convergence of dense retrieval models.Our code and trained models are available at https://aka.ms/ance.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c23961f8-9035-59f4-a960-d2173843d262",
+        "score": 21.251438,
+        "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+        "document_id": "2007.00808",
+        "section_title": "Inefficacy of Local In-Batch Negatives:",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 182,
+        "overlap_prev_tokens": 0,
+        "text": "We argue that the in-batch local negatives are unlikely to provide informative samples due to two common properties of text retrieval. Let D - * be the set of informative negatives that are hard to distinguish from D + , and b be the batch size, we have (1) b |C|, the batch size is far smaller than the corpus size; (2) |D - * | |C|, that only a few negatives are informative and the majority of corpus is trivially unrelated. Both conditions are easy to verify empirically in dense retrieval benchmarks.The two together make the probability that a random mini-batch includes meaningful negatives p = b|D - * | |C| 2 close to zero.Selecting negatives from local training batches is unlikely to provide optimal training signals for dense retrieval.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "659cf113-077a-5068-bc62-2c09be8f802e",
+        "score": 20.683487,
+        "chunk_id": "2007.00808::s010::empirical-analyses-on-training-convergence::c000",
+        "document_id": "2007.00808",
+        "section_title": "EMPIRICAL ANALYSES ON TRAINING CONVERGENCE",
+        "section_index": 10,
+        "chunk_index": 0,
+        "token_count": 211,
+        "overlap_prev_tokens": 0,
+        "text": "We first show the long tail distribution of search relevance in dense retrieval.As plotted in Fig. 3, there are a few instances per query with significant higher retrieval scores, while the majority form a long tail.In retrieval/ranking, the key challenge is to distinguish the relevant ones among those highest scored ones; the rest is trivially irrelevant.We also empirically measure the probability of local in-batch negatives including informative negatives (D - * ), by their overlap with top 100 highest scored negatives.This probability, either using NCE Neg or Rand Neg, is zero, the same as our theory assumes.In comparison, the overlap between BM25 Neg with top DR retrieved negatives is 15%, while that of ANCE negatives starts at 63% and converges to 100% by design. Then we empirically validate our theory that local negatives lead to lower loss, bounded gradient norm, and thus slow convergence",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "b3319475-1dcb-5af6-8535-ef664c9b1258",
+        "score": 20.52332,
+        "chunk_id": "2007.00808::s007::benchmarks::c000",
+        "document_id": "2007.00808",
+        "section_title": "Benchmarks:",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 1560,
+        "overlap_prev_tokens": 0,
+        "text": "The web search experiments use the TREC 2019 Deep Learning (DL) Track benchmark (Craswell et al., 2020), a large scale ad hoc retrieval dataset.We follow the official guideline and evaluate mainly in the retrieval setting, but also results when reranking top 100 BM25 candidates. The OpenQA experiments use the Natural Questions (NQ) (Kwiatkowski et al., 2019) and TriviaQA (TQA) (Joshi et al., 2017), following the exact settings from Karpukhin et al. (2020).The metrics are Coverage@20/100, which evaluate whether the Top-20/100 retrieved passages include the answer.We also evaluate whether ANCE's better retrieval can propagate to better answer accuracy, by running the state-of-the-art systems' readers on top of ANCE instead of DPR retrieval.The readers are RAG-Token (Lewis et al., 2020b) on NQ and DPR Reader on TQA, in their suggested settings. We also study the effectiveness of ANCE in the first stage retrieval of a commercial search engine's production system.We change the training of a production-quality DR model to ANCE, and evaluate the offline gains in various corpus sizes, encoding dimensions, and exact/approximate search. Baselines: In TREC DL, we include best runs in relevant categories and refer to Craswell et al. (2020) for more baseline scores.We implement recent DR baselines that use the same BERT-Siamese, but vary in negative construction: random sampling in batch (Rand Neg), random sampling from BM25 top 100 (BM25 Neg) (Lee et al., 2019;Gao et al., 2020b) and the 1:1 combination of BM25 and Random negatives (BM25 + Rand Neg) (Karpukhin et al., 2020;Luan et al., 2020).We also compare with contrastive learning/Noise Contrastive Estimation, which uses hardest negatives in batch (NCE Neg) (Gutmann & Hyvärinen, 2010;Oord et al., 2018;Chen et al., 2020a).In OpenQA, we compare with DPR, BM25, and their combinations (Karpukhin et al., 2020). Implementation Details: In TREC DL, recent research found MARCO passage training labels cleaner (Yan et al., 2019) and BM25 negatives can help train dense retrieval (Karpukhin et al., 2020;Luan et al., 2020).Thus, we include a \"BM25 Warm Up\" setting (BM25 → * ), where the DR models are first trained using MARCO official BM25 Negatives.ANCE is also warmed up by BM25 negatives.All DR models in TREC DL are fine-tuned from RoBERTa base (Liu et al., 2019).In OpenQA, we warm up ANCE using the released DPR checkpoints (Karpukhin et al., 2020). To fit long documents in BERT-Siamese, ANCE uses the two settings from Dai & Callan (2019b), FirstP which uses the first 512 tokens of the document, and MaxP, where the document is split to 512-token passages (maximum 4) and the passage level scores are max-pooled.The max-pooling operation is natively supported in ANN.The ANN search uses the Faiss IndexFlatIP Index (Johnson et al., 2019).We use 1:1 Trainer:Inference GPU allocation, index refreshing per 10k training batches, batch size 8, and gradient accumulation step 2 on 4 GPUs.For each positive, we uniformly sample one negative from ANN top 200.We measured ANCE efficiency using a single 32GB V100 GPU, on a cloud VM with Intel(R) Xeon(R) Platinum 8168 CPU and 650GB of RAM memory. Preprint Table 1: Results in TREC 2019 Deep Learning Track.Results not available are marked as \"n.a.\", not applicable are marked as \"-\".Best results in each category are marked bold.MARCO Dev TREC DL Passage TREC DL Document Passage Retrieval NDCG@10 NDCG@10 MRR@10 Recall@1k Rerank Retrieval Rerank Retrieval Sparse & Cascade IR BM25 0.240 0.814 -0.506 -0.519 Best DeepCT 0.243 n.a.-n.a.-0.554 Best TREC Trad Retrieval 0.240 n.a.-0.554 -0.549 BERT Reranker --0.742 -0.646 -Dense Retrieval Rand Neg 0.261 0.949 0.605 0.552 0.615 0.543 NCE Neg 0.256 0.943 0.602 0.539 0.618 0.542 BM25 Neg 0.299 0.928 0.664 0.591 0.626 0.529 DPR (BM25 + Rand Neg) 0.311 0.952 0.653 0.600 0.629 0.557 BM25 → Rand 0.280 0.948 0.609 0.576 0.637 0.566 BM25 → NCE Neg 0.279 0.942 0.608 0.571 0.638 0.564 BM25 → BM25 + Rand 0.306 0.939 0.648 0.591 0.626 0.540 ANCE (FirstP) 0.330 0.959 0.677 0.648 0.641 0.615 ANCE (MaxP) ----0.6710.628",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "ec8a1c1a-a5cb-5b8d-be2a-c0f3fa99f3d8",
+        "score": 19.306122,
+        "chunk_id": "2007.00808::s013::conclusion::c000",
+        "document_id": "2007.00808",
+        "section_title": "CONCLUSION",
+        "section_index": 13,
+        "chunk_index": 0,
+        "token_count": 786,
+        "overlap_prev_tokens": 0,
+        "text": "In this paper, we first provide theoretical analyses on the convergence of representation learning in dense retrieval.We show that under common conditions in text retrieval, the local negatives used in DR training are uninformative, yield low gradient norms, and contribute little to the learning convergence.We then propose ANCE to eliminate this bottleneck by constructing training negatives globally from the entire corpus.Our experiments demonstrate the advantage of ANCE in web search, OpenQA, and the production system of a commercial search engine.Our studies empirically validate our theory that ANCE negatives have much bigger gradient norms, reduce the stochastic gradient variance, and improve training convergence.(Bajaj et al., 2016).The document corpus was post-constructed by back-filling the body texts of the passage's URLs and their labels were inherited from its passages (Craswell et al., 2020).The testing sets are labeled by NIST accessors on the top 10 ranked results from past Track participants (Craswell et al., 2020). TREC DL official metrics include NDCG@10 on test and MRR@10 on MARCO Passage Dev.MARCO Document Dev is noisy and the recall on the DL Track testing is less meaningful due to low label coverage on DR results.There is a two-year gap between the construction of the passage training data and the back-filling of their full document content.Some original documents were no longer available.There is also a decent amount of content changes in those documents during the two-year gap, and many no longer contain the passages.This back-filling perhaps is the reason why many Track participants found the passage training data is more effective than the inherited document labels.Note that the TREC testing labels are not influenced as the annotators were provided the same document contents when judging. All the TREC DL runs are trained using these training data.Their inference results on the testing queries of the document and the passage retrieval tasks were evaluated by NIST assessors in the standard TREC-style pooling technique (Voorhees, 2000).The pooling depth is set to 10, that is, the top 10 ranked results from all participated runs are evaluated, and these evaluated labels are released as the official TREC DL benchmarks for passage and document retrieval tasks.More Details on Baselines: The most representative sparse retrieval baselines in TREC DL include the standard BM25 (\"bm25base\" or \"bm25base_p\"), Best TREC Sparse Retrieval (\"bm25tuned_rm3\" or \"bm25tuned_prf_p\") with tuned query expansion (Lavrenko & Croft, 2017), and Best DeepCT (\"dct_tp_bm25e2\", doc only), which uses BERT to estimate the term importance for BM25 (Dai & Callan, 2019a).These three runs represent the standard sparse retrieval, best classical sparse retrieval, and the recent progress of using BERT to improve sparse retrieval.We also include the standard cascade retrieval-and-reranking systems BERT Reranker (\"bm25exp_marcomb\" or \"p_exp_rm3_bert\"), which is the best run using standard BERT on top of query/doc expansion, from the groups with multiple top MARCO runs (Nogueira & Cho, 2019;Nogueira et al., 2019).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+        "score": 0.7960699,
+        "document_id": "2007.00808",
+        "section_title": "Inefficacy of Local In-Batch Negatives:"
+      },
+      {
+        "chunk_id": "2007.00808::s010::empirical-analyses-on-training-convergence::c000",
+        "score": 0.74648166,
+        "document_id": "2007.00808",
+        "section_title": "EMPIRICAL ANALYSES ON TRAINING CONVERGENCE"
+      },
+      {
+        "chunk_id": "2007.00808::s002::preliminaries::c000",
+        "score": 0.72034836,
+        "document_id": "2007.00808",
+        "section_title": "PRELIMINARIES"
+      },
+      {
+        "chunk_id": "2303.07678::s004::llm-output::c000",
+        "score": 0.71444285,
+        "document_id": "2303.07678",
+        "section_title": "LLM Output"
+      },
+      {
+        "chunk_id": "2004.04906::s005::training::c000",
+        "score": 0.7102288,
+        "document_id": "2004.04906",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2007.00808::s013::conclusion::c000",
+        "score": 0.7100133,
+        "document_id": "2007.00808",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "2004.04906::s014::in-batch-negative-training::c000",
+        "score": 0.7081766,
+        "document_id": "2004.04906",
+        "section_title": "In-batch negative training"
+      },
+      {
+        "chunk_id": "2007.00808::s001::introduction::c000",
+        "score": 0.7074567,
+        "document_id": "2007.00808",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "2007.00808::s000::abstract::c000",
+        "score": 0.7067396,
+        "document_id": "2007.00808",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2007.00808::s003::analyses-on-the-convergence-of-dense-retrieval-training::c000",
+        "score": 0.68922186,
+        "document_id": "2007.00808",
+        "section_title": "ANALYSES ON THE CONVERGENCE OF DENSE RETRIEVAL TRAINING"
+      },
+      {
+        "chunk_id": "2212.03533::s017::bm25-vs-dense-retrieval::c000",
+        "score": 0.6836205,
+        "document_id": "2212.03533",
+        "section_title": "BM25 vs Dense Retrieval"
+      },
+      {
+        "chunk_id": "2212.10496::s002::related-works::c000",
+        "score": 0.674506,
+        "document_id": "2212.10496",
+        "section_title": "Related Works"
+      },
+      {
+        "chunk_id": "2007.00808::s011::discussions::c000",
+        "score": 0.66543245,
+        "document_id": "2007.00808",
+        "section_title": "DISCUSSIONS"
+      },
+      {
+        "chunk_id": "2007.00808::s014::bert-siamese-configurations::c000",
+        "score": 0.6652194,
+        "document_id": "2007.00808",
+        "section_title": "BERT-Siamese Configurations:"
+      },
+      {
+        "chunk_id": "2004.04906::s015::impact-of-gold-passages::c000",
+        "score": 0.6639354,
+        "document_id": "2004.04906",
+        "section_title": "Impact of gold passages"
+      },
+      {
+        "chunk_id": "2004.04906::s013::sample-efficiency::c000",
+        "score": 0.66345936,
+        "document_id": "2004.04906",
+        "section_title": "Sample efficiency"
+      },
+      {
+        "chunk_id": "2007.00808::s012::related-work::c000",
+        "score": 0.66017723,
+        "document_id": "2007.00808",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "2112.09118::s010::results::c001",
+        "score": 0.65475667,
+        "document_id": "2112.09118",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+        "score": 0.65381044,
+        "document_id": "2004.04906",
+        "section_title": "Experiments: Passage Retrieval"
+      },
+      {
+        "chunk_id": "2112.01488::s008::supervision::c000",
+        "score": 0.6408268,
+        "document_id": "2112.01488",
+        "section_title": "Supervision"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2007.00808::s001::introduction::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.3333333333333333,
+      "f1": 0.25,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2007.00808::s000::abstract::c000",
+        "2007.00808::s001::introduction::c000",
+        "2007.00808::s003::analyses-on-the-convergence-of-dense-retrieval-training::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 1.0,
+      "f1": 0.2608695652173913,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2007.00808::s000::abstract::c000",
+      "2007.00808::s001::introduction::c000",
+      "2007.00808::s003::analyses-on-the-convergence-of-dense-retrieval-training::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "c23961f8-9035-59f4-a960-d2173843d262",
+      "score": 21.251438,
+      "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+      "document_id": "2007.00808",
+      "section_title": "Inefficacy of Local In-Batch Negatives:",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 182,
+      "overlap_prev_tokens": 0,
+      "text": "We argue that the in-batch local negatives are unlikely to provide informative samples due to two common properties of text retrieval. Let D - * be the set of informative negatives that are hard to distinguish from D + , and b be the batch size, we have (1) b |C|, the batch size is far smaller than the corpus size; (2) |D - * | |C|, that only a few negatives are informative and the majority of corpus is trivially unrelated. Both conditions are easy to verify empirically in dense retrieval benchmarks.The two together make the probability that a random mini-batch includes meaningful negatives p = b|D - * | |C| 2 close to zero.Selecting negatives from local training batches is unlikely to provide optimal training signals for dense retrieval.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "659cf113-077a-5068-bc62-2c09be8f802e",
+      "score": 20.683487,
+      "chunk_id": "2007.00808::s010::empirical-analyses-on-training-convergence::c000",
+      "document_id": "2007.00808",
+      "section_title": "EMPIRICAL ANALYSES ON TRAINING CONVERGENCE",
+      "section_index": 10,
+      "chunk_index": 0,
+      "token_count": 211,
+      "overlap_prev_tokens": 0,
+      "text": "We first show the long tail distribution of search relevance in dense retrieval.As plotted in Fig. 3, there are a few instances per query with significant higher retrieval scores, while the majority form a long tail.In retrieval/ranking, the key challenge is to distinguish the relevant ones among those highest scored ones; the rest is trivially irrelevant.We also empirically measure the probability of local in-batch negatives including informative negatives (D - * ), by their overlap with top 100 highest scored negatives.This probability, either using NCE Neg or Rand Neg, is zero, the same as our theory assumes.In comparison, the overlap between BM25 Neg with top DR retrieved negatives is 15%, while that of ANCE negatives starts at 63% and converges to 100% by design. Then we empirically validate our theory that local negatives lead to lower loss, bounded gradient norm, and thus slow convergence",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11437908496732026,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "3e49fc9d-6bff-5338-b548-a66e0433fa87",
+      "score": 23.336046,
+      "chunk_id": "2007.00808::s001::introduction::c000",
+      "document_id": "2007.00808",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1140,
+      "overlap_prev_tokens": 0,
+      "text": "Many language systems rely on text retrieval as their first step to find relevant information.For example, search ranking (Nogueira & Cho, 2019), open domain question answering (OpenQA) (Chen et al., 2017), and fact verification (Thorne et al., 2018) all first retrieve relevant documents for their later stage reranking, machine reading, and reasoning models.All these later-stage models enjoy the advancements of deep learning techniques (Rajpurkar et al., 2016;Wang et al., 2018), while, the first stage retrieval still mainly relies on matching discrete bag-of-words, e.g., BM25, which has become the bottleneck of many systems (Nogueira & Cho, 2019;Luan et al., 2020;Zhao et al., 2020). Dense Retrieval (DR) aims to overcome the sparse retrieval bottleneck by matching texts in a continuous representation space learned via deep neural networks (Lee et al., 2019;Karpukhin et al., 2020;Luan et al., 2020).It has many desired properties: fully learnable representation, easy integration with pretraining, and efficiency support from approximate nearest neighbor (ANN) search (Johnson et al., 2019).These make dense retrieval an intriguing potential choice to fundamentally overcome some intrinsic limitations of sparse retrieval, for example, vocabulary mismatch (Croft et al., 2010). A key challenge in DR is to construct proper negative instances during its representation learning (Karpukhin et al., 2020).Unlike in reranking where negatives are naturally the irrelevant documents from previous retrieval stages, in first stage retrieval, DR models have to distinguish relevant documents from all irrelevant ones in the entire corpus.As illustrated in Fig. 1, these global negatives are quite different from negatives retrieved by sparse models. Recent research explored various ways to construct negative training instances for dense retrieval (Huang et al., 2020;Karpukhin et al., 2020)., e.g., using contrastive learning (Faghri et al., 2017;Oord et al., 2018;He et al., 2019;Chen et al., 2020a) to select hard negatives in current or recent mini-batches.However, as observed in recent research (Karpukhin et al., 2020), the in-batch local negatives, though effective in learning word or visual representations, are not significantly better than spare-retrieved negatives in representation learning for dense retrieval.In addition, the accuracy of dense retrieval models often underperform BM25, especially on documents (Lee et al., 2019;Gao et al., 2020b;Luan et al., 2020).In this paper, we first theoretically analyze the convergence of dense retrieval training with negative sampling.Using the variance reduction framework (Alain et al., 2015;Katharopoulos & Fleuret, 2018), we show that, under conditions commonly met in dense retrieval, local in-batch negatives lead to diminishing gradient norms, resulted in high stochastic gradient variances and slow training convergence -the local negative sampling is the bottleneck of dense retrieval's effectiveness. Based on our analysis, we propose Approximate nearest neighbor Negative Contrastive Estimation (ANCE), a new contrastive representation learning mechanism for dense retrieval.Instead of random or in-batch local negatives, ANCE constructs global negatives using the beingoptimized DR model to retrieve from the entire corpus.This fundamentally aligns the distribution of negative samples in training and of irrelevant documents to separate in testing.From the variance reduction point of view, these ANCE negatives lift the upper bound of per instance gradient norm, reduce the variance of the stochastic gradient estimation, and lead to faster learning convergence. We implement ANCE using an asynchronously updated ANN index of the corpus representation.Similar to Guu et al. (2020), we maintain an Inferencer that parallelly computes the document encodings with a recent checkpoint from the being optimized DR model, and refresh the ANN index used for negative sampling once it finishes, to keep up with the model training.Our experiments demonstrate the advantage of ANCE in three text retrieval scenarios: standard web search (Craswell et al., 2020), OpenQA (Rajpurkar et al., 2016;Kwiatkowski et al., 2019), and in a commercial search engine's retrieval system.We also empirically validate our theory that the gradient norms on ANCE sampled negatives are much bigger than local negatives and thus improve the convergence of dense retrieval models.Our code and trained models are available at https://aka.ms/ance.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10597826086956522,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "id": "ec8a1c1a-a5cb-5b8d-be2a-c0f3fa99f3d8",
+      "score": 19.306122,
+      "chunk_id": "2007.00808::s013::conclusion::c000",
+      "document_id": "2007.00808",
+      "section_title": "CONCLUSION",
+      "section_index": 13,
+      "chunk_index": 0,
+      "token_count": 786,
+      "overlap_prev_tokens": 0,
+      "text": "In this paper, we first provide theoretical analyses on the convergence of representation learning in dense retrieval.We show that under common conditions in text retrieval, the local negatives used in DR training are uninformative, yield low gradient norms, and contribute little to the learning convergence.We then propose ANCE to eliminate this bottleneck by constructing training negatives globally from the entire corpus.Our experiments demonstrate the advantage of ANCE in web search, OpenQA, and the production system of a commercial search engine.Our studies empirically validate our theory that ANCE negatives have much bigger gradient norms, reduce the stochastic gradient variance, and improve training convergence.(Bajaj et al., 2016).The document corpus was post-constructed by back-filling the body texts of the passage's URLs and their labels were inherited from its passages (Craswell et al., 2020).The testing sets are labeled by NIST accessors on the top 10 ranked results from past Track participants (Craswell et al., 2020). TREC DL official metrics include NDCG@10 on test and MRR@10 on MARCO Passage Dev.MARCO Document Dev is noisy and the recall on the DL Track testing is less meaningful due to low label coverage on DR results.There is a two-year gap between the construction of the passage training data and the back-filling of their full document content.Some original documents were no longer available.There is also a decent amount of content changes in those documents during the two-year gap, and many no longer contain the passages.This back-filling perhaps is the reason why many Track participants found the passage training data is more effective than the inherited document labels.Note that the TREC testing labels are not influenced as the annotators were provided the same document contents when judging. All the TREC DL runs are trained using these training data.Their inference results on the testing queries of the document and the passage retrieval tasks were evaluated by NIST assessors in the standard TREC-style pooling technique (Voorhees, 2000).The pooling depth is set to 10, that is, the top 10 ranked results from all participated runs are evaluated, and these evaluated labels are released as the official TREC DL benchmarks for passage and document retrieval tasks.More Details on Baselines: The most representative sparse retrieval baselines in TREC DL include the standard BM25 (\"bm25base\" or \"bm25base_p\"), Best TREC Sparse Retrieval (\"bm25tuned_rm3\" or \"bm25tuned_prf_p\") with tuned query expansion (Lavrenko & Croft, 2017), and Best DeepCT (\"dct_tp_bm25e2\", doc only), which uses BERT to estimate the term importance for BM25 (Dai & Callan, 2019a).These three runs represent the standard sparse retrieval, best classical sparse retrieval, and the recent progress of using BERT to improve sparse retrieval.We also include the standard cascade retrieval-and-reranking systems BERT Reranker (\"bm25exp_marcomb\" or \"p_exp_rm3_bert\"), which is the best run using standard BERT on top of query/doc expansion, from the groups with multiple top MARCO runs (Nogueira & Cho, 2019;Nogueira et al., 2019).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09761904761904762,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s002::preliminaries::c000",
+      "score": 0.72034836,
+      "document_id": "2007.00808",
+      "section_title": "PRELIMINARIES",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "b3319475-1dcb-5af6-8535-ef664c9b1258",
+      "score": 20.52332,
+      "chunk_id": "2007.00808::s007::benchmarks::c000",
+      "document_id": "2007.00808",
+      "section_title": "Benchmarks:",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 1560,
+      "overlap_prev_tokens": 0,
+      "text": "The web search experiments use the TREC 2019 Deep Learning (DL) Track benchmark (Craswell et al., 2020), a large scale ad hoc retrieval dataset.We follow the official guideline and evaluate mainly in the retrieval setting, but also results when reranking top 100 BM25 candidates. The OpenQA experiments use the Natural Questions (NQ) (Kwiatkowski et al., 2019) and TriviaQA (TQA) (Joshi et al., 2017), following the exact settings from Karpukhin et al. (2020).The metrics are Coverage@20/100, which evaluate whether the Top-20/100 retrieved passages include the answer.We also evaluate whether ANCE's better retrieval can propagate to better answer accuracy, by running the state-of-the-art systems' readers on top of ANCE instead of DPR retrieval.The readers are RAG-Token (Lewis et al., 2020b) on NQ and DPR Reader on TQA, in their suggested settings. We also study the effectiveness of ANCE in the first stage retrieval of a commercial search engine's production system.We change the training of a production-quality DR model to ANCE, and evaluate the offline gains in various corpus sizes, encoding dimensions, and exact/approximate search. Baselines: In TREC DL, we include best runs in relevant categories and refer to Craswell et al. (2020) for more baseline scores.We implement recent DR baselines that use the same BERT-Siamese, but vary in negative construction: random sampling in batch (Rand Neg), random sampling from BM25 top 100 (BM25 Neg) (Lee et al., 2019;Gao et al., 2020b) and the 1:1 combination of BM25 and Random negatives (BM25 + Rand Neg) (Karpukhin et al., 2020;Luan et al., 2020).We also compare with contrastive learning/Noise Contrastive Estimation, which uses hardest negatives in batch (NCE Neg) (Gutmann & Hyvärinen, 2010;Oord et al., 2018;Chen et al., 2020a).In OpenQA, we compare with DPR, BM25, and their combinations (Karpukhin et al., 2020). Implementation Details: In TREC DL, recent research found MARCO passage training labels cleaner (Yan et al., 2019) and BM25 negatives can help train dense retrieval (Karpukhin et al., 2020;Luan et al., 2020).Thus, we include a \"BM25 Warm Up\" setting (BM25 → * ), where the DR models are first trained using MARCO official BM25 Negatives.ANCE is also warmed up by BM25 negatives.All DR models in TREC DL are fine-tuned from RoBERTa base (Liu et al., 2019).In OpenQA, we warm up ANCE using the released DPR checkpoints (Karpukhin et al., 2020). To fit long documents in BERT-Siamese, ANCE uses the two settings from Dai & Callan (2019b), FirstP which uses the first 512 tokens of the document, and MaxP, where the document is split to 512-token passages (maximum 4) and the passage level scores are max-pooled.The max-pooling operation is natively supported in ANN.The ANN search uses the Faiss IndexFlatIP Index (Johnson et al., 2019).We use 1:1 Trainer:Inference GPU allocation, index refreshing per 10k training batches, batch size 8, and gradient accumulation step 2 on 4 GPUs.For each positive, we uniformly sample one negative from ANN top 200.We measured ANCE efficiency using a single 32GB V100 GPU, on a cloud VM with Intel(R) Xeon(R) Platinum 8168 CPU and 650GB of RAM memory. Preprint Table 1: Results in TREC 2019 Deep Learning Track.Results not available are marked as \"n.a.\", not applicable are marked as \"-\".Best results in each category are marked bold.MARCO Dev TREC DL Passage TREC DL Document Passage Retrieval NDCG@10 NDCG@10 MRR@10 Recall@1k Rerank Retrieval Rerank Retrieval Sparse & Cascade IR BM25 0.240 0.814 -0.506 -0.519 Best DeepCT 0.243 n.a.-n.a.-0.554 Best TREC Trad Retrieval 0.240 n.a.-0.554 -0.549 BERT Reranker --0.742 -0.646 -Dense Retrieval Rand Neg 0.261 0.949 0.605 0.552 0.615 0.543 NCE Neg 0.256 0.943 0.602 0.539 0.618 0.542 BM25 Neg 0.299 0.928 0.664 0.591 0.626 0.529 DPR (BM25 + Rand Neg) 0.311 0.952 0.653 0.600 0.629 0.557 BM25 → Rand 0.280 0.948 0.609 0.576 0.637 0.566 BM25 → NCE Neg 0.279 0.942 0.608 0.571 0.638 0.564 BM25 → BM25 + Rand 0.306 0.939 0.648 0.591 0.626 0.540 ANCE (FirstP) 0.330 0.959 0.677 0.648 0.641 0.615 ANCE (MaxP) ----0.6710.628",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s004::llm-output::c000",
+      "score": 0.71444285,
+      "document_id": "2303.07678",
+      "section_title": "LLM Output",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s005::training::c000",
+      "score": 0.7102288,
+      "document_id": "2004.04906",
+      "section_title": "Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s014::in-batch-negative-training::c000",
+      "score": 0.7081766,
+      "document_id": "2004.04906",
+      "section_title": "In-batch negative training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s000::abstract::c000",
+      "score": 0.7067396,
+      "document_id": "2007.00808",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 10,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2007.00808::s003::analyses-on-the-convergence-of-dense-retrieval-training::c000",
+      "score": 0.68922186,
+      "document_id": "2007.00808",
+      "section_title": "ANALYSES ON THE CONVERGENCE OF DENSE RETRIEVAL TRAINING",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2212.03533::s017::bm25-vs-dense-retrieval::c000",
+      "score": 0.6836205,
+      "document_id": "2212.03533",
+      "section_title": "BM25 vs Dense Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10496::s002::related-works::c000",
+      "score": 0.674506,
+      "document_id": "2212.10496",
+      "section_title": "Related Works",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s011::discussions::c000",
+      "score": 0.66543245,
+      "document_id": "2007.00808",
+      "section_title": "DISCUSSIONS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s014::bert-siamese-configurations::c000",
+      "score": 0.6652194,
+      "document_id": "2007.00808",
+      "section_title": "BERT-Siamese Configurations:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s015::impact-of-gold-passages::c000",
+      "score": 0.6639354,
+      "document_id": "2004.04906",
+      "section_title": "Impact of gold passages",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s013::sample-efficiency::c000",
+      "score": 0.66345936,
+      "document_id": "2004.04906",
+      "section_title": "Sample efficiency",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s012::related-work::c000",
+      "score": 0.66017723,
+      "document_id": "2007.00808",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s010::results::c001",
+      "score": 0.65475667,
+      "document_id": "2112.09118",
+      "section_title": "Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s010::experiments-passage-retrieval::c000",
+      "score": 0.65381044,
+      "document_id": "2004.04906",
+      "section_title": "Experiments: Passage Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.01488::s008::supervision::c000",
+      "score": 0.6408268,
+      "document_id": "2112.01488",
+      "section_title": "Supervision",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2007.00808::s000::abstract::c000",
+      "2007.00808::s001::introduction::c000",
+      "2007.00808::s003::analyses-on-the-convergence-of-dense-retrieval-training::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 21,
+    "precision": 0.14285714285714285,
+    "recall": 1.0,
+    "f1": 0.25,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.3333333333333333,
+    "dcg": 1.0680077719690177
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.14285714285714285,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 0.3333333333333333,
+    "dcg_at_30": 1.0680077719690177,
+    "chunk_f1_at_30": 0.25
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "2eb71eec775ec4eecfb5d6bbbc794a7282af2d1b355665a6ca4875f61e2eed39",
+  "checkpoint_status": "complete"
+}

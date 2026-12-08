@@ -1,0 +1,579 @@
+{
+  "query_identifier": "single_095",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_095 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "What does the GPU similarity-search work contribute for billion-scale search?",
+  "gold_chunk_ids": [
+    "1702.08734::s000::abstract::c000",
+    "1702.08734::s001::introduction::c000",
+    "1702.08734::s025::conclusion::c000"
+  ],
+  "golden_chunk_count": 3,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "30812424-f022-5898-95a9-b57a1faa71aa",
+        "score": 21.675999,
+        "chunk_id": "1702.08734::s001::introduction::c000",
+        "document_id": "1702.08734",
+        "section_title": "INTRODUCTION",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1103,
+        "overlap_prev_tokens": 0,
+        "text": "Images and videos constitute a new massive source of data for indexing and search.Extensive metadata for this content is often not available.Search and interpretation of this and other human-generated content, like text, is difficult and important.A variety of machine learning and deep learning algorithms are being used to interpret and classify these complex, real-world entities.Popular examples include the text representation known as word2vec [32], representations of images by convolutional neural networks [39,19], and image descriptors for instance search [20].Such representations or embeddings are usually real-valued, high-dimensional vectors of 50 to 1000+ dimensions.Many of these vector representations can only effectively be produced on GPU systems, as the underlying processes either have high arithmetic complexity and/or high data bandwidth demands [28], or cannot be effectively partitioned without failing due to communication overhead or representation quality [38].Once produced, their manipulation is itself arithmetically intensive.However, how to utilize GPU assets is not straightforward.More generally, how to exploit new heterogeneous architectures is a key subject for the database community [9]. In this context, searching by numerical similarity rather than via structured relations is more suitable.This could be to find the most similar content to a picture, or to find the vectors that have the highest response to a linear classifier on all vectors of a collection. One of the most expensive operations to be performed on large collections is to compute a k-NN graph.It is a directed graph where each vector of the database is a node and each edge connects a node to its k nearest neighbors.This is our flagship application.Note, state of the art methods like NN-Descent [15] have a large memory overhead on top of the dataset itself and cannot readily scale to the billion-sized databases we consider. Such applications must deal with the curse of dimensionality [46], rendering both exhaustive search or exact indexing for non-exhaustive search impractical on billion-scale databases.This is why there is a large body of work on approximate search and/or graph construction.To handle huge datasets that do not fit in RAM, several approaches employ an internal compressed representation of the vectors using an encoding.This is especially convenient for memory-limited devices like GPUs.It turns out that accepting a minimal accuracy loss results in orders of magnitude of compression [21].The most popular vector compression methods can be classified into either binary codes [18,22], or quantization methods [25,37].Both have the desirable property that searching neighbors does not require reconstructing the vectors. Our paper focuses on methods based on product quantization (PQ) codes, as these were shown to be more effective than binary codes [34].In addition, binary codes incur important overheads for non-exhaustive search methods [35].Several improvements were proposed after the original product quantization proposal known as IVFADC [25]; most are difficult to implement efficiently on GPU.For instance, the inverted multi-index [4], useful for high-speed/low-quality operating points, depends on a complicated \"multi-sequence\" algorithm.The optimized product quantization or OPQ [17] is a linear transformation on the input vectors that improves the accuracy of the product quantization; it can be applied as a pre-processing.The SIMD-optimized IVFADC implementation from [2] operates only with sub-optimal parameters (few coarse quantization centroids).Many other methods, like LOPQ and the Polysemous codes [27,16] are too complex to be implemented efficiently on GPUs. There are many implementations of similarity search on GPUs, but mostly with binary codes [36], small datasets [44], or exhaustive search [14,40,41].To the best of our knowledge, only the work by Wieschollek et al. [47] appears suitable for billion-scale datasets with quantization codes.This is the prior state of the art on GPUs, which we compare against in Section 6.4.This paper makes the following contributions: • a GPU k-selection algorithm, operating in fast register memory and flexible enough to be fusable with other kernels, for which we provide a complexity analysis; • a near-optimal algorithmic layout for exact and approximate k-nearest neighbor search on GPU; • a range of experiments that show that these improvements outperform previous art by a large margin on mid-to large-scale nearest-neighbor search tasks, in single or multi-GPU configurations. The paper is organized as follows.Section 2 introduces the context and notation.Section 3 reviews GPU architecture and discusses problems appearing when using it for similarity search.Section 4 introduces one of our main contributions, i.e., our k-selection method for GPUs, while Section 5 provides details regarding the algorithm computation layout.Finally, Section 6 provides extensive experiments for our approach, compares it to the state of the art, and shows concrete use cases for image collections.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "68e65703-91fd-5e38-9bea-b443322dc8e7",
+        "score": 15.41306,
+        "chunk_id": "2004.12832::s010::experimental-evaluation::c000",
+        "document_id": "2004.12832",
+        "section_title": "EXPERIMENTAL EVALUATION",
+        "section_index": 10,
+        "chunk_index": 0,
+        "token_count": 252,
+        "overlap_prev_tokens": 0,
+        "text": "We now turn our a ention to empirically testing ColBERT, addressing the following research questions. RQ 1 : In a typical re-ranking setup, how well can ColBERT bridge the existing gap (highlighted in §1) between highly-efficient and highly-effective neural models?( §4.2) RQ 2 : Beyond re-ranking, can ColBERT effectively support endto-end retrieval directly from a large collection?( §4.3) RQ 3 : What does each component of ColBERT (e.g., late interaction, query augmentation) contribute to its quality?( §4.4) RQ 4 : What are ColBERT's indexing-related costs in terms of o ine computation and memory overhead?( §4.5) we conduct our experiments on the MS MARCO Ranking [24] (henceforth, MS MARCO) and TREC Complex Answer Retrieval (TREC-CAR) [6] datasets.Both of these recent datasets provide large training data of the scale that facilitates training and evaluating deep neural networks.We describe both in detail below.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "2b87c590-a18e-52ab-b1fc-1e6da587735b",
+        "score": 15.270128,
+        "chunk_id": "1702.08734::s000::abstract::c000",
+        "document_id": "1702.08734",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 273,
+        "overlap_prev_tokens": 0,
+        "text": "Similarity search finds application in specialized database systems handling complex data such as images or videos, which are typically represented by high-dimensional features and require specific indexing structures.This paper tackles the problem of better utilizing GPUs for this task.While GPUs excel at data-parallel tasks, prior approaches are bottlenecked by algorithms that expose less parallelism, such as k-min selection, or make poor use of the memory hierarchy. We propose a design for k-selection that operates at up to 55% of theoretical peak performance, enabling a nearest neighbor implementation that is 8.5× faster than prior GPU state of the art.We apply it in different similarity search scenarios, by proposing optimized design for brute-force, approximate and compressed-domain search based on product quantization.In all these setups, we outperform the state of the art by large margins.Our implementation enables the construction of a high accuracy k-NN graph on 95 million images from the Yfcc100M dataset in 35 minutes, and of a graph connecting 1 billion vectors in less than 12 hours on 4 Maxwell Titan X GPUs.We have open-sourced our approach 1 for the sake of comparison and reproducibility.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "906aa035-03e5-52b4-897e-1ad06180cbe4",
+        "score": 13.742579,
+        "chunk_id": "1702.08734::s025::conclusion::c000",
+        "document_id": "1702.08734",
+        "section_title": "CONCLUSION",
+        "section_index": 25,
+        "chunk_index": 0,
+        "token_count": 213,
+        "overlap_prev_tokens": 0,
+        "text": "The arithmetic throughput and memory bandwidth of GPUs are well into the teraflops and hundreds of gigabytes per second.However, implementing algorithms that approach these performance levels is complex and counterintuitive.In this paper, we presented the algorithmic structure of similarity search methods that achieves near-optimal performance on GPUs. This work enables applications that needed complex approximate algorithms before.For example, the approaches presented here make it possible to do exact k-means clustering or to compute the k-NN graph with simple brute-force approaches in less time than a CPU (or a cluster of them) would take to do this approximately. GPU hardware is now very common on scientific workstations, due to their popularity for machine learning algorithms.We believe that our work further demonstrates their interest for database applications.Along with this work, we are publishing a carefully engineered implementation of this paper's algorithms, so that these GPUs can now also be used for efficient similarity search.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "1b212f33-932f-58ca-ae93-fca7b4c9d311",
+        "score": 13.594446,
+        "chunk_id": "1702.08734::s022::sift1m::c000",
+        "document_id": "1702.08734",
+        "section_title": "SIFT1M.",
+        "section_index": 22,
+        "chunk_index": 0,
+        "token_count": 945,
+        "overlap_prev_tokens": 0,
+        "text": "For the sake of completeness, we first compare our GPU search speed on Sift1M with the implementation of Wieschollek et al. [47].They obtain a nearest neighbor recall at 1 (fraction of queries where the true nearest neighbor is in the top 1 result) of R@1 = 0.51, and R@100 = 0.86 in 0.02 ms per query on a Titan X.For the same time budget, our implementation obtains R@1 = 0.80 and R@100 = 0.95.SIFT1B.We compare again with Wieschollek et al., on the Sift1B dataset [26] of 1 billion SIFT image features at nq = 10 4 .We compare the search performance in terms of same memory usage for similar accuracy (more accurate methods may involve greater search time or memory usage).On a single GPU, with m = 8 bytes per vector, R@10 = 0.376 in 17.7 µs per query vector, versus their reported R@10 = 0.35 in 150 µs per query vector.Thus, our implementation is more accurate at a speed 8.5× faster. DEEP1B.We also experimented on the Deep1B dataset [6] of ℓ=1 billion CNN representations for images at nq = 10 4 .The paper that introduces the dataset reports CPU results (1 thread): R@1 = 0.45 in 20 ms search time per vector.We use a PQ encoding of m = 20, with d = 80 via OPQ [17], and |C1| = 2 18 , which uses a comparable dataset storage as the original paper (20 GB).This requires multiple GPUs as it is too large for a single GPU's global memory, so we consider 4 GPUs with S = 2, R = 2.We obtain a R@1 = 0.4517 in 0.0133 ms per vector.While the hardware platforms are �� ��� ��� ��� ��� ���� ���� ���� ���� ���� ���� ���� ���� ���� ���� ���� ��������������������������� ��������������������� �������� ������������������������� ������������������������� ������������������������� �� �� �� ��� ��� ��� ��� ���� ���� ���� ���� ���� ���� ���� ���� ���� ����������������������������� ��������������������� ������ ������������������������� ������������������������� ��������������������� ��������������������� different, it shows that making searches on GPUs is a gamechanger in terms of speed achievable on a single machine.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "1702.08734::s000::abstract::c000",
+        "score": 0.751911,
+        "document_id": "1702.08734",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "1702.08734::s001::introduction::c000",
+        "score": 0.7472156,
+        "document_id": "1702.08734",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "1702.08734::s025::conclusion::c000",
+        "score": 0.7309304,
+        "document_id": "1702.08734",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "1702.08734::s022::sift1m::c000",
+        "score": 0.68632203,
+        "document_id": "1702.08734",
+        "section_title": "SIFT1M."
+      },
+      {
+        "chunk_id": "1702.08734::s003::gpu-overview-and-k-selection::c000",
+        "score": 0.6813382,
+        "document_id": "1702.08734",
+        "section_title": "GPU: OVERVIEW AND K-SELECTION"
+      },
+      {
+        "chunk_id": "1702.08734::s021::billion-scale-approximate-search::c000",
+        "score": 0.6544515,
+        "document_id": "1702.08734",
+        "section_title": "Billion-scale approximate search"
+      },
+      {
+        "chunk_id": "1702.08734::s016::multi-gpu-parallelism::c000",
+        "score": 0.62440026,
+        "document_id": "1702.08734",
+        "section_title": "Multi-GPU parallelism"
+      },
+      {
+        "chunk_id": "1702.08734::s023::the-k-nn-graph::c000",
+        "score": 0.61708474,
+        "document_id": "1702.08734",
+        "section_title": "The k-NN graph"
+      },
+      {
+        "chunk_id": "1702.08734::s007::k-selection-on-cpu-versus-gpu::c000",
+        "score": 0.60306907,
+        "document_id": "1702.08734",
+        "section_title": "k-selection on CPU versus GPU"
+      },
+      {
+        "chunk_id": "1908.10396::s003::methods-for-accelerating-mips::c000",
+        "score": 0.5947155,
+        "document_id": "1908.10396",
+        "section_title": "Methods for accelerating MIPS"
+      },
+      {
+        "chunk_id": "1603.09320::s000::abstract::c000",
+        "score": 0.5790667,
+        "document_id": "1603.09320",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "1603.09320::s001::introduction::c000",
+        "score": 0.57854927,
+        "document_id": "1603.09320",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "1702.08734::s020::exact-nearest-neighbor-search::c000",
+        "score": 0.5677588,
+        "document_id": "1702.08734",
+        "section_title": "Exact nearest neighbor search"
+      },
+      {
+        "chunk_id": "1908.10396::s004::reducing-the-number-of-evaluations::c000",
+        "score": 0.56527746,
+        "document_id": "1908.10396",
+        "section_title": "Reducing the Number of Evaluations"
+      },
+      {
+        "chunk_id": "1908.10396::s000::abstract::c000",
+        "score": 0.5616404,
+        "document_id": "1908.10396",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2004.12832::s009::end-to-end-top-k-retrieval-with-colbert::c000",
+        "score": 0.5556792,
+        "document_id": "2004.12832",
+        "section_title": "End-to-end Top-k Retrieval with ColBERT"
+      },
+      {
+        "chunk_id": "2208.03299::s031::index-compression::c000",
+        "score": 0.5548649,
+        "document_id": "2208.03299",
+        "section_title": "Index Compression"
+      },
+      {
+        "chunk_id": "2402.07630::s035::d-3-the-choice-of-similarity-function::c000",
+        "score": 0.55269337,
+        "document_id": "2402.07630",
+        "section_title": "D.3 The Choice of Similarity Function"
+      },
+      {
+        "chunk_id": "1702.08734::s002::problem-statement::c000",
+        "score": 0.5496484,
+        "document_id": "1702.08734",
+        "section_title": "PROBLEM STATEMENT"
+      },
+      {
+        "chunk_id": "1908.10396::s001::introduction::c000",
+        "score": 0.54949677,
+        "document_id": "1908.10396",
+        "section_title": "Introduction"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "1702.08734::s000::abstract::c000",
+        "1702.08734::s001::introduction::c000",
+        "1702.08734::s025::conclusion::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 5,
+      "precision": 0.6,
+      "recall": 1.0,
+      "f1": 0.7499999999999999,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1702.08734::s000::abstract::c000",
+        "1702.08734::s001::introduction::c000",
+        "1702.08734::s025::conclusion::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 1.0,
+      "f1": 0.2608695652173913,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "1702.08734::s000::abstract::c000",
+      "1702.08734::s001::introduction::c000",
+      "1702.08734::s025::conclusion::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "30812424-f022-5898-95a9-b57a1faa71aa",
+      "score": 21.675999,
+      "chunk_id": "1702.08734::s001::introduction::c000",
+      "document_id": "1702.08734",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1103,
+      "overlap_prev_tokens": 0,
+      "text": "Images and videos constitute a new massive source of data for indexing and search.Extensive metadata for this content is often not available.Search and interpretation of this and other human-generated content, like text, is difficult and important.A variety of machine learning and deep learning algorithms are being used to interpret and classify these complex, real-world entities.Popular examples include the text representation known as word2vec [32], representations of images by convolutional neural networks [39,19], and image descriptors for instance search [20].Such representations or embeddings are usually real-valued, high-dimensional vectors of 50 to 1000+ dimensions.Many of these vector representations can only effectively be produced on GPU systems, as the underlying processes either have high arithmetic complexity and/or high data bandwidth demands [28], or cannot be effectively partitioned without failing due to communication overhead or representation quality [38].Once produced, their manipulation is itself arithmetically intensive.However, how to utilize GPU assets is not straightforward.More generally, how to exploit new heterogeneous architectures is a key subject for the database community [9]. In this context, searching by numerical similarity rather than via structured relations is more suitable.This could be to find the most similar content to a picture, or to find the vectors that have the highest response to a linear classifier on all vectors of a collection. One of the most expensive operations to be performed on large collections is to compute a k-NN graph.It is a directed graph where each vector of the database is a node and each edge connects a node to its k nearest neighbors.This is our flagship application.Note, state of the art methods like NN-Descent [15] have a large memory overhead on top of the dataset itself and cannot readily scale to the billion-sized databases we consider. Such applications must deal with the curse of dimensionality [46], rendering both exhaustive search or exact indexing for non-exhaustive search impractical on billion-scale databases.This is why there is a large body of work on approximate search and/or graph construction.To handle huge datasets that do not fit in RAM, several approaches employ an internal compressed representation of the vectors using an encoding.This is especially convenient for memory-limited devices like GPUs.It turns out that accepting a minimal accuracy loss results in orders of magnitude of compression [21].The most popular vector compression methods can be classified into either binary codes [18,22], or quantization methods [25,37].Both have the desirable property that searching neighbors does not require reconstructing the vectors. Our paper focuses on methods based on product quantization (PQ) codes, as these were shown to be more effective than binary codes [34].In addition, binary codes incur important overheads for non-exhaustive search methods [35].Several improvements were proposed after the original product quantization proposal known as IVFADC [25]; most are difficult to implement efficiently on GPU.For instance, the inverted multi-index [4], useful for high-speed/low-quality operating points, depends on a complicated \"multi-sequence\" algorithm.The optimized product quantization or OPQ [17] is a linear transformation on the input vectors that improves the accuracy of the product quantization; it can be applied as a pre-processing.The SIMD-optimized IVFADC implementation from [2] operates only with sub-optimal parameters (few coarse quantization centroids).Many other methods, like LOPQ and the Polysemous codes [27,16] are too complex to be implemented efficiently on GPUs. There are many implementations of similarity search on GPUs, but mostly with binary codes [36], small datasets [44], or exhaustive search [14,40,41].To the best of our knowledge, only the work by Wieschollek et al. [47] appears suitable for billion-scale datasets with quantization codes.This is the prior state of the art on GPUs, which we compare against in Section 6.4.This paper makes the following contributions: • a GPU k-selection algorithm, operating in fast register memory and flexible enough to be fusable with other kernels, for which we provide a complexity analysis; • a near-optimal algorithmic layout for exact and approximate k-nearest neighbor search on GPU; • a range of experiments that show that these improvements outperform previous art by a large margin on mid-to large-scale nearest-neighbor search tasks, in single or multi-GPU configurations. The paper is organized as follows.Section 2 introduces the context and notation.Section 3 reviews GPU architecture and discusses problems appearing when using it for similarity search.Section 4 introduces one of our main contributions, i.e., our k-selection method for GPUs, while Section 5 provides details regarding the algorithm computation layout.Finally, Section 6 provides extensive experiments for our approach, compares it to the state of the art, and shows concrete use cases for image collections.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "2b87c590-a18e-52ab-b1fc-1e6da587735b",
+      "score": 15.270128,
+      "chunk_id": "1702.08734::s000::abstract::c000",
+      "document_id": "1702.08734",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 273,
+      "overlap_prev_tokens": 0,
+      "text": "Similarity search finds application in specialized database systems handling complex data such as images or videos, which are typically represented by high-dimensional features and require specific indexing structures.This paper tackles the problem of better utilizing GPUs for this task.While GPUs excel at data-parallel tasks, prior approaches are bottlenecked by algorithms that expose less parallelism, such as k-min selection, or make poor use of the memory hierarchy. We propose a design for k-selection that operates at up to 55% of theoretical peak performance, enabling a nearest neighbor implementation that is 8.5× faster than prior GPU state of the art.We apply it in different similarity search scenarios, by proposing optimized design for brute-force, approximate and compressed-domain search based on product quantization.In all these setups, we outperform the state of the art by large margins.Our implementation enables the construction of a high accuracy k-NN graph on 95 million images from the Yfcc100M dataset in 35 minutes, and of a graph connecting 1 billion vectors in less than 12 hours on 4 Maxwell Titan X GPUs.We have open-sourced our approach 1 for the sake of comparison and reproducibility.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11805555555555555,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "906aa035-03e5-52b4-897e-1ad06180cbe4",
+      "score": 13.742579,
+      "chunk_id": "1702.08734::s025::conclusion::c000",
+      "document_id": "1702.08734",
+      "section_title": "CONCLUSION",
+      "section_index": 25,
+      "chunk_index": 0,
+      "token_count": 213,
+      "overlap_prev_tokens": 0,
+      "text": "The arithmetic throughput and memory bandwidth of GPUs are well into the teraflops and hundreds of gigabytes per second.However, implementing algorithms that approach these performance levels is complex and counterintuitive.In this paper, we presented the algorithmic structure of similarity search methods that achieves near-optimal performance on GPUs. This work enables applications that needed complex approximate algorithms before.For example, the approaches presented here make it possible to do exact k-means clustering or to compute the k-NN graph with simple brute-force approaches in less time than a CPU (or a cluster of them) would take to do this approximately. GPU hardware is now very common on scientific workstations, due to their popularity for machine learning algorithms.We believe that our work further demonstrates their interest for database applications.Along with this work, we are publishing a carefully engineered implementation of this paper's algorithms, so that these GPUs can now also be used for efficient similarity search.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10818713450292397,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "id": "1b212f33-932f-58ca-ae93-fca7b4c9d311",
+      "score": 13.594446,
+      "chunk_id": "1702.08734::s022::sift1m::c000",
+      "document_id": "1702.08734",
+      "section_title": "SIFT1M.",
+      "section_index": 22,
+      "chunk_index": 0,
+      "token_count": 945,
+      "overlap_prev_tokens": 0,
+      "text": "For the sake of completeness, we first compare our GPU search speed on Sift1M with the implementation of Wieschollek et al. [47].They obtain a nearest neighbor recall at 1 (fraction of queries where the true nearest neighbor is in the top 1 result) of R@1 = 0.51, and R@100 = 0.86 in 0.02 ms per query on a Titan X.For the same time budget, our implementation obtains R@1 = 0.80 and R@100 = 0.95.SIFT1B.We compare again with Wieschollek et al., on the Sift1B dataset [26] of 1 billion SIFT image features at nq = 10 4 .We compare the search performance in terms of same memory usage for similar accuracy (more accurate methods may involve greater search time or memory usage).On a single GPU, with m = 8 bytes per vector, R@10 = 0.376 in 17.7 µs per query vector, versus their reported R@10 = 0.35 in 150 µs per query vector.Thus, our implementation is more accurate at a speed 8.5× faster. DEEP1B.We also experimented on the Deep1B dataset [6] of ℓ=1 billion CNN representations for images at nq = 10 4 .The paper that introduces the dataset reports CPU results (1 thread): R@1 = 0.45 in 20 ms search time per vector.We use a PQ encoding of m = 20, with d = 80 via OPQ [17], and |C1| = 2 18 , which uses a comparable dataset storage as the original paper (20 GB).This requires multiple GPUs as it is too large for a single GPU's global memory, so we consider 4 GPUs with S = 2, R = 2.We obtain a R@1 = 0.4517 in 0.0133 ms per vector.While the hardware platforms are �� ��� ��� ��� ��� ���� ���� ���� ���� ���� ���� ���� ���� ���� ���� ���� ��������������������������� ��������������������� �������� ������������������������� ������������������������� ������������������������� �� �� �� ��� ��� ��� ��� ���� ���� ���� ���� ���� ���� ���� ���� ���� ����������������������������� ��������������������� ������ ������������������������� ������������������������� ��������������������� ��������������������� different, it shows that making searches on GPUs is a gamechanger in terms of speed achievable on a single machine.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10263157894736842,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "68e65703-91fd-5e38-9bea-b443322dc8e7",
+      "score": 15.41306,
+      "chunk_id": "2004.12832::s010::experimental-evaluation::c000",
+      "document_id": "2004.12832",
+      "section_title": "EXPERIMENTAL EVALUATION",
+      "section_index": 10,
+      "chunk_index": 0,
+      "token_count": 252,
+      "overlap_prev_tokens": 0,
+      "text": "We now turn our a ention to empirically testing ColBERT, addressing the following research questions. RQ 1 : In a typical re-ranking setup, how well can ColBERT bridge the existing gap (highlighted in §1) between highly-efficient and highly-effective neural models?( §4.2) RQ 2 : Beyond re-ranking, can ColBERT effectively support endto-end retrieval directly from a large collection?( §4.3) RQ 3 : What does each component of ColBERT (e.g., late interaction, query augmentation) contribute to its quality?( §4.4) RQ 4 : What are ColBERT's indexing-related costs in terms of o ine computation and memory overhead?( §4.5) we conduct our experiments on the MS MARCO Ranking [24] (henceforth, MS MARCO) and TREC Complex Answer Retrieval (TREC-CAR) [6] datasets.Both of these recent datasets provide large training data of the scale that facilitates training and evaluating deep neural networks.We describe both in detail below.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s003::gpu-overview-and-k-selection::c000",
+      "score": 0.6813382,
+      "document_id": "1702.08734",
+      "section_title": "GPU: OVERVIEW AND K-SELECTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s021::billion-scale-approximate-search::c000",
+      "score": 0.6544515,
+      "document_id": "1702.08734",
+      "section_title": "Billion-scale approximate search",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s016::multi-gpu-parallelism::c000",
+      "score": 0.62440026,
+      "document_id": "1702.08734",
+      "section_title": "Multi-GPU parallelism",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s023::the-k-nn-graph::c000",
+      "score": 0.61708474,
+      "document_id": "1702.08734",
+      "section_title": "The k-NN graph",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s007::k-selection-on-cpu-versus-gpu::c000",
+      "score": 0.60306907,
+      "document_id": "1702.08734",
+      "section_title": "k-selection on CPU versus GPU",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s003::methods-for-accelerating-mips::c000",
+      "score": 0.5947155,
+      "document_id": "1908.10396",
+      "section_title": "Methods for accelerating MIPS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1603.09320::s000::abstract::c000",
+      "score": 0.5790667,
+      "document_id": "1603.09320",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1603.09320::s001::introduction::c000",
+      "score": 0.57854927,
+      "document_id": "1603.09320",
+      "section_title": "INTRODUCTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s020::exact-nearest-neighbor-search::c000",
+      "score": 0.5677588,
+      "document_id": "1702.08734",
+      "section_title": "Exact nearest neighbor search",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s004::reducing-the-number-of-evaluations::c000",
+      "score": 0.56527746,
+      "document_id": "1908.10396",
+      "section_title": "Reducing the Number of Evaluations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s000::abstract::c000",
+      "score": 0.5616404,
+      "document_id": "1908.10396",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s009::end-to-end-top-k-retrieval-with-colbert::c000",
+      "score": 0.5556792,
+      "document_id": "2004.12832",
+      "section_title": "End-to-end Top-k Retrieval with ColBERT",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s031::index-compression::c000",
+      "score": 0.5548649,
+      "document_id": "2208.03299",
+      "section_title": "Index Compression",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s035::d-3-the-choice-of-similarity-function::c000",
+      "score": 0.55269337,
+      "document_id": "2402.07630",
+      "section_title": "D.3 The Choice of Similarity Function",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s002::problem-statement::c000",
+      "score": 0.5496484,
+      "document_id": "1702.08734",
+      "section_title": "PROBLEM STATEMENT",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s001::introduction::c000",
+      "score": 0.54949677,
+      "document_id": "1908.10396",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1702.08734::s000::abstract::c000",
+      "1702.08734::s001::introduction::c000",
+      "1702.08734::s025::conclusion::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 21,
+    "precision": 0.14285714285714285,
+    "recall": 1.0,
+    "f1": 0.25,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.1309297535714578
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.14285714285714285,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.1309297535714578,
+    "chunk_f1_at_30": 0.25
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "cf416410c60a09608d93d7b6abb73e67aebf5067c75f9fa2507c951946368cf6",
+  "checkpoint_status": "complete"
+}

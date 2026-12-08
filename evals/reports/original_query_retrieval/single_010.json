@@ -1,0 +1,566 @@
+{
+  "query_identifier": "single_010",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_010 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Why can learned dense representations beat sparse term matching for open-domain QA retrieval?",
+  "gold_chunk_ids": [
+    "2004.04906::s000::abstract::c000",
+    "2004.04906::s001::introduction::c000",
+    "2004.04906::s011::main-results::c000"
+  ],
+  "golden_chunk_count": 3,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "37044843-551c-59ff-838e-de06af179700",
+        "score": 29.569683,
+        "chunk_id": "2004.04906::s000::abstract::c000",
+        "document_id": "2004.04906",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 241,
+        "overlap_prev_tokens": 0,
+        "text": "Open-domain question answering relies on efficient passage retrieval to select candidate contexts, where traditional sparse vector space models, such as TF-IDF or BM25, are the de facto method.In this work, we show that retrieval can be practically implemented using dense representations alone, where embeddings are learned from a small number of questions and passages by a simple dualencoder framework.When evaluated on a wide range of open-domain QA datasets, our dense retriever outperforms a strong Lucene-BM25 system greatly by 9%-19% absolute in terms of top-20 passage retrieval accuracy, and helps our end-to-end QA system establish new state-of-the-art on multiple open-domain QA benchmarks. 1 * Equal contribution 1 The code and trained models have been released at https://github.com/facebookresearch/DPR. 2 For instance, the exact match score on SQuAD v1.1 drops from above 80% to less than 40% (Yang et al., 2019a).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "03ff1d12-a21b-53eb-9a51-5de3a5ddb13e",
+        "score": 25.414433,
+        "chunk_id": "2004.04906::s001::introduction::c000",
+        "document_id": "2004.04906",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1126,
+        "overlap_prev_tokens": 0,
+        "text": "Open-domain question answering (QA) (Voorhees, 1999) is a task that answers factoid questions using a large collection of documents.While early QA systems are often complicated and consist of multiple components (Ferrucci (2012); Moldovan et al. (2003), inter alia), the advances of reading comprehension models suggest a much simplified two-stage framework: (1) a context retriever first selects a small subset of passages where some of them contain the answer to the question, and then (2) a machine reader can thoroughly examine the retrieved contexts and identify the correct answer (Chen et al., 2017).Although reducing open-domain QA to machine reading is a very reasonable strategy, a huge performance degradation is often observed in practice 2 , indicating the needs of improving retrieval. Retrieval in open-domain QA is usually implemented using TF-IDF or BM25 (Robertson and Zaragoza, 2009), which matches keywords efficiently with an inverted index and can be seen as representing the question and context in highdimensional, sparse vectors (with weighting).Conversely, the dense, latent semantic encoding is complementary to sparse representations by design.For example, synonyms or paraphrases that consist of completely different tokens may still be mapped to vectors close to each other.Consider the question \"Who is the bad guy in lord of the rings?\", which can be answered from the context \"Sala Baker is best known for portraying the villain Sauron in the Lord of the Rings trilogy.\"A term-based system would have difficulty retrieving such a context, while a dense retrieval system would be able to better match \"bad guy\" with \"villain\" and fetch the correct context.Dense encodings are also learnable by adjusting the embedding functions, which provides additional flexibility to have a task-specific representation.With special in-memory data structures and indexing schemes, retrieval can be done efficiently using maximum inner product search (MIPS) algorithms (e.g., Shrivastava and Li (2014); Guo et al. (2016)). However, it is generally believed that learning a good dense vector representation needs a large number of labeled pairs of question and contexts.Dense retrieval methods have thus never be shown to outperform TF-IDF/BM25 for opendomain QA before ORQA (Lee et al., 2019), which proposes a sophisticated inverse cloze task (ICT) objective, predicting the blocks that contain the masked sentence, for additional pretraining.The question encoder and the reader model are then finetuned using pairs of questions and answers jointly.Although ORQA successfully demonstrates that dense retrieval can outperform BM25, setting new state-of-the-art results on multiple open-domain QA datasets, it also suffers from two weaknesses.First, ICT pretraining is computationally intensive and it is not completely clear that regular sentences are good surrogates of questions in the objective function.Second, because the context encoder is not fine-tuned using pairs of questions and answers, the corresponding representations could be suboptimal. In this paper, we address the question: can we train a better dense embedding model using only pairs of questions and passages (or answers), without additional pretraining?By leveraging the now standard BERT pretrained model (Devlin et al., 2019) and a dual-encoder architecture (Bromley et al., 1994), we focus on developing the right training scheme using a relatively small number of question and passage pairs.Through a series of careful ablation studies, our final solution is surprisingly simple: the embedding is optimized for maximizing inner products of the question and relevant passage vectors, with an objective comparing all pairs of questions and passages in a batch.Our Dense Passage Retriever (DPR) is exceptionally strong.It not only outperforms BM25 by a large margin (65.2% vs. 42.9% in Top-5 accuracy), but also results in a substantial improvement on the end-to-end QA accuracy compared to ORQA (41.5% vs. 33.3%) in the open Natural Questions setting (Lee et al., 2019;Kwiatkowski et al., 2019). Our contributions are twofold.First, we demonstrate that with the proper training setup, simply fine-tuning the question and passage encoders on existing question-passage pairs is sufficient to greatly outperform BM25.Our empirical results also suggest that additional pretraining may not be needed.Second, we verify that, in the context of open-domain question answering, a higher retrieval precision indeed translates to a higher end-to-end QA accuracy.By applying a modern reader model to the top retrieved passages, we achieve comparable or better results on multiple QA datasets in the open-retrieval setting, compared to several, much complicated systems.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5c3d0f07-3923-51fa-8d4a-9cfac50e6069",
+        "score": 24.529709,
+        "chunk_id": "2104.08663::s003::neural-retrieval::c000",
+        "document_id": "2104.08663",
+        "section_title": "Neural Retrieval",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 536,
+        "overlap_prev_tokens": 0,
+        "text": "Information retrieval is the process of searching and returning relevant documents for a query from a collection.In our paper, we focus on text retrieval and use document as a cover term for text of any length in the given collection and query for the user input, which can be of any length as well.Traditionally, lexical approaches like TF-IDF and BM25 [55] have dominated textual information retrieval.Recently, there is a strong interest in using neural networks to improve or replace these lexical approaches.In this section, we highlight a few neural-based approaches and we refer the reader to Lin et al. [37] for a recent survey in neural retrieval. Retriever-based Lexical approaches suffer from the lexical gap [5].To overcome this, earlier techniques proposed to improve lexical retrieval systems with neural networks.Sparse methods such as docT5query [48] identified document expansion terms using a sequence-to-sequence model that generated possible queries for which the given document would be relevant.DeepCT [11] on the other hand used a BERT [13] model to learn relevant term weights in a document and generated a pseudo-document representation.Both methods still rely on BM25 for the remaining parts.Similarly, SPARTA [79] learned token-level contextualized representations with BERT and converted the document into an efficient inverse index.More recently, dense retrieval approaches were proposed.They are capable of capturing semantic matches and try to overcome the (potential) lexical gap.Dense retrievers map queries and documents in a shared, dense vector space [18].This allowed the document representation to be pre-computed and indexed.A bi-encoder neural architecture based on pre-trained Transformers has shown strong performance for various open-domain question-answering tasks [19,31,35,43].This dense approach was recently extended by hybrid lexical-dense approaches which aims to combine the strengths of both approaches [17,57,42].Another parallel line of work proposed an unsupervised domain-adaption approach [35,43] for training dense retrievers by generating synthetic queries on a target domain.Lastly, ColBERT [32] (Contextualized late interaction over BERT) computes multiple contextualized embeddings on a token level for queries and documents and uses an maximum-similarity function for retrieving relevant documents.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c4c0cc0f-47eb-5cfc-bf5b-289ac2c71c9d",
+        "score": 22.935219,
+        "chunk_id": "2107.05720::s000::abstract::c000",
+        "document_id": "2107.05720",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 193,
+        "overlap_prev_tokens": 0,
+        "text": "In neural Information Retrieval, ongoing research is directed towards improving the first retriever in ranking pipelines.Learning dense embeddings to conduct retrieval using efficient approximate nearest neighbors methods has proven to work well.Meanwhile, there has been a growing interest in learning sparse representations for documents and queries, that could inherit from the desirable properties of bag-of-words models such as the exact matching of terms and the efficiency of inverted indexes.In this work, we present a new first-stage ranker based on explicit sparsity regularization and a log-saturation effect on term weights, leading to highly sparse representations and competitive results with respect to state-ofthe-art dense and sparse methods.Our approach is simple, trained end-to-end in a single stage.We also explore the trade-off between effectiveness and efficiency, by controlling the contribution of the sparsity regularization.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "4933143e-98c0-5f03-a593-eb0883326c39",
+        "score": 22.134172,
+        "chunk_id": "2004.04906::s020::results::c000",
+        "document_id": "2004.04906",
+        "section_title": "Results",
+        "section_index": 20,
+        "chunk_index": 0,
+        "token_count": 1620,
+        "overlap_prev_tokens": 0,
+        "text": "Table 4 summarizes our final end-to-end QA results, measured by exact match with the reference answer after minor normalization as in (Chen et al., 2017;Lee et al., 2019) ).For WQ and TREC in the Multi setting, we fine-tune the reader trained on NQ. see that higher retriever accuracy typically leads to better final QA results: in all cases except SQuAD, answers extracted from the passages retrieved by DPR are more likely to be correct, compared to those from BM25.For large datasets like NQ and TriviaQA, models trained using multiple datasets (Multi) perform comparably to those trained using the individual training set (Single).Conversely, on smaller datasets like WQ and TREC, the multidataset setting has a clear advantage.Overall, our DPR-based models outperform the previous stateof-the-art results on four out of the five datasets, with 1% to 12% absolute differences in exact match accuracy.It is interesting to contrast our results to those of ORQA (Lee et al., 2019) and also the concurrently developed approach, REALM (Guu et al., 2020).While both methods include additional pretraining tasks and employ an expensive end-to-end training regime, DPR manages to outperform them on both NQ and TriviaQA, simply by focusing on learning a strong passage retrieval model using pairs of questions and answers.The additional pretraining tasks are likely more useful only when the target training sets are small.Although the results of DPR on WQ and TREC in the single-dataset setting are less competitive, adding more question-answer pairs helps boost the performance, achieving the new state of the art. To compare our pipeline training approach with joint learning, we run an ablation on Natural Questions where the retriever and reader are jointly trained, following Lee et al. (2019).This approach obtains a score of 39.8 EM, which suggests that our strategy of training a strong retriever and reader in isolation can leverage effectively available supervision, while outperforming a comparable joint training approach with a simpler design (Appendix D). One thing worth noticing is that our reader does consider more passages compared to ORQA, although it is not completely clear how much more time it takes for inference.While DPR processes up to 100 passages for each question, the reader is able to fit all of them into one batch on a single 32GB GPU, thus the latency remains almost identical to the single passage case (around 20ms).The exact impact on throughput is harder to measure: ORQA uses 2-3x longer passages compared to DPR (288 word pieces compared to our 100 tokens) and the computational complexity is superlinear in passage length.We also note that we found k = 50 to be optimal for NQ, and k = 10 leads to only marginal loss in exact match accuracy (40.8 vs. 41.5 EM on NQ), which should be roughly comparable to ORQA's 5-passage setup. Passage retrieval has been an important component for open-domain QA (Voorhees, 1999).It not only effectively reduces the search space for answer extraction, but also identifies the support context for users to verify the answer.Strong sparse vector space models like TF-IDF or BM25 have been used as the standard method applied broadly to various QA tasks (e.g., Chen et al., 2017;Yang et al., 2019a,b;Nie et al., 2019;Min et al., 2019a;Wolfson et al., 2020).Augmenting text-based retrieval with external structured information, such as knowledge graph and Wikipedia hyperlinks, has also been explored recently (Min et al., 2019b;Asai et al., 2020).The use of dense vector representations for retrieval has a long history since Latent Semantic Analysis (Deerwester et al., 1990).Using labeled pairs of queries and documents, discriminatively trained dense encoders have become popular recently (Yih et al., 2011;Huang et al., 2013;Gillick et al., 2019), with applications to cross-lingual document retrieval, ad relevance prediction, Web search and entity retrieval.Such approaches complement the sparse vector methods as they can potentially give high similarity scores to semantically relevant text pairs, even without exact token matching.The dense representation alone, however, is typically inferior to the sparse one.While not the focus of this work, dense representations from pretrained models, along with cross-attention mechanisms, have also been shown effective in passage or dialogue re-ranking tasks (Nogueira and Cho, 2019;Humeau et al., 2020).Finally, a concurrent work (Khattab and Zaharia, 2020) demonstrates the feasibility of full dense retrieval in IR tasks.Instead of employing the dual-encoder framework, they introduced a late-interaction operator on top of the BERT encoders. Dense retrieval for open-domain QA has been explored by Das et al. (2019), who propose to retrieve relevant passages iteratively using reformulated question vectors.As an alternative approach that skips passage retrieval, Seo et al. (2019) propose to encode candidate answer phrases as vectors and directly retrieve the answers to the input questions efficiently.Using additional pretraining with the objective that matches surrogates of questions and relevant passages, Lee et al. (2019) jointly train the question encoder and reader.Their approach outperforms the BM25 plus reader paradigm on multiple open-domain QA datasets in QA accuracy, and is further extended by REALM (Guu et al., 2020), which includes tuning the passage encoder asynchronously by re-indexing the passages during training.The pretraining objective has also recently been improved by Xiong et al. (2020b).In contrast, our model provides a simple and yet effective solution that shows stronger empirical performance, without relying on additional pretraining or complex joint training schemes. DPR has also been used as an important module in very recent work.For instance, extending the idea of leveraging hard negatives, Xiong et al. (2020a) use the retrieval model trained in the previous iteration to discover new negatives and construct a different set of examples in each training iteration.Starting from our trained DPR model, they show that the retrieval performance can be further improved.Recent work (Izacard and Grave, 2020;Lewis et al., 2020b) have also shown that DPR can be combined with generation models such as BART (Lewis et al., 2020a) and T5 (Raffel et al., 2019), achieving good performance on open-domain QA and other knowledge-intensive tasks.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2004.04906::s021::conclusion::c000",
+        "score": 0.77336454,
+        "document_id": "2004.04906",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2004.04906::s000::abstract::c000",
+        "score": 0.7526487,
+        "document_id": "2004.04906",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2004.04906::s001::introduction::c000",
+        "score": 0.72826993,
+        "document_id": "2004.04906",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+        "score": 0.7054818,
+        "document_id": "2004.04906",
+        "section_title": "Dense Passage Retriever (DPR)"
+      },
+      {
+        "chunk_id": "2107.05720::s007::conclusion::c000",
+        "score": 0.6843888,
+        "document_id": "2107.05720",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "2107.05720::s000::abstract::c000",
+        "score": 0.68057203,
+        "document_id": "2107.05720",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2007.01282::s002::related-work::c000",
+        "score": 0.6753385,
+        "document_id": "2007.01282",
+        "section_title": "Related work"
+      },
+      {
+        "chunk_id": "2107.05720::s001::introduction::c000",
+        "score": 0.6714518,
+        "document_id": "2107.05720",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "2007.00808::s012::related-work::c000",
+        "score": 0.66991794,
+        "document_id": "2007.00808",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "2004.04906::s020::results::c000",
+        "score": 0.66652524,
+        "document_id": "2004.04906",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2007.00808::s002::preliminaries::c000",
+        "score": 0.66006637,
+        "document_id": "2007.00808",
+        "section_title": "PRELIMINARIES"
+      },
+      {
+        "chunk_id": "2107.05720::s002::related-works::c000",
+        "score": 0.6599654,
+        "document_id": "2107.05720",
+        "section_title": "RELATED WORKS"
+      },
+      {
+        "chunk_id": "2004.04906::s017::run-time-efficiency::c000",
+        "score": 0.64538634,
+        "document_id": "2004.04906",
+        "section_title": "Run-time Efficiency"
+      },
+      {
+        "chunk_id": "2007.00808::s000::abstract::c000",
+        "score": 0.6422285,
+        "document_id": "2007.00808",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2104.08663::s003::neural-retrieval::c000",
+        "score": 0.6404656,
+        "document_id": "2104.08663",
+        "section_title": "Neural Retrieval"
+      },
+      {
+        "chunk_id": "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000",
+        "score": 0.63999736,
+        "document_id": "2107.05720",
+        "section_title": "SPLADE: SParse Lexical AnD Expansion model"
+      },
+      {
+        "chunk_id": "2007.00808::s001::introduction::c000",
+        "score": 0.63810456,
+        "document_id": "2007.00808",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "2212.03533::s017::bm25-vs-dense-retrieval::c000",
+        "score": 0.63344485,
+        "document_id": "2212.03533",
+        "section_title": "BM25 vs Dense Retrieval"
+      },
+      {
+        "chunk_id": "2004.04906::s013::sample-efficiency::c000",
+        "score": 0.63162804,
+        "document_id": "2004.04906",
+        "section_title": "Sample efficiency"
+      },
+      {
+        "chunk_id": "2007.00808::s009::effectiveness-and-efficiency::c000",
+        "score": 0.631354,
+        "document_id": "2007.00808",
+        "section_title": "EFFECTIVENESS AND EFFICIENCY"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2004.04906::s000::abstract::c000",
+        "2004.04906::s001::introduction::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.6666666666666666,
+      "f1": 0.5,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2004.04906::s000::abstract::c000",
+        "2004.04906::s001::introduction::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.6666666666666666,
+      "f1": 0.1739130434782609,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 20,
+    "golden_found": [
+      "2004.04906::s000::abstract::c000",
+      "2004.04906::s001::introduction::c000"
+    ],
+    "golden_missed": [
+      "2004.04906::s011::main-results::c000"
+    ],
+    "recall": 0.6666666666666666,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "37044843-551c-59ff-838e-de06af179700",
+      "score": 29.569683,
+      "chunk_id": "2004.04906::s000::abstract::c000",
+      "document_id": "2004.04906",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 241,
+      "overlap_prev_tokens": 0,
+      "text": "Open-domain question answering relies on efficient passage retrieval to select candidate contexts, where traditional sparse vector space models, such as TF-IDF or BM25, are the de facto method.In this work, we show that retrieval can be practically implemented using dense representations alone, where embeddings are learned from a small number of questions and passages by a simple dualencoder framework.When evaluated on a wide range of open-domain QA datasets, our dense retriever outperforms a strong Lucene-BM25 system greatly by 9%-19% absolute in terms of top-20 passage retrieval accuracy, and helps our end-to-end QA system establish new state-of-the-art on multiple open-domain QA benchmarks. 1 * Equal contribution 1 The code and trained models have been released at https://github.com/facebookresearch/DPR. 2 For instance, the exact match score on SQuAD v1.1 drops from above 80% to less than 40% (Yang et al., 2019a).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "03ff1d12-a21b-53eb-9a51-5de3a5ddb13e",
+      "score": 25.414433,
+      "chunk_id": "2004.04906::s001::introduction::c000",
+      "document_id": "2004.04906",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1126,
+      "overlap_prev_tokens": 0,
+      "text": "Open-domain question answering (QA) (Voorhees, 1999) is a task that answers factoid questions using a large collection of documents.While early QA systems are often complicated and consist of multiple components (Ferrucci (2012); Moldovan et al. (2003), inter alia), the advances of reading comprehension models suggest a much simplified two-stage framework: (1) a context retriever first selects a small subset of passages where some of them contain the answer to the question, and then (2) a machine reader can thoroughly examine the retrieved contexts and identify the correct answer (Chen et al., 2017).Although reducing open-domain QA to machine reading is a very reasonable strategy, a huge performance degradation is often observed in practice 2 , indicating the needs of improving retrieval. Retrieval in open-domain QA is usually implemented using TF-IDF or BM25 (Robertson and Zaragoza, 2009), which matches keywords efficiently with an inverted index and can be seen as representing the question and context in highdimensional, sparse vectors (with weighting).Conversely, the dense, latent semantic encoding is complementary to sparse representations by design.For example, synonyms or paraphrases that consist of completely different tokens may still be mapped to vectors close to each other.Consider the question \"Who is the bad guy in lord of the rings?\", which can be answered from the context \"Sala Baker is best known for portraying the villain Sauron in the Lord of the Rings trilogy.\"A term-based system would have difficulty retrieving such a context, while a dense retrieval system would be able to better match \"bad guy\" with \"villain\" and fetch the correct context.Dense encodings are also learnable by adjusting the embedding functions, which provides additional flexibility to have a task-specific representation.With special in-memory data structures and indexing schemes, retrieval can be done efficiently using maximum inner product search (MIPS) algorithms (e.g., Shrivastava and Li (2014); Guo et al. (2016)). However, it is generally believed that learning a good dense vector representation needs a large number of labeled pairs of question and contexts.Dense retrieval methods have thus never be shown to outperform TF-IDF/BM25 for opendomain QA before ORQA (Lee et al., 2019), which proposes a sophisticated inverse cloze task (ICT) objective, predicting the blocks that contain the masked sentence, for additional pretraining.The question encoder and the reader model are then finetuned using pairs of questions and answers jointly.Although ORQA successfully demonstrates that dense retrieval can outperform BM25, setting new state-of-the-art results on multiple open-domain QA datasets, it also suffers from two weaknesses.First, ICT pretraining is computationally intensive and it is not completely clear that regular sentences are good surrogates of questions in the objective function.Second, because the context encoder is not fine-tuned using pairs of questions and answers, the corresponding representations could be suboptimal. In this paper, we address the question: can we train a better dense embedding model using only pairs of questions and passages (or answers), without additional pretraining?By leveraging the now standard BERT pretrained model (Devlin et al., 2019) and a dual-encoder architecture (Bromley et al., 1994), we focus on developing the right training scheme using a relatively small number of question and passage pairs.Through a series of careful ablation studies, our final solution is surprisingly simple: the embedding is optimized for maximizing inner products of the question and relevant passage vectors, with an objective comparing all pairs of questions and passages in a batch.Our Dense Passage Retriever (DPR) is exceptionally strong.It not only outperforms BM25 by a large margin (65.2% vs. 42.9% in Top-5 accuracy), but also results in a substantial improvement on the end-to-end QA accuracy compared to ORQA (41.5% vs. 33.3%) in the open Natural Questions setting (Lee et al., 2019;Kwiatkowski et al., 2019). Our contributions are twofold.First, we demonstrate that with the proper training setup, simply fine-tuning the question and passage encoders on existing question-passage pairs is sufficient to greatly outperform BM25.Our empirical results also suggest that additional pretraining may not be needed.Second, we verify that, in the context of open-domain question answering, a higher retrieval precision indeed translates to a higher end-to-end QA accuracy.By applying a modern reader model to the top retrieved passages, we achieve comparable or better results on multiple QA datasets in the open-retrieval setting, compared to several, much complicated systems.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11437908496732026,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "c4c0cc0f-47eb-5cfc-bf5b-289ac2c71c9d",
+      "score": 22.935219,
+      "chunk_id": "2107.05720::s000::abstract::c000",
+      "document_id": "2107.05720",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 193,
+      "overlap_prev_tokens": 0,
+      "text": "In neural Information Retrieval, ongoing research is directed towards improving the first retriever in ranking pipelines.Learning dense embeddings to conduct retrieval using efficient approximate nearest neighbors methods has proven to work well.Meanwhile, there has been a growing interest in learning sparse representations for documents and queries, that could inherit from the desirable properties of bag-of-words models such as the exact matching of terms and the efficiency of inverted indexes.In this work, we present a new first-stage ranker based on explicit sparsity regularization and a log-saturation effect on term weights, leading to highly sparse representations and competitive results with respect to state-ofthe-art dense and sparse methods.Our approach is simple, trained end-to-end in a single stage.We also explore the trade-off between effectiveness and efficiency, by controlling the contribution of the sparsity regularization.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10025062656641603,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "4933143e-98c0-5f03-a593-eb0883326c39",
+      "score": 22.134172,
+      "chunk_id": "2004.04906::s020::results::c000",
+      "document_id": "2004.04906",
+      "section_title": "Results",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 1620,
+      "overlap_prev_tokens": 0,
+      "text": "Table 4 summarizes our final end-to-end QA results, measured by exact match with the reference answer after minor normalization as in (Chen et al., 2017;Lee et al., 2019) ).For WQ and TREC in the Multi setting, we fine-tune the reader trained on NQ. see that higher retriever accuracy typically leads to better final QA results: in all cases except SQuAD, answers extracted from the passages retrieved by DPR are more likely to be correct, compared to those from BM25.For large datasets like NQ and TriviaQA, models trained using multiple datasets (Multi) perform comparably to those trained using the individual training set (Single).Conversely, on smaller datasets like WQ and TREC, the multidataset setting has a clear advantage.Overall, our DPR-based models outperform the previous stateof-the-art results on four out of the five datasets, with 1% to 12% absolute differences in exact match accuracy.It is interesting to contrast our results to those of ORQA (Lee et al., 2019) and also the concurrently developed approach, REALM (Guu et al., 2020).While both methods include additional pretraining tasks and employ an expensive end-to-end training regime, DPR manages to outperform them on both NQ and TriviaQA, simply by focusing on learning a strong passage retrieval model using pairs of questions and answers.The additional pretraining tasks are likely more useful only when the target training sets are small.Although the results of DPR on WQ and TREC in the single-dataset setting are less competitive, adding more question-answer pairs helps boost the performance, achieving the new state of the art. To compare our pipeline training approach with joint learning, we run an ablation on Natural Questions where the retriever and reader are jointly trained, following Lee et al. (2019).This approach obtains a score of 39.8 EM, which suggests that our strategy of training a strong retriever and reader in isolation can leverage effectively available supervision, while outperforming a comparable joint training approach with a simpler design (Appendix D). One thing worth noticing is that our reader does consider more passages compared to ORQA, although it is not completely clear how much more time it takes for inference.While DPR processes up to 100 passages for each question, the reader is able to fit all of them into one batch on a single 32GB GPU, thus the latency remains almost identical to the single passage case (around 20ms).The exact impact on throughput is harder to measure: ORQA uses 2-3x longer passages compared to DPR (288 word pieces compared to our 100 tokens) and the computational complexity is superlinear in passage length.We also note that we found k = 50 to be optimal for NQ, and k = 10 leads to only marginal loss in exact match accuracy (40.8 vs. 41.5 EM on NQ), which should be roughly comparable to ORQA's 5-passage setup. Passage retrieval has been an important component for open-domain QA (Voorhees, 1999).It not only effectively reduces the search space for answer extraction, but also identifies the support context for users to verify the answer.Strong sparse vector space models like TF-IDF or BM25 have been used as the standard method applied broadly to various QA tasks (e.g., Chen et al., 2017;Yang et al., 2019a,b;Nie et al., 2019;Min et al., 2019a;Wolfson et al., 2020).Augmenting text-based retrieval with external structured information, such as knowledge graph and Wikipedia hyperlinks, has also been explored recently (Min et al., 2019b;Asai et al., 2020).The use of dense vector representations for retrieval has a long history since Latent Semantic Analysis (Deerwester et al., 1990).Using labeled pairs of queries and documents, discriminatively trained dense encoders have become popular recently (Yih et al., 2011;Huang et al., 2013;Gillick et al., 2019), with applications to cross-lingual document retrieval, ad relevance prediction, Web search and entity retrieval.Such approaches complement the sparse vector methods as they can potentially give high similarity scores to semantically relevant text pairs, even without exact token matching.The dense representation alone, however, is typically inferior to the sparse one.While not the focus of this work, dense representations from pretrained models, along with cross-attention mechanisms, have also been shown effective in passage or dialogue re-ranking tasks (Nogueira and Cho, 2019;Humeau et al., 2020).Finally, a concurrent work (Khattab and Zaharia, 2020) demonstrates the feasibility of full dense retrieval in IR tasks.Instead of employing the dual-encoder framework, they introduced a late-interaction operator on top of the BERT encoders. Dense retrieval for open-domain QA has been explored by Das et al. (2019), who propose to retrieve relevant passages iteratively using reformulated question vectors.As an alternative approach that skips passage retrieval, Seo et al. (2019) propose to encode candidate answer phrases as vectors and directly retrieve the answers to the input questions efficiently.Using additional pretraining with the objective that matches surrogates of questions and relevant passages, Lee et al. (2019) jointly train the question encoder and reader.Their approach outperforms the BM25 plus reader paradigm on multiple open-domain QA datasets in QA accuracy, and is further extended by REALM (Guu et al., 2020), which includes tuning the passage encoder asynchronously by re-indexing the passages during training.The pretraining objective has also recently been improved by Xiong et al. (2020b).In contrast, our model provides a simple and yet effective solution that shows stronger empirical performance, without relying on additional pretraining or complex joint training schemes. DPR has also been used as an important module in very recent work.For instance, extending the idea of leveraging hard negatives, Xiong et al. (2020a) use the retrieval model trained in the previous iteration to discover new negatives and construct a different set of examples in each training iteration.Starting from our trained DPR model, they show that the retrieval performance can be further improved.Recent work (Izacard and Grave, 2020;Lewis et al., 2020b) have also shown that DPR can be combined with generation models such as BART (Lewis et al., 2020a) and T5 (Raffel et al., 2019), achieving good performance on open-domain QA and other knowledge-intensive tasks.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "5c3d0f07-3923-51fa-8d4a-9cfac50e6069",
+      "score": 24.529709,
+      "chunk_id": "2104.08663::s003::neural-retrieval::c000",
+      "document_id": "2104.08663",
+      "section_title": "Neural Retrieval",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 536,
+      "overlap_prev_tokens": 0,
+      "text": "Information retrieval is the process of searching and returning relevant documents for a query from a collection.In our paper, we focus on text retrieval and use document as a cover term for text of any length in the given collection and query for the user input, which can be of any length as well.Traditionally, lexical approaches like TF-IDF and BM25 [55] have dominated textual information retrieval.Recently, there is a strong interest in using neural networks to improve or replace these lexical approaches.In this section, we highlight a few neural-based approaches and we refer the reader to Lin et al. [37] for a recent survey in neural retrieval. Retriever-based Lexical approaches suffer from the lexical gap [5].To overcome this, earlier techniques proposed to improve lexical retrieval systems with neural networks.Sparse methods such as docT5query [48] identified document expansion terms using a sequence-to-sequence model that generated possible queries for which the given document would be relevant.DeepCT [11] on the other hand used a BERT [13] model to learn relevant term weights in a document and generated a pseudo-document representation.Both methods still rely on BM25 for the remaining parts.Similarly, SPARTA [79] learned token-level contextualized representations with BERT and converted the document into an efficient inverse index.More recently, dense retrieval approaches were proposed.They are capable of capturing semantic matches and try to overcome the (potential) lexical gap.Dense retrievers map queries and documents in a shared, dense vector space [18].This allowed the document representation to be pre-computed and indexed.A bi-encoder neural architecture based on pre-trained Transformers has shown strong performance for various open-domain question-answering tasks [19,31,35,43].This dense approach was recently extended by hybrid lexical-dense approaches which aims to combine the strengths of both approaches [17,57,42].Another parallel line of work proposed an unsupervised domain-adaption approach [35,43] for training dense retrievers by generating synthetic queries on a target domain.Lastly, ColBERT [32] (Contextualized late interaction over BERT) computes multiple contextualized embeddings on a token level for queries and documents and uses an maximum-similarity function for retrieving relevant documents.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08888888888888888,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s021::conclusion::c000",
+      "score": 0.77336454,
+      "document_id": "2004.04906",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "score": 0.7054818,
+      "document_id": "2004.04906",
+      "section_title": "Dense Passage Retriever (DPR)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s007::conclusion::c000",
+      "score": 0.6843888,
+      "document_id": "2107.05720",
+      "section_title": "CONCLUSION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.01282::s002::related-work::c000",
+      "score": 0.6753385,
+      "document_id": "2007.01282",
+      "section_title": "Related work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s001::introduction::c000",
+      "score": 0.6714518,
+      "document_id": "2107.05720",
+      "section_title": "INTRODUCTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s012::related-work::c000",
+      "score": 0.66991794,
+      "document_id": "2007.00808",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s002::preliminaries::c000",
+      "score": 0.66006637,
+      "document_id": "2007.00808",
+      "section_title": "PRELIMINARIES",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s002::related-works::c000",
+      "score": 0.6599654,
+      "document_id": "2107.05720",
+      "section_title": "RELATED WORKS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s017::run-time-efficiency::c000",
+      "score": 0.64538634,
+      "document_id": "2004.04906",
+      "section_title": "Run-time Efficiency",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s000::abstract::c000",
+      "score": 0.6422285,
+      "document_id": "2007.00808",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000",
+      "score": 0.63999736,
+      "document_id": "2107.05720",
+      "section_title": "SPLADE: SParse Lexical AnD Expansion model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s001::introduction::c000",
+      "score": 0.63810456,
+      "document_id": "2007.00808",
+      "section_title": "INTRODUCTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.03533::s017::bm25-vs-dense-retrieval::c000",
+      "score": 0.63344485,
+      "document_id": "2212.03533",
+      "section_title": "BM25 vs Dense Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s013::sample-efficiency::c000",
+      "score": 0.63162804,
+      "document_id": "2004.04906",
+      "section_title": "Sample efficiency",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s009::effectiveness-and-efficiency::c000",
+      "score": 0.631354,
+      "document_id": "2007.00808",
+      "section_title": "EFFECTIVENESS AND EFFICIENCY",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 20,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2004.04906::s000::abstract::c000",
+      "2004.04906::s001::introduction::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 20,
+    "precision": 0.1,
+    "recall": 0.6666666666666666,
+    "f1": 0.1739130434782609,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.6309297535714575
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.1,
+    "chunk_recall_at_30": 0.6666666666666666,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.6309297535714575,
+    "chunk_f1_at_30": 0.1739130434782609
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "cb2fd757eb73f7724d11113c9907a4c8e6199c0197c324095c2aebb654585276",
+  "checkpoint_status": "complete"
+}

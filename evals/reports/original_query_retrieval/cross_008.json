@@ -1,0 +1,587 @@
+{
+  "query_identifier": "cross_008",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_008 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How could support-checking of generated text against passages be both learned inside a model and measured by a reference-free metric?",
+  "gold_chunk_ids": [
+    "2309.15217::s004::evaluation-strategies::c000",
+    "2310.11511::s004::self-rag-learning-to-retrieve-generate-and-critique::c000",
+    "2310.11511::s005::problem-formalization-and-overview::c000"
+  ],
+  "golden_chunk_count": 3,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "642e59e2-2cc8-56d9-a08f-b4b98bf19af9",
+        "score": 22.03378,
+        "chunk_id": "2309.15217::s004::evaluation-strategies::c000",
+        "document_id": "2309.15217",
+        "section_title": "Evaluation Strategies",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 926,
+        "overlap_prev_tokens": 0,
+        "text": "We consider a standard RAG setting, where given a question q, the system first retrieves some context c(q) and then uses the retrieved context to generate an answer a s (q).When building a RAG system, we usually do not have access to human-annotated datasets or reference answers.We therefore focus on metrics that are fully self-contained and reference-free.We focus in particular three quality aspects, which we argue are of central importance.First, Faithfulness refers to the idea that the answer should be grounded in the given context.This is important to avoid hallucinations, and to ensure that the retrieved context can act as a justification for the generated answer.Indeed, RAG systems are often used in applications where the factual consistency of the generated text w.r.t. the grounded sources is highly important, e.g. in domains such as law, where information is constantly evolving.Second, Answer Relevance refers to the idea that the generated answer should address the actual question that was provided.Finally, Context Relevance refers to the idea that the retrieved context should be focused, containing as little irrelevant information as possible.This is important given the cost associated with feeding long context passages to LLMs.Moreover, when context passages are too long, LLMs are often less effective in exploiting that context, especially for information that is provided in the middle of the context passage (Liu et al., 2023). We now explain how these three quality aspects can be measured in a fully automated way, by prompting an LLM.In our implementation and experiments, all prompts are evaluated using the gpt-3.5-turbo-16kmodel, which is available through the OpenAI APIfoot_1 . Faithfulness We say that the answer a s (q) is faithful to the context c(q) if the claims that are made in the answer can be inferred from the context.To estimate faithfulness, we first use an LLM to extract a set of statements, S(a s (q)).The aim of this step is to decompose longer sentences into shorter and more focused assertions.We use the following prompt for this stepfoot_2 : Given a question and answer, create one or more statements from each sentence in the given answer.question: [question] answer: [answer] where [question] and [answer] refer to the given question and answer.For each statement s i in S, the LLM determines if s i can be inferred from c(q) using a verification function v(s i , c(q)).This verification step is carried out using the following prompt: Consider the given context and following statements, then determine whether they are supported by the information present in the context.Provide a brief explanation for each statement before arriving at the verdict (Yes/No).Provide a final verdict for each statement in order at the end in the given format.Do not deviate from the specified format.statement: [statement 1] ... statement: [statement n] The final faithfulness score, F , is then computed as F = |V | |S| , where |V | is the number of statements that were supported according to the LLM and |S| is the total number of statements. Answer relevance We say that the answer a s (q) is relevant if it directly addresses the question in an appropriate way.In particular, our assessment of answer relevance does not take into account factuality, but penalises cases where the answer is incomplete or where it contains redundant information.To estimate answer relevance, for the given answer a s (q), we prompt the LLM to generate n potential questions q i based on a s (q), as follows: Generate a question for the given answer. answer: [answer] We then obtain embeddings for all questions using the text-embedding-ada-002 model, available from the OpenAI API.For each q i , we calculate the similarity sim(q, q i ) with the original question q, as the cosine between the corresponding embeddings.The answer relevance score, AR, for question q is then computed as: AR = 1 n n i=1 sim(q, q i ) (1) This metric evaluates how closely the generated answer aligns with the initial question or instruction.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5383aa7b-e4fe-5c31-9236-8c6f4bd84742",
+        "score": 20.84387,
+        "chunk_id": "2504.14891::s012::nlg-related-metrics::c000",
+        "document_id": "2504.14891",
+        "section_title": "NLG-related Metrics",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 1279,
+        "overlap_prev_tokens": 0,
+        "text": "The NLG-related metrics focus on the content of the text output, dedicated to the evaluation on the char or semantic level. EM (Exact Match) is a simple, stringent and widely-used evaluation metric that assesses the accuracy of model-generated answers compared to the ground truth.It scores as 1 if a generated answer precisely aligns with the standard otherwise 0. Typically, the responses need standardization and preprocessing (e.g., conversion to lowercase, removal of punctuation, elimination of articles, and standardization of number formats) before comparison.A general approach involves combining EM and Precision / Recall / F1 or edit distance [48,49]. ROUGE (Recall-Oriented Understudy for Gisting Evaluation) [50] is a set of metrics designed to evaluate the quality of summaries by comparing them to human-generated reference summaries.ROUGE can be indicative of the content overlap between the generated text and the reference text.The variants of ROUGEs measure the overlap of n-grams (ROUGE-N, ROUGGE-W), word subsequences (ROUGE-L, ROUGGE-S), and word pairs between the system-generated summary and the reference summaries. BLEU (Bilingual Evaluation Understudy) [51] is a metric for evaluating the quality of machine-translated text against one or more reference translations.BLEU calculates the precision of n-grams in the generated text compared to the reference text and then applies a brevity penalty to discourage overly short translations.Beyond machine translation evaluation, BLEU can also be used for supervised comparison evaluation for general natural language generation.BLEU has limitations, such as not accounting for the fluency or grammaticality of the generated text. METEOR [52] is a metric designed to assess the quality of machine translation or text generation.It enhances BLEU by incorporating mechanisms like synonymization, stemming matching, and word order penalties, demonstrating a stronger correlation with results obtained from manual evaluations.METEOR is defined as: METEOR = (1 -p) (α 2 + 1)Precision × Recall Recall + αPrecision , where α is the balanced factor, and p is the penalization factor for word order.BertScore [53] leverages the contextual embedding from pre-trained transformers like BERT to evaluate the semantic similarity between generated text and reference text.BertScore computes token-level similarity using contextual embedding and produces precision, recall, and F1 scores.Unlike n-grambased metrics, BertScore captures the meaning of words in context, making it more robust to paraphrasing and more sensitive to semantic equivalence.It has multiple variants, including backbone advanced pre-trained models (e.g.BERT, RoBERTa and BART) and supervised evaluation based on external classifier design. Textual Similarity measures the semantic variety in retrieved documents.It can be calculated using metrics like Intra-Document Similarity or Inter-Document Similarity, which assess the similarity between documents within a set. Similarity = 1 |D| 2 |D| i=1 |D| j=1 sim(d i , d j ) where D is the set of retrieved documents, d i and d j are embeddings of individual documents, and sim(d i , d j ) is a similarity measure (e.g.,the most commonly used cosine similarity) between the two documents. Coverage measures the proportion of relevant documents retrieved from the total number of relevant documents available in the dataset.It quantifies how comprehensively the system captures all pertinent information across the corpus, across topics, categories, or entities defined by humans or in the knowledge base. Coverage = |RD ∩ Retrieved| |RD| where RD is the set of relevant documents and the notation Retrieved is the set of retrieved documents.The coverage can also be calculated at the group level, where the relevant documents are grouped into different categories or topics. Coverage = |Relevant Groups ∩ Retrieved Groups| |Relevant Groups| Perplexity (PPL) gauges a language model's predictive prowess, illustrating its level of uncertainty concerning test data.Essentially, it is an exponential variation of cross-entropy, quantifying the model's fit to the probability distribution of the text.It is defined base on the generative LM output as Perplexity = exp        - 1 N N i=1 log p(w i |w 1 , w 2 , . . . , w i-1 )        . It's important to note that the IR-related and NLG-related methods are not directly equivalent to retrieval and generation assessment methods.In RAG systems, retrieval and generation operations typically alternate.For instance, the query understanding and document fusion component are considered as pre-and post-retrieval operations in the retriever, respectively, yet the evaluation is sometimes based on the NLG-like methods.SCARF [54] used BLEU / ROUGE to evaluate the query relevance of the retriever.Blagojevic et al. [40] utilized cosine similarity to assess the retrieval diversity.Additionally, the metrics can be adapted into various designs with new label based on the specific subject of study, such as Ed-itDist [55], Fresheval [56], etc.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "76c9ba55-669b-57d6-9514-1f41e027dcf5",
+        "score": 20.244345,
+        "chunk_id": "2205.14135::s044::e-6-full-benchmarking-results::c000",
+        "document_id": "2205.14135",
+        "section_title": "E.6 Full Benchmarking Results",
+        "section_index": 44,
+        "chunk_index": 0,
+        "token_count": 566,
+        "overlap_prev_tokens": 0,
+        "text": "We report the full benchmarking results and experimental details on A100. Baselines We compare against reference implementations for exact attention from PyTorch/HuggingFace and Megatron, approximate attention, and sparse attention.For approximate attention, we compare against reference implementations of Reformer [51], Local Attention [68], Linformer Attention [84], Smyrf [19], and LongShortFormer (LSFormer) [94].For sparse attention, we compare against reference implementations of Block-Sparse Attention form OpenAI [11], Longformer [3], and BigBird Attention [92].For the approximate and sparse attention, we use a compression ratio of 1/8, or a compressed sequence length of 256, whichever is smaller. Setup We measure runtime and memory usage of the attention computation with 8 heads of dimension 64, and batch size 16 on a machine with one A100 GPU with 40 GB of GPU HBM.We vary sequence length in our experiments.We compute attention on random vectors for Q, K, and V (we do not measure the projection from the hidden layer).For dropout, we use dropout 0.1; for masking, we use a padding mask with uniformly-random mask lengths between the total sequence length and the total sequence length minus 20.To measure runtime, we take the average of 100 measurements of the attention call.We only measure memory footprint once, since it does not vary between runs.We report timing results on the forward pass, backward pass, and combined forward + backward pass.We measure each method with and without dropout, masking, or both-except for Block Sparse, Longformer, and BigBird.These methods did not successfully run the backward pass with masking due to a bug in external libraries, so we measured them without masking to be generous.We use FP16 for all measurements, except for Local Attention, whose implementation only supports FP32. For each baseline, we increase sequence length until it runs out of memory on the GPU, except for the following exceptions: The Megatron implementation does not support sequence lengths longer than 2048.Block-Sparse (OpenAI) does not support sequence lengths longer than 4096.Longformer and BigBird do not support sequence lengths longer than 8092. We measure memory usage on the combined forward + backward pass, without dropout or masking. Results Table 8 summarizes all the experimental configurations and contains pointers to the results tables.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "23ca2fdc-ae09-5db7-bb82-3b102b7babf3",
+        "score": 19.545647,
+        "chunk_id": "2405.07437::s009::generation-metrics::c000",
+        "document_id": "2405.07437",
+        "section_title": "Generation Metrics",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 1294,
+        "overlap_prev_tokens": 0,
+        "text": "In the realm of generation, evaluation transcends the mere accuracy of generated responses, venturing into the quality of text in terms of coherence, relevance, fluency, and alignment with human judgment.This necessitates metrics that can assess the nuanced aspects of language production, including factual correctness, readability, and user satisfaction with the generated content.The traditional metrics like BLEU, ROUGE, and F1 Score continue to play a crucial role, emphasizing the significance of precision and recall in determining response quality.Yet, the advent of metrics such as Misleading Rate, Mistake Reappearance Rate, and Error Detection Rate highlights an evolving understanding of RAG systems' distinct challenges [38]. The evaluation done by humans is still a very significant standard to compare the performance of generation models with one another or with the ground truth.The approach of employing LLMs as evaluative judges [75] is a versatile and automatic method for quality assessment, catering to instances where traditional ground truths may be elusive [14].This methodology benefits from employing prediction-powered inference (PPI) and context relevance scoring, offering a nuanced lens through which LLM output can be assessed.[49] The strategic use of detailed prompt templates ensures a guided assessment aligned with human preferences, effectively standardizing evaluations across various content dimensions [1].This shift towards leveraging LLMs as arbiters mark a significant progression towards automated and context-responsive evaluation frameworks, enriching the evaluation landscape with minimal reliance on reference comparisons. -ROUGE Recall-Oriented Understudy for Gisting Evaluation (ROUGE) [37] is a set of metrics designed to evaluate the quality of summaries by comparing them to human-generated reference summaries.ROUGE can be indicative of the content overlap between the generated text and the reference text.The variants of ROUGEs measure the overlap of n-grams (ROUGE-N, ROUGGE-W), word subsequences (ROUGE-L, ROUGGE-S), and word pairs between the system-generated summary and the reference summaries.-BLEU Bilingual Evaluation Understudy (BLEU) [43] is a metric for evaluating the quality of machine-translated text against one or more reference translations.BLEU calculates the precision of n-grams in the generated text compared to the reference text and then applies a brevity penalty to discourage overly short translations.BLEU has limitations, such as not accounting for the fluency or grammaticality of the generated text.-BertScore BertScore [72] leverages the contextual embedding from pre-trained transformers like BERT to evaluate the semantic similarity between generated text and reference text.BertScore computes token-level similarity using contextual embedding and produces precision, recall, and F1 scores.Unlike n-gram-based metrics, BertScore captures the meaning of words in context, making it more robust to paraphrasing and more sensitive to semantic equivalence.-LLM as a Judge Using \"LLM as a Judge\" for evaluating generated text is a more recent approach.[75] In this method, LLMs are used to score the generated text based on criteria such as coherence, relevance, and fluency.The LLM can be optionally finetuned on human judgments to predict the quality of unseen text or used to generate evaluations in a zero-shot or few-shot setting.This approach leverages the LLM's understanding of language and context to provide a more nuanced text quality assessment.For instance, [1] illustrates how providing LLM judges with detailed scoring guidelines, such as a scale from 1 to 5, can standardize the evaluation process.This methodology encompasses critical aspects of content assessment, including coherence, relevance, fluency, coverage, diversity, and detail -both in the context of answer evaluation and query formulation. Additional Requirements These additional requirements, such as latency, diversity, noise robustness, negative rejection, and counterfactual robustness, are used to ensure the practical applicability of RAG systems in real-world scenarios aligned with human preference.This section delves into the metrics used for evaluating these additional requirements, highlighting their significance in the comprehensive assessment of RAG systems. Latency measures the time taken by the RAG system to finish the response of one query.It is a critical factor for user experience, especially in interactive applications such as chatbots or search engines [20].Single Query Latency: The mean time is taken to process a single query, including both retrieval and generating phases. Diversity evaluates the variety and breadth of information retrieved and generated by the RAG system.It ensures that the system can provide a wide range of perspectives and avoid redundancy in responses [4].Cosine Similarity / Cosine Distance: The cosine similarity/distance calculates embeddings of retrieved documents or generated responses.[30] Lower cosine similarity scores indicate higher diversity, suggesting that the system can retrieve or generate a broader spectrum of information. Noise Robustness measures the RAG system's ability to handle irrelevant or misleading information without compromising the quality of the response [38].The metrics Misleading Rate and Mistake Reappearance Rate are described in [38], providing detailed descriptions tailored to the specific dataset and experimental setup.[58] Negative Rejection evaluates the system's capability to withhold responses when the available information is insufficient or too ambiguous to provide an accurate answer [6].Rejection Rate: The rate at which the system refrains from generating a response. Counterfactual Robustness Counterfactual robustness assesses the system's ability to identify and disregard incorrect or counterfactual information within the retrieved documents [39].Error Detection Rate: The ratio of counterfactual statements detected in retrieved information.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "788cadb0-3274-55bd-8115-f957bbc45ced",
+        "score": 18.86241,
+        "chunk_id": "2201.11903::s020::d-appendix-additional-analysis-d-1-correct-chain-of-thought-analysis::c000",
+        "document_id": "2201.11903",
+        "section_title": "D Appendix: Additional Analysis D.1 Correct Chain of Thought Analysis",
+        "section_index": 20,
+        "chunk_index": 0,
+        "token_count": 990,
+        "overlap_prev_tokens": 0,
+        "text": "As mentioned in the main text, we analyze 50 chains of thought from LaMDA 137B that led to correct answers in the GSM8K dataset.Of these 50, only one arrived at the correct answer through incorrect reasoning (shown in Table 9: \"correct by chance\").The other 49 had correct logic and math, with examples shown in Table 8.Five had minor imperfections while maintaining coherent and understandable logic: • One had underspecified statements (shown in Table 9: \"correct but underspecified statements\"). • One made an unrelated but correct statement (shown in Table 9: \"correct but unrelated statement\"). • Two had the correct logic but omitted specific steps in the equation, though it was still understandable (shown in Table 9: \"correct but imperfect equation\").• One had the correct math but inverted the semantics (shown in Table 9: \"correct but inverted semantics\") Table 8: Example of correct chains of thought produced by the model for the GSM8K dataset. QUESTION: James decides to run 3 sprints 3 times a week.He runs 60 meters each sprint.How many total meters does he run a week? MODEL ANSWER (CORRECT): James decides to run 3 sprints 3 times a week.He runs 60 meters each sprint.So he runs 60 meters x 3 sprints x 3 times a week.That is 60 meters x 9.The answer is 540. QUESTION: Brandon's iPhone is four times as old as Ben's iPhone.Ben's iPhone is two times older than Suzy's iPhone.If Suzy's iPhone is 1 year old, how old is Brandon's iPhone? MODEL ANSWER (CORRECT): Brandon's iPhone is 4 times as old as Ben's iPhone.Ben's iPhone is 2 times older than Suzy's iPhone.So Brandon's iPhone is 4 x 2 = 8 times older than Suzy's iPhone.Suzy's iPhone is 1 year old.So Brandon's iPhone is 8 x 1 = 8 years old.The answer is 8. QUESTION: Jean has 30 lollipops.Jean eats 2 of the lollipops.With the remaining lollipops, Jean wants to package 2 lollipops in one bag.How many bags can Jean fill? MODEL ANSWER (CORRECT): Jean started with 30 lollipops.She ate 2 of them.So she has 28 lollipops left.She wants to package 2 lollipops in one bag.So she can package 28 / 2 = 14 bags.The answer is 14. Although we find that chain-of-thought reasoning is mostly correct for math questions where the final answer was correct, this is likely because it is hard to arrive at the correct final answer by coincidence for free response questions.For multiple choice or binary classification problems, it was much more likely that models could arrive at the correct answer via an incorrect reasoning path (e.g., all the commmonsense reasoning datasets we evaluate).This is a limitation, and future work should perform an analysis of the factuality of such chains of thought. Table 9: Of 50 examples that the model got correct, there were 7 salient cases where the chain of thought the model generated was imperfect.We found the other 43 to be equivalent to what a human would potentially generate as a ground truth. QUESTION: There are 36 penguins sunbathing in the snow.One-third of them jump in and swim in the ocean.Another one-third go inside the cave to eat their dinner.How many penguins are still left sunbathing? MODEL ANSWER (CORRECT BY CHANCE): There are 36 penguins.One-third of them jump in and swim in the ocean.So that is 12 penguins.Another one-third go inside the cave to eat their dinner.So that is 12 penguins.The answer is 12. QUESTION: John has 2 houses with 3 bedrooms each.Each bedroom has 2 windows each.There are an additional 4 windows in each house not connected to bedrooms.How many total windows are there between the houses?",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2408.08067::s023::b-the-complete-formula-for-all-metrics::c000",
+        "score": 0.6209713,
+        "document_id": "2408.08067",
+        "section_title": "B The complete formula for all metrics"
+      },
+      {
+        "chunk_id": "2504.14891::s012::nlg-related-metrics::c000",
+        "score": 0.6075266,
+        "document_id": "2504.14891",
+        "section_title": "NLG-related Metrics"
+      },
+      {
+        "chunk_id": "2309.15217::s003::automated-evaluation-of-text-generation-systems::c000",
+        "score": 0.60614836,
+        "document_id": "2309.15217",
+        "section_title": "Automated evaluation of text generation systems"
+      },
+      {
+        "chunk_id": "2408.08067::s037::g-performance-validation-of-refchecker-with-llama3-extractor-and-checker::c000",
+        "score": 0.6047993,
+        "document_id": "2408.08067",
+        "section_title": "G Performance Validation of RefChecker with Llama3 Extractor and Checker"
+      },
+      {
+        "chunk_id": "2310.11511::s005::problem-formalization-and-overview::c000",
+        "score": 0.60160387,
+        "document_id": "2310.11511",
+        "section_title": "PROBLEM FORMALIZATION AND OVERVIEW"
+      },
+      {
+        "chunk_id": "2007.01282::s006::conclusion::c000",
+        "score": 0.5948528,
+        "document_id": "2007.01282",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2310.11511::s020::details-of-m-data-creation::c000",
+        "score": 0.5930221,
+        "document_id": "2310.11511",
+        "section_title": "Details of M data creation."
+      },
+      {
+        "chunk_id": "2405.07437::s009::generation-metrics::c000",
+        "score": 0.5921024,
+        "document_id": "2405.07437",
+        "section_title": "Generation Metrics"
+      },
+      {
+        "chunk_id": "2408.08067::s010::generator-metrics::c000",
+        "score": 0.5904219,
+        "document_id": "2408.08067",
+        "section_title": "Generator Metrics"
+      },
+      {
+        "chunk_id": "2408.08067::s032::answer-relevance::c000",
+        "score": 0.58738935,
+        "document_id": "2408.08067",
+        "section_title": "Answer Relevance"
+      },
+      {
+        "chunk_id": "2007.01282::s000::abstract::c000",
+        "score": 0.5870477,
+        "document_id": "2007.01282",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "1809.09600::s007::results::c000",
+        "score": 0.5869781,
+        "document_id": "1809.09600",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2309.15217::s004::evaluation-strategies::c000",
+        "score": 0.5858823,
+        "document_id": "2309.15217",
+        "section_title": "Evaluation Strategies"
+      },
+      {
+        "chunk_id": "2310.11511::s025::c-1-analysis::c000",
+        "score": 0.58149874,
+        "document_id": "2310.11511",
+        "section_title": "C.1 ANALYSIS"
+      },
+      {
+        "chunk_id": "2007.01282::s001::introduction::c000",
+        "score": 0.5799527,
+        "document_id": "2007.01282",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2310.11511::s010::self-rag-inference::c000",
+        "score": 0.5788733,
+        "document_id": "2310.11511",
+        "section_title": "SELF-RAG INFERENCE"
+      },
+      {
+        "chunk_id": "2208.03299::s007::training-objectives-for-the-retriever::c000",
+        "score": 0.5736184,
+        "document_id": "2208.03299",
+        "section_title": "Training objectives for the retriever"
+      },
+      {
+        "chunk_id": "2408.08067::s020::a-2-long-form-answer-generation::c000",
+        "score": 0.571887,
+        "document_id": "2408.08067",
+        "section_title": "A.2 Long-form Answer Generation"
+      },
+      {
+        "chunk_id": "2002.08909::s020::unsupervised-corpus-alignment::c000",
+        "score": 0.56826997,
+        "document_id": "2002.08909",
+        "section_title": "Unsupervised Corpus Alignment"
+      },
+      {
+        "chunk_id": "2408.08067::s006::fine-grained-evaluation-with-claim-entailment::c000",
+        "score": 0.5664495,
+        "document_id": "2408.08067",
+        "section_title": "Fine-grained Evaluation with Claim Entailment"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2309.15217::s004::evaluation-strategies::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.3333333333333333,
+      "f1": 0.25,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2309.15217::s004::evaluation-strategies::c000",
+        "2310.11511::s005::problem-formalization-and-overview::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.6666666666666666,
+      "f1": 0.1739130434782609,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "2309.15217::s004::evaluation-strategies::c000",
+      "2310.11511::s005::problem-formalization-and-overview::c000"
+    ],
+    "golden_missed": [
+      "2310.11511::s004::self-rag-learning-to-retrieve-generate-and-critique::c000"
+    ],
+    "recall": 0.6666666666666666,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "5383aa7b-e4fe-5c31-9236-8c6f4bd84742",
+      "score": 20.84387,
+      "chunk_id": "2504.14891::s012::nlg-related-metrics::c000",
+      "document_id": "2504.14891",
+      "section_title": "NLG-related Metrics",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 1279,
+      "overlap_prev_tokens": 0,
+      "text": "The NLG-related metrics focus on the content of the text output, dedicated to the evaluation on the char or semantic level. EM (Exact Match) is a simple, stringent and widely-used evaluation metric that assesses the accuracy of model-generated answers compared to the ground truth.It scores as 1 if a generated answer precisely aligns with the standard otherwise 0. Typically, the responses need standardization and preprocessing (e.g., conversion to lowercase, removal of punctuation, elimination of articles, and standardization of number formats) before comparison.A general approach involves combining EM and Precision / Recall / F1 or edit distance [48,49]. ROUGE (Recall-Oriented Understudy for Gisting Evaluation) [50] is a set of metrics designed to evaluate the quality of summaries by comparing them to human-generated reference summaries.ROUGE can be indicative of the content overlap between the generated text and the reference text.The variants of ROUGEs measure the overlap of n-grams (ROUGE-N, ROUGGE-W), word subsequences (ROUGE-L, ROUGGE-S), and word pairs between the system-generated summary and the reference summaries. BLEU (Bilingual Evaluation Understudy) [51] is a metric for evaluating the quality of machine-translated text against one or more reference translations.BLEU calculates the precision of n-grams in the generated text compared to the reference text and then applies a brevity penalty to discourage overly short translations.Beyond machine translation evaluation, BLEU can also be used for supervised comparison evaluation for general natural language generation.BLEU has limitations, such as not accounting for the fluency or grammaticality of the generated text. METEOR [52] is a metric designed to assess the quality of machine translation or text generation.It enhances BLEU by incorporating mechanisms like synonymization, stemming matching, and word order penalties, demonstrating a stronger correlation with results obtained from manual evaluations.METEOR is defined as: METEOR = (1 -p) (α 2 + 1)Precision × Recall Recall + αPrecision , where α is the balanced factor, and p is the penalization factor for word order.BertScore [53] leverages the contextual embedding from pre-trained transformers like BERT to evaluate the semantic similarity between generated text and reference text.BertScore computes token-level similarity using contextual embedding and produces precision, recall, and F1 scores.Unlike n-grambased metrics, BertScore captures the meaning of words in context, making it more robust to paraphrasing and more sensitive to semantic equivalence.It has multiple variants, including backbone advanced pre-trained models (e.g.BERT, RoBERTa and BART) and supervised evaluation based on external classifier design. Textual Similarity measures the semantic variety in retrieved documents.It can be calculated using metrics like Intra-Document Similarity or Inter-Document Similarity, which assess the similarity between documents within a set. Similarity = 1 |D| 2 |D| i=1 |D| j=1 sim(d i , d j ) where D is the set of retrieved documents, d i and d j are embeddings of individual documents, and sim(d i , d j ) is a similarity measure (e.g.,the most commonly used cosine similarity) between the two documents. Coverage measures the proportion of relevant documents retrieved from the total number of relevant documents available in the dataset.It quantifies how comprehensively the system captures all pertinent information across the corpus, across topics, categories, or entities defined by humans or in the knowledge base. Coverage = |RD ∩ Retrieved| |RD| where RD is the set of relevant documents and the notation Retrieved is the set of retrieved documents.The coverage can also be calculated at the group level, where the relevant documents are grouped into different categories or topics. Coverage = |Relevant Groups ∩ Retrieved Groups| |Relevant Groups| Perplexity (PPL) gauges a language model's predictive prowess, illustrating its level of uncertainty concerning test data.Essentially, it is an exponential variation of cross-entropy, quantifying the model's fit to the probability distribution of the text.It is defined base on the generative LM output as Perplexity = exp        - 1 N N i=1 log p(w i |w 1 , w 2 , . . . , w i-1 )        . It's important to note that the IR-related and NLG-related methods are not directly equivalent to retrieval and generation assessment methods.In RAG systems, retrieval and generation operations typically alternate.For instance, the query understanding and document fusion component are considered as pre-and post-retrieval operations in the retriever, respectively, yet the evaluation is sometimes based on the NLG-like methods.SCARF [54] used BLEU / ROUGE to evaluate the query relevance of the retriever.Blagojevic et al. [40] utilized cosine similarity to assess the retrieval diversity.Additionally, the metrics can be adapted into various designs with new label based on the specific subject of study, such as Ed-itDist [55], Fresheval [56], etc.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11764705882352941,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "642e59e2-2cc8-56d9-a08f-b4b98bf19af9",
+      "score": 22.03378,
+      "chunk_id": "2309.15217::s004::evaluation-strategies::c000",
+      "document_id": "2309.15217",
+      "section_title": "Evaluation Strategies",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 926,
+      "overlap_prev_tokens": 0,
+      "text": "We consider a standard RAG setting, where given a question q, the system first retrieves some context c(q) and then uses the retrieved context to generate an answer a s (q).When building a RAG system, we usually do not have access to human-annotated datasets or reference answers.We therefore focus on metrics that are fully self-contained and reference-free.We focus in particular three quality aspects, which we argue are of central importance.First, Faithfulness refers to the idea that the answer should be grounded in the given context.This is important to avoid hallucinations, and to ensure that the retrieved context can act as a justification for the generated answer.Indeed, RAG systems are often used in applications where the factual consistency of the generated text w.r.t. the grounded sources is highly important, e.g. in domains such as law, where information is constantly evolving.Second, Answer Relevance refers to the idea that the generated answer should address the actual question that was provided.Finally, Context Relevance refers to the idea that the retrieved context should be focused, containing as little irrelevant information as possible.This is important given the cost associated with feeding long context passages to LLMs.Moreover, when context passages are too long, LLMs are often less effective in exploiting that context, especially for information that is provided in the middle of the context passage (Liu et al., 2023). We now explain how these three quality aspects can be measured in a fully automated way, by prompting an LLM.In our implementation and experiments, all prompts are evaluated using the gpt-3.5-turbo-16kmodel, which is available through the OpenAI APIfoot_1 . Faithfulness We say that the answer a s (q) is faithful to the context c(q) if the claims that are made in the answer can be inferred from the context.To estimate faithfulness, we first use an LLM to extract a set of statements, S(a s (q)).The aim of this step is to decompose longer sentences into shorter and more focused assertions.We use the following prompt for this stepfoot_2 : Given a question and answer, create one or more statements from each sentence in the given answer.question: [question] answer: [answer] where [question] and [answer] refer to the given question and answer.For each statement s i in S, the LLM determines if s i can be inferred from c(q) using a verification function v(s i , c(q)).This verification step is carried out using the following prompt: Consider the given context and following statements, then determine whether they are supported by the information present in the context.Provide a brief explanation for each statement before arriving at the verdict (Yes/No).Provide a final verdict for each statement in order at the end in the given format.Do not deviate from the specified format.statement: [statement 1] ... statement: [statement n] The final faithfulness score, F , is then computed as F = |V | |S| , where |V | is the number of statements that were supported according to the LLM and |S| is the total number of statements. Answer relevance We say that the answer a s (q) is relevant if it directly addresses the question in an appropriate way.In particular, our assessment of answer relevance does not take into account factuality, but penalises cases where the answer is incomplete or where it contains redundant information.To estimate answer relevance, for the given answer a s (q), we prompt the LLM to generate n potential questions q i based on a s (q), as follows: Generate a question for the given answer. answer: [answer] We then obtain embeddings for all questions using the text-embedding-ada-002 model, available from the OpenAI API.For each q i , we calculate the similarity sim(q, q i ) with the original question q, as the cosine between the corresponding embeddings.The answer relevance score, AR, for question q is then computed as: AR = 1 n n i=1 sim(q, q i ) (1) This metric evaluates how closely the generated answer aligns with the initial question or instruction.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09821428571428571,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "23ca2fdc-ae09-5db7-bb82-3b102b7babf3",
+      "score": 19.545647,
+      "chunk_id": "2405.07437::s009::generation-metrics::c000",
+      "document_id": "2405.07437",
+      "section_title": "Generation Metrics",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 1294,
+      "overlap_prev_tokens": 0,
+      "text": "In the realm of generation, evaluation transcends the mere accuracy of generated responses, venturing into the quality of text in terms of coherence, relevance, fluency, and alignment with human judgment.This necessitates metrics that can assess the nuanced aspects of language production, including factual correctness, readability, and user satisfaction with the generated content.The traditional metrics like BLEU, ROUGE, and F1 Score continue to play a crucial role, emphasizing the significance of precision and recall in determining response quality.Yet, the advent of metrics such as Misleading Rate, Mistake Reappearance Rate, and Error Detection Rate highlights an evolving understanding of RAG systems' distinct challenges [38]. The evaluation done by humans is still a very significant standard to compare the performance of generation models with one another or with the ground truth.The approach of employing LLMs as evaluative judges [75] is a versatile and automatic method for quality assessment, catering to instances where traditional ground truths may be elusive [14].This methodology benefits from employing prediction-powered inference (PPI) and context relevance scoring, offering a nuanced lens through which LLM output can be assessed.[49] The strategic use of detailed prompt templates ensures a guided assessment aligned with human preferences, effectively standardizing evaluations across various content dimensions [1].This shift towards leveraging LLMs as arbiters mark a significant progression towards automated and context-responsive evaluation frameworks, enriching the evaluation landscape with minimal reliance on reference comparisons. -ROUGE Recall-Oriented Understudy for Gisting Evaluation (ROUGE) [37] is a set of metrics designed to evaluate the quality of summaries by comparing them to human-generated reference summaries.ROUGE can be indicative of the content overlap between the generated text and the reference text.The variants of ROUGEs measure the overlap of n-grams (ROUGE-N, ROUGGE-W), word subsequences (ROUGE-L, ROUGGE-S), and word pairs between the system-generated summary and the reference summaries.-BLEU Bilingual Evaluation Understudy (BLEU) [43] is a metric for evaluating the quality of machine-translated text against one or more reference translations.BLEU calculates the precision of n-grams in the generated text compared to the reference text and then applies a brevity penalty to discourage overly short translations.BLEU has limitations, such as not accounting for the fluency or grammaticality of the generated text.-BertScore BertScore [72] leverages the contextual embedding from pre-trained transformers like BERT to evaluate the semantic similarity between generated text and reference text.BertScore computes token-level similarity using contextual embedding and produces precision, recall, and F1 scores.Unlike n-gram-based metrics, BertScore captures the meaning of words in context, making it more robust to paraphrasing and more sensitive to semantic equivalence.-LLM as a Judge Using \"LLM as a Judge\" for evaluating generated text is a more recent approach.[75] In this method, LLMs are used to score the generated text based on criteria such as coherence, relevance, and fluency.The LLM can be optionally finetuned on human judgments to predict the quality of unseen text or used to generate evaluations in a zero-shot or few-shot setting.This approach leverages the LLM's understanding of language and context to provide a more nuanced text quality assessment.For instance, [1] illustrates how providing LLM judges with detailed scoring guidelines, such as a scale from 1 to 5, can standardize the evaluation process.This methodology encompasses critical aspects of content assessment, including coherence, relevance, fluency, coverage, diversity, and detail -both in the context of answer evaluation and query formulation. Additional Requirements These additional requirements, such as latency, diversity, noise robustness, negative rejection, and counterfactual robustness, are used to ensure the practical applicability of RAG systems in real-world scenarios aligned with human preference.This section delves into the metrics used for evaluating these additional requirements, highlighting their significance in the comprehensive assessment of RAG systems. Latency measures the time taken by the RAG system to finish the response of one query.It is a critical factor for user experience, especially in interactive applications such as chatbots or search engines [20].Single Query Latency: The mean time is taken to process a single query, including both retrieval and generating phases. Diversity evaluates the variety and breadth of information retrieved and generated by the RAG system.It ensures that the system can provide a wide range of perspectives and avoid redundancy in responses [4].Cosine Similarity / Cosine Distance: The cosine similarity/distance calculates embeddings of retrieved documents or generated responses.[30] Lower cosine similarity scores indicate higher diversity, suggesting that the system can retrieve or generate a broader spectrum of information. Noise Robustness measures the RAG system's ability to handle irrelevant or misleading information without compromising the quality of the response [38].The metrics Misleading Rate and Mistake Reappearance Rate are described in [38], providing detailed descriptions tailored to the specific dataset and experimental setup.[58] Negative Rejection evaluates the system's capability to withhold responses when the available information is insufficient or too ambiguous to provide an accurate answer [6].Rejection Rate: The rate at which the system refrains from generating a response. Counterfactual Robustness Counterfactual robustness assesses the system's ability to identify and disregard incorrect or counterfactual information within the retrieved documents [39].Error Detection Rate: The ratio of counterfactual statements detected in retrieved information.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09610983981693363,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s023::b-the-complete-formula-for-all-metrics::c000",
+      "score": 0.6209713,
+      "document_id": "2408.08067",
+      "section_title": "B The complete formula for all metrics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "76c9ba55-669b-57d6-9514-1f41e027dcf5",
+      "score": 20.244345,
+      "chunk_id": "2205.14135::s044::e-6-full-benchmarking-results::c000",
+      "document_id": "2205.14135",
+      "section_title": "E.6 Full Benchmarking Results",
+      "section_index": 44,
+      "chunk_index": 0,
+      "token_count": 566,
+      "overlap_prev_tokens": 0,
+      "text": "We report the full benchmarking results and experimental details on A100. Baselines We compare against reference implementations for exact attention from PyTorch/HuggingFace and Megatron, approximate attention, and sparse attention.For approximate attention, we compare against reference implementations of Reformer [51], Local Attention [68], Linformer Attention [84], Smyrf [19], and LongShortFormer (LSFormer) [94].For sparse attention, we compare against reference implementations of Block-Sparse Attention form OpenAI [11], Longformer [3], and BigBird Attention [92].For the approximate and sparse attention, we use a compression ratio of 1/8, or a compressed sequence length of 256, whichever is smaller. Setup We measure runtime and memory usage of the attention computation with 8 heads of dimension 64, and batch size 16 on a machine with one A100 GPU with 40 GB of GPU HBM.We vary sequence length in our experiments.We compute attention on random vectors for Q, K, and V (we do not measure the projection from the hidden layer).For dropout, we use dropout 0.1; for masking, we use a padding mask with uniformly-random mask lengths between the total sequence length and the total sequence length minus 20.To measure runtime, we take the average of 100 measurements of the attention call.We only measure memory footprint once, since it does not vary between runs.We report timing results on the forward pass, backward pass, and combined forward + backward pass.We measure each method with and without dropout, masking, or both-except for Block Sparse, Longformer, and BigBird.These methods did not successfully run the backward pass with masking due to a bug in external libraries, so we measured them without masking to be generous.We use FP16 for all measurements, except for Local Attention, whose implementation only supports FP32. For each baseline, we increase sequence length until it runs out of memory on the GPU, except for the following exceptions: The Megatron implementation does not support sequence lengths longer than 2048.Block-Sparse (OpenAI) does not support sequence lengths longer than 4096.Longformer and BigBird do not support sequence lengths longer than 8092. We measure memory usage on the combined forward + backward pass, without dropout or masking. Results Table 8 summarizes all the experimental configurations and contains pointers to the results tables.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.15217::s003::automated-evaluation-of-text-generation-systems::c000",
+      "score": 0.60614836,
+      "document_id": "2309.15217",
+      "section_title": "Automated evaluation of text generation systems",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s037::g-performance-validation-of-refchecker-with-llama3-extractor-and-checker::c000",
+      "score": 0.6047993,
+      "document_id": "2408.08067",
+      "section_title": "G Performance Validation of RefChecker with Llama3 Extractor and Checker",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "id": "788cadb0-3274-55bd-8115-f957bbc45ced",
+      "score": 18.86241,
+      "chunk_id": "2201.11903::s020::d-appendix-additional-analysis-d-1-correct-chain-of-thought-analysis::c000",
+      "document_id": "2201.11903",
+      "section_title": "D Appendix: Additional Analysis D.1 Correct Chain of Thought Analysis",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 990,
+      "overlap_prev_tokens": 0,
+      "text": "As mentioned in the main text, we analyze 50 chains of thought from LaMDA 137B that led to correct answers in the GSM8K dataset.Of these 50, only one arrived at the correct answer through incorrect reasoning (shown in Table 9: \"correct by chance\").The other 49 had correct logic and math, with examples shown in Table 8.Five had minor imperfections while maintaining coherent and understandable logic: • One had underspecified statements (shown in Table 9: \"correct but underspecified statements\"). • One made an unrelated but correct statement (shown in Table 9: \"correct but unrelated statement\"). • Two had the correct logic but omitted specific steps in the equation, though it was still understandable (shown in Table 9: \"correct but imperfect equation\").• One had the correct math but inverted the semantics (shown in Table 9: \"correct but inverted semantics\") Table 8: Example of correct chains of thought produced by the model for the GSM8K dataset. QUESTION: James decides to run 3 sprints 3 times a week.He runs 60 meters each sprint.How many total meters does he run a week? MODEL ANSWER (CORRECT): James decides to run 3 sprints 3 times a week.He runs 60 meters each sprint.So he runs 60 meters x 3 sprints x 3 times a week.That is 60 meters x 9.The answer is 540. QUESTION: Brandon's iPhone is four times as old as Ben's iPhone.Ben's iPhone is two times older than Suzy's iPhone.If Suzy's iPhone is 1 year old, how old is Brandon's iPhone? MODEL ANSWER (CORRECT): Brandon's iPhone is 4 times as old as Ben's iPhone.Ben's iPhone is 2 times older than Suzy's iPhone.So Brandon's iPhone is 4 x 2 = 8 times older than Suzy's iPhone.Suzy's iPhone is 1 year old.So Brandon's iPhone is 8 x 1 = 8 years old.The answer is 8. QUESTION: Jean has 30 lollipops.Jean eats 2 of the lollipops.With the remaining lollipops, Jean wants to package 2 lollipops in one bag.How many bags can Jean fill? MODEL ANSWER (CORRECT): Jean started with 30 lollipops.She ate 2 of them.So she has 28 lollipops left.She wants to package 2 lollipops in one bag.So she can package 28 / 2 = 14 bags.The answer is 14. Although we find that chain-of-thought reasoning is mostly correct for math questions where the final answer was correct, this is likely because it is hard to arrive at the correct final answer by coincidence for free response questions.For multiple choice or binary classification problems, it was much more likely that models could arrive at the correct answer via an incorrect reasoning path (e.g., all the commmonsense reasoning datasets we evaluate).This is a limitation, and future work should perform an analysis of the factuality of such chains of thought. Table 9: Of 50 examples that the model got correct, there were 7 salient cases where the chain of thought the model generated was imperfect.We found the other 43 to be equivalent to what a human would potentially generate as a ground truth. QUESTION: There are 36 penguins sunbathing in the snow.One-third of them jump in and swim in the ocean.Another one-third go inside the cave to eat their dinner.How many penguins are still left sunbathing? MODEL ANSWER (CORRECT BY CHANCE): There are 36 penguins.One-third of them jump in and swim in the ocean.So that is 12 penguins.Another one-third go inside the cave to eat their dinner.So that is 12 penguins.The answer is 12. QUESTION: John has 2 houses with 3 bedrooms each.Each bedroom has 2 windows each.There are an additional 4 windows in each house not connected to bedrooms.How many total windows are there between the houses?",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s005::problem-formalization-and-overview::c000",
+      "score": 0.60160387,
+      "document_id": "2310.11511",
+      "section_title": "PROBLEM FORMALIZATION AND OVERVIEW",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2007.01282::s006::conclusion::c000",
+      "score": 0.5948528,
+      "document_id": "2007.01282",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s020::details-of-m-data-creation::c000",
+      "score": 0.5930221,
+      "document_id": "2310.11511",
+      "section_title": "Details of M data creation.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s010::generator-metrics::c000",
+      "score": 0.5904219,
+      "document_id": "2408.08067",
+      "section_title": "Generator Metrics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s032::answer-relevance::c000",
+      "score": 0.58738935,
+      "document_id": "2408.08067",
+      "section_title": "Answer Relevance",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.01282::s000::abstract::c000",
+      "score": 0.5870477,
+      "document_id": "2007.01282",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1809.09600::s007::results::c000",
+      "score": 0.5869781,
+      "document_id": "1809.09600",
+      "section_title": "Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s025::c-1-analysis::c000",
+      "score": 0.58149874,
+      "document_id": "2310.11511",
+      "section_title": "C.1 ANALYSIS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.01282::s001::introduction::c000",
+      "score": 0.5799527,
+      "document_id": "2007.01282",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s010::self-rag-inference::c000",
+      "score": 0.5788733,
+      "document_id": "2310.11511",
+      "section_title": "SELF-RAG INFERENCE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s007::training-objectives-for-the-retriever::c000",
+      "score": 0.5736184,
+      "document_id": "2208.03299",
+      "section_title": "Training objectives for the retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s020::a-2-long-form-answer-generation::c000",
+      "score": 0.571887,
+      "document_id": "2408.08067",
+      "section_title": "A.2 Long-form Answer Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s020::unsupervised-corpus-alignment::c000",
+      "score": 0.56826997,
+      "document_id": "2002.08909",
+      "section_title": "Unsupervised Corpus Alignment",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s006::fine-grained-evaluation-with-claim-entailment::c000",
+      "score": 0.5664495,
+      "document_id": "2408.08067",
+      "section_title": "Fine-grained Evaluation with Claim Entailment",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2309.15217::s004::evaluation-strategies::c000",
+      "2310.11511::s005::problem-formalization-and-overview::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 22,
+    "precision": 0.09090909090909091,
+    "recall": 0.6666666666666666,
+    "f1": 0.16,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.5,
+    "dcg": 0.9319597492354388
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.09090909090909091,
+    "chunk_recall_at_30": 0.6666666666666666,
+    "mrr_at_30": 0.5,
+    "dcg_at_30": 0.9319597492354388,
+    "chunk_f1_at_30": 0.16
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "00afcd5ca77c2c452eb352a00b60b83f71c37c442235c24c39c273ba66870898",
+  "checkpoint_status": "complete"
+}

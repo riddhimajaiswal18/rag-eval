@@ -1,0 +1,584 @@
+{
+  "query_identifier": "single_127",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_127 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How does the neurobiologically-inspired retrieval method use a knowledge graph?",
+  "gold_chunk_ids": [
+    "2405.14831::s004::overview::c000",
+    "2405.14831::s005::detailed-methodology::c000"
+  ],
+  "golden_chunk_count": 2,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "14ce5bcb-a5a6-5ced-820b-e9ded2fab433",
+        "score": 14.656211,
+        "chunk_id": "2405.14831::s023::conclusions-limitations::c000",
+        "document_id": "2405.14831",
+        "section_title": "Conclusions & Limitations",
+        "section_index": 23,
+        "chunk_index": 0,
+        "token_count": 393,
+        "overlap_prev_tokens": 0,
+        "text": "Our proposed neurobiologically principled methodology, although simple, already shows promise for overcoming the inherent limitations of standard RAG systems while retaining their advantages over parametric memory.HippoRAG's knowledge integration capabilities, demonstrated by its strong results on path-following multi-hop QA and promise on path-finding multi-hop QA, as well as its dramatic efficiency improvements and continuously updating nature, makes it a powerful middleground framework between standard RAG methods and parametric memory and offers a compelling solution for long-term memory in LLMs. Nevertheless, several limitations can be addressed in future work to enable HippoRAG to achieve this goal better.First, we note that all components of HippoRAG are currently used off-the-shelf without any extra training.There is therefore much room to improve our method's practical viability by performing specific component fine-tuning.This is evident in the error analysis discussed in Appendix F, which shows most errors made by our system are due to NER and OpenIE and thus could benefit from direct fine-tuning.Given that the rest of the errors are graph search errors, also in Appendix F, we note that several avenues for improvements over simple PPR exist, such as allowing relations to guide graph traversal directly.Additionally, as shown in Appendix F.4, more work must be done to improve the consistency of OpenIE in longer compared to shorter documents.Finally, and perhaps most importantly, HippoRAG's scalability still calls for further validation.Although we show that Llama-3.1 could obtain similar performance to closed-source models and thus reduce costs considerably, we are yet to empirically prove the efficiency and efficacy of our synthetic hippocampal index as its size grows way beyond current benchmarks.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "eded9156-8de1-50a0-9bd3-a7b23db18062",
+        "score": 13.744682,
+        "chunk_id": "2405.14831::s001::introduction::c000",
+        "document_id": "2405.14831",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1078,
+        "overlap_prev_tokens": 0,
+        "text": "Millions of years of evolution have led mammalian brains to develop the crucial ability to store large amounts of world knowledge and continuously integrate new experiences without losing previous ones.This exceptional long-term memory system eventually allows us humans to keep vast stores of continuously updating knowledge that forms the basis of our reasoning and decision making [19]. Despite the progress of large language models (LLMs) in recent years, such a continuously updating long-term memory is still conspicuously absent from current AI systems.Due in part to its ease of use and the limitations of other techniques such as model editing [46], retrieval-augmented generation (RAG) has become the de facto solution for long-term memory in LLMs, allowing users to present new knowledge to a static model [36,42,66,87]. However, current RAG methods are still unable to help LLMs perform tasks that require integrating new knowledge across passage boundaries since each new passage is encoded in isolation.Many important real-world tasks, such as scientific literature review, legal case briefing, and medical diagnosis, require knowledge integration across passages or documents.Although less complex, Figure 1: Knowledge Integration & RAG.Tasks that require knowledge integration are particularly challenging for current RAG systems.In the above example, we want to find a Stanford professor that does Alzheimer's research from a pool of passages describing potentially thousands Stanford professors and Alzheimer's researchers.Since current methods encode passages in isolation, they would struggle to identify Prof. Thomas unless a passage mentions both characteristics at once.In contrast, most people familiar with this professor would remember him quickly due to our brain's associative memory capabilities, thought to be driven by the index structure depicted in the C-shaped hippocampus above (in blue).Inspired by this mechanism, HippoRAG allows LLMs to build and leverage a similar graph of associations to tackle knowledge integration tasks.standard multi-hop question answering (QA) also requires integrating information between passages in a retrieval corpus.In order to solve such tasks, current RAG systems resort to using multiple retrieval and LLM generation steps iteratively to join disparate passages [64,78].Nevertheless, even perfectly executed multi-step RAG is still oftentimes insufficient to accomplish many scenarios of knowledge integration, as we illustrate in what we call path-finding multi-hop questions in Figure 1. In contrast, our brains are capable of solving challenging knowledge integration tasks like these with relative ease.The hippocampal memory indexing theory [75], a well-established theory of human long-term memory, offers one plausible explanation for this remarkable ability.Teyler and Discenna [75] propose that our powerful context-based, continually updating memory relies on interactions between the neocortex, which processes and stores actual memory representations, and the C-shaped hippocampus, which holds the hippocampal index, a set of interconnected indices which point to memory units on the neocortex and stores associations between them [19,76]. In this work, we propose HippoRAG, a RAG framework that serves as a long-term memory for LLMs by mimicking this model of human memory.Our novel design first models the neocortex's ability to process perceptual input by using an LLM to transform a corpus into a schemaless knowledge graph (KG) as our artificial hippocampal index.Given a new query, HippoRAG identifies the key concepts in the query and runs the Personalized PageRank (PPR) algorithm [30] on the KG, using the query concepts as the seeds, to integrate information across passages for retrieval.PPR enables HippoRAG to explore KG paths and identify relevant subgraphs, essentially performing multi-hop reasoning in a single retrieval step. This capacity for single-step multi-hop retrieval yields strong performance improvements of around 3 and 20 points over current RAG methods [10,35,53,70,71] on two popular multi-hop QA benchmarks, MuSiQue [77] and 2WikiMultiHopQA [33].Additionally, HippoRAG's online retrieval process is 10 to 30 times cheaper and 6 to 13 times faster than current iterative retrieval methods like IRCoT [78], while still achieving comparable performance.Furthermore, our approach can be combined with IRCoT to provide complementary gains of up to 4% and 20% on the same datasets and even obtain improvements on HotpotQA, a less challenging multi-hop QA dataset.Finally, we provide a case study illustrating the limitations of current methods as well as our method's potential on the previously discussed path-finding multi-hop QA setting.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "9361c68a-5c5b-5b46-ad38-4751283a390f",
+        "score": 13.303274,
+        "chunk_id": "2405.14831::s004::overview::c000",
+        "document_id": "2405.14831",
+        "section_title": "Overview",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 891,
+        "overlap_prev_tokens": 0,
+        "text": "Our proposed approach, HippoRAG, is closely inspired by the process described above.As shown in Figure 2, each component of our method corresponds to one of the three components of human long-term memory.A detailed example of the HippoRAG process can be found in Appendix A. Offline Indexing.Our offline indexing phase, analogous to memory encoding, starts by leveraging a strong instruction-tuned LLM, our artificial neocortex, to extract knowledge graph (KG) triples.The KG is schemaless and this process is known as open information extraction (OpenIE) [3,5,60,98].This process extracts salient signals from passages in a retrieval corpus as discrete noun phrases rather than dense vector representations, allowing for more fine-grained pattern separation.It is therefore natural to define our artificial hippocampal index as this open KG, which is built on the whole retrieval corpus passage-by-passage.Finally, to connect both components as is done by the parahippocampal regions, we use off-the-shelf dense encoders fine-tuned for retrieval (retrieval encoders).These retrieval encoders provide additional edges between similar but not identical noun phrases within this KG to aid in downstream pattern completion. Online Retrieval.These same three components are then leveraged to perform online retrieval by mirroring the human brain's memory retrieval process.Just as the hippocampus receives input processed through the neocortex and PHR, our LLM-based neocortex extracts a set of salient named entities from a query which we call query named entities.These named entities are then linked to nodes in our KG based on the similarity determined by retrieval encoders; we refer to these selected nodes as query nodes.Once the query nodes are chosen, they become the partial cues from which our synthetic hippocampus performs pattern completion.In the hippocampus, neural pathways between elements of the hippocampal index enable relevant neighborhoods to become activated and recalled upstream.To imitate this efficient graph search process, we leverage the Personalized PageRank (PPR) algorithm [30], a version of PageRank that distributes probability across a graph only through a set of user-defined source nodes.This constraint allows us to bias the PPR output only towards the Neocortex LLM Open IE Parahippocampal Regions Retrieval Encoders Hippocampus KG + Personalized PageRank & & Passages Alzheimer's Node Specificity Stanford NER !!\" # $ % !Query Offline Indexing Online Retrieval (Thomas, researches, Alzheimer's) (Stanford, employs, Thomas) (!, ) ! ! \" # $ % ! \" # $ % ( , !) Figure 2: Detailed HippoRAG Methodology.We model the three components of human long-term memory to mimic its pattern separation and completion functions.For offline indexing (Middle), we use an LLM to process passages into open KG triples, which are then added to our artificial hippocampal index, while our synthetic parahippocampal regions (PHR) detect synonymy.In the example above, triples involving Professor Thomas are extracted and integrated into the KG.For online retrieval (Bottom), our LLM neocortex extracts named entities from a query while our parahippocampal retrieval encoders link them to our hippocampal index.We then leverage the Personalized PageRank algorithm to enable context-based retrieval and extract Professor Thomas. 4 set of query nodes, just as the hippocampus extracts associated signals from specific partial cues. 2inally, as is done when the hippocampal signal is sent upstream, we aggregate the output PPR node probability over the previously indexed passages and use that to rank them for retrieval.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "6cffd096-47a5-5c8e-a893-46e4da61c10b",
+        "score": 12.8488865,
+        "chunk_id": "2402.07630::s004::unified-conversational-interface::c000",
+        "document_id": "2402.07630",
+        "section_title": "Unified Conversational Interface",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 1425,
+        "overlap_prev_tokens": 0,
+        "text": "grazing on above eating grass water moutains covered Scene Graph sky blue, clear, cloudly sheep white, u y Knowledge Graph benjamin franklin lighting rod glass harmonica franklin stove inventions inventors bifocals inventions inventions women change appearance addiction stop positive human searching for perfection capable of created by is not a not capable of cosmetic surgery receive action Explanation Graph used for part of The explanation graph provides a detailed analysis of the reasons why women undergo cosmetic surgery.According to the graph, the main reasons include the desire to change one's appearance, the in uence of societal beauty standards, and the addiction to searching for perfection.These reasons are further supported by the various nodes and edges in the graph, which provide additional insights into the motivations and consequences of cosmetic surgery.Firstly, the node labeled \"human\" highlights the fundamental human desire to feel attractive and con dent in one's appearance... Write a 500-word argument essay based on the information provided in the explanation graph. Write an 500-word advertisement for this place in the scene graph that would make people want to visit it. Great! Based on the provided knowledge graph, here's an educational tour that highlights interesting facts and connections related to Benjamin Franklin's inventions and other notable achievements: 1. Franklin's Lightning Rod: Start by exploring Franklin's most famous invention -the lightning rod.Discover how Franklin's invention protected buildings from lightning strikes and how it changed the way people understood electricity... What else did ben franklin invent?Surrounding this question, develop an educational tour through the knowledge graph, highlighting interesting facts and connections in an engaging way.classification [8], or answering simple questions on small or synthetic graphs [44,31].In contrast, we develop a flexible question-answering framework targeting complex and real-world graphs.This framework enables users to 'chat with their graph' via a unified conversational interface, representing a leap towards intuitive interaction with graph data, as demonstrated in Figure 1. The Need for a Comprehensive GraphQA Benchmark.Question answering (QA) is a fundamentally important task in natural language processing, serving as a key benchmark for assessing LLMs and providing a unified interface for various capabilities.Despite extensive research in QA, a comprehensive benchmark specifically tailored for the graph modality is lacking.In contrast to existing benchmarks that focus on basic graph-based reasoning tasks such as node degree, edge existence, and shortest path [6,44], our benchmark addresses complex and real-world graph applications including common sense reasoning, scene understanding, and knowledge graph reasoning (refer to Figure 2).This is vital for measuring progress toward a model capable of answering a wide range of questions about graphs from diverse applications. New Architecture for GraphQA.To enable effective and efficient graph QA, even on large graphs, we propose G-Retriever, a new framework combining the strengths of GNNs, LLMs, and RAG (Figure 3).Next, we will discuss the motivation, strengths, and details of our model. Tackling Hallucination in Graph LLMs.LLMs are prone to hallucination, a phenomenon where the generated content is factually inaccurate or nonsensical [12].We validate the presence of this issue in graph settings.In particular, we employ a baseline method that adapts MiniGPT-4 [57] to graphs, where a frozen LLM interacts with a trainable GNN that encodes graph data as a soft prompt, as in GraphToken [31].Our findings, shown in Table 1, indicate that hallucination, an important problem in text-based LLMs, is also prevalent in Graph LLMs.This may be attributed to the baseline's inability to recall the entire graph structure from a single graph embedding, leading to the generation of incorrect nodes or edges during the QA task.In contrast, by employing RAG for direct information retrieval from the actual graph, our G-Retriever mitigates this issue, as substantiated by Table 1. Enhancing Scalability and Efficiency in Graph LLMs.Recent research endeavors have explored translating graphs into natural language, such as by flattening nodes and edges into a text sequence, enabling their processing by LLMs for graph-based tasks [56,6].However, this method faces critical scalability issues.Converting a graph with thousands of nodes and edges into a text sequence results in an excessive number of tokens, surpassing the input capacity of many LLMs.An alternative of truncating the graph text sequence to fit the LLM's input token limit leads to loss of information and response quality.G-Retriever overcomes these issues with its RAG component, which allows for effective scaling to larger graphs by selectively retrieving only relevant parts of the graph. Tailoring the RAG Approach to Graphs.Existing RAG methodologies are primarily designed for simpler data types or knowledge graphs, where information is retrieved in a manner isolated from the graph structure [7,1,36,16].Hence, we introduce a new retrieval approach for general textual graphs.Notably, we formulate subgraph retrieval as a Prize-Collecting Steiner Tree (PCST) Based on the information provided in the graph, the animal in the bushes is an elephant.The nodes that support this answer are: * Node 1: The elephant is mentioned in the first line of the graph.The edges that support this answer are: * The edge connects the elephant to the bushes, indicating that the elephant is in the bushes. Therefore, the answer to the question is: The animal in the bushes is an elephant.optimization problem, which takes the neighborhood information into account during retrieval.This also allows the return of a subgraph most relevant to a query, thereby improving explainability. The contributions of this paper are outlined as follows: • Pioneering the integration of Graph RAG.We present the first retrieval approach for general textual graph tasks, which greatly enhances scalability and efficiency. • Enabling 'Chat with Your Graph'.We develop a flexible question answering framework to handle complex and real-world textual graphs through a unified conversational interface. • Introducing A Novel GraphQA Benchmark.We introduce a diverse benchmark targeted at real-world graph question answering, filling a crucial research gap. • Empirical Findings.We demonstrate the efficiency and effectiveness of G-Retriever in multiple domains and present the significant finding of hallucination in graph LLMs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "27fc182a-4158-5d4c-b078-662378f9e85a",
+        "score": 12.489059,
+        "chunk_id": "2402.07630::s036::d-4-the-quality-of-retrieval::c000",
+        "document_id": "2402.07630",
+        "section_title": "D.4 The Quality of Retrieval",
+        "section_index": 36,
+        "chunk_index": 0,
+        "token_count": 409,
+        "overlap_prev_tokens": 0,
+        "text": "We quantify the quality of our retrieval method as follows: We examine the retrieval subgraph, and if the label is contained within it, we consider it a successful retrieval.We calculate the retrieval success rate of our method and the retrieval method proposed in KAPING [1] on the WebQSP dataset.As shown in Table 11, these results validate the effectiveness of our retrieval method.In contrast to the triple-based retrieval in KAPING, which relies on the similarity between triples and the query, our PCST-based subgraph retrieval is more accurate as it takes the graph structure into account.By design, it retrieves connected subgraphs, capturing not just nodes or edges with high relevance scores, but also those that act as \"bridges\" connecting other highly relevant nodes and edges. E Discussion on the Complexity E.1 The integration of GNNs, LLMs and GraphRAG G-Retriever is framework integrate the strengths of GNNs, LLMs and GraphRAG.The LLM+X framework, which involves enriching LLMs with capabilities by integrating an LLM with an encoder from another modality, is a widely adopted approach.Notable examples include Llava, MiniGPT-4, and Flamingo, among others.They are not complex in terms of understanding or implementation.Regarding the integration of GraphRAG, it does not require training and can be implemented during the preprocessing stage or on the fly.This approach does not significantly increase time complexity or computational complexity.On the contrary, it can substantially reduce the size of the graph (e.g., eliminating 99% of nodes in the WebQSP dataset), which in turn speeds up the overall running time (e.g., reducing it from 18.7 min/epoch to 6.2 min/epoch on the WebQSP dataset).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2402.07630::s033::d-graph-retrieval-augmented-generation-graphrag-d-1-comparison-with-existing-gra::c000",
+        "score": 0.6436647,
+        "document_id": "2402.07630",
+        "section_title": "D Graph Retrieval-Augmented Generation (GraphRAG) D.1 Comparison with Existing GraphRAG Methods"
+      },
+      {
+        "chunk_id": "2405.14831::s005::detailed-methodology::c000",
+        "score": 0.6366059,
+        "document_id": "2405.14831",
+        "section_title": "Detailed Methodology"
+      },
+      {
+        "chunk_id": "2405.14831::s004::overview::c000",
+        "score": 0.63634527,
+        "document_id": "2405.14831",
+        "section_title": "Overview"
+      },
+      {
+        "chunk_id": "2402.07630::s036::d-4-the-quality-of-retrieval::c000",
+        "score": 0.61444116,
+        "document_id": "2402.07630",
+        "section_title": "D.4 The Quality of Retrieval"
+      },
+      {
+        "chunk_id": "2402.07630::s012::g-retriever::c000",
+        "score": 0.6091364,
+        "document_id": "2402.07630",
+        "section_title": "G-Retriever"
+      },
+      {
+        "chunk_id": "2402.07630::s014::retrieval::c000",
+        "score": 0.60488296,
+        "document_id": "2402.07630",
+        "section_title": "Retrieval"
+      },
+      {
+        "chunk_id": "2402.07630::s022::conclusion::c000",
+        "score": 0.5913058,
+        "document_id": "2402.07630",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2405.14831::s000::abstract::c000",
+        "score": 0.5874798,
+        "document_id": "2405.14831",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2402.07630::s000::abstract::c000",
+        "score": 0.58706313,
+        "document_id": "2402.07630",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2404.16130::s003::using-knowledge-graphs-with-llms-and-rag::c000",
+        "score": 0.57674736,
+        "document_id": "2404.16130",
+        "section_title": "Using Knowledge Graphs with LLMs and RAG"
+      },
+      {
+        "chunk_id": "2002.08909::s005::model-architecture::c000",
+        "score": 0.5690104,
+        "document_id": "2002.08909",
+        "section_title": "Model architecture"
+      },
+      {
+        "chunk_id": "2405.14831::s001::introduction::c000",
+        "score": 0.5603031,
+        "document_id": "2405.14831",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2312.10997::s017::a-iterative-retrieval::c000",
+        "score": 0.556394,
+        "document_id": "2312.10997",
+        "section_title": "A. Iterative Retrieval"
+      },
+      {
+        "chunk_id": "2402.07630::s020::mitigation-of-hallucination::c000",
+        "score": 0.5553766,
+        "document_id": "2402.07630",
+        "section_title": "Mitigation of Hallucination"
+      },
+      {
+        "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+        "score": 0.55300224,
+        "document_id": "2208.03299",
+        "section_title": "Retrieval in natural language processing"
+      },
+      {
+        "chunk_id": "2312.10997::s008::a-retrieval-source::c001",
+        "score": 0.5508007,
+        "document_id": "2312.10997",
+        "section_title": "A. Retrieval Source"
+      },
+      {
+        "chunk_id": "2402.07630::s011::storage::c000",
+        "score": 0.54996824,
+        "document_id": "2402.07630",
+        "section_title": "Storage"
+      },
+      {
+        "chunk_id": "2404.10981::s014::retrieval-strategy::c000",
+        "score": 0.54915315,
+        "document_id": "2404.10981",
+        "section_title": "Retrieval Strategy"
+      },
+      {
+        "chunk_id": "2005.11401::s003::retriever-dpr::c000",
+        "score": 0.54833937,
+        "document_id": "2005.11401",
+        "section_title": "Retriever: DPR"
+      },
+      {
+        "chunk_id": "2402.07630::s026::b-2-details-of-model-configurations::c000",
+        "score": 0.54766816,
+        "document_id": "2402.07630",
+        "section_title": "B.2 Details of Model Configurations"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2405.14831::s004::overview::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.5,
+      "f1": 0.28571428571428575,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2405.14831::s004::overview::c000",
+        "2405.14831::s005::detailed-methodology::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 1.0,
+      "f1": 0.18181818181818182,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "2405.14831::s004::overview::c000",
+      "2405.14831::s005::detailed-methodology::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "9361c68a-5c5b-5b46-ad38-4751283a390f",
+      "score": 13.303274,
+      "chunk_id": "2405.14831::s004::overview::c000",
+      "document_id": "2405.14831",
+      "section_title": "Overview",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 891,
+      "overlap_prev_tokens": 0,
+      "text": "Our proposed approach, HippoRAG, is closely inspired by the process described above.As shown in Figure 2, each component of our method corresponds to one of the three components of human long-term memory.A detailed example of the HippoRAG process can be found in Appendix A. Offline Indexing.Our offline indexing phase, analogous to memory encoding, starts by leveraging a strong instruction-tuned LLM, our artificial neocortex, to extract knowledge graph (KG) triples.The KG is schemaless and this process is known as open information extraction (OpenIE) [3,5,60,98].This process extracts salient signals from passages in a retrieval corpus as discrete noun phrases rather than dense vector representations, allowing for more fine-grained pattern separation.It is therefore natural to define our artificial hippocampal index as this open KG, which is built on the whole retrieval corpus passage-by-passage.Finally, to connect both components as is done by the parahippocampal regions, we use off-the-shelf dense encoders fine-tuned for retrieval (retrieval encoders).These retrieval encoders provide additional edges between similar but not identical noun phrases within this KG to aid in downstream pattern completion. Online Retrieval.These same three components are then leveraged to perform online retrieval by mirroring the human brain's memory retrieval process.Just as the hippocampus receives input processed through the neocortex and PHR, our LLM-based neocortex extracts a set of salient named entities from a query which we call query named entities.These named entities are then linked to nodes in our KG based on the similarity determined by retrieval encoders; we refer to these selected nodes as query nodes.Once the query nodes are chosen, they become the partial cues from which our synthetic hippocampus performs pattern completion.In the hippocampus, neural pathways between elements of the hippocampal index enable relevant neighborhoods to become activated and recalled upstream.To imitate this efficient graph search process, we leverage the Personalized PageRank (PPR) algorithm [30], a version of PageRank that distributes probability across a graph only through a set of user-defined source nodes.This constraint allows us to bias the PPR output only towards the Neocortex LLM Open IE Parahippocampal Regions Retrieval Encoders Hippocampus KG + Personalized PageRank & & Passages Alzheimer's Node Specificity Stanford NER !!\" # $ % !Query Offline Indexing Online Retrieval (Thomas, researches, Alzheimer's) (Stanford, employs, Thomas) (!, ) ! ! \" # $ % ! \" # $ % ( , !) Figure 2: Detailed HippoRAG Methodology.We model the three components of human long-term memory to mimic its pattern separation and completion functions.For offline indexing (Middle), we use an LLM to process passages into open KG triples, which are then added to our artificial hippocampal index, while our synthetic parahippocampal regions (PHR) detect synonymy.In the example above, triples involving Professor Thomas are extracted and integrated into the KG.For online retrieval (Bottom), our LLM neocortex extracts named entities from a query while our parahippocampal retrieval encoders link them to our hippocampal index.We then leverage the Personalized PageRank algorithm to enable context-based retrieval and extract Professor Thomas. 4 set of query nodes, just as the hippocampus extracts associated signals from specific partial cues. 2inally, as is done when the hippocampal signal is sent upstream, we aggregate the output PPR node probability over the previously indexed passages and use that to rank them for retrieval.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1111111111111111,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "27fc182a-4158-5d4c-b078-662378f9e85a",
+      "score": 12.489059,
+      "chunk_id": "2402.07630::s036::d-4-the-quality-of-retrieval::c000",
+      "document_id": "2402.07630",
+      "section_title": "D.4 The Quality of Retrieval",
+      "section_index": 36,
+      "chunk_index": 0,
+      "token_count": 409,
+      "overlap_prev_tokens": 0,
+      "text": "We quantify the quality of our retrieval method as follows: We examine the retrieval subgraph, and if the label is contained within it, we consider it a successful retrieval.We calculate the retrieval success rate of our method and the retrieval method proposed in KAPING [1] on the WebQSP dataset.As shown in Table 11, these results validate the effectiveness of our retrieval method.In contrast to the triple-based retrieval in KAPING, which relies on the similarity between triples and the query, our PCST-based subgraph retrieval is more accurate as it takes the graph structure into account.By design, it retrieves connected subgraphs, capturing not just nodes or edges with high relevance scores, but also those that act as \"bridges\" connecting other highly relevant nodes and edges. E Discussion on the Complexity E.1 The integration of GNNs, LLMs and GraphRAG G-Retriever is framework integrate the strengths of GNNs, LLMs and GraphRAG.The LLM+X framework, which involves enriching LLMs with capabilities by integrating an LLM with an encoder from another modality, is a widely adopted approach.Notable examples include Llava, MiniGPT-4, and Flamingo, among others.They are not complex in terms of understanding or implementation.Regarding the integration of GraphRAG, it does not require training and can be implemented during the preprocessing stage or on the fly.This approach does not significantly increase time complexity or computational complexity.On the contrary, it can substantially reduce the size of the graph (e.g., eliminating 99% of nodes in the WebQSP dataset), which in turn speeds up the overall running time (e.g., reducing it from 18.7 min/epoch to 6.2 min/epoch on the WebQSP dataset).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10263157894736842,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "eded9156-8de1-50a0-9bd3-a7b23db18062",
+      "score": 13.744682,
+      "chunk_id": "2405.14831::s001::introduction::c000",
+      "document_id": "2405.14831",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1078,
+      "overlap_prev_tokens": 0,
+      "text": "Millions of years of evolution have led mammalian brains to develop the crucial ability to store large amounts of world knowledge and continuously integrate new experiences without losing previous ones.This exceptional long-term memory system eventually allows us humans to keep vast stores of continuously updating knowledge that forms the basis of our reasoning and decision making [19]. Despite the progress of large language models (LLMs) in recent years, such a continuously updating long-term memory is still conspicuously absent from current AI systems.Due in part to its ease of use and the limitations of other techniques such as model editing [46], retrieval-augmented generation (RAG) has become the de facto solution for long-term memory in LLMs, allowing users to present new knowledge to a static model [36,42,66,87]. However, current RAG methods are still unable to help LLMs perform tasks that require integrating new knowledge across passage boundaries since each new passage is encoded in isolation.Many important real-world tasks, such as scientific literature review, legal case briefing, and medical diagnosis, require knowledge integration across passages or documents.Although less complex, Figure 1: Knowledge Integration & RAG.Tasks that require knowledge integration are particularly challenging for current RAG systems.In the above example, we want to find a Stanford professor that does Alzheimer's research from a pool of passages describing potentially thousands Stanford professors and Alzheimer's researchers.Since current methods encode passages in isolation, they would struggle to identify Prof. Thomas unless a passage mentions both characteristics at once.In contrast, most people familiar with this professor would remember him quickly due to our brain's associative memory capabilities, thought to be driven by the index structure depicted in the C-shaped hippocampus above (in blue).Inspired by this mechanism, HippoRAG allows LLMs to build and leverage a similar graph of associations to tackle knowledge integration tasks.standard multi-hop question answering (QA) also requires integrating information between passages in a retrieval corpus.In order to solve such tasks, current RAG systems resort to using multiple retrieval and LLM generation steps iteratively to join disparate passages [64,78].Nevertheless, even perfectly executed multi-step RAG is still oftentimes insufficient to accomplish many scenarios of knowledge integration, as we illustrate in what we call path-finding multi-hop questions in Figure 1. In contrast, our brains are capable of solving challenging knowledge integration tasks like these with relative ease.The hippocampal memory indexing theory [75], a well-established theory of human long-term memory, offers one plausible explanation for this remarkable ability.Teyler and Discenna [75] propose that our powerful context-based, continually updating memory relies on interactions between the neocortex, which processes and stores actual memory representations, and the C-shaped hippocampus, which holds the hippocampal index, a set of interconnected indices which point to memory units on the neocortex and stores associations between them [19,76]. In this work, we propose HippoRAG, a RAG framework that serves as a long-term memory for LLMs by mimicking this model of human memory.Our novel design first models the neocortex's ability to process perceptual input by using an LLM to transform a corpus into a schemaless knowledge graph (KG) as our artificial hippocampal index.Given a new query, HippoRAG identifies the key concepts in the query and runs the Personalized PageRank (PPR) algorithm [30] on the KG, using the query concepts as the seeds, to integrate information across passages for retrieval.PPR enables HippoRAG to explore KG paths and identify relevant subgraphs, essentially performing multi-hop reasoning in a single retrieval step. This capacity for single-step multi-hop retrieval yields strong performance improvements of around 3 and 20 points over current RAG methods [10,35,53,70,71] on two popular multi-hop QA benchmarks, MuSiQue [77] and 2WikiMultiHopQA [33].Additionally, HippoRAG's online retrieval process is 10 to 30 times cheaper and 6 to 13 times faster than current iterative retrieval methods like IRCoT [78], while still achieving comparable performance.Furthermore, our approach can be combined with IRCoT to provide complementary gains of up to 4% and 20% on the same datasets and even obtain improvements on HotpotQA, a less challenging multi-hop QA dataset.Finally, we provide a case study illustrating the limitations of current methods as well as our method's potential on the previously discussed path-finding multi-hop QA setting.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09586056644880174,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "14ce5bcb-a5a6-5ced-820b-e9ded2fab433",
+      "score": 14.656211,
+      "chunk_id": "2405.14831::s023::conclusions-limitations::c000",
+      "document_id": "2405.14831",
+      "section_title": "Conclusions & Limitations",
+      "section_index": 23,
+      "chunk_index": 0,
+      "token_count": 393,
+      "overlap_prev_tokens": 0,
+      "text": "Our proposed neurobiologically principled methodology, although simple, already shows promise for overcoming the inherent limitations of standard RAG systems while retaining their advantages over parametric memory.HippoRAG's knowledge integration capabilities, demonstrated by its strong results on path-following multi-hop QA and promise on path-finding multi-hop QA, as well as its dramatic efficiency improvements and continuously updating nature, makes it a powerful middleground framework between standard RAG methods and parametric memory and offers a compelling solution for long-term memory in LLMs. Nevertheless, several limitations can be addressed in future work to enable HippoRAG to achieve this goal better.First, we note that all components of HippoRAG are currently used off-the-shelf without any extra training.There is therefore much room to improve our method's practical viability by performing specific component fine-tuning.This is evident in the error analysis discussed in Appendix F, which shows most errors made by our system are due to NER and OpenIE and thus could benefit from direct fine-tuning.Given that the rest of the errors are graph search errors, also in Appendix F, we note that several avenues for improvements over simple PPR exist, such as allowing relations to guide graph traversal directly.Additionally, as shown in Appendix F.4, more work must be done to improve the consistency of OpenIE in longer compared to shorter documents.Finally, and perhaps most importantly, HippoRAG's scalability still calls for further validation.Although we show that Llama-3.1 could obtain similar performance to closed-source models and thus reduce costs considerably, we are yet to empirically prove the efficiency and efficacy of our synthetic hippocampal index as its size grows way beyond current benchmarks.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s033::d-graph-retrieval-augmented-generation-graphrag-d-1-comparison-with-existing-gra::c000",
+      "score": 0.6436647,
+      "document_id": "2402.07630",
+      "section_title": "D Graph Retrieval-Augmented Generation (GraphRAG) D.1 Comparison with Existing GraphRAG Methods",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s005::detailed-methodology::c000",
+      "score": 0.6366059,
+      "document_id": "2405.14831",
+      "section_title": "Detailed Methodology",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "id": "6cffd096-47a5-5c8e-a893-46e4da61c10b",
+      "score": 12.8488865,
+      "chunk_id": "2402.07630::s004::unified-conversational-interface::c000",
+      "document_id": "2402.07630",
+      "section_title": "Unified Conversational Interface",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 1425,
+      "overlap_prev_tokens": 0,
+      "text": "grazing on above eating grass water moutains covered Scene Graph sky blue, clear, cloudly sheep white, u y Knowledge Graph benjamin franklin lighting rod glass harmonica franklin stove inventions inventors bifocals inventions inventions women change appearance addiction stop positive human searching for perfection capable of created by is not a not capable of cosmetic surgery receive action Explanation Graph used for part of The explanation graph provides a detailed analysis of the reasons why women undergo cosmetic surgery.According to the graph, the main reasons include the desire to change one's appearance, the in uence of societal beauty standards, and the addiction to searching for perfection.These reasons are further supported by the various nodes and edges in the graph, which provide additional insights into the motivations and consequences of cosmetic surgery.Firstly, the node labeled \"human\" highlights the fundamental human desire to feel attractive and con dent in one's appearance... Write a 500-word argument essay based on the information provided in the explanation graph. Write an 500-word advertisement for this place in the scene graph that would make people want to visit it. Great! Based on the provided knowledge graph, here's an educational tour that highlights interesting facts and connections related to Benjamin Franklin's inventions and other notable achievements: 1. Franklin's Lightning Rod: Start by exploring Franklin's most famous invention -the lightning rod.Discover how Franklin's invention protected buildings from lightning strikes and how it changed the way people understood electricity... What else did ben franklin invent?Surrounding this question, develop an educational tour through the knowledge graph, highlighting interesting facts and connections in an engaging way.classification [8], or answering simple questions on small or synthetic graphs [44,31].In contrast, we develop a flexible question-answering framework targeting complex and real-world graphs.This framework enables users to 'chat with their graph' via a unified conversational interface, representing a leap towards intuitive interaction with graph data, as demonstrated in Figure 1. The Need for a Comprehensive GraphQA Benchmark.Question answering (QA) is a fundamentally important task in natural language processing, serving as a key benchmark for assessing LLMs and providing a unified interface for various capabilities.Despite extensive research in QA, a comprehensive benchmark specifically tailored for the graph modality is lacking.In contrast to existing benchmarks that focus on basic graph-based reasoning tasks such as node degree, edge existence, and shortest path [6,44], our benchmark addresses complex and real-world graph applications including common sense reasoning, scene understanding, and knowledge graph reasoning (refer to Figure 2).This is vital for measuring progress toward a model capable of answering a wide range of questions about graphs from diverse applications. New Architecture for GraphQA.To enable effective and efficient graph QA, even on large graphs, we propose G-Retriever, a new framework combining the strengths of GNNs, LLMs, and RAG (Figure 3).Next, we will discuss the motivation, strengths, and details of our model. Tackling Hallucination in Graph LLMs.LLMs are prone to hallucination, a phenomenon where the generated content is factually inaccurate or nonsensical [12].We validate the presence of this issue in graph settings.In particular, we employ a baseline method that adapts MiniGPT-4 [57] to graphs, where a frozen LLM interacts with a trainable GNN that encodes graph data as a soft prompt, as in GraphToken [31].Our findings, shown in Table 1, indicate that hallucination, an important problem in text-based LLMs, is also prevalent in Graph LLMs.This may be attributed to the baseline's inability to recall the entire graph structure from a single graph embedding, leading to the generation of incorrect nodes or edges during the QA task.In contrast, by employing RAG for direct information retrieval from the actual graph, our G-Retriever mitigates this issue, as substantiated by Table 1. Enhancing Scalability and Efficiency in Graph LLMs.Recent research endeavors have explored translating graphs into natural language, such as by flattening nodes and edges into a text sequence, enabling their processing by LLMs for graph-based tasks [56,6].However, this method faces critical scalability issues.Converting a graph with thousands of nodes and edges into a text sequence results in an excessive number of tokens, surpassing the input capacity of many LLMs.An alternative of truncating the graph text sequence to fit the LLM's input token limit leads to loss of information and response quality.G-Retriever overcomes these issues with its RAG component, which allows for effective scaling to larger graphs by selectively retrieving only relevant parts of the graph. Tailoring the RAG Approach to Graphs.Existing RAG methodologies are primarily designed for simpler data types or knowledge graphs, where information is retrieved in a manner isolated from the graph structure [7,1,36,16].Hence, we introduce a new retrieval approach for general textual graphs.Notably, we formulate subgraph retrieval as a Prize-Collecting Steiner Tree (PCST) Based on the information provided in the graph, the animal in the bushes is an elephant.The nodes that support this answer are: * Node 1: The elephant is mentioned in the first line of the graph.The edges that support this answer are: * The edge connects the elephant to the bushes, indicating that the elephant is in the bushes. Therefore, the answer to the question is: The animal in the bushes is an elephant.optimization problem, which takes the neighborhood information into account during retrieval.This also allows the return of a subgraph most relevant to a query, thereby improving explainability. The contributions of this paper are outlined as follows: • Pioneering the integration of Graph RAG.We present the first retrieval approach for general textual graph tasks, which greatly enhances scalability and efficiency. • Enabling 'Chat with Your Graph'.We develop a flexible question answering framework to handle complex and real-world textual graphs through a unified conversational interface. • Introducing A Novel GraphQA Benchmark.We introduce a diverse benchmark targeted at real-world graph question answering, filling a crucial research gap. • Empirical Findings.We demonstrate the efficiency and effectiveness of G-Retriever in multiple domains and present the significant finding of hallucination in graph LLMs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s012::g-retriever::c000",
+      "score": 0.6091364,
+      "document_id": "2402.07630",
+      "section_title": "G-Retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s014::retrieval::c000",
+      "score": 0.60488296,
+      "document_id": "2402.07630",
+      "section_title": "Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s022::conclusion::c000",
+      "score": 0.5913058,
+      "document_id": "2402.07630",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s000::abstract::c000",
+      "score": 0.5874798,
+      "document_id": "2405.14831",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s000::abstract::c000",
+      "score": 0.58706313,
+      "document_id": "2402.07630",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s003::using-knowledge-graphs-with-llms-and-rag::c000",
+      "score": 0.57674736,
+      "document_id": "2404.16130",
+      "section_title": "Using Knowledge Graphs with LLMs and RAG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s005::model-architecture::c000",
+      "score": 0.5690104,
+      "document_id": "2002.08909",
+      "section_title": "Model architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s017::a-iterative-retrieval::c000",
+      "score": 0.556394,
+      "document_id": "2312.10997",
+      "section_title": "A. Iterative Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s020::mitigation-of-hallucination::c000",
+      "score": 0.5553766,
+      "document_id": "2402.07630",
+      "section_title": "Mitigation of Hallucination",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+      "score": 0.55300224,
+      "document_id": "2208.03299",
+      "section_title": "Retrieval in natural language processing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s008::a-retrieval-source::c001",
+      "score": 0.5508007,
+      "document_id": "2312.10997",
+      "section_title": "A. Retrieval Source",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s011::storage::c000",
+      "score": 0.54996824,
+      "document_id": "2402.07630",
+      "section_title": "Storage",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s014::retrieval-strategy::c000",
+      "score": 0.54915315,
+      "document_id": "2404.10981",
+      "section_title": "Retrieval Strategy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2005.11401::s003::retriever-dpr::c000",
+      "score": 0.54833937,
+      "document_id": "2005.11401",
+      "section_title": "Retriever: DPR",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s026::b-2-details-of-model-configurations::c000",
+      "score": 0.54766816,
+      "document_id": "2402.07630",
+      "section_title": "B.2 Details of Model Configurations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2405.14831::s004::overview::c000",
+      "2405.14831::s005::detailed-methodology::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 22,
+    "precision": 0.09090909090909091,
+    "recall": 1.0,
+    "f1": 0.16666666666666669,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.3562071871080221
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.09090909090909091,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.3562071871080221,
+    "chunk_f1_at_30": 0.16666666666666669
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "dfd1c9ef112d622dfb3683a3dcbd7f5183903a26059991d36bbcc1989b42dd65",
+  "checkpoint_status": "complete"
+}

@@ -1,0 +1,592 @@
+{
+  "query_identifier": "cross_238",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_238 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Exploiting GPU memory hierarchy: k-selection in registers versus attention tiling in SRAM.",
+  "gold_chunk_ids": [
+    "1702.08734::s003::gpu-overview-and-k-selection::c000",
+    "1702.08734::s008::fast-k-selection-on-the-gpu::c000",
+    "1702.08734::s009::in-register-sorting::c000",
+    "1702.08734::s010::warpselect::c000",
+    "2205.14135::s000::abstract::c000",
+    "2205.14135::s001::introduction::c000",
+    "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000"
+  ],
+  "golden_chunk_count": 7,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "6c4781dd-659e-51c6-9bda-9bd32635e4f4",
+        "score": 26.890465,
+        "chunk_id": "2205.14135::s038::d-2-potential-extensions::c000",
+        "document_id": "2205.14135",
+        "section_title": "D.2 Potential Extensions",
+        "section_index": 38,
+        "chunk_index": 0,
+        "token_count": 405,
+        "overlap_prev_tokens": 0,
+        "text": "We discuss here a few potential extensions of the IO-aware approach to speed up deep learning training. Multi-GPU Attention.Large language models are trained on hundreds or thousands of GPUs, and one typically splits the attention computation between 4-8 GPUs on the same node [77].This introduces another level of memory hierarchy: beside GPU SRAM and GPU HBM, we also have the HBM of other GPUs.For very long sequences, the different GPUs on the same node can cooperate to compute attention by taking into account the asymmetry of different levels of memory hierarchy. Sparse MLP layers.Typical dense MLP layers are compute-bound and not memory-bound.To improve their efficiency, MLP layers with sparse weight matrices can be used [17].However, many sparse MLP layers are instead memory-bound, and their speedup is often not proportional to the sparsity.We believe that an IO-aware implementation can alleviate this issue and realize the benefits of sparsity.We are excited about future work in this direction, to reduce the computational requirement of large models and improve their wall-block runtime. Kernel machine learning.Our approach in FlashAttention relies on the fact that the × attention matrix is a function of a low-rank matrix QK (of rank ).As a result, we can repeatedly load the inputs Q, K and recompute the block of the attention matrix that we need, significantly reducing HBM access.As similar scenario happens in kernel machine learning: each element of the × kernel matrix K is a function of two vectors of size , as it measures the similarity between two datapoints and .The KeOps library [8,26] is a successful example of how reducing memory reads/writes can speed up kernel operations.We hope that this will motivate kernel methods that focus more on reducing IOs instead of just FLOPs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "238e5597-e35d-5731-b640-2664cfd76b91",
+        "score": 26.066406,
+        "chunk_id": "2205.14135::s001::introduction::c000",
+        "document_id": "2205.14135",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1158,
+        "overlap_prev_tokens": 0,
+        "text": "Transformer models [82] have emerged as the most widely used architecture in applications such as natural language processing and image classification.Transformers have grown larger [5] and deeper [83], but equipping them with longer context remains difficult [80], since the self-attention module at their heart has time and memory complexity quadratic in sequence length.An important question is whether making attention faster and more memory-efficient can help Transformer models address their runtime and memory challenges for long sequences. Many approximate attention methods have aimed to reduce the compute and memory requirements of attention.These methods range from sparse-approximation [51,74] to low-rank approximation [12,50,84], and their combinations [3,9,92].Although these methods reduce the compute requirements to linear or near-linear in sequence length, many of them do not display wall-clock speedup against standard attention and have not gained wide adoption.One main reason is that they focus on FLOP reduction (which may not correlate with wall-clock speed) and tend to ignore overheads from memory access (IO). In this paper, we argue that a missing principle is making attention algorithms IO-aware [1]-that is, carefully accounting for reads and writes to different levels of fast and slow memory (e.g., between fast GPU on-chip SRAM and relatively slow GPU high bandwidth memory, or HBM [45], Figure 1 left).On modern Figure 1: Left: FlashAttention uses tiling to prevent materialization of the large × attention matrix (dotted box) on (relatively) slow GPU HBM.In the outer loop (red arrows), FlashAttention loops through blocks of the K and V matrices and loads them to fast on-chip SRAM.In each block, FlashAttention loops over blocks of Q matrix (blue arrows), loading them to SRAM, and writing the output of the attention computation back to HBM.Right: Speedup over the PyTorch implementation of attention on GPT-2.FlashAttention does not read and write the large × attention matrix to HBM, resulting in an 7.6× speedup on the attention computation. GPUs, compute speed has out-paced memory speed [61,62,63], and most operations in Transformers are bottlenecked by memory accesses [43].IO-aware algorithms have been critical for similar memory-bound operations, when reading and writing data can account for a large portion of the runtime-such as database joins [71], image processing [70], numerical linear algebra [4], and more [40,85].However, common Python interfaces to deep learning such as PyTorch and Tensorflow do not allow fine-grained control of memory access. We propose FlashAttention, a new attention algorithm that computes exact attention with far fewer memory accesses.Our main goal is to avoid reading and writing the attention matrix to and from HBM.This requires (i) computing the softmax reduction without access to the whole input (ii) not storing the large intermediate attention matrix for the backward pass.We apply two well-established techniques to address these challenges.(i) We restructure the attention computation to split the input into blocks and make several passes over input blocks, thus incrementally performing the softmax reduction (also known as tiling).(ii) We store the softmax normalization factor from the forward pass to quickly recompute attention on-chip in the backward pass, which is faster than the standard approach of reading the intermediate attention matrix from HBM.We implement FlashAttention in CUDA to achieve fine-grained control over memory access and fuse all the attention operations into one GPU kernel.Even with the increased FLOPs due to recomputation, our algorithm both runs faster (up to 7.6x on GPT-2 [67], Figure 1 right) and uses less memory-linear in sequence length-than standard attention, thanks to the massively reduced amount of HBM access. We analyze the IO complexity [1] of FlashAttention, proving that it requires ( 2 2 -1 ) HBM accesses where is the head dimension and is the size of SRAM, as compared to Ω( + 2 ) of standard attention.For typical values of and , FlashAttention requires many times fewer HBM accesses compared to standard attention (up to 9× fewer, as shown in Fig. 2).Moreover, we provide a lower bound, showing that no exact attention algorithm can asymptotically improve on the number of HBM accesses over all SRAM sizes. We also show that FlashAttention can serve as a useful primitive for realizing the potential of approximate attention algorithms by overcoming their issues with memory access overhead.As a proof of concept, we implement block-sparse FlashAttention, a sparse attention algorithm that is 2-4× faster than even FlashAttention, scaling up to sequence length of 64k.We prove that block-sparse FlashAttention has better IO complexity than FlashAttention by a factor proportional to the sparsity ratio.We discuss further extensions to other operations (attention on multi-GPU, kernel regression, block-sparse matrix However, in the context of model training, the intermediate values still need to be written to HBM to save for the backward pass, reducing the effectiveness of naive kernel fusion.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "be136e77-a7f0-53eb-a0c5-938926831f8a",
+        "score": 25.904772,
+        "chunk_id": "2205.14135::s000::abstract::c000",
+        "document_id": "2205.14135",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 414,
+        "overlap_prev_tokens": 0,
+        "text": "Transformers are slow and memory-hungry on long sequences, since the time and memory complexity of self-attention are quadratic in sequence length.Approximate attention methods have attempted to address this problem by trading off model quality to reduce the compute complexity, but often do not achieve wall-clock speedup.We argue that a missing principle is making attention algorithms IOaware-accounting for reads and writes between levels of GPU memory.We propose FlashAttention, an IO-aware exact attention algorithm that uses tiling to reduce the number of memory reads/writes between GPU high bandwidth memory (HBM) and GPU on-chip SRAM.We analyze the IO complexity of FlashAttention, showing that it requires fewer HBM accesses than standard attention, and is optimal for a range of SRAM sizes.We also extend FlashAttention to block-sparse attention, yielding an approximate attention algorithm that is faster than any existing approximate attention method.FlashAttention trains Transformers faster than existing baselines: 15% end-to-end wall-clock speedup on BERT-large (seq.length 512) compared to the MLPerf 1.1 training speed record, 3× speedup on GPT-2 (seq.length 1K), and 2.4× speedup on long-range arena (seq.length 1K-4K).FlashAttention and block-sparse FlashAttention enable longer context in Transformers, yielding higher quality models (0.7 better perplexity on GPT-2 and 6.4 points of lift on long-document classification) and entirely new capabilities: the first Transformers to achieve better-than-chance performance on the Path-X challenge (seq.length 16K, 61.4% accuracy) and Path-256 (seq.length 64K, 63.1% accuracy).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c12ab2c3-c05f-519d-aa46-5b85df247d35",
+        "score": 23.920063,
+        "chunk_id": "1702.08734::s013::exact-search::c000",
+        "document_id": "1702.08734",
+        "section_title": "Exact search",
+        "section_index": 13,
+        "chunk_index": 0,
+        "token_count": 374,
+        "overlap_prev_tokens": 0,
+        "text": "We briefly come back to the exhaustive search method, often referred to as exact brute-force.It is interesting on its own for exact nearest neighbor search in small datasets.It is also a component of many indexes in the literature.In our case, we use it for the IVFADC coarse quantizer q1. As stated in Section 2, the distance computation boils down to a matrix multiplication.We use optimized GEMM routines in the cuBLAS library to calculate the -2 xj, yi term for L2 distance, resulting in a partial distance matrix D .To complete the distance calculation, we use a fused k-selection kernel that adds the yi 2 term to each entry of the distance matrix and immediately submits the value to k-selection in registers.The xj 2 term need not be taken into account before k-selection.Kernel fusion thus allows for only 2 passes (GEMM write, k-select read) over D , compared to other implementations that may require 3 or more.Row-wise k-selection is likely not fusable with a well-tuned GEMM kernel, or would result in lower overall efficiency. As D does not fit in GPU memory for realistic problem sizes, the problem is tiled over the batch of queries, with tq ≤ nq queries being run in a single tile.Each of the nq/tq tiles are independent problems, but we run two in parallel on different streams to better occupy the GPU, so the effective memory requirement of D is O(2ℓtq).The computation can similarly be tiled over ℓ.For very large input coming from the CPU, we support buffering with pinned memory to overlap CPU to GPU copy with GPU compute.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "d05c448a-9118-50c5-968a-0410926de16d",
+        "score": 23.287212,
+        "chunk_id": "1702.08734::s020::exact-nearest-neighbor-search::c000",
+        "document_id": "1702.08734",
+        "section_title": "Exact nearest neighbor search",
+        "section_index": 20,
+        "chunk_index": 0,
+        "token_count": 389,
+        "overlap_prev_tokens": 0,
+        "text": "We consider a classical dataset used to evaluate nearest neighbor search: Sift1M [25].Its characteristic sizes are ℓ = 10 6 , d = 128, nq = 10 4 .Computing the partial distance matrix D costs nq × ℓ × d = 1.28 Tflop, which runs in less than one second on current GPUs. Figure 4 shows the cost of the distance computations against the cost of our tiling of the GEMM for the -2 xj, yi term of Equation 2 and the peak possible k-selection performance on the distance matrix of size nq ×ℓ, which additionally accounts for reading the tiled result matrix D at peak memory bandwidth. In addition to our method from Section 5, we include times from the two GPU libraries evaluated for k-selection performance in Section 6.1.We make several observations: • for k-selection, the naive algorithm that sorts the full result array for each query using thrust::sort_by_key is more than 10× slower than the comparison methods; • L2 distance and k-selection cost is dominant for all but our method, which has 85 % of the peak possible performance, assuming GEMM usage and our tiling of the partial distance matrix D on top of GEMM is close to optimal.The cuBLAS GEMM itself has low efficiency for small reduction sizes (d = 128); • Our fused L2/k-selection kernel is important.Our same exact algorithm without fusion (requiring an additional pass through D ) is at least 25% slower. Efficient k-selection is even more important in situations where approximate methods are used to compute distances, because the relative cost of k-selection with respect to distance computation increases.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "1702.08734::s008::fast-k-selection-on-the-gpu::c000",
+        "score": 0.6510073,
+        "document_id": "1702.08734",
+        "section_title": "FAST K-SELECTION ON THE GPU"
+      },
+      {
+        "chunk_id": "1702.08734::s018::k-selection-performance::c000",
+        "score": 0.64481974,
+        "document_id": "1702.08734",
+        "section_title": "k-selection performance"
+      },
+      {
+        "chunk_id": "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+        "score": 0.6309862,
+        "document_id": "2205.14135",
+        "section_title": "An Efficient Attention Algorithm With Tiling and Recomputation"
+      },
+      {
+        "chunk_id": "1702.08734::s007::k-selection-on-cpu-versus-gpu::c000",
+        "score": 0.6213784,
+        "document_id": "1702.08734",
+        "section_title": "k-selection on CPU versus GPU"
+      },
+      {
+        "chunk_id": "1702.08734::s010::warpselect::c000",
+        "score": 0.61586493,
+        "document_id": "1702.08734",
+        "section_title": "WarpSelect"
+      },
+      {
+        "chunk_id": "2205.14135::s021::b-algorithm-details::c000",
+        "score": 0.60975647,
+        "document_id": "2205.14135",
+        "section_title": "B Algorithm Details"
+      },
+      {
+        "chunk_id": "1702.08734::s003::gpu-overview-and-k-selection::c000",
+        "score": 0.60325986,
+        "document_id": "1702.08734",
+        "section_title": "GPU: OVERVIEW AND K-SELECTION"
+      },
+      {
+        "chunk_id": "2309.06180::s016::kernel-level-optimization::c000",
+        "score": 0.5989102,
+        "document_id": "2309.06180",
+        "section_title": "Kernel-level Optimization"
+      },
+      {
+        "chunk_id": "2205.14135::s043::e-5-speedup-on-different-hardware-and-configurations::c000",
+        "score": 0.59566754,
+        "document_id": "2205.14135",
+        "section_title": "E.5 Speedup On Different Hardware and Configurations"
+      },
+      {
+        "chunk_id": "2205.14135::s038::d-2-potential-extensions::c000",
+        "score": 0.593153,
+        "document_id": "2205.14135",
+        "section_title": "D.2 Potential Extensions"
+      },
+      {
+        "chunk_id": "2205.14135::s005::section::c000",
+        "score": 0.5841163,
+        "document_id": "2205.14135",
+        "section_title": "𝑓 (𝑥) ℓ(𝑥)"
+      },
+      {
+        "chunk_id": "2205.14135::s019::limitations-and-future-directions::c000",
+        "score": 0.5827956,
+        "document_id": "2205.14135",
+        "section_title": "Limitations and Future Directions"
+      },
+      {
+        "chunk_id": "1702.08734::s006::gpu-register-file-usage::c000",
+        "score": 0.5825387,
+        "document_id": "1702.08734",
+        "section_title": "GPU register file usage"
+      },
+      {
+        "chunk_id": "2205.14135::s033::c-proofs::c001",
+        "score": 0.5817295,
+        "document_id": "2205.14135",
+        "section_title": "C Proofs"
+      },
+      {
+        "chunk_id": "2205.14135::s025::algorithm-2-flashattention-forward-pass::c000",
+        "score": 0.58169675,
+        "document_id": "2205.14135",
+        "section_title": "Algorithm 2 FlashAttention Forward Pass"
+      },
+      {
+        "chunk_id": "1702.08734::s020::exact-nearest-neighbor-search::c000",
+        "score": 0.5814123,
+        "document_id": "1702.08734",
+        "section_title": "Exact nearest neighbor search"
+      },
+      {
+        "chunk_id": "1702.08734::s017::experiments-applications::c000",
+        "score": 0.57834184,
+        "document_id": "1702.08734",
+        "section_title": "EXPERIMENTS & APPLICATIONS"
+      },
+      {
+        "chunk_id": "2309.06180::s025::kernel-microbenchmark::c000",
+        "score": 0.57744664,
+        "document_id": "2309.06180",
+        "section_title": "Kernel Microbenchmark"
+      },
+      {
+        "chunk_id": "1702.08734::s013::exact-search::c000",
+        "score": 0.5709512,
+        "document_id": "1702.08734",
+        "section_title": "Exact search"
+      },
+      {
+        "chunk_id": "2205.14135::s001::introduction::c000",
+        "score": 0.5693267,
+        "document_id": "2205.14135",
+        "section_title": "Introduction"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2205.14135::s000::abstract::c000",
+        "2205.14135::s001::introduction::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.2857142857142857,
+      "f1": 0.3333333333333333,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1702.08734::s003::gpu-overview-and-k-selection::c000",
+        "1702.08734::s008::fast-k-selection-on-the-gpu::c000",
+        "1702.08734::s010::warpselect::c000",
+        "2205.14135::s001::introduction::c000",
+        "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000"
+      ],
+      "relevant_count": 5,
+      "retrieved_count": 20,
+      "precision": 0.25,
+      "recall": 0.7142857142857143,
+      "f1": 0.37037037037037035,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "1702.08734::s003::gpu-overview-and-k-selection::c000",
+      "1702.08734::s008::fast-k-selection-on-the-gpu::c000",
+      "1702.08734::s010::warpselect::c000",
+      "2205.14135::s000::abstract::c000",
+      "2205.14135::s001::introduction::c000",
+      "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000"
+    ],
+    "golden_missed": [
+      "1702.08734::s009::in-register-sorting::c000"
+    ],
+    "recall": 0.8571428571428571,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "6c4781dd-659e-51c6-9bda-9bd32635e4f4",
+      "score": 26.890465,
+      "chunk_id": "2205.14135::s038::d-2-potential-extensions::c000",
+      "document_id": "2205.14135",
+      "section_title": "D.2 Potential Extensions",
+      "section_index": 38,
+      "chunk_index": 0,
+      "token_count": 405,
+      "overlap_prev_tokens": 0,
+      "text": "We discuss here a few potential extensions of the IO-aware approach to speed up deep learning training. Multi-GPU Attention.Large language models are trained on hundreds or thousands of GPUs, and one typically splits the attention computation between 4-8 GPUs on the same node [77].This introduces another level of memory hierarchy: beside GPU SRAM and GPU HBM, we also have the HBM of other GPUs.For very long sequences, the different GPUs on the same node can cooperate to compute attention by taking into account the asymmetry of different levels of memory hierarchy. Sparse MLP layers.Typical dense MLP layers are compute-bound and not memory-bound.To improve their efficiency, MLP layers with sparse weight matrices can be used [17].However, many sparse MLP layers are instead memory-bound, and their speedup is often not proportional to the sparsity.We believe that an IO-aware implementation can alleviate this issue and realize the benefits of sparsity.We are excited about future work in this direction, to reduce the computational requirement of large models and improve their wall-block runtime. Kernel machine learning.Our approach in FlashAttention relies on the fact that the × attention matrix is a function of a low-rank matrix QK (of rank ).As a result, we can repeatedly load the inputs Q, K and recompute the block of the attention matrix that we need, significantly reducing HBM access.As similar scenario happens in kernel machine learning: each element of the × kernel matrix K is a function of two vectors of size , as it measures the similarity between two datapoints and .The KeOps library [8,26] is a successful example of how reducing memory reads/writes can speed up kernel operations.We hope that this will motivate kernel methods that focus more on reducing IOs instead of just FLOPs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10250000000000001,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "238e5597-e35d-5731-b640-2664cfd76b91",
+      "score": 26.066406,
+      "chunk_id": "2205.14135::s001::introduction::c000",
+      "document_id": "2205.14135",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1158,
+      "overlap_prev_tokens": 0,
+      "text": "Transformer models [82] have emerged as the most widely used architecture in applications such as natural language processing and image classification.Transformers have grown larger [5] and deeper [83], but equipping them with longer context remains difficult [80], since the self-attention module at their heart has time and memory complexity quadratic in sequence length.An important question is whether making attention faster and more memory-efficient can help Transformer models address their runtime and memory challenges for long sequences. Many approximate attention methods have aimed to reduce the compute and memory requirements of attention.These methods range from sparse-approximation [51,74] to low-rank approximation [12,50,84], and their combinations [3,9,92].Although these methods reduce the compute requirements to linear or near-linear in sequence length, many of them do not display wall-clock speedup against standard attention and have not gained wide adoption.One main reason is that they focus on FLOP reduction (which may not correlate with wall-clock speed) and tend to ignore overheads from memory access (IO). In this paper, we argue that a missing principle is making attention algorithms IO-aware [1]-that is, carefully accounting for reads and writes to different levels of fast and slow memory (e.g., between fast GPU on-chip SRAM and relatively slow GPU high bandwidth memory, or HBM [45], Figure 1 left).On modern Figure 1: Left: FlashAttention uses tiling to prevent materialization of the large × attention matrix (dotted box) on (relatively) slow GPU HBM.In the outer loop (red arrows), FlashAttention loops through blocks of the K and V matrices and loads them to fast on-chip SRAM.In each block, FlashAttention loops over blocks of Q matrix (blue arrows), loading them to SRAM, and writing the output of the attention computation back to HBM.Right: Speedup over the PyTorch implementation of attention on GPT-2.FlashAttention does not read and write the large × attention matrix to HBM, resulting in an 7.6× speedup on the attention computation. GPUs, compute speed has out-paced memory speed [61,62,63], and most operations in Transformers are bottlenecked by memory accesses [43].IO-aware algorithms have been critical for similar memory-bound operations, when reading and writing data can account for a large portion of the runtime-such as database joins [71], image processing [70], numerical linear algebra [4], and more [40,85].However, common Python interfaces to deep learning such as PyTorch and Tensorflow do not allow fine-grained control of memory access. We propose FlashAttention, a new attention algorithm that computes exact attention with far fewer memory accesses.Our main goal is to avoid reading and writing the attention matrix to and from HBM.This requires (i) computing the softmax reduction without access to the whole input (ii) not storing the large intermediate attention matrix for the backward pass.We apply two well-established techniques to address these challenges.(i) We restructure the attention computation to split the input into blocks and make several passes over input blocks, thus incrementally performing the softmax reduction (also known as tiling).(ii) We store the softmax normalization factor from the forward pass to quickly recompute attention on-chip in the backward pass, which is faster than the standard approach of reading the intermediate attention matrix from HBM.We implement FlashAttention in CUDA to achieve fine-grained control over memory access and fuse all the attention operations into one GPU kernel.Even with the increased FLOPs due to recomputation, our algorithm both runs faster (up to 7.6x on GPT-2 [67], Figure 1 right) and uses less memory-linear in sequence length-than standard attention, thanks to the massively reduced amount of HBM access. We analyze the IO complexity [1] of FlashAttention, proving that it requires ( 2 2 -1 ) HBM accesses where is the head dimension and is the size of SRAM, as compared to Ω( + 2 ) of standard attention.For typical values of and , FlashAttention requires many times fewer HBM accesses compared to standard attention (up to 9× fewer, as shown in Fig. 2).Moreover, we provide a lower bound, showing that no exact attention algorithm can asymptotically improve on the number of HBM accesses over all SRAM sizes. We also show that FlashAttention can serve as a useful primitive for realizing the potential of approximate attention algorithms by overcoming their issues with memory access overhead.As a proof of concept, we implement block-sparse FlashAttention, a sparse attention algorithm that is 2-4× faster than even FlashAttention, scaling up to sequence length of 64k.We prove that block-sparse FlashAttention has better IO complexity than FlashAttention by a factor proportional to the sparsity ratio.We discuss further extensions to other operations (attention on multi-GPU, kernel regression, block-sparse matrix However, in the context of model training, the intermediate values still need to be written to HBM to save for the backward pass, reducing the effectiveness of naive kernel fusion.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08739495798319327,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "d05c448a-9118-50c5-968a-0410926de16d",
+      "score": 23.287212,
+      "chunk_id": "1702.08734::s020::exact-nearest-neighbor-search::c000",
+      "document_id": "1702.08734",
+      "section_title": "Exact nearest neighbor search",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 389,
+      "overlap_prev_tokens": 0,
+      "text": "We consider a classical dataset used to evaluate nearest neighbor search: Sift1M [25].Its characteristic sizes are ℓ = 10 6 , d = 128, nq = 10 4 .Computing the partial distance matrix D costs nq × ℓ × d = 1.28 Tflop, which runs in less than one second on current GPUs. Figure 4 shows the cost of the distance computations against the cost of our tiling of the GEMM for the -2 xj, yi term of Equation 2 and the peak possible k-selection performance on the distance matrix of size nq ×ℓ, which additionally accounts for reading the tiled result matrix D at peak memory bandwidth. In addition to our method from Section 5, we include times from the two GPU libraries evaluated for k-selection performance in Section 6.1.We make several observations: • for k-selection, the naive algorithm that sorts the full result array for each query using thrust::sort_by_key is more than 10× slower than the comparison methods; • L2 distance and k-selection cost is dominant for all but our method, which has 85 % of the peak possible performance, assuming GEMM usage and our tiling of the partial distance matrix D on top of GEMM is close to optimal.The cuBLAS GEMM itself has low efficiency for small reduction sizes (d = 128); • Our fused L2/k-selection kernel is important.Our same exact algorithm without fusion (requiring an additional pass through D ) is at least 25% slower. Efficient k-selection is even more important in situations where approximate methods are used to compute distances, because the relative cost of k-selection with respect to distance computation increases.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08225806451612903,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "c12ab2c3-c05f-519d-aa46-5b85df247d35",
+      "score": 23.920063,
+      "chunk_id": "1702.08734::s013::exact-search::c000",
+      "document_id": "1702.08734",
+      "section_title": "Exact search",
+      "section_index": 13,
+      "chunk_index": 0,
+      "token_count": 374,
+      "overlap_prev_tokens": 0,
+      "text": "We briefly come back to the exhaustive search method, often referred to as exact brute-force.It is interesting on its own for exact nearest neighbor search in small datasets.It is also a component of many indexes in the literature.In our case, we use it for the IVFADC coarse quantizer q1. As stated in Section 2, the distance computation boils down to a matrix multiplication.We use optimized GEMM routines in the cuBLAS library to calculate the -2 xj, yi term for L2 distance, resulting in a partial distance matrix D .To complete the distance calculation, we use a fused k-selection kernel that adds the yi 2 term to each entry of the distance matrix and immediately submits the value to k-selection in registers.The xj 2 term need not be taken into account before k-selection.Kernel fusion thus allows for only 2 passes (GEMM write, k-select read) over D , compared to other implementations that may require 3 or more.Row-wise k-selection is likely not fusable with a well-tuned GEMM kernel, or would result in lower overall efficiency. As D does not fit in GPU memory for realistic problem sizes, the problem is tiled over the batch of queries, with tq ≤ nq queries being run in a single tile.Each of the nq/tq tiles are independent problems, but we run two in parallel on different streams to better occupy the GPU, so the effective memory requirement of D is O(2ℓtq).The computation can similarly be tiled over ℓ.For very large input coming from the CPU, we support buffering with pinned memory to overlap CPU to GPU copy with GPU compute.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08204334365325078,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s008::fast-k-selection-on-the-gpu::c000",
+      "score": 0.6510073,
+      "document_id": "1702.08734",
+      "section_title": "FAST K-SELECTION ON THE GPU",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 5,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1702.08734::s018::k-selection-performance::c000",
+      "score": 0.64481974,
+      "document_id": "1702.08734",
+      "section_title": "k-selection performance",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "be136e77-a7f0-53eb-a0c5-938926831f8a",
+      "score": 25.904772,
+      "chunk_id": "2205.14135::s000::abstract::c000",
+      "document_id": "2205.14135",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 414,
+      "overlap_prev_tokens": 0,
+      "text": "Transformers are slow and memory-hungry on long sequences, since the time and memory complexity of self-attention are quadratic in sequence length.Approximate attention methods have attempted to address this problem by trading off model quality to reduce the compute complexity, but often do not achieve wall-clock speedup.We argue that a missing principle is making attention algorithms IOaware-accounting for reads and writes between levels of GPU memory.We propose FlashAttention, an IO-aware exact attention algorithm that uses tiling to reduce the number of memory reads/writes between GPU high bandwidth memory (HBM) and GPU on-chip SRAM.We analyze the IO complexity of FlashAttention, showing that it requires fewer HBM accesses than standard attention, and is optimal for a range of SRAM sizes.We also extend FlashAttention to block-sparse attention, yielding an approximate attention algorithm that is faster than any existing approximate attention method.FlashAttention trains Transformers faster than existing baselines: 15% end-to-end wall-clock speedup on BERT-large (seq.length 512) compared to the MLPerf 1.1 training speed record, 3× speedup on GPT-2 (seq.length 1K), and 2.4× speedup on long-range arena (seq.length 1K-4K).FlashAttention and block-sparse FlashAttention enable longer context in Transformers, yielding higher quality models (0.7 better perplexity on GPT-2 and 6.4 points of lift on long-document classification) and entirely new capabilities: the first Transformers to achieve better-than-chance performance on the Path-X challenge (seq.length 16K, 61.4% accuracy) and Path-256 (seq.length 64K, 63.1% accuracy).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+      "score": 0.6309862,
+      "document_id": "2205.14135",
+      "section_title": "An Efficient Attention Algorithm With Tiling and Recomputation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 8,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1702.08734::s007::k-selection-on-cpu-versus-gpu::c000",
+      "score": 0.6213784,
+      "document_id": "1702.08734",
+      "section_title": "k-selection on CPU versus GPU",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s010::warpselect::c000",
+      "score": 0.61586493,
+      "document_id": "1702.08734",
+      "section_title": "WarpSelect",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2205.14135::s021::b-algorithm-details::c000",
+      "score": 0.60975647,
+      "document_id": "2205.14135",
+      "section_title": "B Algorithm Details",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s003::gpu-overview-and-k-selection::c000",
+      "score": 0.60325986,
+      "document_id": "1702.08734",
+      "section_title": "GPU: OVERVIEW AND K-SELECTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 12,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2309.06180::s016::kernel-level-optimization::c000",
+      "score": 0.5989102,
+      "document_id": "2309.06180",
+      "section_title": "Kernel-level Optimization",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s043::e-5-speedup-on-different-hardware-and-configurations::c000",
+      "score": 0.59566754,
+      "document_id": "2205.14135",
+      "section_title": "E.5 Speedup On Different Hardware and Configurations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s005::section::c000",
+      "score": 0.5841163,
+      "document_id": "2205.14135",
+      "section_title": "𝑓 (𝑥) ℓ(𝑥)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s019::limitations-and-future-directions::c000",
+      "score": 0.5827956,
+      "document_id": "2205.14135",
+      "section_title": "Limitations and Future Directions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s006::gpu-register-file-usage::c000",
+      "score": 0.5825387,
+      "document_id": "1702.08734",
+      "section_title": "GPU register file usage",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s033::c-proofs::c001",
+      "score": 0.5817295,
+      "document_id": "2205.14135",
+      "section_title": "C Proofs",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s025::algorithm-2-flashattention-forward-pass::c000",
+      "score": 0.58169675,
+      "document_id": "2205.14135",
+      "section_title": "Algorithm 2 FlashAttention Forward Pass",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s017::experiments-applications::c000",
+      "score": 0.57834184,
+      "document_id": "1702.08734",
+      "section_title": "EXPERIMENTS & APPLICATIONS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s025::kernel-microbenchmark::c000",
+      "score": 0.57744664,
+      "document_id": "2309.06180",
+      "section_title": "Kernel Microbenchmark",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1702.08734::s003::gpu-overview-and-k-selection::c000",
+      "1702.08734::s008::fast-k-selection-on-the-gpu::c000",
+      "1702.08734::s010::warpselect::c000",
+      "2205.14135::s000::abstract::c000",
+      "2205.14135::s001::introduction::c000",
+      "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000"
+    ],
+    "relevant_count": 6,
+    "retrieved_count": 21,
+    "precision": 0.2857142857142857,
+    "recall": 0.8571428571428571,
+    "f1": 0.42857142857142855,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.5,
+    "dcg": 2.2258837516702688
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.2857142857142857,
+    "chunk_recall_at_30": 0.8571428571428571,
+    "mrr_at_30": 0.5,
+    "dcg_at_30": 2.2258837516702688,
+    "chunk_f1_at_30": 0.42857142857142855
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "e42909673f23510c1a8d154a9d0f34353c4085cd8f2ebf55f58e2f0e5d522ab7",
+  "checkpoint_status": "complete"
+}

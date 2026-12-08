@@ -1,0 +1,599 @@
+{
+  "query_identifier": "single_106",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_106 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "What is context fragmentation and how is it addressed?",
+  "gold_chunk_ids": [
+    "1901.02860::s001::introduction::c000",
+    "1901.02860::s004::vanilla-transformer-language-models::c000",
+    "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000"
+  ],
+  "golden_chunk_count": 3,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "6289239d-942d-5bb6-853d-d1fd17946b37",
+        "score": 12.974502,
+        "chunk_id": "1901.02860::s004::vanilla-transformer-language-models::c000",
+        "document_id": "1901.02860",
+        "section_title": "Vanilla Transformer Language Models",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 598,
+        "overlap_prev_tokens": 0,
+        "text": "In order to apply Transformer or self-attention to language modeling, the central problem is how to train a Transformer to effectively encode an arbitrarily long context into a fixed size representation.Given infinite memory and computation, a simple solution would be to process the entire context sequence using an unconditional Transformer decoder, similar to a feed-forward neural network.However, this is usually infeasible with the limited resource in practice. One feasible but crude approximation is to split the entire corpus into shorter segments of man- Segment 1 x1 x2 x4 x3 Segment 2 x8 x5 x6 x7 (a) Train phase.Limited Context x1 x2 x4 x3 x5 x6 Limited Context x2 x3 x5 x4 x6 x1 Limited Context x3 x4 x6 x5 x2 x1 (b) Evaluation phase.ageable sizes, and only train the model within each segment, ignoring all contextual information from previous segments.This is the idea adopted by Al-Rfou et al. (2018).We call it the vanilla model and visualize it in Fig. 1a.Under this training paradigm, information never flows across segments in either the forward or backward pass.There are two critical limitations of using a fixedlength context.First, the largest possible dependency length is upper bounded by the segment length, which is a few hundred on character-level language modeling (Al-Rfou et al., 2018).Therefore, although the self-attention mechanism is less affected by the vanishing gradient problem compared to RNNs, the vanilla model is not able to fully exploit this optimization advantage.Second, though it is possible to use padding to respect the sentence or other semantic boundaries, in practice it has been standard practice to simply chunk long text into fixed-length segments due to improved efficiency (Peters et al., 2018;Devlin et al., 2018;Al-Rfou et al., 2018).However, simply chunking a sequence into fixed-length segments will lead to the context fragmentation problem as discussed in Section 1. During evaluation, at each step, the vanilla model also consumes a segment of the same length as in training, but only makes one prediction at the last position.Then, at the next step, the segment is shifted to the right by only one position, and the new segment has to be processed all from scratch.As shown in Fig. 1b, this procedure ensures that each prediction utilizes the longest possible context exposed during training, and also relieves context fragmentation issue encountered in training.However, this evaluation procedure is extremely expensive.We will show that our proposed architecture is able to substantially improve the evaluation speed.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "1ccb8aa3-dc16-54ff-af0e-02887f55da7a",
+        "score": 12.40119,
+        "chunk_id": "1901.02860::s008::ablation-study::c000",
+        "document_id": "1901.02860",
+        "section_title": "Ablation Study",
+        "section_index": 8,
+        "chunk_index": 0,
+        "token_count": 660,
+        "overlap_prev_tokens": 0,
+        "text": "We conduct two sets of ablation studies to examine the effects of two proposed techniques used in Transformer-XL: the recurrence mechanism and the new positional encoding scheme. The first study is performed on WikiText-103, which requires modeling long-term dependency.The results are reported in Table 6.Among the compared encoding schemes, Shaw et al. ( 2018) is relative, while Vaswani et al. (2017) and Al-Rfou et al. ( 2018) are absolute.\"Full\" and \"half\" losses refer to applying a cross entropy loss to all or the recent half positions in the segment.We found that absolute encodings only work well with half losses because half losses exclude positions with very short attention lengths during training for better generalization.Table 6 shows that both the recurrence mechanism and our encoding scheme are necessary to achieve the best performance, as well as generalizing to longer attention sequences during evaluation time.Although the backpropagation length during training is only 128, with the two techniques the attention length can be increased to 640 at test time.In the standard setting with 151M parameters, the perplexity decreases as the attention length increases. Since the recurrence mechanism costs additional memory, we also compare Transformer-XL with baselines under the same GPU memory constraints.As shown in Table 10 in Appendix A, despite using a shorter backpropagation length, Transformer-XL remains superior to the baselines. The second study targets at isolating the effects of resolving the context fragmentation problem from the benefit of capturing longer context length.In order to achieve this goal, we deliberately choose a dataset that does not require longterm dependency, so that any improvement from establishing the recurrence can be attributed to solving the context fragmentation.Specifically, we perform this controlled experiment on the One Billion Word dataset, which can only benefit from removing the context fragmentation.We train a 20-layer Transformer-XL with ∼0.3B parameters for 400K steps.As shown in Table 7, using segment-level recurrence substantially improves performance even when long-term dependency is not needed, which is consistent with our previous discussion that the recurrence mechanism resolves the context fragmentation problem.Moreover, our relative positional encodings is also superior to Shaw et al. (2018) on short sequences.Khandelwal et al. (2018) proposed a method to evaluate the Effective Context Length (ECL) of a sequence model.ECL is the longest length to which increasing the context span would lead to a gain more than a threshold.However, ECL ignores the fact that it is harder to get improvement when a model already achieves a lower perplexity using only a shorter context, and thus it is not suitable for fair comparison among multiple models.We instead propose a new metric Table 9: Slowdown in terms of running time during evaluation.Evaluation is based on per-token time on one GPU.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "e5d50e20-b843-571f-ac2f-2815cf15120a",
+        "score": 11.040403,
+        "chunk_id": "2309.06180::s029::related-work::c000",
+        "document_id": "2309.06180",
+        "section_title": "Related Work",
+        "section_index": 29,
+        "chunk_index": 0,
+        "token_count": 663,
+        "overlap_prev_tokens": 0,
+        "text": "General model serving systems.Model serving has been an active area of research in recent years, with numerous systems proposed to tackle diverse aspects of deep learning model deployment.Clipper [11], TensorFlow Serving [33], Nexus [45], InferLine [10], and Clockwork [20] are some earlier general model serving systems.They study batching, caching, placement, and scheduling for serving single or multiple models.More recently, DVABatch [12] introduces multi-entry multi-exit batching.REEF [21] and Shepherd [61] propose preemption for serving.AlpaServe [28] utilizes model parallelism for statistical multiplexing.However, these general systems fail to take into account the autoregressive property and token state of LLM inference, resulting in missed opportunities for optimization. Specialized serving systems for transformers.Due to the significance of the transformer architecture, numerous specialized serving systems for it have been developed.These systems utilize GPU kernel optimizations [1,29,31,56], advanced batching mechanisms [14,60], model parallelism [1,41,60], and parameter sharing [64] for efficient serving.Among them, Orca [60] is most relevant to our approach. Comparison to Orca.The iteration-level scheduling in Orca [60] and PagedAttention in vLLM are complementary techniques: While both systems aim to increase the GPU utilization and hence the throughput of LLM serving, Orca achieves it by scheduling and interleaving the requests so that more requests can be processed in parallel, while vLLM is doing so by increasing memory utilization so that the working sets of more requests fit into memory.By reducing memory fragmentation and enabling sharing, vLLM runs more requests in a batch in parallel and achieves a 2-4× speedup compared to Orca.Indeed, the fine-grained scheduling and interleaving of the requests like in Orca makes memory management more challenging, making the techniques proposed in vLLM even more crucial. Memory optimizations.The widening gap between the compute capability and memory capacity of accelerators has caused memory to become a bottleneck for both training and inference.Swapping [23,42,55], recomputation [7,24] and their combination [40] have been utilized to reduce the peak memory of training.Notably, FlexGen [46] studies how to swap weights and token states for LLM inference with limited GPU memory, but it does not target the online serving settings.OLLA [48] optimizes the lifetime and location of tensors to reduce fragmentation, but it does not do finegrained block-level management or online serving.FlashAttention [13] applies tiling and kernel optimizations to reduce the peak memory of attention computation and reduce I/O costs.This paper introduces a new idea of block-level memory management in the context of online serving.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "e2f7de1f-1dd6-5824-9044-4271e8f99aa1",
+        "score": 10.493712,
+        "chunk_id": "2309.06180::s023::chatbot::c000",
+        "document_id": "2309.06180",
+        "section_title": "Chatbot",
+        "section_index": 23,
+        "chunk_index": 0,
+        "token_count": 277,
+        "overlap_prev_tokens": 0,
+        "text": "A chatbot [8,19,35] is one of the most important applications of LLMs.To implement a chatbot, we let the model generate a response by concatenating the chatting history and the last user query into a prompt.We synthesize the chatting history and user query using the ShareGPT dataset.Due to the limited context length of the OPT-13B model, we cut the prompt to the last 1024 tokens and let the model generate at most 1024 tokens.We do not store the KV cache between different conversation rounds as doing this would occupy the space for other requests between the conversation rounds.Fig. 17 shows that vLLM can sustain 2× higher request rates compared to the three Orca baselines.Since the ShareGPT dataset contains many long conversations, the input prompts for most requests have 1024 tokens.Due to the buddy allocation algorithm, the Orca baselines reserve the space for 1024 tokens for the request outputs, regardless of how they predict the output lengths.For this reason, the three Orca baselines behave similarly.In contrast, vLLM can effectively handle the long prompts, as PagedAttention resolves the problem of memory fragmentation and reservation.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "91c869e9-d963-55a7-a353-3a69c73a7e27",
+        "score": 10.004432,
+        "chunk_id": "2402.01613::s002::related-work::c000",
+        "document_id": "2402.01613",
+        "section_title": "Related Work",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 434,
+        "overlap_prev_tokens": 0,
+        "text": "Text embedding models have historically been trained with sequence lengths less than or equal to 512 tokens.Recently, Günther et al. (2024) trained a long context text embedding model, jina-embeddingsbase-v2, but underperforms closed source text embedding models like text-embedding-ada-002 on both the MTEB benchmark as well as the Jina Long Context Benchmark.Additionally, jina-embeddings-base-v2 underperforms other open-weight short-context text embedding models like E5 (Wang et al., 2022), GTE (Li et al., 2023), and BGE (Xiao et al., 2023). Further, there is a lack of transparency into the training pipeline for high performing open-weight text embedding models.Many of these released models omit key details such as data source, data curation techniques, and training code.Wang et al. (2022) outlined their data filtering procedure for E5 which includes first training a model over a large noisy dataset and then using the resulting model to filter low quality text pairs.However, they do not release details on the model used for consistency filtering, how it was trained, or what data was used.They additionally do not release any training code or data for the released embedding model.Similarly, Li et al. (2023) and Günther et al. (2024) did not detail the data sources for contrastive pretraining, omit details on how data filtering and mining was approached, and did not release training code. Additionally, few details have been released on how closed source text embedding models are trained like Voyage-lite-01-instruct (Voyage, 2023) and OpenAI's text-embedding-ada-002 and text-embedding-3 (Neelakantan et al., 2022).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "1901.02860::s004::vanilla-transformer-language-models::c000",
+        "score": 0.49347597,
+        "document_id": "1901.02860",
+        "section_title": "Vanilla Transformer Language Models"
+      },
+      {
+        "chunk_id": "1901.02860::s008::ablation-study::c000",
+        "score": 0.47465616,
+        "document_id": "1901.02860",
+        "section_title": "Ablation Study"
+      },
+      {
+        "chunk_id": "2312.10997::s026::a-rag-vs-long-context::c000",
+        "score": 0.4680518,
+        "document_id": "2312.10997",
+        "section_title": "A. RAG vs Long Context"
+      },
+      {
+        "chunk_id": "2312.10997::s009::b-indexing-optimization::c000",
+        "score": 0.46617523,
+        "document_id": "2312.10997",
+        "section_title": "B. Indexing Optimization"
+      },
+      {
+        "chunk_id": "2401.18059::s002::why-retrieval::c000",
+        "score": 0.46616542,
+        "document_id": "2401.18059",
+        "section_title": "Why Retrieval?"
+      },
+      {
+        "chunk_id": "2312.10997::s014::a-context-curation::c000",
+        "score": 0.46567363,
+        "document_id": "2312.10997",
+        "section_title": "A. Context Curation"
+      },
+      {
+        "chunk_id": "2309.15217::s005::context-relevance::c000",
+        "score": 0.46135274,
+        "document_id": "2309.15217",
+        "section_title": "Context relevance"
+      },
+      {
+        "chunk_id": "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+        "score": 0.45571595,
+        "document_id": "1901.02860",
+        "section_title": "Segment-Level Recurrence with State Reuse"
+      },
+      {
+        "chunk_id": "2401.00396::s006::hallucination-taxonomy::c000",
+        "score": 0.4537235,
+        "document_id": "2401.00396",
+        "section_title": "Hallucination Taxonomy"
+      },
+      {
+        "chunk_id": "2309.06180::s007::memory-management-in-existing-systems::c000",
+        "score": 0.45267993,
+        "document_id": "2309.06180",
+        "section_title": "Memory Management in Existing Systems"
+      },
+      {
+        "chunk_id": "2408.08067::s015::diagnosis-on-rag-settings-for-improvements::c000",
+        "score": 0.44447798,
+        "document_id": "2408.08067",
+        "section_title": "Diagnosis on RAG Settings for Improvements"
+      },
+      {
+        "chunk_id": "2312.10997::s003::a-naive-rag::c000",
+        "score": 0.44356602,
+        "document_id": "2312.10997",
+        "section_title": "A. Naive RAG"
+      },
+      {
+        "chunk_id": "2312.10997::s010::c-query-optimization::c000",
+        "score": 0.44120073,
+        "document_id": "2312.10997",
+        "section_title": "C. Query Optimization"
+      },
+      {
+        "chunk_id": "2205.10625::s047::prompt-contexts::c000",
+        "score": 0.43681863,
+        "document_id": "2205.10625",
+        "section_title": "PROMPT CONTEXTS"
+      },
+      {
+        "chunk_id": "1901.02860::s001::introduction::c000",
+        "score": 0.43435898,
+        "document_id": "1901.02860",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2408.08067::s035::f-diagnosis-on-rag-for-improvements::c000",
+        "score": 0.43020463,
+        "document_id": "2408.08067",
+        "section_title": "F Diagnosis on RAG for Improvements"
+      },
+      {
+        "chunk_id": "2312.10997::s004::b-advanced-rag::c000",
+        "score": 0.42914528,
+        "document_id": "2312.10997",
+        "section_title": "B. Advanced RAG"
+      },
+      {
+        "chunk_id": "2404.16130::s008::source-documents-text-chunks::c000",
+        "score": 0.42816886,
+        "document_id": "2404.16130",
+        "section_title": "Source Documents → Text Chunks"
+      },
+      {
+        "chunk_id": "2404.16130::s030::c-context-window-selection::c000",
+        "score": 0.4251641,
+        "document_id": "2404.16130",
+        "section_title": "C Context Window Selection"
+      },
+      {
+        "chunk_id": "2408.08067::s016::suggestions-to-rag-builders::c000",
+        "score": 0.41899583,
+        "document_id": "2408.08067",
+        "section_title": "Suggestions to RAG Builders"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "1901.02860::s004::vanilla-transformer-language-models::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.3333333333333333,
+      "f1": 0.25,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1901.02860::s001::introduction::c000",
+        "1901.02860::s004::vanilla-transformer-language-models::c000",
+        "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 1.0,
+      "f1": 0.2608695652173913,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [
+      "1901.02860::s001::introduction::c000",
+      "1901.02860::s004::vanilla-transformer-language-models::c000",
+      "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "6289239d-942d-5bb6-853d-d1fd17946b37",
+      "score": 12.974502,
+      "chunk_id": "1901.02860::s004::vanilla-transformer-language-models::c000",
+      "document_id": "1901.02860",
+      "section_title": "Vanilla Transformer Language Models",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 598,
+      "overlap_prev_tokens": 0,
+      "text": "In order to apply Transformer or self-attention to language modeling, the central problem is how to train a Transformer to effectively encode an arbitrarily long context into a fixed size representation.Given infinite memory and computation, a simple solution would be to process the entire context sequence using an unconditional Transformer decoder, similar to a feed-forward neural network.However, this is usually infeasible with the limited resource in practice. One feasible but crude approximation is to split the entire corpus into shorter segments of man- Segment 1 x1 x2 x4 x3 Segment 2 x8 x5 x6 x7 (a) Train phase.Limited Context x1 x2 x4 x3 x5 x6 Limited Context x2 x3 x5 x4 x6 x1 Limited Context x3 x4 x6 x5 x2 x1 (b) Evaluation phase.ageable sizes, and only train the model within each segment, ignoring all contextual information from previous segments.This is the idea adopted by Al-Rfou et al. (2018).We call it the vanilla model and visualize it in Fig. 1a.Under this training paradigm, information never flows across segments in either the forward or backward pass.There are two critical limitations of using a fixedlength context.First, the largest possible dependency length is upper bounded by the segment length, which is a few hundred on character-level language modeling (Al-Rfou et al., 2018).Therefore, although the self-attention mechanism is less affected by the vanishing gradient problem compared to RNNs, the vanilla model is not able to fully exploit this optimization advantage.Second, though it is possible to use padding to respect the sentence or other semantic boundaries, in practice it has been standard practice to simply chunk long text into fixed-length segments due to improved efficiency (Peters et al., 2018;Devlin et al., 2018;Al-Rfou et al., 2018).However, simply chunking a sequence into fixed-length segments will lead to the context fragmentation problem as discussed in Section 1. During evaluation, at each step, the vanilla model also consumes a segment of the same length as in training, but only makes one prediction at the last position.Then, at the next step, the segment is shifted to the right by only one position, and the new segment has to be processed all from scratch.As shown in Fig. 1b, this procedure ensures that each prediction utilizes the longest possible context exposed during training, and also relieves context fragmentation issue encountered in training.However, this evaluation procedure is extremely expensive.We will show that our proposed architecture is able to substantially improve the evaluation speed.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "1ccb8aa3-dc16-54ff-af0e-02887f55da7a",
+      "score": 12.40119,
+      "chunk_id": "1901.02860::s008::ablation-study::c000",
+      "document_id": "1901.02860",
+      "section_title": "Ablation Study",
+      "section_index": 8,
+      "chunk_index": 0,
+      "token_count": 660,
+      "overlap_prev_tokens": 0,
+      "text": "We conduct two sets of ablation studies to examine the effects of two proposed techniques used in Transformer-XL: the recurrence mechanism and the new positional encoding scheme. The first study is performed on WikiText-103, which requires modeling long-term dependency.The results are reported in Table 6.Among the compared encoding schemes, Shaw et al. ( 2018) is relative, while Vaswani et al. (2017) and Al-Rfou et al. ( 2018) are absolute.\"Full\" and \"half\" losses refer to applying a cross entropy loss to all or the recent half positions in the segment.We found that absolute encodings only work well with half losses because half losses exclude positions with very short attention lengths during training for better generalization.Table 6 shows that both the recurrence mechanism and our encoding scheme are necessary to achieve the best performance, as well as generalizing to longer attention sequences during evaluation time.Although the backpropagation length during training is only 128, with the two techniques the attention length can be increased to 640 at test time.In the standard setting with 151M parameters, the perplexity decreases as the attention length increases. Since the recurrence mechanism costs additional memory, we also compare Transformer-XL with baselines under the same GPU memory constraints.As shown in Table 10 in Appendix A, despite using a shorter backpropagation length, Transformer-XL remains superior to the baselines. The second study targets at isolating the effects of resolving the context fragmentation problem from the benefit of capturing longer context length.In order to achieve this goal, we deliberately choose a dataset that does not require longterm dependency, so that any improvement from establishing the recurrence can be attributed to solving the context fragmentation.Specifically, we perform this controlled experiment on the One Billion Word dataset, which can only benefit from removing the context fragmentation.We train a 20-layer Transformer-XL with ∼0.3B parameters for 400K steps.As shown in Table 7, using segment-level recurrence substantially improves performance even when long-term dependency is not needed, which is consistent with our previous discussion that the recurrence mechanism resolves the context fragmentation problem.Moreover, our relative positional encodings is also superior to Shaw et al. (2018) on short sequences.Khandelwal et al. (2018) proposed a method to evaluate the Effective Context Length (ECL) of a sequence model.ECL is the longest length to which increasing the context span would lead to a gain more than a threshold.However, ECL ignores the fact that it is harder to get improvement when a model already achieves a lower perplexity using only a shorter context, and thus it is not suitable for fair comparison among multiple models.We instead propose a new metric Table 9: Slowdown in terms of running time during evaluation.Evaluation is based on per-token time on one GPU.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11764705882352941,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "e5d50e20-b843-571f-ac2f-2815cf15120a",
+      "score": 11.040403,
+      "chunk_id": "2309.06180::s029::related-work::c000",
+      "document_id": "2309.06180",
+      "section_title": "Related Work",
+      "section_index": 29,
+      "chunk_index": 0,
+      "token_count": 663,
+      "overlap_prev_tokens": 0,
+      "text": "General model serving systems.Model serving has been an active area of research in recent years, with numerous systems proposed to tackle diverse aspects of deep learning model deployment.Clipper [11], TensorFlow Serving [33], Nexus [45], InferLine [10], and Clockwork [20] are some earlier general model serving systems.They study batching, caching, placement, and scheduling for serving single or multiple models.More recently, DVABatch [12] introduces multi-entry multi-exit batching.REEF [21] and Shepherd [61] propose preemption for serving.AlpaServe [28] utilizes model parallelism for statistical multiplexing.However, these general systems fail to take into account the autoregressive property and token state of LLM inference, resulting in missed opportunities for optimization. Specialized serving systems for transformers.Due to the significance of the transformer architecture, numerous specialized serving systems for it have been developed.These systems utilize GPU kernel optimizations [1,29,31,56], advanced batching mechanisms [14,60], model parallelism [1,41,60], and parameter sharing [64] for efficient serving.Among them, Orca [60] is most relevant to our approach. Comparison to Orca.The iteration-level scheduling in Orca [60] and PagedAttention in vLLM are complementary techniques: While both systems aim to increase the GPU utilization and hence the throughput of LLM serving, Orca achieves it by scheduling and interleaving the requests so that more requests can be processed in parallel, while vLLM is doing so by increasing memory utilization so that the working sets of more requests fit into memory.By reducing memory fragmentation and enabling sharing, vLLM runs more requests in a batch in parallel and achieves a 2-4× speedup compared to Orca.Indeed, the fine-grained scheduling and interleaving of the requests like in Orca makes memory management more challenging, making the techniques proposed in vLLM even more crucial. Memory optimizations.The widening gap between the compute capability and memory capacity of accelerators has caused memory to become a bottleneck for both training and inference.Swapping [23,42,55], recomputation [7,24] and their combination [40] have been utilized to reduce the peak memory of training.Notably, FlexGen [46] studies how to swap weights and token states for LLM inference with limited GPU memory, but it does not target the online serving settings.OLLA [48] optimizes the lifetime and location of tensors to reduce fragmentation, but it does not do finegrained block-level management or online serving.FlashAttention [13] applies tiling and kernel optimizations to reduce the peak memory of attention computation and reduce I/O costs.This paper introduces a new idea of block-level memory management in the context of online serving.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s026::a-rag-vs-long-context::c000",
+      "score": 0.4680518,
+      "document_id": "2312.10997",
+      "section_title": "A. RAG vs Long Context",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "e2f7de1f-1dd6-5824-9044-4271e8f99aa1",
+      "score": 10.493712,
+      "chunk_id": "2309.06180::s023::chatbot::c000",
+      "document_id": "2309.06180",
+      "section_title": "Chatbot",
+      "section_index": 23,
+      "chunk_index": 0,
+      "token_count": 277,
+      "overlap_prev_tokens": 0,
+      "text": "A chatbot [8,19,35] is one of the most important applications of LLMs.To implement a chatbot, we let the model generate a response by concatenating the chatting history and the last user query into a prompt.We synthesize the chatting history and user query using the ShareGPT dataset.Due to the limited context length of the OPT-13B model, we cut the prompt to the last 1024 tokens and let the model generate at most 1024 tokens.We do not store the KV cache between different conversation rounds as doing this would occupy the space for other requests between the conversation rounds.Fig. 17 shows that vLLM can sustain 2× higher request rates compared to the three Orca baselines.Since the ShareGPT dataset contains many long conversations, the input prompts for most requests have 1024 tokens.Due to the buddy allocation algorithm, the Orca baselines reserve the space for 1024 tokens for the request outputs, regardless of how they predict the output lengths.For this reason, the three Orca baselines behave similarly.In contrast, vLLM can effectively handle the long prompts, as PagedAttention resolves the problem of memory fragmentation and reservation.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s009::b-indexing-optimization::c000",
+      "score": 0.46617523,
+      "document_id": "2312.10997",
+      "section_title": "B. Indexing Optimization",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "91c869e9-d963-55a7-a353-3a69c73a7e27",
+      "score": 10.004432,
+      "chunk_id": "2402.01613::s002::related-work::c000",
+      "document_id": "2402.01613",
+      "section_title": "Related Work",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 434,
+      "overlap_prev_tokens": 0,
+      "text": "Text embedding models have historically been trained with sequence lengths less than or equal to 512 tokens.Recently, Günther et al. (2024) trained a long context text embedding model, jina-embeddingsbase-v2, but underperforms closed source text embedding models like text-embedding-ada-002 on both the MTEB benchmark as well as the Jina Long Context Benchmark.Additionally, jina-embeddings-base-v2 underperforms other open-weight short-context text embedding models like E5 (Wang et al., 2022), GTE (Li et al., 2023), and BGE (Xiao et al., 2023). Further, there is a lack of transparency into the training pipeline for high performing open-weight text embedding models.Many of these released models omit key details such as data source, data curation techniques, and training code.Wang et al. (2022) outlined their data filtering procedure for E5 which includes first training a model over a large noisy dataset and then using the resulting model to filter low quality text pairs.However, they do not release details on the model used for consistency filtering, how it was trained, or what data was used.They additionally do not release any training code or data for the released embedding model.Similarly, Li et al. (2023) and Günther et al. (2024) did not detail the data sources for contrastive pretraining, omit details on how data filtering and mining was approached, and did not release training code. Additionally, few details have been released on how closed source text embedding models are trained like Voyage-lite-01-instruct (Voyage, 2023) and OpenAI's text-embedding-ada-002 and text-embedding-3 (Neelakantan et al., 2022).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.18059::s002::why-retrieval::c000",
+      "score": 0.46616542,
+      "document_id": "2401.18059",
+      "section_title": "Why Retrieval?",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s014::a-context-curation::c000",
+      "score": 0.46567363,
+      "document_id": "2312.10997",
+      "section_title": "A. Context Curation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.15217::s005::context-relevance::c000",
+      "score": 0.46135274,
+      "document_id": "2309.15217",
+      "section_title": "Context relevance",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+      "score": 0.45571595,
+      "document_id": "1901.02860",
+      "section_title": "Segment-Level Recurrence with State Reuse",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 11,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2401.00396::s006::hallucination-taxonomy::c000",
+      "score": 0.4537235,
+      "document_id": "2401.00396",
+      "section_title": "Hallucination Taxonomy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s007::memory-management-in-existing-systems::c000",
+      "score": 0.45267993,
+      "document_id": "2309.06180",
+      "section_title": "Memory Management in Existing Systems",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s015::diagnosis-on-rag-settings-for-improvements::c000",
+      "score": 0.44447798,
+      "document_id": "2408.08067",
+      "section_title": "Diagnosis on RAG Settings for Improvements",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s003::a-naive-rag::c000",
+      "score": 0.44356602,
+      "document_id": "2312.10997",
+      "section_title": "A. Naive RAG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s010::c-query-optimization::c000",
+      "score": 0.44120073,
+      "document_id": "2312.10997",
+      "section_title": "C. Query Optimization",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.10625::s047::prompt-contexts::c000",
+      "score": 0.43681863,
+      "document_id": "2205.10625",
+      "section_title": "PROMPT CONTEXTS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1901.02860::s001::introduction::c000",
+      "score": 0.43435898,
+      "document_id": "1901.02860",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2408.08067::s035::f-diagnosis-on-rag-for-improvements::c000",
+      "score": 0.43020463,
+      "document_id": "2408.08067",
+      "section_title": "F Diagnosis on RAG for Improvements",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s004::b-advanced-rag::c000",
+      "score": 0.42914528,
+      "document_id": "2312.10997",
+      "section_title": "B. Advanced RAG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s008::source-documents-text-chunks::c000",
+      "score": 0.42816886,
+      "document_id": "2404.16130",
+      "section_title": "Source Documents → Text Chunks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s030::c-context-window-selection::c000",
+      "score": 0.4251641,
+      "document_id": "2404.16130",
+      "section_title": "C Context Window Selection",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s016::suggestions-to-rag-builders::c000",
+      "score": 0.41899583,
+      "document_id": "2408.08067",
+      "section_title": "Suggestions to RAG Builders",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1901.02860::s001::introduction::c000",
+      "1901.02860::s004::vanilla-transformer-language-models::c000",
+      "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 23,
+    "precision": 0.13043478260869565,
+    "recall": 1.0,
+    "f1": 0.23076923076923078,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.514351859017768
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.13043478260869565,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.514351859017768,
+    "chunk_f1_at_30": 0.23076923076923078
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "652f368820401466d8aff4dc45244123ec57e2355e1bf59ec1c23638a094079e",
+  "checkpoint_status": "complete"
+}

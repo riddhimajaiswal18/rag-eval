@@ -1,0 +1,585 @@
+{
+  "query_identifier": "cross_168",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_168 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Calling a proprietary LM several times per query multiplies API cost. Which cost-control strategies apply?",
+  "gold_chunk_ids": [
+    "2301.12652::s003::replug::c000",
+    "2301.12652::s005::input-reformulation::c000",
+    "2305.05176::s000::abstract::c000",
+    "2305.05176::s001::introduction::c000",
+    "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "0ac257cf-c988-55b8-9e95-9815d32a48ca",
+        "score": 19.50961,
+        "chunk_id": "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+        "document_id": "2305.05176",
+        "section_title": "How to Use LLMs Affordably and Accurately",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 1439,
+        "overlap_prev_tokens": 0,
+        "text": "Now we present our vision on how to use LLM APIs within a budget.As shown in Figure 1 (b), we discuss three cost-reduction strategies, namely, prompt adaptation, LLM approximation, and LLM cascade.Strategy 1: Prompt adaptation.The cost of an LLM query increases linearly with the size of the prompt.Consequently, a logical approach to reduce the cost of using LLM APIs involves decreasing the prompt's size, a process we refer to as prompt adaptation.Prompt selection (as illustrated in Figure 2 (a)) is a natural example of prompt adaptation: rather than employing a prompt containing numerous examples that demonstrate how to perform a task, one can retain a small subset of examples in the prompt.This results in a smaller prompt and subsequently lower cost.An intriguing challenge of prompt selection lies in determining which examples to maintain for various queries without compromising task performance. An additional instantiation is query concatenation (Figure 2 (b)).It is important to note that processing queries individually necessitates sending the same prompt to an LLM API multiple times.Therefore, the fundamental concept of query concatenation involves sending the prompt only once to the LLM API while allowing it to address multiple queries, thereby preventing redundant prompt processing.To accomplish this, several queries must be concatenated into a single query, and the prompt must explicitly request the LLM API to process multiple queries.For instance, to handle two queries using one prompt, the examples presented in the prompt can include both queries followed by their corresponding answers. Strategy 2: LLM approximation.The concept of LLM approximation is quite simple: if an LLM API is too costly to utilize, one can approximate it using more affordable models or infrastructures.One example is the completion cache: as depicted in Figure 2 (c), the fundamental idea involves storing the response locally in a cache (e.g., a database) when submitting a query to an LLM API.To process a new query, we first verify if a similar query has been previously answered.If so, the response is retrieved from the cache.An LLM API is invoked only if no similar query is discovered in the cache.The completion cache provides substantial cost savings when similar queries are frequently posed.For instance, consider a search engine powered by an LLM API.If numerous users search for the same or similar keywords simultaneously, the completion cache facilitates answering all their queries by invoking the LLM only once. Another example of LLM approximation is model fine-tuning.As shown in Figure 2(d), this process consists of three steps: first, collect a powerful but expensive LLM API's responses to a few queries; second, use the responses to fine-tune a smaller and more affordable AI model; and finally, employ the fine-tuned model for new queries.In addition to cost savings, the fine-tuned model often does not require lengthy prompts, thus providing latency improvements as a byproduct. Strategy 3: LLM cascade.The increasing availability of LLM APIs with heterogeneous performance and costs presents a unique opportunity for data-adaptive LLM selection.Different LLM APIs have their own strengths and weaknesses for various queries.Consequently, appropriately selecting which LLMs to use can provide both cost reduction and performance improvements.LLM cascade, as illustrated in Figure 2 (e), is one such example.LLM cascade sends a query to a list of LLM APIs sequentially.If one LLM API's response is reliable, then its response is returned, and no further LLMs in the list are needed.The remaining LLM APIs are queried only if the previous APIs' generations are deemed insufficiently reliable.Query cost is significantly reduced if the first few APIs are relatively inexpensive and produce reliable generations. The key components of LLM cascade consist of two elements: (i) a generation scoring function and (ii) an LLM router.The generation scoring function, denoted by g(•, •) : Q × A → [0, 1], generates a reliability score given a query and an answer produced by an LLM API.The LLM router selects m LLM APIs to include in the list.Let L L L ∈ [K] m denote the indexes of the m APIs selected by the router.Given a new query, it iteratively invokes the ith API in the list to obtain an answer f Li (q).Then, it uses the scoring function to generate a score g(q, f Li (q)).It returns the generation if the score is higher than a threshold τ τ τ i , and queries the next service otherwise. The scoring function can be obtained by training a simple regression model that learns whether a generation is correct from the query and a generated answer.Learning the selected list L L L and the threshold vectors τ τ τ can be modeled as a constraint optimization problem: max L L L,τ τ τ E [r(a, f Lz (q))] s.t. E z i=1 cLi,2 f Li (q) + cLi,1 q + cLi,0 ≤ b, z = arg min i g(q, f Li (q)) ≥ τ τ τ i Here, z denotes the LLM API at which the router stops and returns the answer, the first constraint ensures the average cost is bounded by the budget, and the objective measures the quality of the generation f Lz (q) for a query q compared to the true answer a.This problem is inherently a mixedinteger optimization and thus computationally expensive to solve.To address this issue, we develop a specialized optimizer that (i) prunes the search space of L L L by ignoring any list of LLMs with small answer disagreement, and (ii) approximates the objective by interpolating it within a few samples.This results in an efficient implementation with satisfactory performance, as shown later in Figure 5. Compositions.Combining approaches within and across different strategies can lead to further cost reduction and performance enhancement.For instance, joint prompt and LLM selection is a composition of prompt selection and LLM cascade: for a given query, it searches for the smallest prompt and most affordable LLM that achieves satisfactory task performance.Another example is to search across both existing LLM APIs and fine-tuned models.It is important to note that the composition of different approaches also increases the computational costs for training.Consequently, this paves the way for investigating trade-offs between query costs, task performance, and computational costs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "7455d632-d494-599a-b021-6a2469a5416c",
+        "score": 18.945932,
+        "chunk_id": "2408.08067::s025::d-details-of-the-experiment-setup::c000",
+        "document_id": "2408.08067",
+        "section_title": "D Details of the Experiment Setup",
+        "section_index": 25,
+        "chunk_index": 0,
+        "token_count": 327,
+        "overlap_prev_tokens": 0,
+        "text": "Models in Baseline RAG Systems We use the version of e5-mistral-7b-instruct for the E5-Mistral retriever.For the generators, we use gpt-4-turbo-2024-04-09 version for GPT-4, Llama3-8B-Instruct for Llama3-8B and Llama3-70B-Instruct for Llama3-70B, and Mixtral-8x7B-Instruct-v0.1 for Mixtral-8x7B. We adopt OpenSearchfoot_2 as the tool to implement the inverted index for BM25 and the approximate KNN search for dense retrieval.We use a g5.48xlarge instance with 8 NVIDIA A10G GPUs on AWS for inference of open-source models.We split documents in the corpus to chunks of 300 tokens with an overlap ratio of 0.2 by default.We use the tokenizer of E5-Mistral for both retrievers to control the chunking.For each query, top-20 chunks ranked by retrievers are used as context for LLM generation. The default prompt for all generators is shown in Fig. 5.We set the generation temperature to 0.0 (deterministic) and the maximum generation length to 2,048 tokens when calling proprietary LLMs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5db608e1-6f16-5a0c-8f1e-e6fe0ff21153",
+        "score": 17.079973,
+        "chunk_id": "2305.05176::s003::scope-and-problem-statement::c000",
+        "document_id": "2305.05176",
+        "section_title": "Scope and Problem Statement",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 687,
+        "overlap_prev_tokens": 0,
+        "text": "Natural language query answering.In this paper, we concentrate on the standard natural language query answering task, where the objective is to answer a query q sampled from a natural language query distribution Q.Various real-world natural language tasks, such as news classification, reading comprehension, and commonsense reasoning, can be formulated as query-answering problems. LLM marketplace.We consider answering queries via the LLM market, which comprises K different LLM APIs, denoted by {f i (•)} K i=1 .Each f i (•) : P → A is a function that, given a prompt p from the prompt space P, generates an answer from the answer distribution A. Note that to use LLM APIs, one has to convert each query q to some corresponding prompt first.LLM APIs are associated with their own cost, typically consisting of three components: a portion proportional to the length of the prompt, a portion proportional to the length of the generated answer, and (sometimes) a fixed cost per query.Formally, given a prompt p, the cost of using the ith LLM API is denoted by c i (p) ci,2 f i (p) + ci,1 p + ci,0 , where ci,j , j = 0, 1, 2 are constants. An illustrative example.Adapting the case study provided by [Cosa], assume a small business operates a customer service using GPT-4.The company caters to 15,000 customers each month, with each customer asking three questions twice a week, totaling 360,000 queries per month.Suppose for each question, its corresponding prompt averages 1800 tokens, and the answer is around 80 tokens.Considering that the input and response costs of GPT-4 are $0.03 and $0.06 per thousand tokens, respectively, the total monthly cost amounts to 360 × ($0.03 × 1800 + $0.06 × 80) ≈ $21.2K.Such a high cost is prohibitive for many small businesses. Problem statement: budget-aware LLM API usage.Our primary goal in this paper is leveraging LLM APIs within a budget constraint.Formally, this can be formulated as maximizing the overall task performance E (q,a)∈Q×A [r(a, â(s, q))], while ensuring the average cost is bounded by a user-defined value b, i.e., E (q,a)∈Q×A [c(s, q)] ≤ b.Here, a denotes the correct answer to the query q, â(s, q) is the generated answer by some strategy s for query q, and c(s, q) is the associated cost for processing query q using strategy s.The reward function r(•, •) measures how closely the generated answer aligns with the correct one.It is crucial to note that the search space for the strategy is vast, encompassing factors such as which prompts to use, which LLM APIs to employ, and how to aggregate their responses.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5a5ce57b-f6f9-5fc5-b229-1287772e3cda",
+        "score": 16.790218,
+        "chunk_id": "2305.05176::s001::introduction::c000",
+        "document_id": "2305.05176",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 913,
+        "overlap_prev_tokens": 0,
+        "text": "We are in the midst of an explosion of large language models (LLMs).The alluring possibilities of using LLMs for large-scale applications such as commerce, science, and finance have led a growing number of companies (OpenAI, AI21, CoHere, etc.) to offer LLMs as services. While LLMs such as GPT-4 achieves unprecedented performance in tasks such as question answering, using them for high-throughput applications can be very expensive.For example, ChatGPT is estimated to cost over $700,000 per day to operate [Cosa], and using GPT-4 to support customer service can cost a small business over $21,000 a month [Cosb].In addition to the financial cost, using the largest LLMs encures substantial environmental and energy impact [BGMMS21, WRG + 22], affecting the social welfare of current and future generations. There are many LLMs now available via APIs and they charge heterogeneous prices.The cost of using a LLM API typically consists of three components: 1) prompt cost (proportional to the length of the prompt), 2) generation cost (proportional to the generation length), and 3) sometimes a fixed cost per query.We compared the cost associated with using 12 different commercial LLMs from mainstream providers including OpenAI, AI21, CoHere and Textsynth (Table 1).Their cost can differ by up to 2 orders of magnitudes: for example, the prompt cost for 10M tokens is $30 for OpenAI's GPT-4 but only $0.2 for GPT-J hosted by Textsyth. Given the heterogeneous cost and quality, how to effectively and efficiently leverage the full set of LLM options is a key challenge for pracitioners.If the tasks are relatively simple, then aggregating multiple responses from GPT-J [WK21] (whose size is 30x smaller than GPT-3) offers performance similar to GPT-3 [ANC + 22], leading to financial and environmental savings.However, the performance of GPT-J can be much worse on difficult tasks [TLI + 23].Moreover, relying on one API provider is not reliable if that provider becomes unavailable, potentially due to spiking demand.Existing model ensemble paradigms such as model cascade [VJ04,WLM11] and FrugalML [CZZ20,CZZ22] were designed for predictive tasks with a known set of labels and do not account for the full capabilities of LLM.How to use LLMs affordably and accurately therefore calls for new approaches. Our contributions.In this paper, we lay out our vision of a flexible framework that uses LLM APIs to process natural language queries within a budget constraint, termed FrugalGPT.As shown in Figure 1, we discuss three main strategies for cost reduction: prompt adaptation, LLM approximation, and LLM cascade.The prompt adaptation explores how to identify effective (often shorter) prompts to save cost.LLM approximation aims to create simpler and cheaper LLMs to match a powerful yet expensive LLM on specific tasks.LLM cascade focuses on how to adaptively choose which LLM APIs to use for different queries. To illustrate the potential of these ideas, we implement and evaluate a simple version of FrugalGPT using LLM cascade.On each dataset and task, FrugalGPT learns how to adaptively triage different queries in the dataset to different combinations of LLMs, including ChatGPT [Cha], GPT-3 [BMR + 20] and GPT-4 [Ope23].Our experiments show that FrugalGPT can save up to 98% of the inference cost of the best individual LLM API while matching its performance on the downstream task.On the other hand, FrugalGPT can improve the performance by up to 4% with the same cost.We believe this is only the tip of the iceberg and we hope FrugalGPT opens a new window toward reducing LLMs' inference cost and improving its performances.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "3c796aa1-a7b0-5cc2-95e2-7c3288e777e1",
+        "score": 14.938816,
+        "chunk_id": "2212.10509::s011::limitations::c000",
+        "document_id": "2212.10509",
+        "section_title": "Limitations",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 499,
+        "overlap_prev_tokens": 0,
+        "text": "IRCoT relies on the base LM to have a zero or few-shot CoT-generation ability.While this is commonly available in large LMs (over 100B), it's not as common for small LMs (under 20B), which to some extent limits IRCoT adoptability.Given the recent surge of interest (Tay et al., 2023;Magister et al., 2022;Ho et al., 2022), however, smaller LMs will likely increasingly acquire such ability, making IRCoT compatible with many more LMs. IRCoT also relies on the base LM to support long inputs as multiple retrieved paragraphs need to fit in the LM's input, in addition to at least a few demonstrations of QA or CoT with paragraphs.This was supported by the models we used as code-davinci-002 (GPT3) allows 8K tokens and Flan-T5-* uses relative position embeddings making it as extensible as the GPU memory constraints allow.Future work can explore strategies to rerank and select the retrieved paragraphs instead of passing all of them to the LM to alleviate the need for the LM to support long input. The performance gain of IRCoT retriever and QA (over OneR and ZeroR baselines) come with an additional computational cost.This is because IRCoT makes a separate call to an (L)LM for each sentence of CoT.Future work can focus on, for instance, dynamically deciding when to retrieve more information and when to perform additional reasoning with the current information. Lastly, a portion of our experiments was carried out using a commercial LLM API from OpenAI (code-davinci-002).This model was deprecated by OpenAI after our submission making the reproduction of these experiments challenging despite our best efforts, just like any other work using such APIs.The trends discussed in the paper (IRCoT > OneR > NoR), we believe, would still hold.Additionally, all our experiments using Flan-T5-*, which exhibit similar trends as that of GPT3, will remain reproducible, thanks to its publicly available model weights.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+        "score": 0.63230324,
+        "document_id": "2305.05176",
+        "section_title": "How to Use LLMs Affordably and Accurately"
+      },
+      {
+        "chunk_id": "2305.05176::s000::abstract::c000",
+        "score": 0.61489034,
+        "document_id": "2305.05176",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2305.05176::s003::scope-and-problem-statement::c000",
+        "score": 0.6062569,
+        "document_id": "2305.05176",
+        "section_title": "Scope and Problem Statement"
+      },
+      {
+        "chunk_id": "2305.05176::s001::introduction::c000",
+        "score": 0.5844835,
+        "document_id": "2305.05176",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2305.05176::s006::discussions-limitations-and-future-prospects::c000",
+        "score": 0.55749655,
+        "document_id": "2305.05176",
+        "section_title": "Discussions, Limitations and Future Prospects"
+      },
+      {
+        "chunk_id": "2305.05176::s002::related::c000",
+        "score": 0.5465475,
+        "document_id": "2305.05176",
+        "section_title": "Related"
+      },
+      {
+        "chunk_id": "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c002",
+        "score": 0.5352824,
+        "document_id": "2305.05176",
+        "section_title": "LLM Cascade Reduces Cost and Improves Accuracy"
+      },
+      {
+        "chunk_id": "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c001",
+        "score": 0.531881,
+        "document_id": "2305.05176",
+        "section_title": "LLM Cascade Reduces Cost and Improves Accuracy"
+      },
+      {
+        "chunk_id": "2303.07678::s011::limitations::c000",
+        "score": 0.5160586,
+        "document_id": "2303.07678",
+        "section_title": "Limitations"
+      },
+      {
+        "chunk_id": "2212.10509::s011::limitations::c000",
+        "score": 0.5137496,
+        "document_id": "2212.10509",
+        "section_title": "Limitations"
+      },
+      {
+        "chunk_id": "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c000",
+        "score": 0.5048187,
+        "document_id": "2305.05176",
+        "section_title": "LLM Cascade Reduces Cost and Improves Accuracy"
+      },
+      {
+        "chunk_id": "2401.00368::s014::limitations::c000",
+        "score": 0.49749675,
+        "document_id": "2401.00368",
+        "section_title": "Limitations"
+      },
+      {
+        "chunk_id": "2504.14891::s019::efficiency-evaluation::c000",
+        "score": 0.48077336,
+        "document_id": "2504.14891",
+        "section_title": "Efficiency Evaluation"
+      },
+      {
+        "chunk_id": "2301.12652::s005::input-reformulation::c000",
+        "score": 0.47672272,
+        "document_id": "2301.12652",
+        "section_title": "Input Reformulation"
+      },
+      {
+        "chunk_id": "2312.10997::s013::iv-generation::c000",
+        "score": 0.474255,
+        "document_id": "2312.10997",
+        "section_title": "IV. GENERATION"
+      },
+      {
+        "chunk_id": "2305.06983::s006::single-time-retrieval-augmented-generation::c000",
+        "score": 0.4711499,
+        "document_id": "2305.06983",
+        "section_title": "Single-time Retrieval Augmented Generation"
+      },
+      {
+        "chunk_id": "2309.06180::s005::batching-techniques-for-llms::c000",
+        "score": 0.46781343,
+        "document_id": "2309.06180",
+        "section_title": "Batching Techniques for LLMs"
+      },
+      {
+        "chunk_id": "2309.06180::s023::chatbot::c000",
+        "score": 0.46770597,
+        "document_id": "2309.06180",
+        "section_title": "Chatbot"
+      },
+      {
+        "chunk_id": "2305.06983::s010::direct-flare::c000",
+        "score": 0.46719384,
+        "document_id": "2305.06983",
+        "section_title": "Direct FLARE"
+      },
+      {
+        "chunk_id": "2305.06983::s011::confidence-based-active-retrieval::c000",
+        "score": 0.46655783,
+        "document_id": "2305.06983",
+        "section_title": "Confidence-based Active Retrieval"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2305.05176::s001::introduction::c000",
+        "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.4,
+      "f1": 0.4000000000000001,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2301.12652::s005::input-reformulation::c000",
+        "2305.05176::s000::abstract::c000",
+        "2305.05176::s001::introduction::c000",
+        "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000"
+      ],
+      "relevant_count": 4,
+      "retrieved_count": 20,
+      "precision": 0.2,
+      "recall": 0.8,
+      "f1": 0.32000000000000006,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2301.12652::s005::input-reformulation::c000",
+      "2305.05176::s000::abstract::c000",
+      "2305.05176::s001::introduction::c000",
+      "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000"
+    ],
+    "golden_missed": [
+      "2301.12652::s003::replug::c000"
+    ],
+    "recall": 0.8,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "0ac257cf-c988-55b8-9e95-9815d32a48ca",
+      "score": 19.50961,
+      "chunk_id": "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000",
+      "document_id": "2305.05176",
+      "section_title": "How to Use LLMs Affordably and Accurately",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 1439,
+      "overlap_prev_tokens": 0,
+      "text": "Now we present our vision on how to use LLM APIs within a budget.As shown in Figure 1 (b), we discuss three cost-reduction strategies, namely, prompt adaptation, LLM approximation, and LLM cascade.Strategy 1: Prompt adaptation.The cost of an LLM query increases linearly with the size of the prompt.Consequently, a logical approach to reduce the cost of using LLM APIs involves decreasing the prompt's size, a process we refer to as prompt adaptation.Prompt selection (as illustrated in Figure 2 (a)) is a natural example of prompt adaptation: rather than employing a prompt containing numerous examples that demonstrate how to perform a task, one can retain a small subset of examples in the prompt.This results in a smaller prompt and subsequently lower cost.An intriguing challenge of prompt selection lies in determining which examples to maintain for various queries without compromising task performance. An additional instantiation is query concatenation (Figure 2 (b)).It is important to note that processing queries individually necessitates sending the same prompt to an LLM API multiple times.Therefore, the fundamental concept of query concatenation involves sending the prompt only once to the LLM API while allowing it to address multiple queries, thereby preventing redundant prompt processing.To accomplish this, several queries must be concatenated into a single query, and the prompt must explicitly request the LLM API to process multiple queries.For instance, to handle two queries using one prompt, the examples presented in the prompt can include both queries followed by their corresponding answers. Strategy 2: LLM approximation.The concept of LLM approximation is quite simple: if an LLM API is too costly to utilize, one can approximate it using more affordable models or infrastructures.One example is the completion cache: as depicted in Figure 2 (c), the fundamental idea involves storing the response locally in a cache (e.g., a database) when submitting a query to an LLM API.To process a new query, we first verify if a similar query has been previously answered.If so, the response is retrieved from the cache.An LLM API is invoked only if no similar query is discovered in the cache.The completion cache provides substantial cost savings when similar queries are frequently posed.For instance, consider a search engine powered by an LLM API.If numerous users search for the same or similar keywords simultaneously, the completion cache facilitates answering all their queries by invoking the LLM only once. Another example of LLM approximation is model fine-tuning.As shown in Figure 2(d), this process consists of three steps: first, collect a powerful but expensive LLM API's responses to a few queries; second, use the responses to fine-tune a smaller and more affordable AI model; and finally, employ the fine-tuned model for new queries.In addition to cost savings, the fine-tuned model often does not require lengthy prompts, thus providing latency improvements as a byproduct. Strategy 3: LLM cascade.The increasing availability of LLM APIs with heterogeneous performance and costs presents a unique opportunity for data-adaptive LLM selection.Different LLM APIs have their own strengths and weaknesses for various queries.Consequently, appropriately selecting which LLMs to use can provide both cost reduction and performance improvements.LLM cascade, as illustrated in Figure 2 (e), is one such example.LLM cascade sends a query to a list of LLM APIs sequentially.If one LLM API's response is reliable, then its response is returned, and no further LLMs in the list are needed.The remaining LLM APIs are queried only if the previous APIs' generations are deemed insufficiently reliable.Query cost is significantly reduced if the first few APIs are relatively inexpensive and produce reliable generations. The key components of LLM cascade consist of two elements: (i) a generation scoring function and (ii) an LLM router.The generation scoring function, denoted by g(•, •) : Q × A → [0, 1], generates a reliability score given a query and an answer produced by an LLM API.The LLM router selects m LLM APIs to include in the list.Let L L L ∈ [K] m denote the indexes of the m APIs selected by the router.Given a new query, it iteratively invokes the ith API in the list to obtain an answer f Li (q).Then, it uses the scoring function to generate a score g(q, f Li (q)).It returns the generation if the score is higher than a threshold τ τ τ i , and queries the next service otherwise. The scoring function can be obtained by training a simple regression model that learns whether a generation is correct from the query and a generated answer.Learning the selected list L L L and the threshold vectors τ τ τ can be modeled as a constraint optimization problem: max L L L,τ τ τ E [r(a, f Lz (q))] s.t. E z i=1 cLi,2 f Li (q) + cLi,1 q + cLi,0 ≤ b, z = arg min i g(q, f Li (q)) ≥ τ τ τ i Here, z denotes the LLM API at which the router stops and returns the answer, the first constraint ensures the average cost is bounded by the budget, and the objective measures the quality of the generation f Lz (q) for a query q compared to the true answer a.This problem is inherently a mixedinteger optimization and thus computationally expensive to solve.To address this issue, we develop a specialized optimizer that (i) prunes the search space of L L L by ignoring any list of LLMs with small answer disagreement, and (ii) approximates the objective by interpolating it within a few samples.This results in an efficient implementation with satisfactory performance, as shown later in Figure 5. Compositions.Combining approaches within and across different strategies can lead to further cost reduction and performance enhancement.For instance, joint prompt and LLM selection is a composition of prompt selection and LLM cascade: for a given query, it searches for the smallest prompt and most affordable LLM that achieves satisfactory task performance.Another example is to search across both existing LLM APIs and fine-tuned models.It is important to note that the composition of different approaches also increases the computational costs for training.Consequently, this paves the way for investigating trade-offs between query costs, task performance, and computational costs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "5db608e1-6f16-5a0c-8f1e-e6fe0ff21153",
+      "score": 17.079973,
+      "chunk_id": "2305.05176::s003::scope-and-problem-statement::c000",
+      "document_id": "2305.05176",
+      "section_title": "Scope and Problem Statement",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 687,
+      "overlap_prev_tokens": 0,
+      "text": "Natural language query answering.In this paper, we concentrate on the standard natural language query answering task, where the objective is to answer a query q sampled from a natural language query distribution Q.Various real-world natural language tasks, such as news classification, reading comprehension, and commonsense reasoning, can be formulated as query-answering problems. LLM marketplace.We consider answering queries via the LLM market, which comprises K different LLM APIs, denoted by {f i (•)} K i=1 .Each f i (•) : P → A is a function that, given a prompt p from the prompt space P, generates an answer from the answer distribution A. Note that to use LLM APIs, one has to convert each query q to some corresponding prompt first.LLM APIs are associated with their own cost, typically consisting of three components: a portion proportional to the length of the prompt, a portion proportional to the length of the generated answer, and (sometimes) a fixed cost per query.Formally, given a prompt p, the cost of using the ith LLM API is denoted by c i (p) ci,2 f i (p) + ci,1 p + ci,0 , where ci,j , j = 0, 1, 2 are constants. An illustrative example.Adapting the case study provided by [Cosa], assume a small business operates a customer service using GPT-4.The company caters to 15,000 customers each month, with each customer asking three questions twice a week, totaling 360,000 queries per month.Suppose for each question, its corresponding prompt averages 1800 tokens, and the answer is around 80 tokens.Considering that the input and response costs of GPT-4 are $0.03 and $0.06 per thousand tokens, respectively, the total monthly cost amounts to 360 × ($0.03 × 1800 + $0.06 × 80) ≈ $21.2K.Such a high cost is prohibitive for many small businesses. Problem statement: budget-aware LLM API usage.Our primary goal in this paper is leveraging LLM APIs within a budget constraint.Formally, this can be formulated as maximizing the overall task performance E (q,a)∈Q×A [r(a, â(s, q))], while ensuring the average cost is bounded by a user-defined value b, i.e., E (q,a)∈Q×A [c(s, q)] ≤ b.Here, a denotes the correct answer to the query q, â(s, q) is the generated answer by some strategy s for query q, and c(s, q) is the associated cost for processing query q using strategy s.The reward function r(•, •) measures how closely the generated answer aligns with the correct one.It is crucial to note that the search space for the strategy is vast, encompassing factors such as which prompts to use, which LLM APIs to employ, and how to aggregate their responses.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1111111111111111,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "5a5ce57b-f6f9-5fc5-b229-1287772e3cda",
+      "score": 16.790218,
+      "chunk_id": "2305.05176::s001::introduction::c000",
+      "document_id": "2305.05176",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 913,
+      "overlap_prev_tokens": 0,
+      "text": "We are in the midst of an explosion of large language models (LLMs).The alluring possibilities of using LLMs for large-scale applications such as commerce, science, and finance have led a growing number of companies (OpenAI, AI21, CoHere, etc.) to offer LLMs as services. While LLMs such as GPT-4 achieves unprecedented performance in tasks such as question answering, using them for high-throughput applications can be very expensive.For example, ChatGPT is estimated to cost over $700,000 per day to operate [Cosa], and using GPT-4 to support customer service can cost a small business over $21,000 a month [Cosb].In addition to the financial cost, using the largest LLMs encures substantial environmental and energy impact [BGMMS21, WRG + 22], affecting the social welfare of current and future generations. There are many LLMs now available via APIs and they charge heterogeneous prices.The cost of using a LLM API typically consists of three components: 1) prompt cost (proportional to the length of the prompt), 2) generation cost (proportional to the generation length), and 3) sometimes a fixed cost per query.We compared the cost associated with using 12 different commercial LLMs from mainstream providers including OpenAI, AI21, CoHere and Textsynth (Table 1).Their cost can differ by up to 2 orders of magnitudes: for example, the prompt cost for 10M tokens is $30 for OpenAI's GPT-4 but only $0.2 for GPT-J hosted by Textsyth. Given the heterogeneous cost and quality, how to effectively and efficiently leverage the full set of LLM options is a key challenge for pracitioners.If the tasks are relatively simple, then aggregating multiple responses from GPT-J [WK21] (whose size is 30x smaller than GPT-3) offers performance similar to GPT-3 [ANC + 22], leading to financial and environmental savings.However, the performance of GPT-J can be much worse on difficult tasks [TLI + 23].Moreover, relying on one API provider is not reliable if that provider becomes unavailable, potentially due to spiking demand.Existing model ensemble paradigms such as model cascade [VJ04,WLM11] and FrugalML [CZZ20,CZZ22] were designed for predictive tasks with a known set of labels and do not account for the full capabilities of LLM.How to use LLMs affordably and accurately therefore calls for new approaches. Our contributions.In this paper, we lay out our vision of a flexible framework that uses LLM APIs to process natural language queries within a budget constraint, termed FrugalGPT.As shown in Figure 1, we discuss three main strategies for cost reduction: prompt adaptation, LLM approximation, and LLM cascade.The prompt adaptation explores how to identify effective (often shorter) prompts to save cost.LLM approximation aims to create simpler and cheaper LLMs to match a powerful yet expensive LLM on specific tasks.LLM cascade focuses on how to adaptively choose which LLM APIs to use for different queries. To illustrate the potential of these ideas, we implement and evaluate a simple version of FrugalGPT using LLM cascade.On each dataset and task, FrugalGPT learns how to adaptively triage different queries in the dataset to different combinations of LLMs, including ChatGPT [Cha], GPT-3 [BMR + 20] and GPT-4 [Ope23].Our experiments show that FrugalGPT can save up to 98% of the inference cost of the best individual LLM API while matching its performance on the downstream task.On the other hand, FrugalGPT can improve the performance by up to 4% with the same cost.We believe this is only the tip of the iceberg and we hope FrugalGPT opens a new window toward reducing LLMs' inference cost and improving its performances.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10526315789473684,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "id": "3c796aa1-a7b0-5cc2-95e2-7c3288e777e1",
+      "score": 14.938816,
+      "chunk_id": "2212.10509::s011::limitations::c000",
+      "document_id": "2212.10509",
+      "section_title": "Limitations",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 499,
+      "overlap_prev_tokens": 0,
+      "text": "IRCoT relies on the base LM to have a zero or few-shot CoT-generation ability.While this is commonly available in large LMs (over 100B), it's not as common for small LMs (under 20B), which to some extent limits IRCoT adoptability.Given the recent surge of interest (Tay et al., 2023;Magister et al., 2022;Ho et al., 2022), however, smaller LMs will likely increasingly acquire such ability, making IRCoT compatible with many more LMs. IRCoT also relies on the base LM to support long inputs as multiple retrieved paragraphs need to fit in the LM's input, in addition to at least a few demonstrations of QA or CoT with paragraphs.This was supported by the models we used as code-davinci-002 (GPT3) allows 8K tokens and Flan-T5-* uses relative position embeddings making it as extensible as the GPU memory constraints allow.Future work can explore strategies to rerank and select the retrieved paragraphs instead of passing all of them to the LM to alleviate the need for the LM to support long input. The performance gain of IRCoT retriever and QA (over OneR and ZeroR baselines) come with an additional computational cost.This is because IRCoT makes a separate call to an (L)LM for each sentence of CoT.Future work can focus on, for instance, dynamically deciding when to retrieve more information and when to perform additional reasoning with the current information. Lastly, a portion of our experiments was carried out using a commercial LLM API from OpenAI (code-davinci-002).This model was deprecated by OpenAI after our submission making the reproduction of these experiments challenging despite our best efforts, just like any other work using such APIs.The trends discussed in the paper (IRCoT > OneR > NoR), we believe, would still hold.Additionally, all our experiments using Flan-T5-*, which exhibit similar trends as that of GPT3, will remain reproducible, thanks to its publicly available model weights.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "7455d632-d494-599a-b021-6a2469a5416c",
+      "score": 18.945932,
+      "chunk_id": "2408.08067::s025::d-details-of-the-experiment-setup::c000",
+      "document_id": "2408.08067",
+      "section_title": "D Details of the Experiment Setup",
+      "section_index": 25,
+      "chunk_index": 0,
+      "token_count": 327,
+      "overlap_prev_tokens": 0,
+      "text": "Models in Baseline RAG Systems We use the version of e5-mistral-7b-instruct for the E5-Mistral retriever.For the generators, we use gpt-4-turbo-2024-04-09 version for GPT-4, Llama3-8B-Instruct for Llama3-8B and Llama3-70B-Instruct for Llama3-70B, and Mixtral-8x7B-Instruct-v0.1 for Mixtral-8x7B. We adopt OpenSearchfoot_2 as the tool to implement the inverted index for BM25 and the approximate KNN search for dense retrieval.We use a g5.48xlarge instance with 8 NVIDIA A10G GPUs on AWS for inference of open-source models.We split documents in the corpus to chunks of 300 tokens with an overlap ratio of 0.2 by default.We use the tokenizer of E5-Mistral for both retrievers to control the chunking.For each query, top-20 chunks ranked by retrievers are used as context for LLM generation. The default prompt for all generators is shown in Fig. 5.We set the generation temperature to 0.0 (deterministic) and the maximum generation length to 2,048 tokens when calling proprietary LLMs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.05176::s000::abstract::c000",
+      "score": 0.61489034,
+      "document_id": "2305.05176",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2305.05176::s006::discussions-limitations-and-future-prospects::c000",
+      "score": 0.55749655,
+      "document_id": "2305.05176",
+      "section_title": "Discussions, Limitations and Future Prospects",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.05176::s002::related::c000",
+      "score": 0.5465475,
+      "document_id": "2305.05176",
+      "section_title": "Related",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c002",
+      "score": 0.5352824,
+      "document_id": "2305.05176",
+      "section_title": "LLM Cascade Reduces Cost and Improves Accuracy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c001",
+      "score": 0.531881,
+      "document_id": "2305.05176",
+      "section_title": "LLM Cascade Reduces Cost and Improves Accuracy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s011::limitations::c000",
+      "score": 0.5160586,
+      "document_id": "2303.07678",
+      "section_title": "Limitations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.05176::s005::llm-cascade-reduces-cost-and-improves-accuracy::c000",
+      "score": 0.5048187,
+      "document_id": "2305.05176",
+      "section_title": "LLM Cascade Reduces Cost and Improves Accuracy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00368::s014::limitations::c000",
+      "score": 0.49749675,
+      "document_id": "2401.00368",
+      "section_title": "Limitations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2504.14891::s019::efficiency-evaluation::c000",
+      "score": 0.48077336,
+      "document_id": "2504.14891",
+      "section_title": "Efficiency Evaluation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s005::input-reformulation::c000",
+      "score": 0.47672272,
+      "document_id": "2301.12652",
+      "section_title": "Input Reformulation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2312.10997::s013::iv-generation::c000",
+      "score": 0.474255,
+      "document_id": "2312.10997",
+      "section_title": "IV. GENERATION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s006::single-time-retrieval-augmented-generation::c000",
+      "score": 0.4711499,
+      "document_id": "2305.06983",
+      "section_title": "Single-time Retrieval Augmented Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s005::batching-techniques-for-llms::c000",
+      "score": 0.46781343,
+      "document_id": "2309.06180",
+      "section_title": "Batching Techniques for LLMs",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s023::chatbot::c000",
+      "score": 0.46770597,
+      "document_id": "2309.06180",
+      "section_title": "Chatbot",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s010::direct-flare::c000",
+      "score": 0.46719384,
+      "document_id": "2305.06983",
+      "section_title": "Direct FLARE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s011::confidence-based-active-retrieval::c000",
+      "score": 0.46655783,
+      "document_id": "2305.06983",
+      "section_title": "Confidence-based Active Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2301.12652::s005::input-reformulation::c000",
+      "2305.05176::s000::abstract::c000",
+      "2305.05176::s001::introduction::c000",
+      "2305.05176::s004::how-to-use-llms-affordably-and-accurately::c000"
+    ],
+    "relevant_count": 4,
+    "retrieved_count": 21,
+    "precision": 0.19047619047619047,
+    "recall": 0.8,
+    "f1": 0.3076923076923077,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.1062071871080223
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.19047619047619047,
+    "chunk_recall_at_30": 0.8,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.1062071871080223,
+    "chunk_f1_at_30": 0.3076923076923077
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "d7cb3c181fda87e10a0db749b85f91ed421fe9dc429b432ef658f5c080cbe5d9",
+  "checkpoint_status": "complete"
+}

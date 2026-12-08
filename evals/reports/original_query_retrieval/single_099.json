@@ -1,0 +1,567 @@
+{
+  "query_identifier": "single_099",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_099 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Which model structures and loss functions does the T5-based ranker use?",
+  "gold_chunk_ids": [
+    "2210.10634::s000::abstract::c000",
+    "2210.10634::s003::model-structure::c000",
+    "2210.10634::s004::training::c000"
+  ],
+  "golden_chunk_count": 3,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "d02d3bdb-de0b-5e77-a9d2-70d3f05fe813",
+        "score": 18.10914,
+        "chunk_id": "2210.10634::s007::results::c000",
+        "document_id": "2210.10634",
+        "section_title": "Results",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 1678,
+        "overlap_prev_tokens": 0,
+        "text": "Overall comparison.We compare the performances of our proposed rankers with different model structures and different losses.We also train BERT rankers (Han et al., 2020) on the same data sets with the PointCE loss and the Softmax loss respectively.The BERT rankers are initialized from BERT-Large checkpoint, which has similar capacity as T5-Large encoders.We also train the monoT5 model (Nogueira et al., 2020) on our data sets and report the performance.Results are presented in Table 1. It can be observed that our proposed RankT5 variants achieve substantial improvement in ranking performance.On the MS MARCO data set, our best model improves MRR@10, NDCG@5 and NDCG@10 by more than +1.8% compared to monoT5.On the NQ data set, the best performance from our proposed models also outperforms monoT5 by +2.8% in terms of MRR@10 and +2.0% in terms of NDCG@5 and NDCG@10.This result verifies that by optimizing T5 models with ranking losses, we can significantly improve their text ranking performance. We can also observe that some ranking losses consistently outperform others.For example, listwise losses like Softmax and Poly1 consistently outperform PointCE and Pair on both data sets.We also verify that the initial checkpoint of T5 shows advantage over the initial checkpoint of BERT.RankT5-Enc fine-tuned with the Softmax loss outperforms the BERT ranker fine-tuned with the Softmax loss on both data sets with a large margin (+3.7% and +4.0%respectively).The same can be observed for both models fine-tuned with the PointCE loss, which is also reported in (Nogueira et al., 2020).This result demonstrates the importance of choosing a good initial checkpoint and justifies the necessity to adapt T5 for ranking. We do not find a consistent winner between the encoder-decoder (EncDec) and the encoder-only (Enc) model structure.It seems that when using the same ranking losses, both model structures deliver similar performances.A possible explanation is that the T5 decoder is less important when the model is fine-tuned for text ranking tasks with sufficient training data. Model size comparison.We examine how the T5 model size affects the ranking performance.We fine-tune the RankT5-EncDec model with the Softmax and the PointCE loss with different sizes of T5 model checkpoints, which are \"Base\", \"Large\" and \"3B\".We evaluate the model performances on both data sets measured by MRR@10.Results are plotted in Figure 2. The first observation is that the performance consistently improves when we use larger model size.On the NQ data set, the largest model (3B) outperforms the smallest model (Base) with a nearly +7% gap.It would be worth trying even larger language models developed recently (Chowdhery et al., 2022) in a similar way for ranking tasks.Another observation is that the models finetuned with the Softmax loss consistently outperform the ones fine-tuned with the PointCE loss (all statistically significant with p ≤ 0.05) and the gaps remain relatively stable across different model sizes.This might suggest that extra signals captured by using the appropriate ranking loss cannot be compensated by simply using larger pretrained checkpoints. Training list size.Another potential factor with a great impact on the ranking performance is the training data.We investigate how the size of each list in the training data affects the ranking performance, particularly when ranking losses like the Softmax loss is adopted.We prepare training data with different list sizes m, where each list still contains 1 positive document and (m -1) negative Training List Size 0.40 0.41 0.42 0.43 0.44 MRR@10 Softmax PointCE (a) MS MARCO 5 10 15 20 25 30 35 Training List Size 0.48 0.50 0.52 0.54 0.56 0.58 MRR@10 Softmax PointCE (b) NQ Figure 3: Comparing performances with different training list sizes.Ranking models are RankT5-EncDec fine-tuned with Softmax loss.Similar models trained on PointCE loss are also plotted as the dashed line.The performance is measured by MRR@10. documents as described in Section 5.In particular, we use m from {5, 10, 20, 30, 36} where 36 is the upper limit due to the hardware constraint.Then we fine-tune the RankT5-EncDec model with the Softmax loss using each training list size and compare their performances.Results are illustrated in Figure 3. It shows that on both data sets, the model performances improve with larger list sizes.For the NQ data set, the improvement is more significant but seems to saturate when the list size is over 30.For the MS MARCO data set, there also seems to be a consistent uptrend of the performance when the list size increases.These results suggest that using a large enough list size is crucial to obtain the optimal performance when fine-tuning with losses like the Softmax loss.We also plot the performances of ranking models fine-tuned with the PointCE loss for reference.Notice that the list size needs to be at least around 20 to 30 for the Softmax loss to beat the PointCE loss. Zero-shot results.We also compare the zeroshot performances of our ranking models finetuned with different ranking losses.We use a subset of BEIR (Thakur et al., 2021) data sets 3 with easily accessible corpus.We take our RankT5-Enc ranking models fine-tuned on the MS MARCO data set with the PointCE loss and the Softmax loss respectively, and apply these models to rerank top-1000 documents returned by BM25 (Robertson and Zaragoza, 2009).Table 2 summarizes ranking performances measured by NDCG@10. The ranking model fine-tuned with the Softmax loss outperforms the PointCE loss on 11 out of the 3 Notice that the NQ data set in BEIR is has a different corpus and query set from the NQ data set we used earlier.15 data sets.On average, the Softmax loss achieves more than +2.1% NDCG@10 (statistically significant with p ≤ 0.05).These results indicate that using the Softmax loss produces ranking models that generalize better to out-of-domain data. In particular, using the Softmax loss achieves larger improvement on data sets with drastically different corpus.For example, TREC-COVID, BioASQ and NFCorpus are all in the biomedical domain with a very different vocabulary from the web corpus of MS MARCO.The average improvement on these corpora reaches +4.6%.This might imply that fine-tuning the model with appropriate ranking losses can enforce the model to put less emphasis on memorization, and thus to better learn the abstract concept of \"relevance\" (Lafferty and Zhai, 2003), regardless of what the underlying corpus is.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "7ccc186f-87bb-588f-abb7-46b856c70f43",
+        "score": 18.015034,
+        "chunk_id": "2210.10634::s002::related-work::c000",
+        "document_id": "2210.10634",
+        "section_title": "Related Work",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 1593,
+        "overlap_prev_tokens": 0,
+        "text": "Leveraging pretrained language models for text ranking tasks is becoming the state-of-the-art (Lin et al., 2020).We review recent literature on utilizing such models for text ranking tasks. Model structure.Pretrained language models accept a text sequence as input.A typical model structure design is the cross-attention model structure, where a query and a candidate document is concatenated into a sequence and fed into the model.It allows the attention mechanism to fully capture the query-document interaction.This model structure has been explored for BERT-like encoder-only model (Han et al., 2020;Nogueira et al., 2019;Gao et al., 2021).This is also explored in the T5-like model (Nogueira et al., 2020;Ju et al., 2021), but the model is not directly finetuned with ranking losses for the optimal ranking performance.Instead, the model is fine-tuned to generate \"true\" or \"false\" tokens.The ranking scores are later derived in postprocessing from the predicted logits.There are also model structures that take a triple with one query and two documents as input (Pradeep et al., 2021), but these models can only be deployed in the late ranking stage to work with tens of documents because they require scoring all possible input document pairs, which is not scalable.Our contributions are in the early ranking stage which scores thousands of input documents; they are thus complementary with this work. There are also works exploring ranking models based on generative likelihood from language models.For example, existing works in (Zhuang and Zuccon, 2021;Zhuang et al., 2021;Sachan et al., 2022;dos Santos et al., 2020) take a candidate document as input and estimates the likelihood of generating the query.Then they rank documents based on the query-likelihood or use it as an auxiliary task (Ju et al., 2021).These models convert ranking into a generation task in order to leverage generative models such as T5, instead of directly enabling T5 to output numerical scores. There are a few other model structures proposed for retrieval tasks, where the model needs to score hundreds of millions of documents in the entire corpus almost instantly for each arriving query.These model structures emphasize more on model efficiency.Typical examples for BERT-like models are dual-encoder models (Karpukhin et al., 2020) and encoders with late interaction (Khattab and Zaharia, 2020;Gao et al., 2020;MacAvaney et al., 2020), where the model computation of queries and documents are decomposed to allow precomputations for documents in the corpus.Some other works also utilize the predictive likelihood from generative T5-like models for retrieval.Examples include using the likelihood of generating queries from documents (Hui et al., 2022) or using the likelihood of generative document IDs from queries (Tay et al., 2022).However, our paper focuses on the ranking task, where a small set of candidates documents are already retrieved for each query.This allows us to focus on cross-attention model structure and push for better ranking performance. Fine-tuning with ranking losses.Early explorations (Nogueira et al., 2019(Nogueira et al., , 2020) ) of applying pretrained language models on the document reranking task mainly use \"pointwise\" losses, where the loss is calculated for each querydocument pair independently.There are some recent works that use a \"listwise\" loss (Han et al., 2020;Gao et al., 2021;Ren et al., 2021) which takes one positive and multiple negative documents for each query and calculates the softmax loss over their ranking scores.But they only fine-tune BERT, RoBERTa etc.There is no existing work finetuning sequence-to-sequence models like T5 with ranking losses. Some retriever models are fine-tuned using pairwise loss or softmax loss (Xiong et al., 2020;Karpukhin et al., 2020;Lu et al., 2021).However, in this work we only focus on reranking models. Problem definition.We provide the formalized definition of a ranking task.For each query q i , a list of candidate documents D i = (d i1 , . . ., d im ) are provided, which are usually the output from a retriever.The relevance labels of candidate document with regard to the query are represented as y i = (y i1 , . . ., y im ) where y ij ≥ 0. The objective is to train a ranking model f which takes a query-document pair as input and outputs a ranking score ŷij = f (q i , d ij ) ∈ R. We aim to optimize the ranking metrics after we sort the documents D i for each query q i based on their ranking scores. In the ranking task, the number of documents in D i given for a query is usually small and f can be a high-capacity model such as a cross-attention model.On the contrary, a retrieval task (Qu et al., 2021) virtually needs to score all the documents in a corpus with millions of documents.In this study we only focus on the ranking task. T5. T5 (Raffel et al., 2020) is a text-to-text pretrained generative language model with an encoderdecoder structure based on transformers.The original T5 takes a piece of text as input and outputs a sequence of text tokens in an autoregressive manner.We can also obtain the output likelihood of each token in the vocabulary V given the input text. More formally, we denote the input to the T5 encoder as a text sequence s = [w 1 , . . ., w l ] and the previously generated tokens from the T5 decoder as t 1:k-1 during the autoregressive decoding process.We formalize the T5 model structure as: p k = T5(s, t 1:k-1 ) = Softmax(Dense(Dec(Enc(s), t 1:k-1 ))) where the output is a vector with the length of the vocabulary size p k ∈ R |V| , representing the predictive probability of each token in the vocabulary being generated at the k-th position. The following components are included in the T5 model structure: Enc(•) is the encoder of T5 which outputs a sequence of embedding vectors; Dec(•, •) is the decoder of T5 which takes both the encoder outputs and the previously generated tokens from the decoder as inputs and outputs a single embedding vector; Dense(•) is a dense layer that projects the embedding vector into a unnormalized logits vector with length |V|; and Softmax(•) normalizes the vector into probabilities.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "d647f344-bd6c-5506-bdc0-2eabd2194bda",
+        "score": 16.235691,
+        "chunk_id": "2210.10634::s003::model-structure::c000",
+        "document_id": "2210.10634",
+        "section_title": "Model structure",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 1260,
+        "overlap_prev_tokens": 0,
+        "text": "Applying T5 on generative tasks (e.g., summarization, translation) is straightforward due to the sequence-to-sequence nature of these tasks.T5 can also be straightforwardly adapted for classification tasks such as sentiment analysis or textual entailment recognition (Raffel et al., 2020).A commonality of these tasks is that the output are text tokens or sequences of text tokens.How to use T5 in a ranking model has not been studied widely because the output are not tokens, but numerical scores used for sorting. Existing work.Nogueira et al. (2020) cast text ranking as classification to fit the T5 model structure.They concatenate each query-document pair into an input sequence and use \"true\" and \"false\" as target tokens to indicate whether they are relevant or not; the T5 model is then finetuned as a text generation task.After the model is fine-tuned, the ranking scores are obtained from the logits of \"true\" and \"false\" by ŷij = e z (true) /(e z (true) + e z (false) ), where z (w) represents the logits of w in the vocabulary V. Figure 1(a) shows this model structure. This existing method only obtains the numerical ranking score as a postprocessing step after the fine-tuning is done.Therefore, the model is not directly fine-tuned as a ranking model but as a text generation or classification model, which may not optimize its ranking performance.We propose to directly obtain the numerical ranking score as the model output.Specifically, we implement two variants based on pretrained T5 models: an encoder-decoder and an encoder-only model.Input sequence.For each candidate document d ij and its query q i , we concatenate them with prefix \"Document:\" and \"Query:\" respectively to construct the input text s ij : s ij = Query: q i Document: d ij The construction of input sequence is similar to Nogueira et al. (2020) except that we do not include the \"Relevant:\" postfix.The postfix does not affect the results in our experiments (Appendix A). Encoder-decoder (EncDec).This model variant is a simple adaptation of the T5 model by using the first output token of the decoder.In this variant, we feed the input into a T5 model and obtain the unnormalized logits z over the entire vocabulary: z = Dense(Dec(Enc(s ij )))(1) Notice that we omit the softmax layer over vocabulary so that the elements in z can be arbitrary real numbers.We also simplify the decoder representation Dec(•, •) into Dec(•) which only takes the output from the encoder as its input, since we do not generate other tokens from the decoder. We then specify a special unused token in T5 vocabulary \"<extra_id_10>\" and take its corresponding unnormalized logits as the ranking score: ŷij = z (<extra_id_10>) (2) where we use the notation z (w) to represent the logits corresponding to the token w ∈ V.The special token can be any other unused token in the vocabulary.An illustration of this model structure can be found in Figure 1(b).While an experiment in (Nogueira et al., 2020) shows that directly using a single token's logit (in their case ŷij = z (true) ) works poorly, notice that a key difference in this work is that the training loss is a ranking loss directly defined on top of the ranking score ŷij , instead of using the original text generation loss for T5 fine-tuning.We will provide more details in Section 4.2. Encoder-only (Enc).Since we do not need to perform autoregressive decoding, the decoder of T5 could be unnecessary.Therefore, we also try an encoder-only variation. We construct the input text s ij in a similar manner and feed them into the T5 encoder.The output of the encoder Enc(s ij ) is a sequence of embedding vectors [e 1 , • • • , e l ] with the same sequence length of the input sequence. [e 1 , • • • , e l ] = Enc(s ij )(3) We use a pooling layer Pool(•) (e.g., using firsttoken's embedding or mean pooling) to aggregate them into a single embedding vector.Then, we apply the dense layer which directly projects the embedding vector to the ranking score ŷij .To formally summarize the encoder-only model: ŷij = Dense(Pool(Enc(s ij )))(4) Figure 1(c) summarizes the proposed model structure.The T5 encoder-only model structure is very similar to BERT.The major difference is that the initial model parameter checkpoint will be from T5 instead of BERT. Remarks.We propose to try the encoder-only structure because it is unclear how important the decoder of T5 is for text ranking tasks, especially when there is abundant labeled data to fine-tune the model.The decoder model structure itself contains attention layers across all the embedding vectors from the output of the encoder, essentially serving as a complicated pooling layer with a lot more parameters.By replacing the decoder with a simple pooling layer in the encoder-only structure, we remove both the potential hidden knowledge learned by the decoder during the pretraining stage of T5, as well as the extra modeling capability of pooling.Comparing the performance between these two model structures can provide some insights on whether they are essential for text ranking tasks.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "f88c6d3c-6dc8-59b7-be73-2051036ec35c",
+        "score": 15.889824,
+        "chunk_id": "2210.10634::s004::training::c000",
+        "document_id": "2210.10634",
+        "section_title": "Training",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 1412,
+        "overlap_prev_tokens": 0,
+        "text": "The adapted model structure enables the model to directly output the ranking score for each querydocument pair.We can thereby adopt the training manner similar to learning-to-rank models. For each query q i and a list of its candidate documents D i , we obtain the list of predicted ranking scores ŷi by applying the model on each querydocument pair (q i , d ij ) where d ij ∈ D i .Then we can train the model by optimizing a ranking-based training loss function ℓ(y i , ŷi ) which is defined on the list of predicted scores ŷi and the list of groundtruth relevance labels y i .We study the following ranking losses: Pointwise cross entropy (PointCE).We first try the pointwise cross-entropy loss function which is calculated based on each query-document pair independently. ℓ PointCE (y i , ŷi ) = - j|y ij =1 log(σ(ŷ ij )) - j|y ij =0 log(1 -σ(ŷ ij )) where σ(x) = 1 1+e -x is the logistic function.The loss basically converts the ranking problem into a binary classification problem for each querydocument pair.This loss is only applicable when the relevance labels are binary. Pairwise logistic (Pair).Instead of regarding each query-document pair independently, we can also focus on pairwise comparison.For example, we can train the model using a pairwise logistic ranking loss (Burges et al., 2005): ℓ Pair (y i , ŷi ) = m j=1 m j =1 I y ij >y ij log 1 + e ŷij -ŷ ij where the ranking problem is converted into a binary classification problem on the order of each candidate document pair in the same list with different relevance labels. Listwise softmax cross entropy (Softmax).We can also define a listwise softmax cross entropy loss (Bruch et al., 2019), which takes the entire list into account.It can also be considered as a simple version of ListNet (Cao et al., 2007). ℓ Softmax (y i , ŷi ) = - m j=1 y ij log e ŷij j e ŷij Listwise poly-1 softmax cross entropy (Poly1). We also try a recently proposed extended version of the softmax cross-entropy loss called Poly-Loss (Leng et al., 2022).The idea is to adjust the weights of polynomial terms in the Taylor expansion of a softmax cross entropy loss.A simplified version only adjusted the first polynomial term: ℓ Poly1 (y i , ŷi ) = ℓ Softmax (y i , ŷi ) + m j=1 • y ij 1 - e ŷij j e ŷij where is a parameter specified by users, representing how much extra coefficient to be placed for the first polynomial term. Discussion.In the previous work (Nogueira et al., 2020) the monoT5 ranker is still fine-tuned by a text generation loss.The generation loss for each token is defined on a softmax function over the entire vocabulary, and two separate target tokens \"true\" and \"false\" are used during the fine-tuning.Hence only using the logits of single target token \"true\" as ranking scores does not align with the fine-tuning set up and cannot achieves reasonable results.If they apply the constraints during fine-tuning that the logits for the \"false\" target token are always 0 and all the other tokens are excluded, they should be able to only use the logits of \"true\" as ranking scores.When there are abundant training data, it should be practically equivalent to our RankT5 with the encoderdecoder structure fine-tuned with the PointCE loss.With these commonalities, we expect our RankT5-EncDec model performs no worse than monoT5 when fine-tuned with the PointCE loss. 5 Experiment Setup 5.1 Data sets MS MARCO.We use the MS MARCO passage ranking data set (Bajaj et al., 2016).The data set contains around 530,000 queries in the \"train\" partition and around 6,800 queries in the \"dev\" partition. The candidates are from a corpus with more than 8.8 million passages.For each query, relevant passages are labeled as 1 and others are labeled as 0. We use a dual-encoder retriever (Ni et al., 2022) fine-tuned on MS MARCO to retrieve the top-1000 passages for each query in both the \"train\" and \"dev\" partitions as the candidate documents.Notice that in this paper, the term \"document\" is used interchangeably with \"passage\".We do not focus on long document ranking tasks such as the MS MARCO document ranking task. Natural Questions (NQ).We use the Natural Questions data set (Kwiatkowski et al., 2019), where there are more than 50,000 queries in the \"train\" partition and 8,000 in the \"dev\" partition.We adopt the preprocessing setup similar to Karpukhin et al. (2020) to construct the corpus of passages.Similar to MS MARCO, binary relevance labels are provided.We use a dual-encoder retriever (Lu et al., 2021) fine-tuned on NQ to retrieve the top-1000 passages for each query. Training data construction.We construct the training data by first selecting a document with label 1 for each query and then uniformly randomly sampling (m -1) documents from the top-1000 retrieved documents with labels 0. Due to the size of T5 models and hardware constraints, the maximum m we can support is 36 with the batch size 32 while fine-tuning T5-Large models.We will show how m impacts the ranking performance in our experimental results. For models with pointwise training losses, we upsample documents with label 1 in each query to the same number as documents with label 0 in order to achieve the optimal performance.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "07c3cc8b-7fe1-5e43-92f5-cce20e16b7e1",
+        "score": 15.434084,
+        "chunk_id": "2404.10981::s015::re-ranking::c000",
+        "document_id": "2404.10981",
+        "section_title": "Re-Ranking",
+        "section_index": 15,
+        "chunk_index": 0,
+        "token_count": 923,
+        "overlap_prev_tokens": 0,
+        "text": "As retrieval mechanisms often return a large number of potentially relevant documents, re-ranking methods are employed to reorder these documents, prioritizing those most likely to contribute meaningfully to the final output.By leveraging various strategies, including unsupervised techniques, supervised learning, and data augmentation, re-ranking aims to optimize the alignment between the retrieved content and the desired response, thereby improving the overall effectiveness of RAG systems [165]. Unsupervised Re-ranking.Unsupervised re-rankers do not rely on labeled data for training.They use strategies such as pointwise, listwise, or pairwise methods to rank documents based on LLM outputs without the need for supervised fine-tuning.For example, In-Context RALM [112] employs a zero-shot approach where an off-the-shelf language model is used to re-rank the top-k documents retrieved by a BM25 retriever.This process involves selecting the document that maximizes the likelihood of the generated text, effectively using the LM's semantic understanding to improve document relevance without requiring additional supervised training.The paper also explores training a dedicated re-ranker using self-supervised learning to further enhance the selection of relevant documents, demonstrating that training a re-ranker with domain-specific data can be more effective than zero-shot re-ranking. Supervised Re-ranking.Supervised re-rankers involve fine-tuning LLMs on specific ranking datasets.This category can be further divided into models like BERT that process query-document pairs to compute relevance scores, models like T5 that treat ranking as a generation task and use generated tokens to determine relevance, and models like RankLLaMA [95] that employ a prompt-based approach, focusing on the last token's representation for relevance calculation [165].For instance, the re-ranker in Re2G [40] is based on a BERT model trained on labeled data (such as MS MARCO) and fine-tuned to improve the relevance ranking of retrieved documents.FiD-Light [47] employs a supervised approach where the model is fine-tuned on specific datasets to learn how to re-rank passages effectively using source pointers during autoregressive text generation.The model uses a listwise auto-regressive re-ranking mechanism, trained to identify and re-rank relevant passages based on the output generated during the text generation process.GenRT [148] utilizes a combination of an encoder to capture global list-level features and a sequential decoder to reorder documents based on relevance.The model is trained to learn relevance scores through supervised learning, guided by labeled relevance data, ensuring that the most pertinent documents are prioritized in the final reranked list.Furthermore, ITER-RETGEN [121] proposes using a more capable re-ranker, which has access to model generations, to distill knowledge into a dense retriever.This knowledge distillation process optimizes the query encoder of the dense retriever, enabling it to better capture the semantic relevance of documents relative to the task input. Data Augmentation for Re-ranking.Data augmentation for re-rankers focuses on enhancing the training process by generating additional training data, such as pseudo-relevance labels, using LLMs.This data augmentation provides more varied training examples, which helps improve the performance of re-ranking models.For example, DKS-RAC [53] introduces methods like Dense Knowledge Similarity (DKS) and Retriever as Answer Classifier (RAC), which focus on improving the retrieval process by incorporating rich answer encodings.These methods involve generating additional training signals or utilizing enriched data representations to improve the retrieval and ranking of documents.Additionally, the PROMPTAGATOR [27] framework utilizes synthetic data generated through LLM-based query generation to enhance the training of the reranker.This data augmentation approach allows the re-ranker to refine candidate passages more effectively, using a cross-attention model trained on these additional examples to boost retrieval accuracy.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2210.10634::s001::introduction::c000",
+        "score": 0.8108999,
+        "document_id": "2210.10634",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2210.10634::s000::abstract::c000",
+        "score": 0.80279815,
+        "document_id": "2210.10634",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2210.10634::s003::model-structure::c000",
+        "score": 0.7920468,
+        "document_id": "2210.10634",
+        "section_title": "Model structure"
+      },
+      {
+        "chunk_id": "2210.10634::s007::results::c000",
+        "score": 0.7907883,
+        "document_id": "2210.10634",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2210.10634::s002::related-work::c000",
+        "score": 0.7887701,
+        "document_id": "2210.10634",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2210.10634::s008::conclusion::c000",
+        "score": 0.78569,
+        "document_id": "2210.10634",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2210.10634::s006::parameter-configurations::c000",
+        "score": 0.78080714,
+        "document_id": "2210.10634",
+        "section_title": "Parameter configurations"
+      },
+      {
+        "chunk_id": "2210.10634::s004::training::c000",
+        "score": 0.7477494,
+        "document_id": "2210.10634",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2208.03299::s006::architecture::c000",
+        "score": 0.6167686,
+        "document_id": "2208.03299",
+        "section_title": "Architecture"
+      },
+      {
+        "chunk_id": "2212.09146::s030::model::c000",
+        "score": 0.60993963,
+        "document_id": "2212.09146",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "2104.08663::s009::experimental-setup::c000",
+        "score": 0.60875034,
+        "document_id": "2104.08663",
+        "section_title": "Experimental Setup"
+      },
+      {
+        "chunk_id": "2404.10981::s015::re-ranking::c000",
+        "score": 0.60393625,
+        "document_id": "2404.10981",
+        "section_title": "Re-Ranking"
+      },
+      {
+        "chunk_id": "2208.03299::s007::training-objectives-for-the-retriever::c000",
+        "score": 0.5974635,
+        "document_id": "2208.03299",
+        "section_title": "Training objectives for the retriever"
+      },
+      {
+        "chunk_id": "2004.04906::s015::impact-of-gold-passages::c000",
+        "score": 0.5952697,
+        "document_id": "2004.04906",
+        "section_title": "Impact of gold passages"
+      },
+      {
+        "chunk_id": "2212.09146::s032::c-1-language-modeling::c000",
+        "score": 0.59246755,
+        "document_id": "2212.09146",
+        "section_title": "C.1 Language Modeling"
+      },
+      {
+        "chunk_id": "2004.12832::s002::related-work::c000",
+        "score": 0.59040755,
+        "document_id": "2004.12832",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "1910.10683::s002::setup::c000",
+        "score": 0.59008896,
+        "document_id": "1910.10683",
+        "section_title": "Setup"
+      },
+      {
+        "chunk_id": "2004.04906::s005::training::c000",
+        "score": 0.58837616,
+        "document_id": "2004.04906",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2004.12832::s017::conclusions::c000",
+        "score": 0.582396,
+        "document_id": "2004.12832",
+        "section_title": "CONCLUSIONS"
+      },
+      {
+        "chunk_id": "2104.08663::s010::results-and-analysis::c001",
+        "score": 0.5815353,
+        "document_id": "2104.08663",
+        "section_title": "Results and Analysis"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2210.10634::s003::model-structure::c000",
+        "2210.10634::s004::training::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.6666666666666666,
+      "f1": 0.5,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2210.10634::s000::abstract::c000",
+        "2210.10634::s003::model-structure::c000",
+        "2210.10634::s004::training::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 1.0,
+      "f1": 0.2608695652173913,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 20,
+    "golden_found": [
+      "2210.10634::s000::abstract::c000",
+      "2210.10634::s003::model-structure::c000",
+      "2210.10634::s004::training::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "d02d3bdb-de0b-5e77-a9d2-70d3f05fe813",
+      "score": 18.10914,
+      "chunk_id": "2210.10634::s007::results::c000",
+      "document_id": "2210.10634",
+      "section_title": "Results",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 1678,
+      "overlap_prev_tokens": 0,
+      "text": "Overall comparison.We compare the performances of our proposed rankers with different model structures and different losses.We also train BERT rankers (Han et al., 2020) on the same data sets with the PointCE loss and the Softmax loss respectively.The BERT rankers are initialized from BERT-Large checkpoint, which has similar capacity as T5-Large encoders.We also train the monoT5 model (Nogueira et al., 2020) on our data sets and report the performance.Results are presented in Table 1. It can be observed that our proposed RankT5 variants achieve substantial improvement in ranking performance.On the MS MARCO data set, our best model improves MRR@10, NDCG@5 and NDCG@10 by more than +1.8% compared to monoT5.On the NQ data set, the best performance from our proposed models also outperforms monoT5 by +2.8% in terms of MRR@10 and +2.0% in terms of NDCG@5 and NDCG@10.This result verifies that by optimizing T5 models with ranking losses, we can significantly improve their text ranking performance. We can also observe that some ranking losses consistently outperform others.For example, listwise losses like Softmax and Poly1 consistently outperform PointCE and Pair on both data sets.We also verify that the initial checkpoint of T5 shows advantage over the initial checkpoint of BERT.RankT5-Enc fine-tuned with the Softmax loss outperforms the BERT ranker fine-tuned with the Softmax loss on both data sets with a large margin (+3.7% and +4.0%respectively).The same can be observed for both models fine-tuned with the PointCE loss, which is also reported in (Nogueira et al., 2020).This result demonstrates the importance of choosing a good initial checkpoint and justifies the necessity to adapt T5 for ranking. We do not find a consistent winner between the encoder-decoder (EncDec) and the encoder-only (Enc) model structure.It seems that when using the same ranking losses, both model structures deliver similar performances.A possible explanation is that the T5 decoder is less important when the model is fine-tuned for text ranking tasks with sufficient training data. Model size comparison.We examine how the T5 model size affects the ranking performance.We fine-tune the RankT5-EncDec model with the Softmax and the PointCE loss with different sizes of T5 model checkpoints, which are \"Base\", \"Large\" and \"3B\".We evaluate the model performances on both data sets measured by MRR@10.Results are plotted in Figure 2. The first observation is that the performance consistently improves when we use larger model size.On the NQ data set, the largest model (3B) outperforms the smallest model (Base) with a nearly +7% gap.It would be worth trying even larger language models developed recently (Chowdhery et al., 2022) in a similar way for ranking tasks.Another observation is that the models finetuned with the Softmax loss consistently outperform the ones fine-tuned with the PointCE loss (all statistically significant with p ≤ 0.05) and the gaps remain relatively stable across different model sizes.This might suggest that extra signals captured by using the appropriate ranking loss cannot be compensated by simply using larger pretrained checkpoints. Training list size.Another potential factor with a great impact on the ranking performance is the training data.We investigate how the size of each list in the training data affects the ranking performance, particularly when ranking losses like the Softmax loss is adopted.We prepare training data with different list sizes m, where each list still contains 1 positive document and (m -1) negative Training List Size 0.40 0.41 0.42 0.43 0.44 MRR@10 Softmax PointCE (a) MS MARCO 5 10 15 20 25 30 35 Training List Size 0.48 0.50 0.52 0.54 0.56 0.58 MRR@10 Softmax PointCE (b) NQ Figure 3: Comparing performances with different training list sizes.Ranking models are RankT5-EncDec fine-tuned with Softmax loss.Similar models trained on PointCE loss are also plotted as the dashed line.The performance is measured by MRR@10. documents as described in Section 5.In particular, we use m from {5, 10, 20, 30, 36} where 36 is the upper limit due to the hardware constraint.Then we fine-tune the RankT5-EncDec model with the Softmax loss using each training list size and compare their performances.Results are illustrated in Figure 3. It shows that on both data sets, the model performances improve with larger list sizes.For the NQ data set, the improvement is more significant but seems to saturate when the list size is over 30.For the MS MARCO data set, there also seems to be a consistent uptrend of the performance when the list size increases.These results suggest that using a large enough list size is crucial to obtain the optimal performance when fine-tuning with losses like the Softmax loss.We also plot the performances of ranking models fine-tuned with the PointCE loss for reference.Notice that the list size needs to be at least around 20 to 30 for the Softmax loss to beat the PointCE loss. Zero-shot results.We also compare the zeroshot performances of our ranking models finetuned with different ranking losses.We use a subset of BEIR (Thakur et al., 2021) data sets 3 with easily accessible corpus.We take our RankT5-Enc ranking models fine-tuned on the MS MARCO data set with the PointCE loss and the Softmax loss respectively, and apply these models to rerank top-1000 documents returned by BM25 (Robertson and Zaragoza, 2009).Table 2 summarizes ranking performances measured by NDCG@10. The ranking model fine-tuned with the Softmax loss outperforms the PointCE loss on 11 out of the 3 Notice that the NQ data set in BEIR is has a different corpus and query set from the NQ data set we used earlier.15 data sets.On average, the Softmax loss achieves more than +2.1% NDCG@10 (statistically significant with p ≤ 0.05).These results indicate that using the Softmax loss produces ranking models that generalize better to out-of-domain data. In particular, using the Softmax loss achieves larger improvement on data sets with drastically different corpus.For example, TREC-COVID, BioASQ and NFCorpus are all in the biomedical domain with a very different vocabulary from the web corpus of MS MARCO.The average improvement on these corpora reaches +4.6%.This might imply that fine-tuning the model with appropriate ranking losses can enforce the model to put less emphasis on memorization, and thus to better learn the abstract concept of \"relevance\" (Lafferty and Zhai, 2003), regardless of what the underlying corpus is.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11513157894736842,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "d647f344-bd6c-5506-bdc0-2eabd2194bda",
+      "score": 16.235691,
+      "chunk_id": "2210.10634::s003::model-structure::c000",
+      "document_id": "2210.10634",
+      "section_title": "Model structure",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 1260,
+      "overlap_prev_tokens": 0,
+      "text": "Applying T5 on generative tasks (e.g., summarization, translation) is straightforward due to the sequence-to-sequence nature of these tasks.T5 can also be straightforwardly adapted for classification tasks such as sentiment analysis or textual entailment recognition (Raffel et al., 2020).A commonality of these tasks is that the output are text tokens or sequences of text tokens.How to use T5 in a ranking model has not been studied widely because the output are not tokens, but numerical scores used for sorting. Existing work.Nogueira et al. (2020) cast text ranking as classification to fit the T5 model structure.They concatenate each query-document pair into an input sequence and use \"true\" and \"false\" as target tokens to indicate whether they are relevant or not; the T5 model is then finetuned as a text generation task.After the model is fine-tuned, the ranking scores are obtained from the logits of \"true\" and \"false\" by ŷij = e z (true) /(e z (true) + e z (false) ), where z (w) represents the logits of w in the vocabulary V. Figure 1(a) shows this model structure. This existing method only obtains the numerical ranking score as a postprocessing step after the fine-tuning is done.Therefore, the model is not directly fine-tuned as a ranking model but as a text generation or classification model, which may not optimize its ranking performance.We propose to directly obtain the numerical ranking score as the model output.Specifically, we implement two variants based on pretrained T5 models: an encoder-decoder and an encoder-only model.Input sequence.For each candidate document d ij and its query q i , we concatenate them with prefix \"Document:\" and \"Query:\" respectively to construct the input text s ij : s ij = Query: q i Document: d ij The construction of input sequence is similar to Nogueira et al. (2020) except that we do not include the \"Relevant:\" postfix.The postfix does not affect the results in our experiments (Appendix A). Encoder-decoder (EncDec).This model variant is a simple adaptation of the T5 model by using the first output token of the decoder.In this variant, we feed the input into a T5 model and obtain the unnormalized logits z over the entire vocabulary: z = Dense(Dec(Enc(s ij )))(1) Notice that we omit the softmax layer over vocabulary so that the elements in z can be arbitrary real numbers.We also simplify the decoder representation Dec(•, •) into Dec(•) which only takes the output from the encoder as its input, since we do not generate other tokens from the decoder. We then specify a special unused token in T5 vocabulary \"<extra_id_10>\" and take its corresponding unnormalized logits as the ranking score: ŷij = z (<extra_id_10>) (2) where we use the notation z (w) to represent the logits corresponding to the token w ∈ V.The special token can be any other unused token in the vocabulary.An illustration of this model structure can be found in Figure 1(b).While an experiment in (Nogueira et al., 2020) shows that directly using a single token's logit (in their case ŷij = z (true) ) works poorly, notice that a key difference in this work is that the training loss is a ranking loss directly defined on top of the ranking score ŷij , instead of using the original text generation loss for T5 fine-tuning.We will provide more details in Section 4.2. Encoder-only (Enc).Since we do not need to perform autoregressive decoding, the decoder of T5 could be unnecessary.Therefore, we also try an encoder-only variation. We construct the input text s ij in a similar manner and feed them into the T5 encoder.The output of the encoder Enc(s ij ) is a sequence of embedding vectors [e 1 , • • • , e l ] with the same sequence length of the input sequence. [e 1 , • • • , e l ] = Enc(s ij )(3) We use a pooling layer Pool(•) (e.g., using firsttoken's embedding or mean pooling) to aggregate them into a single embedding vector.Then, we apply the dense layer which directly projects the embedding vector to the ranking score ŷij .To formally summarize the encoder-only model: ŷij = Dense(Pool(Enc(s ij )))(4) Figure 1(c) summarizes the proposed model structure.The T5 encoder-only model structure is very similar to BERT.The major difference is that the initial model parameter checkpoint will be from T5 instead of BERT. Remarks.We propose to try the encoder-only structure because it is unclear how important the decoder of T5 is for text ranking tasks, especially when there is abundant labeled data to fine-tune the model.The decoder model structure itself contains attention layers across all the embedding vectors from the output of the encoder, essentially serving as a complicated pooling layer with a lot more parameters.By replacing the decoder with a simple pooling layer in the encoder-only structure, we remove both the potential hidden knowledge learned by the decoder during the pretraining stage of T5, as well as the extra modeling capability of pooling.Comparing the performance between these two model structures can provide some insights on whether they are essential for text ranking tasks.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1111111111111111,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "7ccc186f-87bb-588f-abb7-46b856c70f43",
+      "score": 18.015034,
+      "chunk_id": "2210.10634::s002::related-work::c000",
+      "document_id": "2210.10634",
+      "section_title": "Related Work",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 1593,
+      "overlap_prev_tokens": 0,
+      "text": "Leveraging pretrained language models for text ranking tasks is becoming the state-of-the-art (Lin et al., 2020).We review recent literature on utilizing such models for text ranking tasks. Model structure.Pretrained language models accept a text sequence as input.A typical model structure design is the cross-attention model structure, where a query and a candidate document is concatenated into a sequence and fed into the model.It allows the attention mechanism to fully capture the query-document interaction.This model structure has been explored for BERT-like encoder-only model (Han et al., 2020;Nogueira et al., 2019;Gao et al., 2021).This is also explored in the T5-like model (Nogueira et al., 2020;Ju et al., 2021), but the model is not directly finetuned with ranking losses for the optimal ranking performance.Instead, the model is fine-tuned to generate \"true\" or \"false\" tokens.The ranking scores are later derived in postprocessing from the predicted logits.There are also model structures that take a triple with one query and two documents as input (Pradeep et al., 2021), but these models can only be deployed in the late ranking stage to work with tens of documents because they require scoring all possible input document pairs, which is not scalable.Our contributions are in the early ranking stage which scores thousands of input documents; they are thus complementary with this work. There are also works exploring ranking models based on generative likelihood from language models.For example, existing works in (Zhuang and Zuccon, 2021;Zhuang et al., 2021;Sachan et al., 2022;dos Santos et al., 2020) take a candidate document as input and estimates the likelihood of generating the query.Then they rank documents based on the query-likelihood or use it as an auxiliary task (Ju et al., 2021).These models convert ranking into a generation task in order to leverage generative models such as T5, instead of directly enabling T5 to output numerical scores. There are a few other model structures proposed for retrieval tasks, where the model needs to score hundreds of millions of documents in the entire corpus almost instantly for each arriving query.These model structures emphasize more on model efficiency.Typical examples for BERT-like models are dual-encoder models (Karpukhin et al., 2020) and encoders with late interaction (Khattab and Zaharia, 2020;Gao et al., 2020;MacAvaney et al., 2020), where the model computation of queries and documents are decomposed to allow precomputations for documents in the corpus.Some other works also utilize the predictive likelihood from generative T5-like models for retrieval.Examples include using the likelihood of generating queries from documents (Hui et al., 2022) or using the likelihood of generative document IDs from queries (Tay et al., 2022).However, our paper focuses on the ranking task, where a small set of candidates documents are already retrieved for each query.This allows us to focus on cross-attention model structure and push for better ranking performance. Fine-tuning with ranking losses.Early explorations (Nogueira et al., 2019(Nogueira et al., , 2020) ) of applying pretrained language models on the document reranking task mainly use \"pointwise\" losses, where the loss is calculated for each querydocument pair independently.There are some recent works that use a \"listwise\" loss (Han et al., 2020;Gao et al., 2021;Ren et al., 2021) which takes one positive and multiple negative documents for each query and calculates the softmax loss over their ranking scores.But they only fine-tune BERT, RoBERTa etc.There is no existing work finetuning sequence-to-sequence models like T5 with ranking losses. Some retriever models are fine-tuned using pairwise loss or softmax loss (Xiong et al., 2020;Karpukhin et al., 2020;Lu et al., 2021).However, in this work we only focus on reranking models. Problem definition.We provide the formalized definition of a ranking task.For each query q i , a list of candidate documents D i = (d i1 , . . ., d im ) are provided, which are usually the output from a retriever.The relevance labels of candidate document with regard to the query are represented as y i = (y i1 , . . ., y im ) where y ij ≥ 0. The objective is to train a ranking model f which takes a query-document pair as input and outputs a ranking score ŷij = f (q i , d ij ) ∈ R. We aim to optimize the ranking metrics after we sort the documents D i for each query q i based on their ranking scores. In the ranking task, the number of documents in D i given for a query is usually small and f can be a high-capacity model such as a cross-attention model.On the contrary, a retrieval task (Qu et al., 2021) virtually needs to score all the documents in a corpus with millions of documents.In this study we only focus on the ranking task. T5. T5 (Raffel et al., 2020) is a text-to-text pretrained generative language model with an encoderdecoder structure based on transformers.The original T5 takes a piece of text as input and outputs a sequence of text tokens in an autoregressive manner.We can also obtain the output likelihood of each token in the vocabulary V given the input text. More formally, we denote the input to the T5 encoder as a text sequence s = [w 1 , . . ., w l ] and the previously generated tokens from the T5 decoder as t 1:k-1 during the autoregressive decoding process.We formalize the T5 model structure as: p k = T5(s, t 1:k-1 ) = Softmax(Dense(Dec(Enc(s), t 1:k-1 ))) where the output is a vector with the length of the vocabulary size p k ∈ R |V| , representing the predictive probability of each token in the vocabulary being generated at the k-th position. The following components are included in the T5 model structure: Enc(•) is the encoder of T5 which outputs a sequence of embedding vectors; Dec(•, •) is the decoder of T5 which takes both the encoder outputs and the previously generated tokens from the decoder as inputs and outputs a single embedding vector; Dense(•) is a dense layer that projects the embedding vector into a unnormalized logits vector with length |V|; and Softmax(•) normalizes the vector into probabilities.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10882352941176471,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "f88c6d3c-6dc8-59b7-be73-2051036ec35c",
+      "score": 15.889824,
+      "chunk_id": "2210.10634::s004::training::c000",
+      "document_id": "2210.10634",
+      "section_title": "Training",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 1412,
+      "overlap_prev_tokens": 0,
+      "text": "The adapted model structure enables the model to directly output the ranking score for each querydocument pair.We can thereby adopt the training manner similar to learning-to-rank models. For each query q i and a list of its candidate documents D i , we obtain the list of predicted ranking scores ŷi by applying the model on each querydocument pair (q i , d ij ) where d ij ∈ D i .Then we can train the model by optimizing a ranking-based training loss function ℓ(y i , ŷi ) which is defined on the list of predicted scores ŷi and the list of groundtruth relevance labels y i .We study the following ranking losses: Pointwise cross entropy (PointCE).We first try the pointwise cross-entropy loss function which is calculated based on each query-document pair independently. ℓ PointCE (y i , ŷi ) = - j|y ij =1 log(σ(ŷ ij )) - j|y ij =0 log(1 -σ(ŷ ij )) where σ(x) = 1 1+e -x is the logistic function.The loss basically converts the ranking problem into a binary classification problem for each querydocument pair.This loss is only applicable when the relevance labels are binary. Pairwise logistic (Pair).Instead of regarding each query-document pair independently, we can also focus on pairwise comparison.For example, we can train the model using a pairwise logistic ranking loss (Burges et al., 2005): ℓ Pair (y i , ŷi ) = m j=1 m j =1 I y ij >y ij log 1 + e ŷij -ŷ ij where the ranking problem is converted into a binary classification problem on the order of each candidate document pair in the same list with different relevance labels. Listwise softmax cross entropy (Softmax).We can also define a listwise softmax cross entropy loss (Bruch et al., 2019), which takes the entire list into account.It can also be considered as a simple version of ListNet (Cao et al., 2007). ℓ Softmax (y i , ŷi ) = - m j=1 y ij log e ŷij j e ŷij Listwise poly-1 softmax cross entropy (Poly1). We also try a recently proposed extended version of the softmax cross-entropy loss called Poly-Loss (Leng et al., 2022).The idea is to adjust the weights of polynomial terms in the Taylor expansion of a softmax cross entropy loss.A simplified version only adjusted the first polynomial term: ℓ Poly1 (y i , ŷi ) = ℓ Softmax (y i , ŷi ) + m j=1 • y ij 1 - e ŷij j e ŷij where is a parameter specified by users, representing how much extra coefficient to be placed for the first polynomial term. Discussion.In the previous work (Nogueira et al., 2020) the monoT5 ranker is still fine-tuned by a text generation loss.The generation loss for each token is defined on a softmax function over the entire vocabulary, and two separate target tokens \"true\" and \"false\" are used during the fine-tuning.Hence only using the logits of single target token \"true\" as ranking scores does not align with the fine-tuning set up and cannot achieves reasonable results.If they apply the constraints during fine-tuning that the logits for the \"false\" target token are always 0 and all the other tokens are excluded, they should be able to only use the logits of \"true\" as ranking scores.When there are abundant training data, it should be practically equivalent to our RankT5 with the encoderdecoder structure fine-tuned with the PointCE loss.With these commonalities, we expect our RankT5-EncDec model performs no worse than monoT5 when fine-tuned with the PointCE loss. 5 Experiment Setup 5.1 Data sets MS MARCO.We use the MS MARCO passage ranking data set (Bajaj et al., 2016).The data set contains around 530,000 queries in the \"train\" partition and around 6,800 queries in the \"dev\" partition. The candidates are from a corpus with more than 8.8 million passages.For each query, relevant passages are labeled as 1 and others are labeled as 0. We use a dual-encoder retriever (Ni et al., 2022) fine-tuned on MS MARCO to retrieve the top-1000 passages for each query in both the \"train\" and \"dev\" partitions as the candidate documents.Notice that in this paper, the term \"document\" is used interchangeably with \"passage\".We do not focus on long document ranking tasks such as the MS MARCO document ranking task. Natural Questions (NQ).We use the Natural Questions data set (Kwiatkowski et al., 2019), where there are more than 50,000 queries in the \"train\" partition and 8,000 in the \"dev\" partition.We adopt the preprocessing setup similar to Karpukhin et al. (2020) to construct the corpus of passages.Similar to MS MARCO, binary relevance labels are provided.We use a dual-encoder retriever (Lu et al., 2021) fine-tuned on NQ to retrieve the top-1000 passages for each query. Training data construction.We construct the training data by first selecting a document with label 1 for each query and then uniformly randomly sampling (m -1) documents from the top-1000 retrieved documents with labels 0. Due to the size of T5 models and hardware constraints, the maximum m we can support is 36 with the batch size 32 while fine-tuning T5-Large models.We will show how m impacts the ranking performance in our experimental results. For models with pointwise training losses, we upsample documents with label 1 in each query to the same number as documents with label 0 in order to achieve the optimal performance.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09610983981693363,
+      "rank": 4,
+      "gold_match": true
+    },
+    {
+      "id": "07c3cc8b-7fe1-5e43-92f5-cce20e16b7e1",
+      "score": 15.434084,
+      "chunk_id": "2404.10981::s015::re-ranking::c000",
+      "document_id": "2404.10981",
+      "section_title": "Re-Ranking",
+      "section_index": 15,
+      "chunk_index": 0,
+      "token_count": 923,
+      "overlap_prev_tokens": 0,
+      "text": "As retrieval mechanisms often return a large number of potentially relevant documents, re-ranking methods are employed to reorder these documents, prioritizing those most likely to contribute meaningfully to the final output.By leveraging various strategies, including unsupervised techniques, supervised learning, and data augmentation, re-ranking aims to optimize the alignment between the retrieved content and the desired response, thereby improving the overall effectiveness of RAG systems [165]. Unsupervised Re-ranking.Unsupervised re-rankers do not rely on labeled data for training.They use strategies such as pointwise, listwise, or pairwise methods to rank documents based on LLM outputs without the need for supervised fine-tuning.For example, In-Context RALM [112] employs a zero-shot approach where an off-the-shelf language model is used to re-rank the top-k documents retrieved by a BM25 retriever.This process involves selecting the document that maximizes the likelihood of the generated text, effectively using the LM's semantic understanding to improve document relevance without requiring additional supervised training.The paper also explores training a dedicated re-ranker using self-supervised learning to further enhance the selection of relevant documents, demonstrating that training a re-ranker with domain-specific data can be more effective than zero-shot re-ranking. Supervised Re-ranking.Supervised re-rankers involve fine-tuning LLMs on specific ranking datasets.This category can be further divided into models like BERT that process query-document pairs to compute relevance scores, models like T5 that treat ranking as a generation task and use generated tokens to determine relevance, and models like RankLLaMA [95] that employ a prompt-based approach, focusing on the last token's representation for relevance calculation [165].For instance, the re-ranker in Re2G [40] is based on a BERT model trained on labeled data (such as MS MARCO) and fine-tuned to improve the relevance ranking of retrieved documents.FiD-Light [47] employs a supervised approach where the model is fine-tuned on specific datasets to learn how to re-rank passages effectively using source pointers during autoregressive text generation.The model uses a listwise auto-regressive re-ranking mechanism, trained to identify and re-rank relevant passages based on the output generated during the text generation process.GenRT [148] utilizes a combination of an encoder to capture global list-level features and a sequential decoder to reorder documents based on relevance.The model is trained to learn relevance scores through supervised learning, guided by labeled relevance data, ensuring that the most pertinent documents are prioritized in the final reranked list.Furthermore, ITER-RETGEN [121] proposes using a more capable re-ranker, which has access to model generations, to distill knowledge into a dense retriever.This knowledge distillation process optimizes the query encoder of the dense retriever, enabling it to better capture the semantic relevance of documents relative to the task input. Data Augmentation for Re-ranking.Data augmentation for re-rankers focuses on enhancing the training process by generating additional training data, such as pseudo-relevance labels, using LLMs.This data augmentation provides more varied training examples, which helps improve the performance of re-ranking models.For example, DKS-RAC [53] introduces methods like Dense Knowledge Similarity (DKS) and Retriever as Answer Classifier (RAC), which focus on improving the retrieval process by incorporating rich answer encodings.These methods involve generating additional training signals or utilizing enriched data representations to improve the retrieval and ranking of documents.Additionally, the PROMPTAGATOR [27] framework utilizes synthetic data generated through LLM-based query generation to enhance the training of the reranker.This data augmentation approach allows the re-ranker to refine candidate passages more effectively, using a cross-attention model trained on these additional examples to boost retrieval accuracy.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08703703703703704,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.10634::s001::introduction::c000",
+      "score": 0.8108999,
+      "document_id": "2210.10634",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.10634::s000::abstract::c000",
+      "score": 0.80279815,
+      "document_id": "2210.10634",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 7,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2210.10634::s008::conclusion::c000",
+      "score": 0.78569,
+      "document_id": "2210.10634",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.10634::s006::parameter-configurations::c000",
+      "score": 0.78080714,
+      "document_id": "2210.10634",
+      "section_title": "Parameter configurations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "score": 0.6167686,
+      "document_id": "2208.03299",
+      "section_title": "Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s030::model::c000",
+      "score": 0.60993963,
+      "document_id": "2212.09146",
+      "section_title": "Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08663::s009::experimental-setup::c000",
+      "score": 0.60875034,
+      "document_id": "2104.08663",
+      "section_title": "Experimental Setup",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s007::training-objectives-for-the-retriever::c000",
+      "score": 0.5974635,
+      "document_id": "2208.03299",
+      "section_title": "Training objectives for the retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s015::impact-of-gold-passages::c000",
+      "score": 0.5952697,
+      "document_id": "2004.04906",
+      "section_title": "Impact of gold passages",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s032::c-1-language-modeling::c000",
+      "score": 0.59246755,
+      "document_id": "2212.09146",
+      "section_title": "C.1 Language Modeling",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s002::related-work::c000",
+      "score": 0.59040755,
+      "document_id": "2004.12832",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s002::setup::c000",
+      "score": 0.59008896,
+      "document_id": "1910.10683",
+      "section_title": "Setup",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s005::training::c000",
+      "score": 0.58837616,
+      "document_id": "2004.04906",
+      "section_title": "Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s017::conclusions::c000",
+      "score": 0.582396,
+      "document_id": "2004.12832",
+      "section_title": "CONCLUSIONS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08663::s010::results-and-analysis::c001",
+      "score": 0.5815353,
+      "document_id": "2104.08663",
+      "section_title": "Results and Analysis",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 20,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2210.10634::s000::abstract::c000",
+      "2210.10634::s003::model-structure::c000",
+      "2210.10634::s004::training::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 20,
+    "precision": 0.15,
+    "recall": 1.0,
+    "f1": 0.2608695652173913,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.5,
+    "dcg": 1.394939644978184
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.15,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 0.5,
+    "dcg_at_30": 1.394939644978184,
+    "chunk_f1_at_30": 0.2608695652173913
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "cb0c53fb7fe0b133f9f91bab7a3f0b8d99d0e7d8d87ed72e6028d921909c49eb",
+  "checkpoint_status": "complete"
+}

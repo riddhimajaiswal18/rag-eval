@@ -1,0 +1,595 @@
+{
+  "query_identifier": "cross_060",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_060 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Cross-encoder reranking versus precomputed late interaction: how do cost and quality differ?",
+  "gold_chunk_ids": [
+    "2004.12832::s004::architecture::c000",
+    "2004.12832::s006::late-interaction::c000",
+    "2004.12832::s013::ality-cost-tradeoff-top-k-re-ranking::c000",
+    "2210.10634::s001::introduction::c000",
+    "2210.10634::s002::related-work::c000",
+    "2210.10634::s003::model-structure::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "c3e548d8-62a5-5ec5-a338-94b7d7e37d2b",
+        "score": 22.801878,
+        "chunk_id": "2004.12832::s003::colbert::c000",
+        "document_id": "2004.12832",
+        "section_title": "COLBERT",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 210,
+        "overlap_prev_tokens": 0,
+        "text": "ColBERT prescribes a simple framework for balancing the quality and cost of neural IR, particularly deep language models like BERT.As introduced earlier, delaying the query-document interaction can facilitate cheap neural re-ranking (i.e., through pre-computation) and even support practical end-to-end neural retrieval (i.e., through pruning via vector-similarity search).ColBERT addresses how to do so while still preserving the effectiveness of state-of-the-art models, which condition the bulk of their computations on the joint query-document pair. Even though ColBERT's late-interaction framework can be applied to a wide variety of architectures (e.g., CNNs, RNNs, transformers, etc.), we choose to focus this work on bi-directional transformerbased encoders (i.e., BERT) owing to their state-of-the-art effectiveness yet very high computational cost.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "922c7175-265a-53fc-a226-c35ecfd78148",
+        "score": 21.878567,
+        "chunk_id": "2112.01488::s001::introduction::c000",
+        "document_id": "2112.01488",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1224,
+        "overlap_prev_tokens": 0,
+        "text": "Neural information retrieval (IR) has quickly dominated the search landscape over the past 2-3 years, dramatically advancing not only passage and document search (Nogueira and Cho, 2019) but also many knowledge-intensive NLP tasks like opendomain question answering (Guu et al., 2020), multi-hop claim verification (Khattab et al., 2021a), and open-ended generation (Paranjape et al., 2022). Many neural IR methods follow a single-vector similarity paradigm: a pretrained language model is used to encode each query and each document into a single high-dimensional vector, and relevance is modeled as a simple dot product between both vectors.An alternative is late interaction, introduced in ColBERT (Khattab and Zaharia, 2020), where queries and documents are encoded at a finergranularity into multi-vector representations, and * Equal contribution. relevance is estimated using rich yet scalable interactions between these two sets of vectors.Col-BERT produces an embedding for every token in the query (and document) and models relevance as the sum of maximum similarities between each query vector and all vectors in the document. By decomposing relevance modeling into tokenlevel computations, late interaction aims to reduce the burden on the encoder: whereas single-vector models must capture complex query-document relationships within one dot product, late interaction encodes meaning at the level of tokens and delegates query-document matching to the interaction mechanism.This added expressivity comes at a cost: existing late interaction systems impose an order-of-magnitude larger space footprint than single-vector models, as they must store billions of small vectors for Web-scale collections.Considering this challenge, it might seem more fruitful to focus instead on addressing the fragility of single-vector models (Menon et al., 2022) by introducing new supervision paradigms for negative mining (Xiong et al., 2020), pretraining (Gao and Callan, 2021), and distillation (Qu et al., 2021).Indeed, recent single-vector models with highlytuned supervision strategies (Ren et al., 2021b;Formal et al., 2021a) sometimes perform on-par or even better than \"vanilla\" late interaction models, and it is not necessarily clear whether late interaction architectures-with their fixed token-level inductive biases-admit similarly large gains from improved supervision. In this work, we show that late interaction retrievers naturally produce lightweight token representations that are amenable to efficient storage off-the-shelf and that they can benefit drastically from denoised supervision.We couple those in ColBERTv2, 1 a new late-interaction retriever that employs a simple combination of distillation from a cross-encoder and hard-negative mining ( §3.2) to boost quality beyond any existing method, and then uses a residual compression mechanism ( §3.3) to reduce the space footprint of late interaction by 6-10× while preserving quality.As a result, Col-BERTv2 establishes state-of-the-art retrieval quality both within and outside its training domain with a competitive space footprint with typical singlevector models. When trained on MS MARCO Passage Ranking, ColBERTv2 achieves the highest MRR@10 of any standalone retriever.In addition to in-domain quality, we seek a retriever that generalizes \"zeroshot\" to domain-specific corpora and long-tail topics, ones that are often under-represented in large public training sets.To this end, we evaluate Col-BERTv2 on a wide array of out-of-domain benchmarks.These include three Wikipedia Open-QA retrieval tests and 13 diverse retrieval and semanticsimilarity tasks from BEIR (Thakur et al., 2021).In addition, we introduce a new benchmark, dubbed LoTTE, for Long-Tail Topic-stratified Evaluation for IR that features 12 domain-specific search tests, spanning StackExchange communities and using queries from GooAQ (Khashabi et al., 2021).LoTTE focuses on relatively long-tail topics in its passages, unlike the Open-QA tests and many of the BEIR tasks, and evaluates models on their capacity to answer natural search queries with a practical intent, unlike many of BEIR's semanticsimilarity tasks.On 22 of 28 out-of-domain tests, ColBERTv2 achieves the highest quality, outperforming the next best retriever by up to 8% relative gain, while using its compressed representations. This work makes the following contributions: 1. We propose ColBERTv2, a retriever that combines denoised supervision and residual compression, leveraging the token-level decomposition of late interaction to achieve high robustness with a reduced space footprint. 2. We introduce LoTTE, a new resource for outof-domain evaluation of retrievers.LoTTE focuses on natural information-seeking queries over long-tail topics, an important yet understudied application space. 3. We evaluate ColBERTv2 across a wide range of settings, establishing state-of-the-art quality within and outside the training domain. 2 Background & Related Work",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "33d48948-a30b-50fb-974d-7b9dec1fc5cc",
+        "score": 19.21611,
+        "chunk_id": "2112.09118::s009::baselines::c000",
+        "document_id": "2112.09118",
+        "section_title": "Baselines",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 374,
+        "overlap_prev_tokens": 0,
+        "text": "First, we compare Contriever to BM25, which does not require supervision.On QA datasets, we compare to dense retrievers trained with ICT and the Masked Salient Spans from Sachan et al. ( 2021).On BEIR, we consider the retriever from REALM (Guu et al., 2020), and RoBERTa large fine-tuned with SimCSE (Gao et al., 2021), as unsupervised dense retrievers.We also compare to ML-based retrievers trained on MS MARCO, classified in three categories: sparse, dense and late-interaction.For sparse methods, we compare to Splade v2 (Formal et al., 2021), which computes sparse representations of documents with BERT pre-trained model.For dense methods, we use DPR (Karpukhin et al., 2020) and ANCE (Xiong et al., 2020), which are bi-encoders trained on supervised data such as NaturalQuestions or MS MARCO.We also compare to TAS-B (Hofstätter et al., 2021), which performs distillation from a cross-encoder to a bi-encoder, and GenQ, which creates synthetic query-document pairs with a generative model.foot_0For late-interaction, we use ColBERT (Khattab et al., 2020), which computes pairwise scores between contextualized representations of queries and documents, as well as a cross-encoder used to re-rank documents retrieved with BM25.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "275df8c3-11cf-5d44-8651-dea3620ef34e",
+        "score": 18.251781,
+        "chunk_id": "2004.12832::s001::body::c000",
+        "document_id": "2004.12832",
+        "section_title": "Body",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1827,
+        "overlap_prev_tokens": 0,
+        "text": "ery Latency (log-scale) for a number of representative ranking models on MS MARCO Ranking [24].e figure also shows ColBERT.Neural re-rankers run on top of the official BM25 top-1000 results and use a Tesla V100 GPU.Methodology and detailed results are in §4. to prior learning-to-rank methods that rely on hand-cra ed features, these models employ embedding-based representations of queries and documents and directly model local interactions (i.e., fine-granular relationships) between their contents.Among them, a recent approach has emerged that fine-tunes deep pre-trained language models (LMs) like ELMo [29] and BERT [5] for estimating relevance.By computing deeply-contextualized semantic representations of query-document pairs, these LMs help bridge the pervasive vocabulary mismatch [21,42] between documents and queries [30].Indeed, in the span of just a few months, a number of ranking models based on BERT have achieved state-of-the-art results on various retrieval benchmarks [3,18,25,39] and have been proprietarily adapted for deployment by Googlefoot_0 and Bing 2 . However, the remarkable gains delivered by these LMs come at a steep increase in computational cost.Hofstä er et al. [9] and MacAvaney et al. [18] observe that BERT-based models in the literature are 100-1000× more computationally expensive than prior models-some of which are arguably not inexpensive to begin with [13]. is quality-cost tradeoff is summarized by Figure 1, which compares two BERT-based rankers [25,27] against a representative set of ranking models.e figure uses MS MARCO Ranking [24], a recent collection of 9M passages and 1M queries from Bing's logs.It reports retrieval effectiveness (MRR@10) on the official validation set as well as average query latency (log-scale) using a high-end server that dedicates one Tesla V100 GPU per query for neural re-rankers.Following the re-ranking setup of MS MARCO, ColBERT (re-rank), the Neural Matching Models, and the Deep LMs re-rank the MS MARCO's official top-1000 documents per query.Other methods, including ColBERT (full retrieval), directly retrieve the top-1000 results from the entire collection. As the figure shows, BERT considerably improves search precision, raising MRR@10 by almost 7% against the best previous methods; simultaneously, it increases latency by up to tens of thousands of milliseconds even with a high-end GPU. is poses a challenging tradeoff since raising query response times by as li le as 100ms is known to impact user experience and even measurably diminish revenue [17].To tackle this problem, recent work has started exploring using Natural Language Understanding (NLU) techniques to augment traditional retrieval models like BM25 [32].For example, Nogueira et al. [26,28] expand documents with NLU-generated queries before indexing with BM25 scores and Dai & Callan [2] replace BM25's term frequency with NLU-estimated term importance.Despite successfully reducing latency, these approaches generally reduce precision substantially relative to BERT. To reconcile efficiency and contextualization in IR, we propose ColBERT, a ranking model based on contextualized late interaction over BERT.As the name suggests, ColBERT proposes a novel late interaction paradigm for estimating relevance between a query q and a document d.Under late interaction, q and d are separately encoded into two sets of contextual embeddings, and relevance is evaluated using cheap and pruning-friendly computations between both sets-that is, fast computations that enable ranking without exhaustively evaluating every possible candidate. Figure 2 contrasts our proposed late interaction approach with existing neural matching paradigms.On the le , Figure 2 (a) illustrates representation-focused rankers, which independently compute an embedding for q and another for d and estimate relevance as a single similarity score between two vectors [12,41].Moving to the right, Figure 2 (b) visualizes typical interaction-focused rankers.Instead of summarizing q and d into individual embeddings, these rankers model word-and phrase-level relationships across q and d and match them using a deep neural network (e.g., with CNNs/MLPs [22] or kernels [36]).In the simplest case, they feed the neural network an interaction matrix that reflects the similiarity between every pair of words across q and d.Further right, Figure 2 (c) illustrates a more powerful interaction-based paradigm, which models the interactions between words within as well as across q and d at the same time, as in BERT's transformer architecture [25]. ese increasingly expressive architectures are in tension.While interaction-based models (i.e., Figure 2 (b) and (c)) tend to be superior for IR tasks [8,21], a representation-focused model-by isolating the computations among q and d-makes it possible to precompute document representations o ine [41], greatly reducing the computational load per query.In this work, we observe that the fine-grained matching of interaction-based models and the precomputation of document representations of representation-based models can be combined by retaining yet judiciously delaying the query-document interaction.Figure 2 (d) illustrates an architecture that precisely does so.As illustrated, every query embedding interacts with all document embeddings via a MaxSim operator, which computes maximum similarity (e.g., cosine similarity), and the scalar outputs of these operators are summed across query terms.is paradigm allows ColBERT to exploit deep LM-based representations while shi ing the cost of encoding documents offline and amortizing the cost of encoding the query once across all ranked documents.Additionally, it enables ColBERT to leverage vector-similarity search indexes (e.g., [1,15]) to retrieve the top-k results directly from a large document collection, substantially improving recall over models that only re-rank the output of term-based retrieval. As Figure 1 illustrates, ColBERT can serve queries in tens or few hundreds of milliseconds.For instance, when used for reranking as in \"ColBERT (re-rank)\", it delivers over 170× speedup (and requires 14,000× fewer FLOPs) relative to existing BERT-based models, while being more effective than every non-BERT baseline ( §4.2 & 4.3).ColBERT's indexing-the only time it needs to feed documents through BERT-is also practical: it can index the MS MARCO collection of 9M passages in about 3 hours using a single server with four GPUs ( §4.5), retaining its effectiveness with a space footprint of as li le as few tens of GiBs.Our extensive ablation study ( §4.4) shows that late interaction, its implementation via MaxSim operations, and crucial design choices within our BERTbased encoders are all essential to ColBERT's effectiveness. Our main contributions are as follows. (1) We propose late interaction ( §3.1) as a paradigm for efficient and effective neural ranking.(2) We present ColBERT ( §3.2 & 3.3), a highly-effective model that employs novel BERT-based query and document encoders within the late interaction paradigm. (3) We show how to leverage ColBERT both for re-ranking on top of a term-based retrieval model ( §3.5) and for searching a full collection using vector similarity indexes ( §3.6).( 4) We evaluate ColBERT on MS MARCO and TREC CAR, two recent passage search collections.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "7d79f474-d34a-5e7b-b747-ce58b0f7e675",
+        "score": 17.978737,
+        "chunk_id": "2112.01488::s008::supervision::c000",
+        "document_id": "2112.01488",
+        "section_title": "Supervision",
+        "section_index": 8,
+        "chunk_index": 0,
+        "token_count": 575,
+        "overlap_prev_tokens": 0,
+        "text": "Training a neural retriever typically requires positive and negative passages for each query in the training set.Khattab and Zaharia (2020) train ColBERT using the official q, d + , d -triples of MS MARCO.For each query, a positive d + is human-annotated, and each negative d -is sampled from unannotated BM25-retrieved passages. Subsequent work has identified several weaknesses in this standard supervision approach (see §2.3).Our goal is to adopt a simple, uniform supervision scheme that selects challenging negatives and avoids rewarding false positives or penalizing false negatives.To this end, we start with a ColBERT model trained with triples as in Khattab et al. (2021b), using this to index the training passages with ColBERTv2 compression. For each training query, we retrieve the top-k passages.We feed each of those query-passage pairs into a cross-encoder reranker.We use a 22M-parameter MiniLM (Wang et al., 2020) crossencoder trained with distillation by Thakur et al. (2021).foot_1This small model has been shown to exhibit very strong performance while being relatively efficient for inference, making it suitable for distillation. We then collect w-way tuples consisting of a query, a highly-ranked passage (or labeled positive), and one or more lower-ranked passages.In this work, we use w = 64 passages per example.Like RocketQAv2 (Ren et al., 2021b), we use a KL-Divergence loss to distill the cross-encoder's scores into the ColBERT architecture.We use KL-Divergence as ColBERT produces scores (i.e., the sum of cosine similarities) with a restricted scale, which may not align directly with the output scores of the cross-encoder.We also employ in-batch negatives per GPU, where a cross-entropy loss is applied to the positive score of each query against all passages corresponding to other queries in the same batch.We repeat this procedure once to refresh the index and thus the sampled negatives. Denoised training with hard negatives has been positioned in recent work as ways to bridge the gap between single-vector and interaction-based models, including late interaction architectures like ColBERT.Our results in §5 reveal that such supervision can improve multi-vector models dramatically, resulting in state-of-the-art retrieval quality.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2004.12832::s003::colbert::c000",
+        "score": 0.6661397,
+        "document_id": "2004.12832",
+        "section_title": "COLBERT"
+      },
+      {
+        "chunk_id": "2004.12832::s001::body::c000",
+        "score": 0.66408694,
+        "document_id": "2004.12832",
+        "section_title": "Body"
+      },
+      {
+        "chunk_id": "2004.12832::s013::ality-cost-tradeoff-top-k-re-ranking::c000",
+        "score": 0.65080595,
+        "document_id": "2004.12832",
+        "section_title": "ality-Cost Tradeoff: Top-k Re-ranking"
+      },
+      {
+        "chunk_id": "2104.08663::s004::re-ranking-based::c000",
+        "score": 0.6411434,
+        "document_id": "2104.08663",
+        "section_title": "Re-ranking-based"
+      },
+      {
+        "chunk_id": "2004.12832::s004::architecture::c000",
+        "score": 0.6263461,
+        "document_id": "2004.12832",
+        "section_title": "Architecture"
+      },
+      {
+        "chunk_id": "2004.13969::s011::impacts-of-clear-on-reranking::c000",
+        "score": 0.6212625,
+        "document_id": "2004.13969",
+        "section_title": "Impacts of clear on Reranking"
+      },
+      {
+        "chunk_id": "2004.12832::s015::ablation-studies::c000",
+        "score": 0.5997299,
+        "document_id": "2004.12832",
+        "section_title": "Ablation Studies"
+      },
+      {
+        "chunk_id": "2004.12832::s014::end-to-end-top-k-retrieval::c000",
+        "score": 0.59731513,
+        "document_id": "2004.12832",
+        "section_title": "End-to-end Top-k Retrieval"
+      },
+      {
+        "chunk_id": "2112.01488::s000::abstract::c000",
+        "score": 0.59653026,
+        "document_id": "2112.01488",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2208.03299::s012::re-ranking::c000",
+        "score": 0.5959678,
+        "document_id": "2208.03299",
+        "section_title": "Re-ranking."
+      },
+      {
+        "chunk_id": "2004.12832::s006::late-interaction::c000",
+        "score": 0.5913983,
+        "document_id": "2004.12832",
+        "section_title": "Late Interaction"
+      },
+      {
+        "chunk_id": "2004.12832::s000::abstract::c000",
+        "score": 0.5857108,
+        "document_id": "2004.12832",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2004.12832::s010::experimental-evaluation::c000",
+        "score": 0.58552706,
+        "document_id": "2004.12832",
+        "section_title": "EXPERIMENTAL EVALUATION"
+      },
+      {
+        "chunk_id": "2112.01488::s002::token-decomposed-scoring-in-neural-ir::c000",
+        "score": 0.58462894,
+        "document_id": "2112.01488",
+        "section_title": "Token-Decomposed Scoring in Neural IR"
+      },
+      {
+        "chunk_id": "2112.01488::s001::introduction::c000",
+        "score": 0.58065134,
+        "document_id": "2112.01488",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2004.12832::s008::top-k-re-ranking-with-colbert::c000",
+        "score": 0.5779599,
+        "document_id": "2004.12832",
+        "section_title": "Top-k Re-ranking with ColBERT"
+      },
+      {
+        "chunk_id": "2004.12832::s017::conclusions::c000",
+        "score": 0.57791525,
+        "document_id": "2004.12832",
+        "section_title": "CONCLUSIONS"
+      },
+      {
+        "chunk_id": "2210.10634::s002::related-work::c000",
+        "score": 0.576004,
+        "document_id": "2210.10634",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2104.08663::s010::results-and-analysis::c001",
+        "score": 0.5743117,
+        "document_id": "2104.08663",
+        "section_title": "Results and Analysis"
+      },
+      {
+        "chunk_id": "2004.12832::s005::ery-document-encoders::c000",
+        "score": 0.5674776,
+        "document_id": "2004.12832",
+        "section_title": "ery & Document Encoders"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2004.12832::s004::architecture::c000",
+        "2004.12832::s006::late-interaction::c000",
+        "2004.12832::s013::ality-cost-tradeoff-top-k-re-ranking::c000",
+        "2210.10634::s002::related-work::c000"
+      ],
+      "relevant_count": 4,
+      "retrieved_count": 20,
+      "precision": 0.2,
+      "recall": 0.6666666666666666,
+      "f1": 0.30769230769230765,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "2004.12832::s004::architecture::c000",
+      "2004.12832::s006::late-interaction::c000",
+      "2004.12832::s013::ality-cost-tradeoff-top-k-re-ranking::c000",
+      "2210.10634::s002::related-work::c000"
+    ],
+    "golden_missed": [
+      "2210.10634::s001::introduction::c000",
+      "2210.10634::s003::model-structure::c000"
+    ],
+    "recall": 0.6666666666666666,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "c3e548d8-62a5-5ec5-a338-94b7d7e37d2b",
+      "score": 22.801878,
+      "chunk_id": "2004.12832::s003::colbert::c000",
+      "document_id": "2004.12832",
+      "section_title": "COLBERT",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 210,
+      "overlap_prev_tokens": 0,
+      "text": "ColBERT prescribes a simple framework for balancing the quality and cost of neural IR, particularly deep language models like BERT.As introduced earlier, delaying the query-document interaction can facilitate cheap neural re-ranking (i.e., through pre-computation) and even support practical end-to-end neural retrieval (i.e., through pruning via vector-similarity search).ColBERT addresses how to do so while still preserving the effectiveness of state-of-the-art models, which condition the bulk of their computations on the joint query-document pair. Even though ColBERT's late-interaction framework can be applied to a wide variety of architectures (e.g., CNNs, RNNs, transformers, etc.), we choose to focus this work on bi-directional transformerbased encoders (i.e., BERT) owing to their state-of-the-art effectiveness yet very high computational cost.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "275df8c3-11cf-5d44-8651-dea3620ef34e",
+      "score": 18.251781,
+      "chunk_id": "2004.12832::s001::body::c000",
+      "document_id": "2004.12832",
+      "section_title": "Body",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1827,
+      "overlap_prev_tokens": 0,
+      "text": "ery Latency (log-scale) for a number of representative ranking models on MS MARCO Ranking [24].e figure also shows ColBERT.Neural re-rankers run on top of the official BM25 top-1000 results and use a Tesla V100 GPU.Methodology and detailed results are in §4. to prior learning-to-rank methods that rely on hand-cra ed features, these models employ embedding-based representations of queries and documents and directly model local interactions (i.e., fine-granular relationships) between their contents.Among them, a recent approach has emerged that fine-tunes deep pre-trained language models (LMs) like ELMo [29] and BERT [5] for estimating relevance.By computing deeply-contextualized semantic representations of query-document pairs, these LMs help bridge the pervasive vocabulary mismatch [21,42] between documents and queries [30].Indeed, in the span of just a few months, a number of ranking models based on BERT have achieved state-of-the-art results on various retrieval benchmarks [3,18,25,39] and have been proprietarily adapted for deployment by Googlefoot_0 and Bing 2 . However, the remarkable gains delivered by these LMs come at a steep increase in computational cost.Hofstä er et al. [9] and MacAvaney et al. [18] observe that BERT-based models in the literature are 100-1000× more computationally expensive than prior models-some of which are arguably not inexpensive to begin with [13]. is quality-cost tradeoff is summarized by Figure 1, which compares two BERT-based rankers [25,27] against a representative set of ranking models.e figure uses MS MARCO Ranking [24], a recent collection of 9M passages and 1M queries from Bing's logs.It reports retrieval effectiveness (MRR@10) on the official validation set as well as average query latency (log-scale) using a high-end server that dedicates one Tesla V100 GPU per query for neural re-rankers.Following the re-ranking setup of MS MARCO, ColBERT (re-rank), the Neural Matching Models, and the Deep LMs re-rank the MS MARCO's official top-1000 documents per query.Other methods, including ColBERT (full retrieval), directly retrieve the top-1000 results from the entire collection. As the figure shows, BERT considerably improves search precision, raising MRR@10 by almost 7% against the best previous methods; simultaneously, it increases latency by up to tens of thousands of milliseconds even with a high-end GPU. is poses a challenging tradeoff since raising query response times by as li le as 100ms is known to impact user experience and even measurably diminish revenue [17].To tackle this problem, recent work has started exploring using Natural Language Understanding (NLU) techniques to augment traditional retrieval models like BM25 [32].For example, Nogueira et al. [26,28] expand documents with NLU-generated queries before indexing with BM25 scores and Dai & Callan [2] replace BM25's term frequency with NLU-estimated term importance.Despite successfully reducing latency, these approaches generally reduce precision substantially relative to BERT. To reconcile efficiency and contextualization in IR, we propose ColBERT, a ranking model based on contextualized late interaction over BERT.As the name suggests, ColBERT proposes a novel late interaction paradigm for estimating relevance between a query q and a document d.Under late interaction, q and d are separately encoded into two sets of contextual embeddings, and relevance is evaluated using cheap and pruning-friendly computations between both sets-that is, fast computations that enable ranking without exhaustively evaluating every possible candidate. Figure 2 contrasts our proposed late interaction approach with existing neural matching paradigms.On the le , Figure 2 (a) illustrates representation-focused rankers, which independently compute an embedding for q and another for d and estimate relevance as a single similarity score between two vectors [12,41].Moving to the right, Figure 2 (b) visualizes typical interaction-focused rankers.Instead of summarizing q and d into individual embeddings, these rankers model word-and phrase-level relationships across q and d and match them using a deep neural network (e.g., with CNNs/MLPs [22] or kernels [36]).In the simplest case, they feed the neural network an interaction matrix that reflects the similiarity between every pair of words across q and d.Further right, Figure 2 (c) illustrates a more powerful interaction-based paradigm, which models the interactions between words within as well as across q and d at the same time, as in BERT's transformer architecture [25]. ese increasingly expressive architectures are in tension.While interaction-based models (i.e., Figure 2 (b) and (c)) tend to be superior for IR tasks [8,21], a representation-focused model-by isolating the computations among q and d-makes it possible to precompute document representations o ine [41], greatly reducing the computational load per query.In this work, we observe that the fine-grained matching of interaction-based models and the precomputation of document representations of representation-based models can be combined by retaining yet judiciously delaying the query-document interaction.Figure 2 (d) illustrates an architecture that precisely does so.As illustrated, every query embedding interacts with all document embeddings via a MaxSim operator, which computes maximum similarity (e.g., cosine similarity), and the scalar outputs of these operators are summed across query terms.is paradigm allows ColBERT to exploit deep LM-based representations while shi ing the cost of encoding documents offline and amortizing the cost of encoding the query once across all ranked documents.Additionally, it enables ColBERT to leverage vector-similarity search indexes (e.g., [1,15]) to retrieve the top-k results directly from a large document collection, substantially improving recall over models that only re-rank the output of term-based retrieval. As Figure 1 illustrates, ColBERT can serve queries in tens or few hundreds of milliseconds.For instance, when used for reranking as in \"ColBERT (re-rank)\", it delivers over 170× speedup (and requires 14,000× fewer FLOPs) relative to existing BERT-based models, while being more effective than every non-BERT baseline ( §4.2 & 4.3).ColBERT's indexing-the only time it needs to feed documents through BERT-is also practical: it can index the MS MARCO collection of 9M passages in about 3 hours using a single server with four GPUs ( §4.5), retaining its effectiveness with a space footprint of as li le as few tens of GiBs.Our extensive ablation study ( §4.4) shows that late interaction, its implementation via MaxSim operations, and crucial design choices within our BERTbased encoders are all essential to ColBERT's effectiveness. Our main contributions are as follows. (1) We propose late interaction ( §3.1) as a paradigm for efficient and effective neural ranking.(2) We present ColBERT ( §3.2 & 3.3), a highly-effective model that employs novel BERT-based query and document encoders within the late interaction paradigm. (3) We show how to leverage ColBERT both for re-ranking on top of a term-based retrieval model ( §3.5) and for searching a full collection using vector similarity indexes ( §3.6).( 4) We evaluate ColBERT on MS MARCO and TREC CAR, two recent passage search collections.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11145510835913312,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "922c7175-265a-53fc-a226-c35ecfd78148",
+      "score": 21.878567,
+      "chunk_id": "2112.01488::s001::introduction::c000",
+      "document_id": "2112.01488",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1224,
+      "overlap_prev_tokens": 0,
+      "text": "Neural information retrieval (IR) has quickly dominated the search landscape over the past 2-3 years, dramatically advancing not only passage and document search (Nogueira and Cho, 2019) but also many knowledge-intensive NLP tasks like opendomain question answering (Guu et al., 2020), multi-hop claim verification (Khattab et al., 2021a), and open-ended generation (Paranjape et al., 2022). Many neural IR methods follow a single-vector similarity paradigm: a pretrained language model is used to encode each query and each document into a single high-dimensional vector, and relevance is modeled as a simple dot product between both vectors.An alternative is late interaction, introduced in ColBERT (Khattab and Zaharia, 2020), where queries and documents are encoded at a finergranularity into multi-vector representations, and * Equal contribution. relevance is estimated using rich yet scalable interactions between these two sets of vectors.Col-BERT produces an embedding for every token in the query (and document) and models relevance as the sum of maximum similarities between each query vector and all vectors in the document. By decomposing relevance modeling into tokenlevel computations, late interaction aims to reduce the burden on the encoder: whereas single-vector models must capture complex query-document relationships within one dot product, late interaction encodes meaning at the level of tokens and delegates query-document matching to the interaction mechanism.This added expressivity comes at a cost: existing late interaction systems impose an order-of-magnitude larger space footprint than single-vector models, as they must store billions of small vectors for Web-scale collections.Considering this challenge, it might seem more fruitful to focus instead on addressing the fragility of single-vector models (Menon et al., 2022) by introducing new supervision paradigms for negative mining (Xiong et al., 2020), pretraining (Gao and Callan, 2021), and distillation (Qu et al., 2021).Indeed, recent single-vector models with highlytuned supervision strategies (Ren et al., 2021b;Formal et al., 2021a) sometimes perform on-par or even better than \"vanilla\" late interaction models, and it is not necessarily clear whether late interaction architectures-with their fixed token-level inductive biases-admit similarly large gains from improved supervision. In this work, we show that late interaction retrievers naturally produce lightweight token representations that are amenable to efficient storage off-the-shelf and that they can benefit drastically from denoised supervision.We couple those in ColBERTv2, 1 a new late-interaction retriever that employs a simple combination of distillation from a cross-encoder and hard-negative mining ( §3.2) to boost quality beyond any existing method, and then uses a residual compression mechanism ( §3.3) to reduce the space footprint of late interaction by 6-10× while preserving quality.As a result, Col-BERTv2 establishes state-of-the-art retrieval quality both within and outside its training domain with a competitive space footprint with typical singlevector models. When trained on MS MARCO Passage Ranking, ColBERTv2 achieves the highest MRR@10 of any standalone retriever.In addition to in-domain quality, we seek a retriever that generalizes \"zeroshot\" to domain-specific corpora and long-tail topics, ones that are often under-represented in large public training sets.To this end, we evaluate Col-BERTv2 on a wide array of out-of-domain benchmarks.These include three Wikipedia Open-QA retrieval tests and 13 diverse retrieval and semanticsimilarity tasks from BEIR (Thakur et al., 2021).In addition, we introduce a new benchmark, dubbed LoTTE, for Long-Tail Topic-stratified Evaluation for IR that features 12 domain-specific search tests, spanning StackExchange communities and using queries from GooAQ (Khashabi et al., 2021).LoTTE focuses on relatively long-tail topics in its passages, unlike the Open-QA tests and many of the BEIR tasks, and evaluates models on their capacity to answer natural search queries with a practical intent, unlike many of BEIR's semanticsimilarity tasks.On 22 of 28 out-of-domain tests, ColBERTv2 achieves the highest quality, outperforming the next best retriever by up to 8% relative gain, while using its compressed representations. This work makes the following contributions: 1. We propose ColBERTv2, a retriever that combines denoised supervision and residual compression, leveraging the token-level decomposition of late interaction to achieve high robustness with a reduced space footprint. 2. We introduce LoTTE, a new resource for outof-domain evaluation of retrievers.LoTTE focuses on natural information-seeking queries over long-tail topics, an important yet understudied application space. 3. We evaluate ColBERTv2 across a wide range of settings, establishing state-of-the-art quality within and outside the training domain. 2 Background & Related Work",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09215686274509804,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "33d48948-a30b-50fb-974d-7b9dec1fc5cc",
+      "score": 19.21611,
+      "chunk_id": "2112.09118::s009::baselines::c000",
+      "document_id": "2112.09118",
+      "section_title": "Baselines",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 374,
+      "overlap_prev_tokens": 0,
+      "text": "First, we compare Contriever to BM25, which does not require supervision.On QA datasets, we compare to dense retrievers trained with ICT and the Masked Salient Spans from Sachan et al. ( 2021).On BEIR, we consider the retriever from REALM (Guu et al., 2020), and RoBERTa large fine-tuned with SimCSE (Gao et al., 2021), as unsupervised dense retrievers.We also compare to ML-based retrievers trained on MS MARCO, classified in three categories: sparse, dense and late-interaction.For sparse methods, we compare to Splade v2 (Formal et al., 2021), which computes sparse representations of documents with BERT pre-trained model.For dense methods, we use DPR (Karpukhin et al., 2020) and ANCE (Xiong et al., 2020), which are bi-encoders trained on supervised data such as NaturalQuestions or MS MARCO.We also compare to TAS-B (Hofstätter et al., 2021), which performs distillation from a cross-encoder to a bi-encoder, and GenQ, which creates synthetic query-document pairs with a generative model.foot_0For late-interaction, we use ColBERT (Khattab et al., 2020), which computes pairwise scores between contextualized representations of queries and documents, as well as a cross-encoder used to re-rank documents retrieved with BM25.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s013::ality-cost-tradeoff-top-k-re-ranking::c000",
+      "score": 0.65080595,
+      "document_id": "2004.12832",
+      "section_title": "ality-Cost Tradeoff: Top-k Re-ranking",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2104.08663::s004::re-ranking-based::c000",
+      "score": 0.6411434,
+      "document_id": "2104.08663",
+      "section_title": "Re-ranking-based",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "7d79f474-d34a-5e7b-b747-ce58b0f7e675",
+      "score": 17.978737,
+      "chunk_id": "2112.01488::s008::supervision::c000",
+      "document_id": "2112.01488",
+      "section_title": "Supervision",
+      "section_index": 8,
+      "chunk_index": 0,
+      "token_count": 575,
+      "overlap_prev_tokens": 0,
+      "text": "Training a neural retriever typically requires positive and negative passages for each query in the training set.Khattab and Zaharia (2020) train ColBERT using the official q, d + , d -triples of MS MARCO.For each query, a positive d + is human-annotated, and each negative d -is sampled from unannotated BM25-retrieved passages. Subsequent work has identified several weaknesses in this standard supervision approach (see §2.3).Our goal is to adopt a simple, uniform supervision scheme that selects challenging negatives and avoids rewarding false positives or penalizing false negatives.To this end, we start with a ColBERT model trained with triples as in Khattab et al. (2021b), using this to index the training passages with ColBERTv2 compression. For each training query, we retrieve the top-k passages.We feed each of those query-passage pairs into a cross-encoder reranker.We use a 22M-parameter MiniLM (Wang et al., 2020) crossencoder trained with distillation by Thakur et al. (2021).foot_1This small model has been shown to exhibit very strong performance while being relatively efficient for inference, making it suitable for distillation. We then collect w-way tuples consisting of a query, a highly-ranked passage (or labeled positive), and one or more lower-ranked passages.In this work, we use w = 64 passages per example.Like RocketQAv2 (Ren et al., 2021b), we use a KL-Divergence loss to distill the cross-encoder's scores into the ColBERT architecture.We use KL-Divergence as ColBERT produces scores (i.e., the sum of cosine similarities) with a restricted scale, which may not align directly with the output scores of the cross-encoder.We also employ in-batch negatives per GPU, where a cross-entropy loss is applied to the positive score of each query against all passages corresponding to other queries in the same batch.We repeat this procedure once to refresh the index and thus the sampled negatives. Denoised training with hard negatives has been positioned in recent work as ways to bridge the gap between single-vector and interaction-based models, including late interaction architectures like ColBERT.Our results in §5 reveal that such supervision can improve multi-vector models dramatically, resulting in state-of-the-art retrieval quality.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s004::architecture::c000",
+      "score": 0.6263461,
+      "document_id": "2004.12832",
+      "section_title": "Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2004.13969::s011::impacts-of-clear-on-reranking::c000",
+      "score": 0.6212625,
+      "document_id": "2004.13969",
+      "section_title": "Impacts of clear on Reranking",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s015::ablation-studies::c000",
+      "score": 0.5997299,
+      "document_id": "2004.12832",
+      "section_title": "Ablation Studies",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s014::end-to-end-top-k-retrieval::c000",
+      "score": 0.59731513,
+      "document_id": "2004.12832",
+      "section_title": "End-to-end Top-k Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.01488::s000::abstract::c000",
+      "score": 0.59653026,
+      "document_id": "2112.01488",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s012::re-ranking::c000",
+      "score": 0.5959678,
+      "document_id": "2208.03299",
+      "section_title": "Re-ranking.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s006::late-interaction::c000",
+      "score": 0.5913983,
+      "document_id": "2004.12832",
+      "section_title": "Late Interaction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 14,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2004.12832::s000::abstract::c000",
+      "score": 0.5857108,
+      "document_id": "2004.12832",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s010::experimental-evaluation::c000",
+      "score": 0.58552706,
+      "document_id": "2004.12832",
+      "section_title": "EXPERIMENTAL EVALUATION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.01488::s002::token-decomposed-scoring-in-neural-ir::c000",
+      "score": 0.58462894,
+      "document_id": "2112.01488",
+      "section_title": "Token-Decomposed Scoring in Neural IR",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s008::top-k-re-ranking-with-colbert::c000",
+      "score": 0.5779599,
+      "document_id": "2004.12832",
+      "section_title": "Top-k Re-ranking with ColBERT",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s017::conclusions::c000",
+      "score": 0.57791525,
+      "document_id": "2004.12832",
+      "section_title": "CONCLUSIONS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.10634::s002::related-work::c000",
+      "score": 0.576004,
+      "document_id": "2210.10634",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 20,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2104.08663::s010::results-and-analysis::c001",
+      "score": 0.5743117,
+      "document_id": "2104.08663",
+      "section_title": "Results and Analysis",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s005::ery-document-encoders::c000",
+      "score": 0.5674776,
+      "document_id": "2004.12832",
+      "section_title": "ery & Document Encoders",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2004.12832::s004::architecture::c000",
+      "2004.12832::s006::late-interaction::c000",
+      "2004.12832::s013::ality-cost-tradeoff-top-k-re-ranking::c000",
+      "2210.10634::s002::related-work::c000"
+    ],
+    "relevant_count": 4,
+    "retrieved_count": 22,
+    "precision": 0.18181818181818182,
+    "recall": 0.6666666666666666,
+    "f1": 0.28571428571428575,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.2,
+    "dcg": 1.1859459575270388
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.18181818181818182,
+    "chunk_recall_at_30": 0.6666666666666666,
+    "mrr_at_30": 0.2,
+    "dcg_at_30": 1.1859459575270388,
+    "chunk_f1_at_30": 0.28571428571428575
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "d9d8559b9160cc808735844ae4f967b8b40eb2f0ed3b21298d24c52ff5ba77fd",
+  "checkpoint_status": "complete"
+}

@@ -1,0 +1,575 @@
+{
+  "query_identifier": "cross_241",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_241 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Retrieval over a trillion-token database needs fast approximate inner-product search. Which quantization idea helps, and what does the retrieval model need it for?",
+  "gold_chunk_ids": [
+    "1908.10396::s000::abstract::c000",
+    "1908.10396::s001::introduction::c000",
+    "1908.10396::s006::problem-formulation::c000",
+    "2112.04426::s000::abstract::c000",
+    "2112.04426::s003::training-dataset::c000",
+    "2112.04426::s005::nearest-neighbour-retrieval::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "fd06d103-9f82-565a-a384-76f383aaed33",
+        "score": 33.90799,
+        "chunk_id": "1908.10396::s001::introduction::c000",
+        "document_id": "1908.10396",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 760,
+        "overlap_prev_tokens": 0,
+        "text": "Maximum inner product search (MIPS) has become a popular paradigm for solving large scale classification and retrieval tasks.For example, in recommendation systems, user queries and documents are embedded into a dense vector space of the same dimensionality and MIPS is used to find the most relevant documents given a user query (Cremonesi et al., 2010).Similarly, in extreme classification tasks (Dean et al., 2013), MIPS is used to predict the class label when a large number of classes, often on the order of millions or even billions are involved.Lately, MIPS has also been applied to training tasks such as scalable gradient computation in large output spaces (Yen et al., 2018), efficient sampling for speeding up softmax computation (Mussmann & Ermon, 2016) and sparse updates in end-to-end trainable memory systems (Pritzel et al., 2017).To formally define the Maximum Inner Product * Equal contributions. Search (MIPS) problem, consider a database X = {x i } i=1,2,...,n with n datapoints, where each datapoint x i ∈ R d in a d-dimensional vector space.In the MIPS setup, given a query q ∈ R d , we would like to find the datapoint x ∈ X that has the highest inner product with q, i.e., we would like to identify x * i := arg max xi∈X q, x i . Exhaustively computing the exact inner product between q and n datapoints is often expensive and sometimes infeasible.Several techniques have been proposed in the literature based on hashing, graph search, or quantization to solve the approximate maximum inner product search problem efficiently, and the quantization based techniques have shown strong performance (Ge et al., 2014;Babenko & Lempitsky, 2014;Johnson et al., 2017). In most traditional quantization works, the objective in the quantization procedures is to minimize the reconstruction error for the database points.We show this is a suboptimal loss function for MIPS.This is because for a given query, quantization error for database points that score higher, or have larger inner products, is more important.Using this intuition, we propose a new family of score-aware quantization loss functions and apply it to multiple quantization techniques.Our contributions are as follows: • We propose the score-aware quantization loss function.The proposed loss can work under any weighting function of the inner product and regardless of whether the datapoints vary in norm. • Under natural statistical assumptions, we show that the score-aware quantization loss can be efficiently calculated.The loss function leads to an anisotropic weighting that more greatly penalizes error parallel with the datapoint than error orthogonal to the datapoint. • The proposed loss is generally applicable to many quantization methods.We demonstrate the code-book learning and quantization procedures for product quantization and vector quantization can be efficiently adapted to the proposed loss function. • We show that anisotropic quantization leads to large MIPS performance gains over reconstruction loss-based techniques.Our method achieves state-of-the-art performance on standard largescale benchmarks such as Glove-1.2M.In addition to recall gains, anisotropic quantization gives significantly more accurate inner product value approximations. 2 Background and Related Works",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "25a3532a-71a9-55ce-9190-b5f7d3233658",
+        "score": 32.19535,
+        "chunk_id": "1908.10396::s006::problem-formulation::c000",
+        "document_id": "1908.10396",
+        "section_title": "Problem Formulation",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 628,
+        "overlap_prev_tokens": 0,
+        "text": "Common quantization techniques focus on minimizing the reconstruction error (sum of squared error) when x is quantized to x.It can be shown that minimizing the reconstruction errors is equivalent to minimizing the expected inner product quantization error under a mild condition on the query distribution without assumption on the database point distribution.Indeed, consider the quantization objective of minimizing the expected total inner product quantization errors over the query distribution: E q n i=1 ( q, x i -q, xi ) 2 = E q n i=1 q, x i -xi 2 . (1) Under the assumption that q is isotropic, i.e., E[qq T ] = cI, where I is the identity matrix and c ∈ R + , the objective function becomes n i=1 E q q, x i -xi 2 = n i=1 E q (x i -xi ) T qq T (x i -xi ) = c n i=1 x i -xi2 Therefore, the objective becomes minimizing the reconstruction errors of the database points n i=1 x ixi 2 , and this has been considered extensively in the literature. One key observation about the above objective function (1) is that it takes expectation over all possible combinations of datapoints x and queries q.However, it is easy to see that not all pairs of (x, q) are equally important.The approximation error on the pairs which have a high inner product is far more important since they are likely to be among the top ranked pairs and can greatly affect the search result, while for the pairs whose inner product is low the approximation error matters much less.In other words, for a given datapoint x, we should quantize it with a bigger focus on its error with those queries which have high inner product with x.See Figure 1 for the illustration.Following this key observation, we propose the scoreaware quantization loss.This is a new loss function for quantization that weighs the inner product approximation error by w, an arbitrary function of our choice that returns a weight based on the value of the true inner product.Specifically, we define the loss function as the following: Definition 3.1.Given a datapoint x i , its quantization xi , and a weight function w : R → R + of the inner product score, the score-aware quantization loss with respect to a query distribution Q is defined as ℓ(x i , xi , w) = E q∼Q [w( q, x i ) q, x i -xi 2 ]. (2) Since the norm of q does not matter to the ranking result, we can assume ||q|| = 1 without loss of generality.Similarly, assuming we have no prior knowledge of the query distribution Q, we trivially assume q is uniformly spherically distributed.The expectation can be recomputed if Q is known or estimated empirically.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "0fe93d3f-404f-5c99-9d18-f0af03c7a274",
+        "score": 30.94758,
+        "chunk_id": "1908.10396::s022::conclusion::c000",
+        "document_id": "1908.10396",
+        "section_title": "Conclusion",
+        "section_index": 22,
+        "chunk_index": 0,
+        "token_count": 144,
+        "overlap_prev_tokens": 0,
+        "text": "In this paper, we propose a new quantization loss function for inner product search, which replaces traditional reconstruction error.The new loss function is weighted based on the inner product values, giving more weight to the pairs of query and database points with higher inner product values.The proposed loss function is theoretically proven and can be applied to a wide range of quantization methods, for example product and binary quantization.Our experiments show superior performance on retrieval recall and inner product value estimation compared to methods that use reconstruction error.The speed-recall benchmark on public datasets further indicates that the proposed method outperforms state-of-the-art baselines which are known to be hard to beat.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "3e304799-3543-53c7-b5d5-b1d9ce97a2ac",
+        "score": 26.92053,
+        "chunk_id": "1908.10396::s000::abstract::c000",
+        "document_id": "1908.10396",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 162,
+        "overlap_prev_tokens": 0,
+        "text": "Quantization based techniques are the current stateof-the-art for scaling maximum inner product search to massive databases.Traditional approaches to quantization aim to minimize the reconstruction error of the database points.Based on the observation that for a given query, the database points that have the largest inner products are more relevant, we develop a family of anisotropic quantization loss functions.Under natural statistical assumptions, we show that quantization with these loss functions leads to a new variant of vector quantization that more greatly penalizes the parallel component of a datapoint's residual relative to its orthogonal component.The proposed approach, whose implementation is opensource, achieves state-of-the-art results on the public benchmarks available at ann-benchmarks.com.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "acc3a12f-e715-58d3-9312-cc2106e094d5",
+        "score": 26.796623,
+        "chunk_id": "2404.10981::s010::indexing::c000",
+        "document_id": "2404.10981",
+        "section_title": "Indexing",
+        "section_index": 10,
+        "chunk_index": 0,
+        "token_count": 1086,
+        "overlap_prev_tokens": 0,
+        "text": "One of the most commonly used indexing structures in traditional information retrieval systems is the inverted index.This structure associates documents with words to form a vocabulary list, allowing users to quickly locate references where a specific word appears within a collection of documents.The vocabulary list here refers to the set of all unique words present in the document collection, while the reference includes the documents where the word appears, along with the word's position and weight within those documents.However, traditional indexing structures struggle to retrieve documents that are semantically related to a user's query but do not contain the exact query terms. To address this limitation, retrieval methods using dense vectors generated by deep learning models have become the preferred choice.These vectors, also known as embeddings, capture the semantic meaning of words and documents, allowing for more flexible and accurate retrieval.Dense vector-based indexing methods can be categorized into three main types: graphs, product quantization (PQ) [62], and locality-sensitive hashing (LSH) [28].Since generating dense vectors with large language models requires substantial resources, and the document collections to be searched are typically vast, the core strategy of these indexing methods is based on approximate nearest neighbor search (ANNS) [3].This approach significantly speeds up the search process at the cost of a slight reduction in search accuracy. Graph.Using graphs to build indexes is a common practice in RAG.By indexing vectors with a graph structure, the range of nodes where distances need to be computed during retrieval can be limited to a local subgraph, thereby enhancing search speed.Several prominent methods and tools have been developed using this approach.For example, k-nearest neighbor language models kNN-LMs [72], as demonstrated by Khandelwal et al., integrate the kNN algorithm with pre-trained language models.This method employs a datastore created from collections of texts to dynamically retrieve contextually relevant examples, enhancing model performance without requiring additional training.FAISS [68], a tool widely adopted for indexing in many studies [72,73,83], integrates enhancements like the Hierarchical Navigable Small World (HNSW) approximation [97] to further speed up retrieval [83].WebGPT [100] showcases another practical application by utilizing the Bing API 3 for indexing based on actual user search histories, which illustrates the potential of integrating real-world user data into the retrieval process.Additionally, other methods like MEMWALKER [13] introduces innovative approaches to overcome limitations such as context window size in large language models.It creates a memory tree from input text, segmenting the text into smaller pieces and summarizing these segments into a hierarchical structure.Moreover, LRUS-CoverTree method [93] designed another tree structure for k-Maximum Inner-Product Search (k-MIPS) and achieves performance comparable with significantly lower index construction time.These techniques facilitate efficient indexing and management of large information volumes, demonstrating the versatility and effectiveness of graph-based approaches. Product Quantization.PQ is one of the most representative methods for handling large-scale data.It accelerates searches by segmenting vectors and then clustering each part for quantization.Unlike graph-based methods, which speed up searches by reducing the number of vectors for distance calculation, PQ achieves faster searches by reducing the time spent on calculating word distances.Several implementations of PQ have emerged in RAG, each improving its efficiency and scalability in different ways.PipeRAG [64] integrates PQ within a pipeline-parallelism framework to enhance retrieval-augmented generation by optimizing retrieval intervals.Chameleon system [63] leverages PQ in a disaggregated accelerator environment to balance memory usage and retrieval speed in RAG tasks.AiSAQ [126] introduces an all-in-storage ANNS method that offloads PQ vectors from DRAM to storage, drastically reducing memory usage while maintaining high recall.It demonstrates that even with billion-scale datasets, memory usage can be minimized to around 10 MB with only minor latency increases, making it a highly scalable solution for RAG systems. Locality-sensitive Hashing.The core idea of LSH is to place similar vectors into the same hash bucket with high probability.LSH uses hash functions that map similar vectors to the same or nearby hash values, making it easier to find approximate nearest neighbours.In LSH, when a query vector is hashed, the system quickly retrieves candidate vectors that share the same hash value.This method reduces the dimensionality of the problem and can be implemented efficiently, but it may introduce some inaccuracies due to the hashing process itself.While LSH is rarely used in RAG systems compared to graph-based and PQ methods, it still offers a useful approach in scenarios where speed is prioritized over the slight loss in accuracy.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "1908.10396::s000::abstract::c000",
+        "score": 0.76770365,
+        "document_id": "1908.10396",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "1908.10396::s022::conclusion::c000",
+        "score": 0.73519135,
+        "document_id": "1908.10396",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "1908.10396::s001::introduction::c000",
+        "score": 0.7308481,
+        "document_id": "1908.10396",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "1908.10396::s006::problem-formulation::c000",
+        "score": 0.6830797,
+        "document_id": "1908.10396",
+        "section_title": "Problem Formulation"
+      },
+      {
+        "chunk_id": "1702.08734::s002::problem-statement::c000",
+        "score": 0.67661405,
+        "document_id": "1702.08734",
+        "section_title": "PROBLEM STATEMENT"
+      },
+      {
+        "chunk_id": "1908.10396::s005::quantization::c000",
+        "score": 0.65101147,
+        "document_id": "1908.10396",
+        "section_title": "Quantization"
+      },
+      {
+        "chunk_id": "1702.08734::s001::introduction::c000",
+        "score": 0.64434916,
+        "document_id": "1702.08734",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "1908.10396::s003::methods-for-accelerating-mips::c000",
+        "score": 0.6394974,
+        "document_id": "1908.10396",
+        "section_title": "Methods for accelerating MIPS"
+      },
+      {
+        "chunk_id": "2404.10981::s010::indexing::c000",
+        "score": 0.63580894,
+        "document_id": "2404.10981",
+        "section_title": "Indexing"
+      },
+      {
+        "chunk_id": "1908.10396::s019::direct-comparison-with-reconstruction-loss::c000",
+        "score": 0.63350505,
+        "document_id": "1908.10396",
+        "section_title": "Direct comparison with reconstruction loss"
+      },
+      {
+        "chunk_id": "1908.10396::s007::section::c000",
+        "score": 0.6323434,
+        "document_id": "1908.10396",
+        "section_title": "𝑥 𝑞 #"
+      },
+      {
+        "chunk_id": "1908.10396::s018::experiments::c000",
+        "score": 0.6311046,
+        "document_id": "1908.10396",
+        "section_title": "Experiments"
+      },
+      {
+        "chunk_id": "1908.10396::s002::inference-as-maximum-inner-product-search::c000",
+        "score": 0.6186918,
+        "document_id": "1908.10396",
+        "section_title": "Inference as Maximum Inner Product Search"
+      },
+      {
+        "chunk_id": "2205.13147::s009::retrieval::c000",
+        "score": 0.6089957,
+        "document_id": "2205.13147",
+        "section_title": "Retrieval"
+      },
+      {
+        "chunk_id": "1702.08734::s014::ivfadc-indexing::c000",
+        "score": 0.60535383,
+        "document_id": "1702.08734",
+        "section_title": "IVFADC indexing"
+      },
+      {
+        "chunk_id": "1908.10396::s010::application-to-quantization-techniques::c000",
+        "score": 0.6006916,
+        "document_id": "1908.10396",
+        "section_title": "Application to Quantization Techniques"
+      },
+      {
+        "chunk_id": "2208.03299::s031::index-compression::c000",
+        "score": 0.5962674,
+        "document_id": "2208.03299",
+        "section_title": "Index Compression"
+      },
+      {
+        "chunk_id": "1908.10396::s026::results-on-the-amazon-670k-extreme-classification-dataset::c000",
+        "score": 0.59399116,
+        "document_id": "1908.10396",
+        "section_title": "Results on the Amazon-670k Extreme Classification Dataset"
+      },
+      {
+        "chunk_id": "2004.12832::s009::end-to-end-top-k-retrieval-with-colbert::c000",
+        "score": 0.5928612,
+        "document_id": "2004.12832",
+        "section_title": "End-to-end Top-k Retrieval with ColBERT"
+      },
+      {
+        "chunk_id": "1702.08734::s012::computation-layout::c000",
+        "score": 0.58859366,
+        "document_id": "1702.08734",
+        "section_title": "COMPUTATION LAYOUT"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "1908.10396::s000::abstract::c000",
+        "1908.10396::s001::introduction::c000",
+        "1908.10396::s006::problem-formulation::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 5,
+      "precision": 0.6,
+      "recall": 0.5,
+      "f1": 0.5454545454545454,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1908.10396::s000::abstract::c000",
+        "1908.10396::s001::introduction::c000",
+        "1908.10396::s006::problem-formulation::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.5,
+      "f1": 0.23076923076923075,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 20,
+    "golden_found": [
+      "1908.10396::s000::abstract::c000",
+      "1908.10396::s001::introduction::c000",
+      "1908.10396::s006::problem-formulation::c000"
+    ],
+    "golden_missed": [
+      "2112.04426::s000::abstract::c000",
+      "2112.04426::s003::training-dataset::c000",
+      "2112.04426::s005::nearest-neighbour-retrieval::c000"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "fd06d103-9f82-565a-a384-76f383aaed33",
+      "score": 33.90799,
+      "chunk_id": "1908.10396::s001::introduction::c000",
+      "document_id": "1908.10396",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 760,
+      "overlap_prev_tokens": 0,
+      "text": "Maximum inner product search (MIPS) has become a popular paradigm for solving large scale classification and retrieval tasks.For example, in recommendation systems, user queries and documents are embedded into a dense vector space of the same dimensionality and MIPS is used to find the most relevant documents given a user query (Cremonesi et al., 2010).Similarly, in extreme classification tasks (Dean et al., 2013), MIPS is used to predict the class label when a large number of classes, often on the order of millions or even billions are involved.Lately, MIPS has also been applied to training tasks such as scalable gradient computation in large output spaces (Yen et al., 2018), efficient sampling for speeding up softmax computation (Mussmann & Ermon, 2016) and sparse updates in end-to-end trainable memory systems (Pritzel et al., 2017).To formally define the Maximum Inner Product * Equal contributions. Search (MIPS) problem, consider a database X = {x i } i=1,2,...,n with n datapoints, where each datapoint x i ∈ R d in a d-dimensional vector space.In the MIPS setup, given a query q ∈ R d , we would like to find the datapoint x ∈ X that has the highest inner product with q, i.e., we would like to identify x * i := arg max xi∈X q, x i . Exhaustively computing the exact inner product between q and n datapoints is often expensive and sometimes infeasible.Several techniques have been proposed in the literature based on hashing, graph search, or quantization to solve the approximate maximum inner product search problem efficiently, and the quantization based techniques have shown strong performance (Ge et al., 2014;Babenko & Lempitsky, 2014;Johnson et al., 2017). In most traditional quantization works, the objective in the quantization procedures is to minimize the reconstruction error for the database points.We show this is a suboptimal loss function for MIPS.This is because for a given query, quantization error for database points that score higher, or have larger inner products, is more important.Using this intuition, we propose a new family of score-aware quantization loss functions and apply it to multiple quantization techniques.Our contributions are as follows: • We propose the score-aware quantization loss function.The proposed loss can work under any weighting function of the inner product and regardless of whether the datapoints vary in norm. • Under natural statistical assumptions, we show that the score-aware quantization loss can be efficiently calculated.The loss function leads to an anisotropic weighting that more greatly penalizes error parallel with the datapoint than error orthogonal to the datapoint. • The proposed loss is generally applicable to many quantization methods.We demonstrate the code-book learning and quantization procedures for product quantization and vector quantization can be efficiently adapted to the proposed loss function. • We show that anisotropic quantization leads to large MIPS performance gains over reconstruction loss-based techniques.Our method achieves state-of-the-art performance on standard largescale benchmarks such as Glove-1.2M.In addition to recall gains, anisotropic quantization gives significantly more accurate inner product value approximations. 2 Background and Related Works",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11805555555555555,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "3e304799-3543-53c7-b5d5-b1d9ce97a2ac",
+      "score": 26.92053,
+      "chunk_id": "1908.10396::s000::abstract::c000",
+      "document_id": "1908.10396",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 162,
+      "overlap_prev_tokens": 0,
+      "text": "Quantization based techniques are the current stateof-the-art for scaling maximum inner product search to massive databases.Traditional approaches to quantization aim to minimize the reconstruction error of the database points.Based on the observation that for a given query, the database points that have the largest inner products are more relevant, we develop a family of anisotropic quantization loss functions.Under natural statistical assumptions, we show that quantization with these loss functions leads to a new variant of vector quantization that more greatly penalizes the parallel component of a datapoint's residual relative to its orthogonal component.The proposed approach, whose implementation is opensource, achieves state-of-the-art results on the public benchmarks available at ann-benchmarks.com.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11513157894736842,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "0fe93d3f-404f-5c99-9d18-f0af03c7a274",
+      "score": 30.94758,
+      "chunk_id": "1908.10396::s022::conclusion::c000",
+      "document_id": "1908.10396",
+      "section_title": "Conclusion",
+      "section_index": 22,
+      "chunk_index": 0,
+      "token_count": 144,
+      "overlap_prev_tokens": 0,
+      "text": "In this paper, we propose a new quantization loss function for inner product search, which replaces traditional reconstruction error.The new loss function is weighted based on the inner product values, giving more weight to the pairs of query and database points with higher inner product values.The proposed loss function is theoretically proven and can be applied to a wide range of quantization methods, for example product and binary quantization.Our experiments show superior performance on retrieval recall and inner product value estimation compared to methods that use reconstruction error.The speed-recall benchmark on public datasets further indicates that the proposed method outperforms state-of-the-art baselines which are known to be hard to beat.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11437908496732026,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "25a3532a-71a9-55ce-9190-b5f7d3233658",
+      "score": 32.19535,
+      "chunk_id": "1908.10396::s006::problem-formulation::c000",
+      "document_id": "1908.10396",
+      "section_title": "Problem Formulation",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 628,
+      "overlap_prev_tokens": 0,
+      "text": "Common quantization techniques focus on minimizing the reconstruction error (sum of squared error) when x is quantized to x.It can be shown that minimizing the reconstruction errors is equivalent to minimizing the expected inner product quantization error under a mild condition on the query distribution without assumption on the database point distribution.Indeed, consider the quantization objective of minimizing the expected total inner product quantization errors over the query distribution: E q n i=1 ( q, x i -q, xi ) 2 = E q n i=1 q, x i -xi 2 . (1) Under the assumption that q is isotropic, i.e., E[qq T ] = cI, where I is the identity matrix and c ∈ R + , the objective function becomes n i=1 E q q, x i -xi 2 = n i=1 E q (x i -xi ) T qq T (x i -xi ) = c n i=1 x i -xi2 Therefore, the objective becomes minimizing the reconstruction errors of the database points n i=1 x ixi 2 , and this has been considered extensively in the literature. One key observation about the above objective function (1) is that it takes expectation over all possible combinations of datapoints x and queries q.However, it is easy to see that not all pairs of (x, q) are equally important.The approximation error on the pairs which have a high inner product is far more important since they are likely to be among the top ranked pairs and can greatly affect the search result, while for the pairs whose inner product is low the approximation error matters much less.In other words, for a given datapoint x, we should quantize it with a bigger focus on its error with those queries which have high inner product with x.See Figure 1 for the illustration.Following this key observation, we propose the scoreaware quantization loss.This is a new loss function for quantization that weighs the inner product approximation error by w, an arbitrary function of our choice that returns a weight based on the value of the true inner product.Specifically, we define the loss function as the following: Definition 3.1.Given a datapoint x i , its quantization xi , and a weight function w : R → R + of the inner product score, the score-aware quantization loss with respect to a query distribution Q is defined as ℓ(x i , xi , w) = E q∼Q [w( q, x i ) q, x i -xi 2 ]. (2) Since the norm of q does not matter to the ranking result, we can assume ||q|| = 1 without loss of generality.Similarly, assuming we have no prior knowledge of the query distribution Q, we trivially assume q is uniformly spherically distributed.The expectation can be recomputed if Q is known or estimated empirically.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11145510835913312,
+      "rank": 4,
+      "gold_match": true
+    },
+    {
+      "id": "acc3a12f-e715-58d3-9312-cc2106e094d5",
+      "score": 26.796623,
+      "chunk_id": "2404.10981::s010::indexing::c000",
+      "document_id": "2404.10981",
+      "section_title": "Indexing",
+      "section_index": 10,
+      "chunk_index": 0,
+      "token_count": 1086,
+      "overlap_prev_tokens": 0,
+      "text": "One of the most commonly used indexing structures in traditional information retrieval systems is the inverted index.This structure associates documents with words to form a vocabulary list, allowing users to quickly locate references where a specific word appears within a collection of documents.The vocabulary list here refers to the set of all unique words present in the document collection, while the reference includes the documents where the word appears, along with the word's position and weight within those documents.However, traditional indexing structures struggle to retrieve documents that are semantically related to a user's query but do not contain the exact query terms. To address this limitation, retrieval methods using dense vectors generated by deep learning models have become the preferred choice.These vectors, also known as embeddings, capture the semantic meaning of words and documents, allowing for more flexible and accurate retrieval.Dense vector-based indexing methods can be categorized into three main types: graphs, product quantization (PQ) [62], and locality-sensitive hashing (LSH) [28].Since generating dense vectors with large language models requires substantial resources, and the document collections to be searched are typically vast, the core strategy of these indexing methods is based on approximate nearest neighbor search (ANNS) [3].This approach significantly speeds up the search process at the cost of a slight reduction in search accuracy. Graph.Using graphs to build indexes is a common practice in RAG.By indexing vectors with a graph structure, the range of nodes where distances need to be computed during retrieval can be limited to a local subgraph, thereby enhancing search speed.Several prominent methods and tools have been developed using this approach.For example, k-nearest neighbor language models kNN-LMs [72], as demonstrated by Khandelwal et al., integrate the kNN algorithm with pre-trained language models.This method employs a datastore created from collections of texts to dynamically retrieve contextually relevant examples, enhancing model performance without requiring additional training.FAISS [68], a tool widely adopted for indexing in many studies [72,73,83], integrates enhancements like the Hierarchical Navigable Small World (HNSW) approximation [97] to further speed up retrieval [83].WebGPT [100] showcases another practical application by utilizing the Bing API 3 for indexing based on actual user search histories, which illustrates the potential of integrating real-world user data into the retrieval process.Additionally, other methods like MEMWALKER [13] introduces innovative approaches to overcome limitations such as context window size in large language models.It creates a memory tree from input text, segmenting the text into smaller pieces and summarizing these segments into a hierarchical structure.Moreover, LRUS-CoverTree method [93] designed another tree structure for k-Maximum Inner-Product Search (k-MIPS) and achieves performance comparable with significantly lower index construction time.These techniques facilitate efficient indexing and management of large information volumes, demonstrating the versatility and effectiveness of graph-based approaches. Product Quantization.PQ is one of the most representative methods for handling large-scale data.It accelerates searches by segmenting vectors and then clustering each part for quantization.Unlike graph-based methods, which speed up searches by reducing the number of vectors for distance calculation, PQ achieves faster searches by reducing the time spent on calculating word distances.Several implementations of PQ have emerged in RAG, each improving its efficiency and scalability in different ways.PipeRAG [64] integrates PQ within a pipeline-parallelism framework to enhance retrieval-augmented generation by optimizing retrieval intervals.Chameleon system [63] leverages PQ in a disaggregated accelerator environment to balance memory usage and retrieval speed in RAG tasks.AiSAQ [126] introduces an all-in-storage ANNS method that offloads PQ vectors from DRAM to storage, drastically reducing memory usage while maintaining high recall.It demonstrates that even with billion-scale datasets, memory usage can be minimized to around 10 MB with only minor latency increases, making it a highly scalable solution for RAG systems. Locality-sensitive Hashing.The core idea of LSH is to place similar vectors into the same hash bucket with high probability.LSH uses hash functions that map similar vectors to the same or nearby hash values, making it easier to find approximate nearest neighbours.In LSH, when a query vector is hashed, the system quickly retrieves candidate vectors that share the same hash value.This method reduces the dimensionality of the problem and can be implemented efficiently, but it may introduce some inaccuracies due to the hashing process itself.While LSH is rarely used in RAG systems compared to graph-based and PQ methods, it still offers a useful approach in scenarios where speed is prioritized over the slight loss in accuracy.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09166666666666667,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s002::problem-statement::c000",
+      "score": 0.67661405,
+      "document_id": "1702.08734",
+      "section_title": "PROBLEM STATEMENT",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s005::quantization::c000",
+      "score": 0.65101147,
+      "document_id": "1908.10396",
+      "section_title": "Quantization",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s001::introduction::c000",
+      "score": 0.64434916,
+      "document_id": "1702.08734",
+      "section_title": "INTRODUCTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s003::methods-for-accelerating-mips::c000",
+      "score": 0.6394974,
+      "document_id": "1908.10396",
+      "section_title": "Methods for accelerating MIPS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s019::direct-comparison-with-reconstruction-loss::c000",
+      "score": 0.63350505,
+      "document_id": "1908.10396",
+      "section_title": "Direct comparison with reconstruction loss",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s007::section::c000",
+      "score": 0.6323434,
+      "document_id": "1908.10396",
+      "section_title": "𝑥 𝑞 #",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s018::experiments::c000",
+      "score": 0.6311046,
+      "document_id": "1908.10396",
+      "section_title": "Experiments",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s002::inference-as-maximum-inner-product-search::c000",
+      "score": 0.6186918,
+      "document_id": "1908.10396",
+      "section_title": "Inference as Maximum Inner Product Search",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.13147::s009::retrieval::c000",
+      "score": 0.6089957,
+      "document_id": "2205.13147",
+      "section_title": "Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s014::ivfadc-indexing::c000",
+      "score": 0.60535383,
+      "document_id": "1702.08734",
+      "section_title": "IVFADC indexing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s010::application-to-quantization-techniques::c000",
+      "score": 0.6006916,
+      "document_id": "1908.10396",
+      "section_title": "Application to Quantization Techniques",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s031::index-compression::c000",
+      "score": 0.5962674,
+      "document_id": "2208.03299",
+      "section_title": "Index Compression",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1908.10396::s026::results-on-the-amazon-670k-extreme-classification-dataset::c000",
+      "score": 0.59399116,
+      "document_id": "1908.10396",
+      "section_title": "Results on the Amazon-670k Extreme Classification Dataset",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s009::end-to-end-top-k-retrieval-with-colbert::c000",
+      "score": 0.5928612,
+      "document_id": "2004.12832",
+      "section_title": "End-to-end Top-k Retrieval with ColBERT",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1702.08734::s012::computation-layout::c000",
+      "score": 0.58859366,
+      "document_id": "1702.08734",
+      "section_title": "COMPUTATION LAYOUT",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 20,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1908.10396::s000::abstract::c000",
+      "1908.10396::s001::introduction::c000",
+      "1908.10396::s006::problem-formulation::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 20,
+    "precision": 0.15,
+    "recall": 0.5,
+    "f1": 0.23076923076923075,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.0616063116448506
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.15,
+    "chunk_recall_at_30": 0.5,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.0616063116448506,
+    "chunk_f1_at_30": 0.23076923076923075
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "4108d65919c7631392a4662d89230981be53a2ffa8ce1d29b4df04a9deabd504",
+  "checkpoint_status": "complete"
+}

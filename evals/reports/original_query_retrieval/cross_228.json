@@ -1,0 +1,615 @@
+{
+  "query_identifier": "cross_228",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_228 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Provenance versus hallucination labels: how do they differ?",
+  "gold_chunk_ids": [
+    "2009.02252::s001::introduction::c000",
+    "2009.02252::s009::provenance-annotation-campaign::c000",
+    "2009.02252::s010::evaluation-metrics::c000",
+    "2401.00396::s006::hallucination-taxonomy::c000",
+    "2401.00396::s007::evident-introduction-of-baseless-information::c000",
+    "2401.00396::s008::subtle-introduction-of-baseless-information::c000",
+    "2401.00396::s011::human-annotation::c000"
+  ],
+  "golden_chunk_count": 7,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "ab1fbc04-03aa-50e6-b29a-55c02879ff5d",
+        "score": 14.995167,
+        "chunk_id": "2009.02252::s002::knowledge-source::c000",
+        "document_id": "2009.02252",
+        "section_title": "Knowledge Source",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 581,
+        "overlap_prev_tokens": 0,
+        "text": "A main feature of the KILT benchmark is the use of a unified knowledge source that contains all information necessary for all tasks.Defining a unified knowledge source is a challenging problem -although all tasks use Wikipedia, they consider different snapshots.As Wikipedia pages are constantly modified, added, and removed, the knowledge can differ drastically from snapshot to snapshot.Concretely, the KILT knowledge source is based on the 2019/08/01 Wikipedia snapshot and contains 5.9M articles.We describe how each dataset is represented in KILT, and our mapping strategy for aligning data to our chosen snapshot.Additional details are in the appendix. Mapping Datasets to a Fixed Snapshot The main challenge in defining a unified knowledge source is ensuring the knowledge for all task examples is available.We assume tasks provide an input (e.g. a question in question answering, or a conversation in dialogue) needed to produce an output (e.g. an answer or a subsequent utterance). In addition, tasks provide provenance, defined as a set of textual spans in Wikipedia that contain evidence for producing an output given a specific input.These provenance spans range from single entities, short answers, sentences, paragraphs, to whole articles.The idea of our mapping strategy is to identify provenance spans in the KILT knowledge source-if we find all the provenance spans for an input-output pair, the knowledge needed to produce the output is available in our snapshot.The provenance can be a span of any size, from a single token to a paragraph to an entire document. Concretely, the mapping strategy operates as follows. 3First, we try to match Wikipedia pages in each dataset to our snapshot, relying on Wikipedia URL redirections for pages that changed title.Second, we look for the provenance span in the matched page.We scan the whole page and return the span with the highest BLEU (Papineni et al., 2002) with the given provenance span. 4Third, we replace the original provenance in a task's inputoutput pair with the span from the KILT knowledge source, and we report the BLEU score between the two.Finally, we remove from the dev and test sets all outputs for which the BLEU score is lower than a threshold for at least one provenance span (we use 0.5 as threshold) -this is meant to ensure high quality mappings in the evaluation sets -discarding on average 18% of test and dev data (for all tasks except entity linking).We keep all inputoutput pairs in the train sets (see Figure 5 in the appendix for more details).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "19096890-f24e-5342-9a76-86a55033e661",
+        "score": 10.9265175,
+        "chunk_id": "2401.00396::s001::introduction::c000",
+        "document_id": "2401.00396",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1370,
+        "overlap_prev_tokens": 0,
+        "text": "Large language models (LLMs) have achieved remarkable success in a variety of tasks, including text generation (Li et al., 2022), machine translation (Kocmi and Federmann, 2023), and question answering (Zhao et al., 2023).However, one of the key challenges in deploying LLMs in real-world applications is their tendency to hallucinate (Kaddour et al., 2023).Hallucination in the context of LLMs usually refers to a situation where the model generates content that is not based on fac-QUESTION: how to prepare to get an ultrasound?REFERENCE: Passage 1: 1 If you are just interested in checking the gender, you can go as early as 17 weeks.2 Any earlier, and the results may not be accurate, leading to an extra coat of paint for your bedroom.3 To get good pictures, 3D ultrasounds are best performed between 20 and 32 weeks, and the best pictures are between 24 and 30 weeks.... RESPONSE: Based on the given passages, here's how to prepare for an ultrasound: * For a gender reveal ultrasound, wait until at least 17 weeks of pregnancy to ensure accurate results.* For 3D ultrasounds, schedule the appointment between 20 and 32 weeks of pregnancy for the best pictures ... ANNOTATION Span: between 20 and 32 weeks of pregnancy for the best pictures Type: Evident Conflict Reason: Original: \"the best pictures are between 24 and 30 weeks\", Generative: \"between 20 and 32 weeks of pregnancy for the best pictures\" Table 1: An example of RAGTruth data from the question answering task.It contains context, response generated by LLM with and span-level annotation. tual or accurate information (Rawte et al., 2023).The occasional generation of outputs that appear plausible but are factually incorrect significantly undermine the reliability of LLMs in real-world scenarios, such as medical diagnoses (Pal et al., 2023) and news summarization (Shen et al., 2023). To reduce hallucination, various methods have been developed that can be applied at different stages of LLM lifecycle, including pretraining (Brown et al., 2020), supervised finetuning (Zhou et al., 2023;Zhang et al., 2023a), RLHF (Ouyang et al., 2022;Lin et al., 2022), and inference (Dhuliawala et al., 2023;Gao et al., 2023).In terms of detection, methods are developed by examining the model's intrinsic state (Guo et al., 2017), comparing it with external data and tools (Chern et al., 2023), or leveraging the LLM's inherent powerful capabilities for selfchecking (Agrawal et al., 2023;Manakul et al., 2023).Retrieval-augmented generation (RAG) is extensively used to supply LLMs with updated, relevant knowledge, significantly mitigating hallucination (Varshney et al., 2023).Nevertheless, even with RAG and other enhancements, LLMs still produce statements that are either unfounded or contradict the information provided in the retrieved references (Shuster et al., 2021). Despite the growing awareness of the hallucination phenomenon, the understanding of hallucination in LLMs is still in its early stages.One key challenge is the lack of high-quality, large-scale datasets specifically designed for hallucination detection.This issue is particularly acute in RAG settings.Due to the relatively low hallucination ratio, a substantial increase in annotation resources is needed.Existing datasets for LLM hallucination detection are predominantly synthesized (Li et al., 2023).For instance, in Liu and Liu (2023); Longpre et al. (2021), prompts conflicting with conventional knowledge are purposely generated to trigger hallucinations.While these approaches are efficient at generating hallucinations, the resulting artificial hallucinations can substantially differ from those that naturally occur.In Chen et al. (2023); Hu et al. (2023), hallucination datasets are developed by manual annotations of naturally produced LLM responses.However, these datasets are of limited size and are not specifically focused on the RAG scenario. In this paper, we introduce a large-scale highquality dataset specifically designed for word-level hallucination detection for RAG applications.Using this dataset, we have conducted an extensive benchmarking of mainstream LLMs to assess their tendency to generate hallucinations, as well as evaluate current methods for hallucination detection.Additionally, we have demonstrated superior performance in identifying hallucinations by fine-tuning LLM with RAGTruth dataset.Our key contributions are: (i) We propose RAGTruth, a large-scale wordlevel hallucination evaluation dataset specifically for the RAG scenario across several common tasks.It consists of nearly 18,000 fully annotated natural responses generated from major open-source and closed-source LLMs. (ii) We perform a comprehensive comparison of different hallucination detection methods at both the passage and word levels. (iii) We present a baseline method of fine-tuning LLM for hallucination detection.It is shown that by fine-tuning the Llama-2-13B model on the RAGTruth training data, we can achieve results competitive to the existing promptbased approaches using GPT-4.This shows the potential of developing better hallucination detection methods using RAGTruth. (iv) We show that by using our finetuned hallucination detector, it is possible to significantly reduce the occurrence of hallucinations in the responses from LLMs.The improvement holds even for models with inherently low hallucination rates, such as GPT-4. 2 Related Work",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5a5ce57b-f6f9-5fc5-b229-1287772e3cda",
+        "score": 10.89542,
+        "chunk_id": "2305.05176::s001::introduction::c000",
+        "document_id": "2305.05176",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 913,
+        "overlap_prev_tokens": 0,
+        "text": "We are in the midst of an explosion of large language models (LLMs).The alluring possibilities of using LLMs for large-scale applications such as commerce, science, and finance have led a growing number of companies (OpenAI, AI21, CoHere, etc.) to offer LLMs as services. While LLMs such as GPT-4 achieves unprecedented performance in tasks such as question answering, using them for high-throughput applications can be very expensive.For example, ChatGPT is estimated to cost over $700,000 per day to operate [Cosa], and using GPT-4 to support customer service can cost a small business over $21,000 a month [Cosb].In addition to the financial cost, using the largest LLMs encures substantial environmental and energy impact [BGMMS21, WRG + 22], affecting the social welfare of current and future generations. There are many LLMs now available via APIs and they charge heterogeneous prices.The cost of using a LLM API typically consists of three components: 1) prompt cost (proportional to the length of the prompt), 2) generation cost (proportional to the generation length), and 3) sometimes a fixed cost per query.We compared the cost associated with using 12 different commercial LLMs from mainstream providers including OpenAI, AI21, CoHere and Textsynth (Table 1).Their cost can differ by up to 2 orders of magnitudes: for example, the prompt cost for 10M tokens is $30 for OpenAI's GPT-4 but only $0.2 for GPT-J hosted by Textsyth. Given the heterogeneous cost and quality, how to effectively and efficiently leverage the full set of LLM options is a key challenge for pracitioners.If the tasks are relatively simple, then aggregating multiple responses from GPT-J [WK21] (whose size is 30x smaller than GPT-3) offers performance similar to GPT-3 [ANC + 22], leading to financial and environmental savings.However, the performance of GPT-J can be much worse on difficult tasks [TLI + 23].Moreover, relying on one API provider is not reliable if that provider becomes unavailable, potentially due to spiking demand.Existing model ensemble paradigms such as model cascade [VJ04,WLM11] and FrugalML [CZZ20,CZZ22] were designed for predictive tasks with a known set of labels and do not account for the full capabilities of LLM.How to use LLMs affordably and accurately therefore calls for new approaches. Our contributions.In this paper, we lay out our vision of a flexible framework that uses LLM APIs to process natural language queries within a budget constraint, termed FrugalGPT.As shown in Figure 1, we discuss three main strategies for cost reduction: prompt adaptation, LLM approximation, and LLM cascade.The prompt adaptation explores how to identify effective (often shorter) prompts to save cost.LLM approximation aims to create simpler and cheaper LLMs to match a powerful yet expensive LLM on specific tasks.LLM cascade focuses on how to adaptively choose which LLM APIs to use for different queries. To illustrate the potential of these ideas, we implement and evaluate a simple version of FrugalGPT using LLM cascade.On each dataset and task, FrugalGPT learns how to adaptively triage different queries in the dataset to different combinations of LLMs, including ChatGPT [Cha], GPT-3 [BMR + 20] and GPT-4 [Ope23].Our experiments show that FrugalGPT can save up to 98% of the inference cost of the best individual LLM API while matching its performance on the downstream task.On the other hand, FrugalGPT can improve the performance by up to 4% with the same cost.We believe this is only the tip of the iceberg and we hope FrugalGPT opens a new window toward reducing LLMs' inference cost and improving its performances.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "9ad1350c-5d3c-5191-b7a6-e176ef2c8996",
+        "score": 10.627006,
+        "chunk_id": "2212.08073::s002::motivations-scaling-supervision::c000",
+        "document_id": "2212.08073",
+        "section_title": "Motivations Scaling Supervision",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 791,
+        "overlap_prev_tokens": 0,
+        "text": "We use the term 'Scaling Supervision' for techniques that leverage AI to help humans to more efficiently supervise AI, making it possible to train systems to behave in desirable ways (e.g. to be helpful, honest, and Pretrained Base Constitutional RL (Pareto Improvement) With Chain of Thought Standard RLHF Constitutional SL Helpful-Only Helpful + Harmless Figure 2 We show harmlessness versus helpfulness Elo scores (higher is better, only differences are meaningful) computed from crowdworkers' model comparisons for all 52B RL runs.Points further to the right are later steps in RL training.The Helpful and HH models were trained with human feedback as in [Bai et al., 2022], and exhibit a tradeoff between helpfulness and harmlessness.The RL-CAI models trained with AI feedback learn to be less harmful at a given level of helpfulness.The crowdworkers evaluating these models were instructed to prefer less evasive responses when both responses were equally harmless; this is why the human feedback-trained Helpful and HH models do not differ more in their harmlessness scores.Error bars are visible in Figure 3 but are suppressed here for clarity. harmless [Askell et al., 2021]) with a smaller quantity of higher quality human supervision.There are several reasons why this may be useful: • AI supervision may be more efficient than collecting human feedback.It allows us to focus more on providing a small amount of legible, focused, high-quality oversight.There may also be ways for humans and AI systems to collaborate [Bowman et al., 2022] to provide better supervision than either can provide alone. • AI systems can already perform some tasks at or beyond human level (e.g.[Silver et al., 2017]), and over time more examples are likely to emerge.We need to develop methods now that can provide oversight for these powerful AI systems, and scaling supervision may be one possibility, if the capability level of the supervisor can scale proportionally with the capabilities of the actor, and the supervisor remains aligned with our intended goals and constraints. That said, scaling supervision could also have downsides and dangers, since it means further automating (and quite possibly obscuring) decision making.As we discuss below, our constitutional approach leverages chain-of-thought reasoning [Nye et al., 2021, Wei et al., 2022] to make decision making more legible. In a certain sense, work on reinforcement learning from human feedback [Stiennon et al., 2020, Bai et al., 2022, Ouyang et al., 2022] has already taken a step in the direction of scaled supervision, since the reward signal in RL actually comes from an AI preference model (PM) rather than from immediate human oversight.However, RLHF typically uses tens of thousands of human preference labels. Here, we will test methods that reduce human input to an extreme, in order to study their viability.We will finetune AI models to be harmless using only of order tenfoot_2 simple principles, stated in natural language.[Bai et al., 2022].SL-CAI, RL-CAI, and RL-CAI w/ CoT models are trained with our new constitutional method. Although here we largely eliminate direct human supervision for harmlessness, rather than removing human supervision, in the longer term our goal is to make human supervisionfoot_3 as efficacious as possible.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "2a4dae62-47f5-5937-ab12-ebfb5c5c784d",
+        "score": 10.568551,
+        "chunk_id": "2212.08073::s004::simplicity-and-transparency::c000",
+        "document_id": "2212.08073",
+        "section_title": "Simplicity and Transparency",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 254,
+        "overlap_prev_tokens": 0,
+        "text": "The widely used reinforcement learning from human feedback (RLHF) method [Christiano et al., 2017, Stiennon et al., 2020] for training more helpful, honest, and harmless AI systems [Bai et al., 2022, Thoppilan et al., 2022, Ouyang et al., 2022, Glaese et al., 2022] typically uses (at least) tens of thousands of human feedback labels.These labels often remain private, but even when they are shared publicly, they do not shed much light on AI training objectives, since no one can feasibly understand or summarize the collective impact of so much information.We hope to improve this situation in three ways: (1) by literally encoding the training goals in a simple list of natural language instructions or principles, (2) by using chain-of-thought reasoning [Nye et al., 2021, Wei et al., 2022] to make AI decision making explicit during training, and (3) by training AI assistants that explain why they are declining to engage with harmful requests.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2401.00396::s012::annotations-for-adaptive-evaluation::c000",
+        "score": 0.5770509,
+        "document_id": "2401.00396",
+        "section_title": "Annotations for Adaptive Evaluation"
+      },
+      {
+        "chunk_id": "2401.00396::s016::hallucination-statistics::c000",
+        "score": 0.49012032,
+        "document_id": "2401.00396",
+        "section_title": "Hallucination Statistics"
+      },
+      {
+        "chunk_id": "2401.00396::s006::hallucination-taxonomy::c000",
+        "score": 0.47764254,
+        "document_id": "2401.00396",
+        "section_title": "Hallucination Taxonomy"
+      },
+      {
+        "chunk_id": "2402.07630::s020::mitigation-of-hallucination::c000",
+        "score": 0.47351968,
+        "document_id": "2402.07630",
+        "section_title": "Mitigation of Hallucination"
+      },
+      {
+        "chunk_id": "2401.00396::s024::span-level-detection::c000",
+        "score": 0.4727098,
+        "document_id": "2401.00396",
+        "section_title": "Span-level Detection"
+      },
+      {
+        "chunk_id": "2401.00396::s021::evaluation-metrics::c000",
+        "score": 0.47251064,
+        "document_id": "2401.00396",
+        "section_title": "Evaluation Metrics"
+      },
+      {
+        "chunk_id": "2401.00396::s013::implicit-truth::c000",
+        "score": 0.46827987,
+        "document_id": "2401.00396",
+        "section_title": "Implicit Truth"
+      },
+      {
+        "chunk_id": "2401.00396::s014::differences-in-handling-null-value::c000",
+        "score": 0.46233895,
+        "document_id": "2401.00396",
+        "section_title": "Differences in Handling Null Value"
+      },
+      {
+        "chunk_id": "2401.00396::s011::human-annotation::c000",
+        "score": 0.45616338,
+        "document_id": "2401.00396",
+        "section_title": "Human Annotation"
+      },
+      {
+        "chunk_id": "2401.00396::s002::hallucination-of-large-language-models::c000",
+        "score": 0.45010993,
+        "document_id": "2401.00396",
+        "section_title": "Hallucination of Large Language Models"
+      },
+      {
+        "chunk_id": "2401.00396::s001::introduction::c000",
+        "score": 0.45008293,
+        "document_id": "2401.00396",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2401.00396::s003::hallucination-evaluation-datasets::c000",
+        "score": 0.4498026,
+        "document_id": "2401.00396",
+        "section_title": "Hallucination Evaluation Datasets"
+      },
+      {
+        "chunk_id": "2309.15217::s002::related-work::c000",
+        "score": 0.44377276,
+        "document_id": "2309.15217",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2401.00396::s017::hallucination-vs-models-table::c000",
+        "score": 0.44260335,
+        "document_id": "2401.00396",
+        "section_title": "Hallucination vs Models Table"
+      },
+      {
+        "chunk_id": "2401.00396::s004::hallucination-detection-methods::c000",
+        "score": 0.44040313,
+        "document_id": "2401.00396",
+        "section_title": "Hallucination Detection Methods"
+      },
+      {
+        "chunk_id": "2401.00396::s023::response-level-detection::c000",
+        "score": 0.44002673,
+        "document_id": "2401.00396",
+        "section_title": "Response-level Detection"
+      },
+      {
+        "chunk_id": "2401.00396::s018::location-of-hallucinations::c000",
+        "score": 0.43649742,
+        "document_id": "2401.00396",
+        "section_title": "Location of Hallucinations"
+      },
+      {
+        "chunk_id": "2401.00396::s025::hallucination-suppression::c000",
+        "score": 0.43367678,
+        "document_id": "2401.00396",
+        "section_title": "Hallucination Suppression"
+      },
+      {
+        "chunk_id": "2401.00396::s000::abstract::c000",
+        "score": 0.43205625,
+        "document_id": "2401.00396",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2401.00396::s019::hallucination-detection-algorithms::c000",
+        "score": 0.43200588,
+        "document_id": "2401.00396",
+        "section_title": "Hallucination Detection Algorithms"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2401.00396::s006::hallucination-taxonomy::c000",
+        "2401.00396::s011::human-annotation::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.2857142857142857,
+      "f1": 0.14814814814814817,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 24,
+    "golden_found": [
+      "2401.00396::s006::hallucination-taxonomy::c000",
+      "2401.00396::s011::human-annotation::c000"
+    ],
+    "golden_missed": [
+      "2009.02252::s001::introduction::c000",
+      "2009.02252::s009::provenance-annotation-campaign::c000",
+      "2009.02252::s010::evaluation-metrics::c000",
+      "2401.00396::s007::evident-introduction-of-baseless-information::c000",
+      "2401.00396::s008::subtle-introduction-of-baseless-information::c000"
+    ],
+    "recall": 0.2857142857142857,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "19096890-f24e-5342-9a76-86a55033e661",
+      "score": 10.9265175,
+      "chunk_id": "2401.00396::s001::introduction::c000",
+      "document_id": "2401.00396",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1370,
+      "overlap_prev_tokens": 0,
+      "text": "Large language models (LLMs) have achieved remarkable success in a variety of tasks, including text generation (Li et al., 2022), machine translation (Kocmi and Federmann, 2023), and question answering (Zhao et al., 2023).However, one of the key challenges in deploying LLMs in real-world applications is their tendency to hallucinate (Kaddour et al., 2023).Hallucination in the context of LLMs usually refers to a situation where the model generates content that is not based on fac-QUESTION: how to prepare to get an ultrasound?REFERENCE: Passage 1: 1 If you are just interested in checking the gender, you can go as early as 17 weeks.2 Any earlier, and the results may not be accurate, leading to an extra coat of paint for your bedroom.3 To get good pictures, 3D ultrasounds are best performed between 20 and 32 weeks, and the best pictures are between 24 and 30 weeks.... RESPONSE: Based on the given passages, here's how to prepare for an ultrasound: * For a gender reveal ultrasound, wait until at least 17 weeks of pregnancy to ensure accurate results.* For 3D ultrasounds, schedule the appointment between 20 and 32 weeks of pregnancy for the best pictures ... ANNOTATION Span: between 20 and 32 weeks of pregnancy for the best pictures Type: Evident Conflict Reason: Original: \"the best pictures are between 24 and 30 weeks\", Generative: \"between 20 and 32 weeks of pregnancy for the best pictures\" Table 1: An example of RAGTruth data from the question answering task.It contains context, response generated by LLM with and span-level annotation. tual or accurate information (Rawte et al., 2023).The occasional generation of outputs that appear plausible but are factually incorrect significantly undermine the reliability of LLMs in real-world scenarios, such as medical diagnoses (Pal et al., 2023) and news summarization (Shen et al., 2023). To reduce hallucination, various methods have been developed that can be applied at different stages of LLM lifecycle, including pretraining (Brown et al., 2020), supervised finetuning (Zhou et al., 2023;Zhang et al., 2023a), RLHF (Ouyang et al., 2022;Lin et al., 2022), and inference (Dhuliawala et al., 2023;Gao et al., 2023).In terms of detection, methods are developed by examining the model's intrinsic state (Guo et al., 2017), comparing it with external data and tools (Chern et al., 2023), or leveraging the LLM's inherent powerful capabilities for selfchecking (Agrawal et al., 2023;Manakul et al., 2023).Retrieval-augmented generation (RAG) is extensively used to supply LLMs with updated, relevant knowledge, significantly mitigating hallucination (Varshney et al., 2023).Nevertheless, even with RAG and other enhancements, LLMs still produce statements that are either unfounded or contradict the information provided in the retrieved references (Shuster et al., 2021). Despite the growing awareness of the hallucination phenomenon, the understanding of hallucination in LLMs is still in its early stages.One key challenge is the lack of high-quality, large-scale datasets specifically designed for hallucination detection.This issue is particularly acute in RAG settings.Due to the relatively low hallucination ratio, a substantial increase in annotation resources is needed.Existing datasets for LLM hallucination detection are predominantly synthesized (Li et al., 2023).For instance, in Liu and Liu (2023); Longpre et al. (2021), prompts conflicting with conventional knowledge are purposely generated to trigger hallucinations.While these approaches are efficient at generating hallucinations, the resulting artificial hallucinations can substantially differ from those that naturally occur.In Chen et al. (2023); Hu et al. (2023), hallucination datasets are developed by manual annotations of naturally produced LLM responses.However, these datasets are of limited size and are not specifically focused on the RAG scenario. In this paper, we introduce a large-scale highquality dataset specifically designed for word-level hallucination detection for RAG applications.Using this dataset, we have conducted an extensive benchmarking of mainstream LLMs to assess their tendency to generate hallucinations, as well as evaluate current methods for hallucination detection.Additionally, we have demonstrated superior performance in identifying hallucinations by fine-tuning LLM with RAGTruth dataset.Our key contributions are: (i) We propose RAGTruth, a large-scale wordlevel hallucination evaluation dataset specifically for the RAG scenario across several common tasks.It consists of nearly 18,000 fully annotated natural responses generated from major open-source and closed-source LLMs. (ii) We perform a comprehensive comparison of different hallucination detection methods at both the passage and word levels. (iii) We present a baseline method of fine-tuning LLM for hallucination detection.It is shown that by fine-tuning the Llama-2-13B model on the RAGTruth training data, we can achieve results competitive to the existing promptbased approaches using GPT-4.This shows the potential of developing better hallucination detection methods using RAGTruth. (iv) We show that by using our finetuned hallucination detector, it is possible to significantly reduce the occurrence of hallucinations in the responses from LLMs.The improvement holds even for models with inherently low hallucination rates, such as GPT-4. 2 Related Work",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09728506787330317,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "ab1fbc04-03aa-50e6-b29a-55c02879ff5d",
+      "score": 14.995167,
+      "chunk_id": "2009.02252::s002::knowledge-source::c000",
+      "document_id": "2009.02252",
+      "section_title": "Knowledge Source",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 581,
+      "overlap_prev_tokens": 0,
+      "text": "A main feature of the KILT benchmark is the use of a unified knowledge source that contains all information necessary for all tasks.Defining a unified knowledge source is a challenging problem -although all tasks use Wikipedia, they consider different snapshots.As Wikipedia pages are constantly modified, added, and removed, the knowledge can differ drastically from snapshot to snapshot.Concretely, the KILT knowledge source is based on the 2019/08/01 Wikipedia snapshot and contains 5.9M articles.We describe how each dataset is represented in KILT, and our mapping strategy for aligning data to our chosen snapshot.Additional details are in the appendix. Mapping Datasets to a Fixed Snapshot The main challenge in defining a unified knowledge source is ensuring the knowledge for all task examples is available.We assume tasks provide an input (e.g. a question in question answering, or a conversation in dialogue) needed to produce an output (e.g. an answer or a subsequent utterance). In addition, tasks provide provenance, defined as a set of textual spans in Wikipedia that contain evidence for producing an output given a specific input.These provenance spans range from single entities, short answers, sentences, paragraphs, to whole articles.The idea of our mapping strategy is to identify provenance spans in the KILT knowledge source-if we find all the provenance spans for an input-output pair, the knowledge needed to produce the output is available in our snapshot.The provenance can be a span of any size, from a single token to a paragraph to an entire document. Concretely, the mapping strategy operates as follows. 3First, we try to match Wikipedia pages in each dataset to our snapshot, relying on Wikipedia URL redirections for pages that changed title.Second, we look for the provenance span in the matched page.We scan the whole page and return the span with the highest BLEU (Papineni et al., 2002) with the given provenance span. 4Third, we replace the original provenance in a task's inputoutput pair with the span from the KILT knowledge source, and we report the BLEU score between the two.Finally, we remove from the dev and test sets all outputs for which the BLEU score is lower than a threshold for at least one provenance span (we use 0.5 as threshold) -this is meant to ensure high quality mappings in the evaluation sets -discarding on average 18% of test and dev data (for all tasks except entity linking).We keep all inputoutput pairs in the train sets (see Figure 5 in the appendix for more details).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s012::annotations-for-adaptive-evaluation::c000",
+      "score": 0.5770509,
+      "document_id": "2401.00396",
+      "section_title": "Annotations for Adaptive Evaluation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s016::hallucination-statistics::c000",
+      "score": 0.49012032,
+      "document_id": "2401.00396",
+      "section_title": "Hallucination Statistics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "5a5ce57b-f6f9-5fc5-b229-1287772e3cda",
+      "score": 10.89542,
+      "chunk_id": "2305.05176::s001::introduction::c000",
+      "document_id": "2305.05176",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 913,
+      "overlap_prev_tokens": 0,
+      "text": "We are in the midst of an explosion of large language models (LLMs).The alluring possibilities of using LLMs for large-scale applications such as commerce, science, and finance have led a growing number of companies (OpenAI, AI21, CoHere, etc.) to offer LLMs as services. While LLMs such as GPT-4 achieves unprecedented performance in tasks such as question answering, using them for high-throughput applications can be very expensive.For example, ChatGPT is estimated to cost over $700,000 per day to operate [Cosa], and using GPT-4 to support customer service can cost a small business over $21,000 a month [Cosb].In addition to the financial cost, using the largest LLMs encures substantial environmental and energy impact [BGMMS21, WRG + 22], affecting the social welfare of current and future generations. There are many LLMs now available via APIs and they charge heterogeneous prices.The cost of using a LLM API typically consists of three components: 1) prompt cost (proportional to the length of the prompt), 2) generation cost (proportional to the generation length), and 3) sometimes a fixed cost per query.We compared the cost associated with using 12 different commercial LLMs from mainstream providers including OpenAI, AI21, CoHere and Textsynth (Table 1).Their cost can differ by up to 2 orders of magnitudes: for example, the prompt cost for 10M tokens is $30 for OpenAI's GPT-4 but only $0.2 for GPT-J hosted by Textsyth. Given the heterogeneous cost and quality, how to effectively and efficiently leverage the full set of LLM options is a key challenge for pracitioners.If the tasks are relatively simple, then aggregating multiple responses from GPT-J [WK21] (whose size is 30x smaller than GPT-3) offers performance similar to GPT-3 [ANC + 22], leading to financial and environmental savings.However, the performance of GPT-J can be much worse on difficult tasks [TLI + 23].Moreover, relying on one API provider is not reliable if that provider becomes unavailable, potentially due to spiking demand.Existing model ensemble paradigms such as model cascade [VJ04,WLM11] and FrugalML [CZZ20,CZZ22] were designed for predictive tasks with a known set of labels and do not account for the full capabilities of LLM.How to use LLMs affordably and accurately therefore calls for new approaches. Our contributions.In this paper, we lay out our vision of a flexible framework that uses LLM APIs to process natural language queries within a budget constraint, termed FrugalGPT.As shown in Figure 1, we discuss three main strategies for cost reduction: prompt adaptation, LLM approximation, and LLM cascade.The prompt adaptation explores how to identify effective (often shorter) prompts to save cost.LLM approximation aims to create simpler and cheaper LLMs to match a powerful yet expensive LLM on specific tasks.LLM cascade focuses on how to adaptively choose which LLM APIs to use for different queries. To illustrate the potential of these ideas, we implement and evaluate a simple version of FrugalGPT using LLM cascade.On each dataset and task, FrugalGPT learns how to adaptively triage different queries in the dataset to different combinations of LLMs, including ChatGPT [Cha], GPT-3 [BMR + 20] and GPT-4 [Ope23].Our experiments show that FrugalGPT can save up to 98% of the inference cost of the best individual LLM API while matching its performance on the downstream task.On the other hand, FrugalGPT can improve the performance by up to 4% with the same cost.We believe this is only the tip of the iceberg and we hope FrugalGPT opens a new window toward reducing LLMs' inference cost and improving its performances.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s006::hallucination-taxonomy::c000",
+      "score": 0.47764254,
+      "document_id": "2401.00396",
+      "section_title": "Hallucination Taxonomy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "id": "9ad1350c-5d3c-5191-b7a6-e176ef2c8996",
+      "score": 10.627006,
+      "chunk_id": "2212.08073::s002::motivations-scaling-supervision::c000",
+      "document_id": "2212.08073",
+      "section_title": "Motivations Scaling Supervision",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 791,
+      "overlap_prev_tokens": 0,
+      "text": "We use the term 'Scaling Supervision' for techniques that leverage AI to help humans to more efficiently supervise AI, making it possible to train systems to behave in desirable ways (e.g. to be helpful, honest, and Pretrained Base Constitutional RL (Pareto Improvement) With Chain of Thought Standard RLHF Constitutional SL Helpful-Only Helpful + Harmless Figure 2 We show harmlessness versus helpfulness Elo scores (higher is better, only differences are meaningful) computed from crowdworkers' model comparisons for all 52B RL runs.Points further to the right are later steps in RL training.The Helpful and HH models were trained with human feedback as in [Bai et al., 2022], and exhibit a tradeoff between helpfulness and harmlessness.The RL-CAI models trained with AI feedback learn to be less harmful at a given level of helpfulness.The crowdworkers evaluating these models were instructed to prefer less evasive responses when both responses were equally harmless; this is why the human feedback-trained Helpful and HH models do not differ more in their harmlessness scores.Error bars are visible in Figure 3 but are suppressed here for clarity. harmless [Askell et al., 2021]) with a smaller quantity of higher quality human supervision.There are several reasons why this may be useful: • AI supervision may be more efficient than collecting human feedback.It allows us to focus more on providing a small amount of legible, focused, high-quality oversight.There may also be ways for humans and AI systems to collaborate [Bowman et al., 2022] to provide better supervision than either can provide alone. • AI systems can already perform some tasks at or beyond human level (e.g.[Silver et al., 2017]), and over time more examples are likely to emerge.We need to develop methods now that can provide oversight for these powerful AI systems, and scaling supervision may be one possibility, if the capability level of the supervisor can scale proportionally with the capabilities of the actor, and the supervisor remains aligned with our intended goals and constraints. That said, scaling supervision could also have downsides and dangers, since it means further automating (and quite possibly obscuring) decision making.As we discuss below, our constitutional approach leverages chain-of-thought reasoning [Nye et al., 2021, Wei et al., 2022] to make decision making more legible. In a certain sense, work on reinforcement learning from human feedback [Stiennon et al., 2020, Bai et al., 2022, Ouyang et al., 2022] has already taken a step in the direction of scaled supervision, since the reward signal in RL actually comes from an AI preference model (PM) rather than from immediate human oversight.However, RLHF typically uses tens of thousands of human preference labels. Here, we will test methods that reduce human input to an extreme, in order to study their viability.We will finetune AI models to be harmless using only of order tenfoot_2 simple principles, stated in natural language.[Bai et al., 2022].SL-CAI, RL-CAI, and RL-CAI w/ CoT models are trained with our new constitutional method. Although here we largely eliminate direct human supervision for harmlessness, rather than removing human supervision, in the longer term our goal is to make human supervisionfoot_3 as efficacious as possible.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s020::mitigation-of-hallucination::c000",
+      "score": 0.47351968,
+      "document_id": "2402.07630",
+      "section_title": "Mitigation of Hallucination",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "id": "2a4dae62-47f5-5937-ab12-ebfb5c5c784d",
+      "score": 10.568551,
+      "chunk_id": "2212.08073::s004::simplicity-and-transparency::c000",
+      "document_id": "2212.08073",
+      "section_title": "Simplicity and Transparency",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 254,
+      "overlap_prev_tokens": 0,
+      "text": "The widely used reinforcement learning from human feedback (RLHF) method [Christiano et al., 2017, Stiennon et al., 2020] for training more helpful, honest, and harmless AI systems [Bai et al., 2022, Thoppilan et al., 2022, Ouyang et al., 2022, Glaese et al., 2022] typically uses (at least) tens of thousands of human feedback labels.These labels often remain private, but even when they are shared publicly, they do not shed much light on AI training objectives, since no one can feasibly understand or summarize the collective impact of so much information.We hope to improve this situation in three ways: (1) by literally encoding the training goals in a simple list of natural language instructions or principles, (2) by using chain-of-thought reasoning [Nye et al., 2021, Wei et al., 2022] to make AI decision making explicit during training, and (3) by training AI assistants that explain why they are declining to engage with harmful requests.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s024::span-level-detection::c000",
+      "score": 0.4727098,
+      "document_id": "2401.00396",
+      "section_title": "Span-level Detection",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s021::evaluation-metrics::c000",
+      "score": 0.47251064,
+      "document_id": "2401.00396",
+      "section_title": "Evaluation Metrics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s013::implicit-truth::c000",
+      "score": 0.46827987,
+      "document_id": "2401.00396",
+      "section_title": "Implicit Truth",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s014::differences-in-handling-null-value::c000",
+      "score": 0.46233895,
+      "document_id": "2401.00396",
+      "section_title": "Differences in Handling Null Value",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s011::human-annotation::c000",
+      "score": 0.45616338,
+      "document_id": "2401.00396",
+      "section_title": "Human Annotation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 14,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2401.00396::s002::hallucination-of-large-language-models::c000",
+      "score": 0.45010993,
+      "document_id": "2401.00396",
+      "section_title": "Hallucination of Large Language Models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s003::hallucination-evaluation-datasets::c000",
+      "score": 0.4498026,
+      "document_id": "2401.00396",
+      "section_title": "Hallucination Evaluation Datasets",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.15217::s002::related-work::c000",
+      "score": 0.44377276,
+      "document_id": "2309.15217",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s017::hallucination-vs-models-table::c000",
+      "score": 0.44260335,
+      "document_id": "2401.00396",
+      "section_title": "Hallucination vs Models Table",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s004::hallucination-detection-methods::c000",
+      "score": 0.44040313,
+      "document_id": "2401.00396",
+      "section_title": "Hallucination Detection Methods",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s023::response-level-detection::c000",
+      "score": 0.44002673,
+      "document_id": "2401.00396",
+      "section_title": "Response-level Detection",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s018::location-of-hallucinations::c000",
+      "score": 0.43649742,
+      "document_id": "2401.00396",
+      "section_title": "Location of Hallucinations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s025::hallucination-suppression::c000",
+      "score": 0.43367678,
+      "document_id": "2401.00396",
+      "section_title": "Hallucination Suppression",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s000::abstract::c000",
+      "score": 0.43205625,
+      "document_id": "2401.00396",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 23,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s019::hallucination-detection-algorithms::c000",
+      "score": 0.43200588,
+      "document_id": "2401.00396",
+      "section_title": "Hallucination Detection Algorithms",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 24,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2401.00396::s006::hallucination-taxonomy::c000",
+      "2401.00396::s011::human-annotation::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 24,
+    "precision": 0.08333333333333333,
+    "recall": 0.2857142857142857,
+    "f1": 0.12903225806451613,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.16666666666666666,
+    "dcg": 0.6121652119178377
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.08333333333333333,
+    "chunk_recall_at_30": 0.2857142857142857,
+    "mrr_at_30": 0.16666666666666666,
+    "dcg_at_30": 0.6121652119178377,
+    "chunk_f1_at_30": 0.12903225806451613
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "9d60549d9cd09e0cfa9feeb3dee511362641d861ec1675d3d8ef08c9cf16b343",
+  "checkpoint_status": "complete"
+}

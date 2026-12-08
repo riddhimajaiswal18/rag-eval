@@ -1,0 +1,624 @@
+{
+  "query_identifier": "cross_304",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_304 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Serving a 7B embedding model for retrieval: what serving concerns apply?",
+  "gold_chunk_ids": [
+    "2309.06180::s001::introduction::c000",
+    "2309.06180::s002::background::c000",
+    "2309.06180::s030::conclusion::c000",
+    "2401.00368::s000::abstract::c000",
+    "2401.00368::s001::introduction::c000",
+    "2401.00368::s014::limitations::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "02bd4191-318e-5818-bb85-f57356d4b344",
+        "score": 11.553056,
+        "chunk_id": "2004.04906::s007::wikipedia-data-pre-processing::c000",
+        "document_id": "2004.04906",
+        "section_title": "Wikipedia Data Pre-processing",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 205,
+        "overlap_prev_tokens": 0,
+        "text": "Following (Lee et al., 2019), we use the English Wikipedia dump from Dec. 20, 2018 as the source documents for answering questions.We first apply the pre-processing code released in DrQA (Chen et al., 2017) to extract the clean, text-portion of articles from the Wikipedia dump.This step removes semi-structured data, such as tables, infoboxes, lists, as well as the disambiguation pages.We then split each article into multiple, disjoint text blocks of 100 words as passages, serving as our basic retrieval units, following (Wang et al., 2019), which results in 21,015,324 passages in the end. 5ach passage is also prepended with the title of the Wikipedia article where the passage is from, along with an [SEP] token.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "cd3492f8-52d5-5884-a8ad-23af28254309",
+        "score": 11.191341,
+        "chunk_id": "2112.04426::s014::language-modelling::c000",
+        "document_id": "2112.04426",
+        "section_title": "Language modelling",
+        "section_index": 14,
+        "chunk_index": 0,
+        "token_count": 1824,
+        "overlap_prev_tokens": 0,
+        "text": "Datasets.We evaluate our models on C4 (Raffel et al., 2020), Wikitext103 (Merity et al., 2017), Curation Corpus (Curation, 2020), Lambada (Paperno et al., 2016) and the Pile (Gao et al., 2020).We also evaluate on a set of manually selected Wikipedia articles that were added or heavily edited in September 2021, months after our pre-training and retrieval dataset was collected (details are given in §A.2).We construct the dataset with articles from the \"future\" and manually remove new articles that strongly overlap documents in our training data.This guarantees that the evaluation documents are not leaked in our training data.For C4, Wikitext103, the Pile, and our Wikipedia dataset we evaluate the language modelling performance on entire documents and measure the bits-per-byte (bpb).We favour bits-per-byte over loss as it is tokenizer agnostic.We evaluate with a sequence length of 2048 tokens but use a stride of 1024 within documents to mitigate boundary effects.On Curation Corpus we concatenate the article, the \"TL;DR:\" string, and the summary, but only evaluate the bpb on the summary.For Lambada we evaluate the accuracy on the last word, using greedy generation. Model scaling.In Fig. 1(left) and Fig. 3 we show the language modelling performance as we scale models from 150 million to 7 billion (non-embedding) parameters.We see that on all datasets, Retro outperforms the baseline at all model sizes.Furthermore, we observe that improvements do not diminish as we scale the models.The performance is dataset dependent, with the largest gains on Wikitext103 and C4.Wikipedia articles and other web pages are similar to Wikitext103 documents, even if not exact copies ( §4.4), we thus obtain dramatic improvements on Wikitext103 as our retrieval model is able to directly exploit these overlaps.The smallest gains are for Curation Corpus, where Retro only slightly outperforms the baseline.This is expected as Curation Corpus summaries are designed to only contain information from the source article and are not included in our retrieval database.On our \"future\" Wikipedia September 2021 dataset, we also observe consistent gains for all model sizes.Data scaling.Fig. 1 (middle) shows how scaling the retrieval database at evaluation improves the language modelling performance.We observe dramatic gains as the retrieval data is increased from Wikipedia (4 billion tokens) to all of Massive text (1.7T tokens).Fig. 1(right) shows how performance scales as we increase the number of retrieved chunks.Despite being only trained with 2 neighbours, we see consistent improvements for all models when the number of neighbours is increased from 1 to 10. Furthermore, we observe that larger models are able to better utilise more neighbours: the 172M model improves with up to 10 neighbours, whereas the 7B model improves with up to 40 neighbours. The Pile.We evaluate our 7B models on the Pile test setsfoot_1 and compare against the 178B parameter Jurrasic-1 (Lieber et al., 2021) model and the 280B parameter Gopher (Rae et al., 2021) model.We do not compare against GPT-3 as it is outperformed by Jurassic-1 and Gopher on almost all subsets.Fig. 4 shows the relative improvements in bits-per-byte over our 7B transformer baseline for our dm_mathematics ubuntu_irc nih_exporter arxiv uspto_backgrounds opensubtitles philpapers hackernews stackexchange freelaw pubmed_abstracts books3 pile_cc pubmed_central gutenberg_pg_19 github 20 0 20 40 60 80 100 % improvement Relative bits-per-byte improvement over our 7B baseline without retrieval Jurassic-1 (178B) Gopher (280B) RETRO (7.5B) Figure 4 | The Pile: Comparison of our 7B baseline against Jurassic-1, Gopher, and Re t ro.We observe that the retrieval model outperforms the baseline on all test sets and outperforms Jurassic-1 on a majority of them, despite being over an order of magnitude smaller. 7.5B Re t ro model, Jurassic-1 and Gopher.Jurassic-1 outperforms the baseline on all datasets except for books, likely due to the inclusion of books in our training data.Gopher and Re t ro outperform the baseline on all test sets.Overall, Retro 7.5B outperforms Jurassic-1 and Gopher on a majority of the test sets.On the dm_mathematics and ubuntu_irc subsets, our Retro model does not outperform our 7B baseline and underperforms Jurassic-1.We hypothesise that the retrieved neighbours on these datasets are not helpful, due to a combination of what is in our retrieval dataset and the efficacy of the nearest-neighbour search. Wikitext103.To validate our approach in a controlled setting, we compare our method with NN-LM (Khandelwal et al., 2020) on the Wikitext103 dataset in Table 4.We train a baseline transformer on the training set of Wikitext103.This transformer has 24 layers, 1024 hidden units, 16 heads and a key size of 64, as in Baevski and Auli (2019).Our baseline does not have adaptive input, and our tokenizer has an open vocabulary, unlike Baevski and Auli (2019), which makes our baseline Table 4 | Perplexities on Wikitext103.When using the Wikpedia dataset for retrieval, Ret ro performs similarly to our implementation of NN-LM.As we scale the retrieval dataset, Ret ro performs much better.The perplexities for retrieving from full MassiveText are quite low, which is partly due to partial overlap with Wikitext103 not caught by our deduplication. Model Retrieval Set #Database tokens #Database keys Valid Test Adaptive Inputs (Baevski and Auli, 2019) ---17.9618.65 Spal m (Yogatama et al., 2021) Wikipedia 3B 3B 17.20 17.60 NN-LM (Khandelwal et al., 2020) Wikipedia 3B 3B 16.06 16.12 Megatron (Shoeybi et al., 2019) ----10.81Baseline transformer (ours) ---21.5322.96 NN-LM (ours) Wikipedia 4B 4B 18.52 19.54 Re t ro Wikipedia 4B 0.06B 18.46 18.97 Re t ro C4 174B 2.9B 12.87 10.23 Re t ro MassiveText (1%) 18B 0.8B 18.92 20.33 Re t ro MassiveText (10%) 179B 4B 13.54 14.95 Re t ro MassiveText (100%) 1792B 28B 3.21 3.92 perplexities a bit higher.The full experiment details and hyperparameters are given in §C.2 and Table 11.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "853ec0c6-de49-55a1-b187-14578e805d75",
+        "score": 11.15566,
+        "chunk_id": "2004.13969::s005::residual-based-learning::c000",
+        "document_id": "2004.13969",
+        "section_title": "Residual-based Learning",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 825,
+        "overlap_prev_tokens": 0,
+        "text": "We propose a novel residual-based learning framework to ensure that the lexical retrieval model and the embedding retrieval model work well together.While BM25 has just two trainable parameters, the embedding model has more flexibility.To make the best use of the embedding model, we must avoid the embedding model \"relearning\" signals already captured by the lexical model.Instead, we focus its capacity on semantic level matching missing in the lexical model.In general, the neural embedding model training uses hinge loss [36] defined over a triplet: a query q, a relevant document d + , and an irrelevant document d -serving as a negative example: L = [m -s emb (q, d + ) + s emb (q, d -)] +(5) where [x] + = max{0, x}, and m is a static loss margin.In order to train embeddings that complement lexical retrieval, we propose two techniques: sampling negative examples d -from lexical retrieval errors, and replacing static margin m with a variable margin that conditions on the lexical retrieval's residuals. Error-based Negative Sampling We sample negative examples (d -in Eq. 5) from those documents mistakenly retrieved by lexical retrieval.Given a positive query-document pair, we uniformly sample irrelevant examples from the top N documents returned by lexical retrieval with probability p.With such negative samples, the embedding model learns to differentiate relevant documents from confusing ones that are lexically similar to the query but semantically irrelevant. Residual-based Margin Intuitively, different query-document pairs require different levels of extra semantic information for matching on top of exact matching signals.Only when lexical matching fails will the semantic matching signal be necessary.Our negative sampling strategy does not tell the neural model the degree of error made by the lexical retrieval that it needs to fix.To address this challenge, we propose a new residual margin.In particular, in the hinge loss, the conventional static constant margin m is replaced by a linear residual margin function m r , defined over s lex (q, d + ) and s lex (q, d -), the lexical retrieval scores: m r (s lex (q, d + ), s lex (q, d -)) = ξ -λ train (s lex (q, d + ) -s lex (q, d -)), (6 ) where ξ is a constant non-negative bias term.The difference s lex (q, d + )-s lex (q, d -) corresponds to a residual of the lexical retrieval.We use a scaling factor λ train to adjust the contribution of residual.Consequently, the full loss becomes a function of both lexical and embedding scores computed on the triplet, L = [m r (s lex (q, d + ), s lex (q, d -)) -s emb (q, d + ) + s emb (q, d -)] +(7) For pairs where the lexical retrieval model already gives an effective document ranking, the residual margin m r (Eq.6) becomes small or even becomes negative. In such situations, the neural embedding model makes little gradient update, and it does not need to, as the lexical retrieval model already produces satisfying results.On the other hand, if there is a vocabulary mismatch or topic difference, the lexical model may fail, causing the residual margin to be high and thereby driving the embedding model to accommodate in gradient update.Through the course of training, the neural model learns to encode the semantic patterns that are not captured by text surface forms.When training finishes, the two models will work together, as clear.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "71e4b580-0e11-5641-8056-7e488096604e",
+        "score": 11.072359,
+        "chunk_id": "2401.00368::s010::multilingual-retrieval::c000",
+        "document_id": "2401.00368",
+        "section_title": "Multilingual Retrieval",
+        "section_index": 10,
+        "chunk_index": 0,
+        "token_count": 369,
+        "overlap_prev_tokens": 0,
+        "text": "To assess the multilingual capabilities of our model, we conduct an evaluation on the MIRACL dataset (Zhang et al., 2023b), which comprises human-annotated queries and relevance judgments across 18 languages.The validation set contains labels for 16 languages.As shown in Table 2, our model surpasses mE5 large on high-resource languages, notably on English.Nevertheless, for lowresource languages, our model remains suboptimal compared to mE5 base .We attribute this to the fact that Mistral-7B is predominantly pre-trained on English data, and we anticipate that future multilingual LLMs will leverage our method to bridge this gap. To evaluate our model's cross-lingual retrieval capability, we report Bitext mining results in Table 4.For baselines including mContriever (Izacard et al., 2021), LaBSE (Feng et al., 2022), and mE5 (Wang et al., 2024) trastive pre-training for LLMs, particularly those that have been pre-trained on trillions of tokens. Figure 3 shows that contrastive pre-training benefits XLM-R large , enhancing its retrieval performance by 8.2 points when fine-tuned on the same data, which aligns with prior findings.However, for Mistral-7B based models, contrastive pre-training has negligible impact on the model quality.This implies that extensive auto-regressive pre-training enables LLMs to acquire good text representations, and only minimal fine-tuning is required to transform them into effective embedding models.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "521821f4-4311-5d72-9f33-1f5a4a1f2a8a",
+        "score": 10.87557,
+        "chunk_id": "2402.03216::s009::multi-lingual-retrieval::c000",
+        "document_id": "2402.03216",
+        "section_title": "Multi-Lingual Retrieval",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 915,
+        "overlap_prev_tokens": 0,
+        "text": "We evaluate the multi-lingual retrieval performance with MIRACL (Zhang et al., 2023c), which consists of ad-hoc retrieval tasks in 18 languages.Each task is made up of query and passage presented in the same language.Following the official benchmark, we evaluate our method using Pyserini (Lin et al., 2021), and use nDCG@10 as the primary evaluation metric (Recall@100 is also measured and reported in Appendix C.1).Specifically, for the dense method (denoted as Dense), we first use it to generate the embeddings of the corpus and then build the dense index for searching top-1000 candidates with Faiss.For the sparse method (denoted as Sparse), we first use it to generate the weights of the corpus and then build the sparse index for searching top-1000 candidates with Lucene.For the multi-vector method (denoted as Multi-vec), considering its heavy cost, we use it as reranker to re-rank the top-200 candidates from dense method.For the hybrid retrieval of dense method and sparse method (denoted as Dense+Sparse), we set w 1 = 1, w 2 = 0.3 and w 3 = 0 in equation( 1) to re-rank the union set of top-1000 candidates from Dense and top-1000 candidate from Sparse.For the hybrid retrieval of all three methods (denoted as All), we set w 1 = 1, w 2 = 0.3 and w 3 = 1 in equation( 1) to re-rank the top-200 candidates from Dense.We incorporate the following baselines in our experiment: the lexical retrieval method: BM25 (Robertson and Zaragoza, 2009); the dense retrieval methods: mDPR 3 (Zhang et al., 2023b), mContriever 4 (Izacard et al., 2022), mE5 large (Wang et al., 2022) and E5 mistral-7b (Wang et al., 2023).To make the BM25 and M3 more comparable, in the experiment, we use the same tokenizer as M3 (i.e., the tokenizer of XLM-Roberta) for BM25.Using the same vocabulary from XLM-Roberta can also ensure that both approaches have the same retrieval latency.The results of BM25 with different tokenizers are shown in Appendix C.2.We also make a comparison with Text-Embedding-3-Large(abbreviated as OpenAI-3), which was recently released by OpenAI 5 . We can make the following observations according to the experiment result in Table 1.Firstly, M3-Embedding already achieves a superior retrieval performance with only its dense retrieval functionality (Dense).It not only outperforms other baseline methods in the average performance, but also maintains a consistent empirical advantage in most of individual languages.Even compared with E5 mistral-7b , which leverages a much larger Mistral-7B model as the text encoder and specifically trained with English data, our method is able to produce a similar result in English and notably higher results in the other languages.Besides, the sparse retrieval functionality (Sparse) is also effectively trained by M3-Embedding, as it outper- Table 2: Cross-lingual retrieval performance on MKQA (measured by Recall@100). forms the typical BM25 methods in all languages.We can also observe the additional improvement from multi-vector retrieval, which relies on finegrained interactions between query and passage's embeddings to compute the relevance score.Finally, the collaboration of dense and sparse method (Dense+Sparse) leads to a further improvement over each individual method, and the collaboration of all three methods (All) brings forth the best performance.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2004.13969::s004::embedding-retrieval-model::c000",
+        "score": 0.6189097,
+        "document_id": "2004.13969",
+        "section_title": "Embedding Retrieval Model"
+      },
+      {
+        "chunk_id": "2312.10997::s011::d-embedding::c000",
+        "score": 0.59637016,
+        "document_id": "2312.10997",
+        "section_title": "D. Embedding"
+      },
+      {
+        "chunk_id": "2212.03533::s007::applications-to-text-embedding-tasks::c000",
+        "score": 0.58277446,
+        "document_id": "2212.03533",
+        "section_title": "Applications to Text Embedding Tasks"
+      },
+      {
+        "chunk_id": "2004.13969::s006::retrieval-with-clear::c000",
+        "score": 0.5672138,
+        "document_id": "2004.13969",
+        "section_title": "Retrieval with CLEAR"
+      },
+      {
+        "chunk_id": "2201.10005::s011::text-search::c000",
+        "score": 0.56610644,
+        "document_id": "2201.10005",
+        "section_title": "Text Search"
+      },
+      {
+        "chunk_id": "2004.04906::s017::run-time-efficiency::c000",
+        "score": 0.56571794,
+        "document_id": "2004.04906",
+        "section_title": "Run-time Efficiency"
+      },
+      {
+        "chunk_id": "2208.03299::s031::index-compression::c000",
+        "score": 0.56498206,
+        "document_id": "2208.03299",
+        "section_title": "Index Compression"
+      },
+      {
+        "chunk_id": "2208.03299::s010::efficient-retriever-fine-tuning::c000",
+        "score": 0.55824894,
+        "document_id": "2208.03299",
+        "section_title": "Efficient retriever fine-tuning"
+      },
+      {
+        "chunk_id": "2004.12832::s008::top-k-re-ranking-with-colbert::c000",
+        "score": 0.5582278,
+        "document_id": "2004.12832",
+        "section_title": "Top-k Re-ranking with ColBERT"
+      },
+      {
+        "chunk_id": "2402.03216::s007::efficient-batching::c000",
+        "score": 0.557318,
+        "document_id": "2402.03216",
+        "section_title": "Efficient Batching"
+      },
+      {
+        "chunk_id": "2309.06180::s029::related-work::c000",
+        "score": 0.5551854,
+        "document_id": "2309.06180",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2210.07316::s003::embedding-models::c000",
+        "score": 0.55498683,
+        "document_id": "2210.07316",
+        "section_title": "Embedding Models"
+      },
+      {
+        "chunk_id": "2210.07316::s009::analysis::c001",
+        "score": 0.55457735,
+        "document_id": "2210.07316",
+        "section_title": "Analysis"
+      },
+      {
+        "chunk_id": "2301.12652::s010::asynchronous-update-of-the-datastore-index::c000",
+        "score": 0.5514562,
+        "document_id": "2301.12652",
+        "section_title": "Asynchronous Update of the Datastore Index"
+      },
+      {
+        "chunk_id": "2401.00368::s014::limitations::c000",
+        "score": 0.54698676,
+        "document_id": "2401.00368",
+        "section_title": "Limitations"
+      },
+      {
+        "chunk_id": "2312.10997::s007::iii-retrieval::c000",
+        "score": 0.5465459,
+        "document_id": "2312.10997",
+        "section_title": "III. RETRIEVAL"
+      },
+      {
+        "chunk_id": "2112.04426::s005::nearest-neighbour-retrieval::c000",
+        "score": 0.5460511,
+        "document_id": "2112.04426",
+        "section_title": "Nearest neighbour retrieval"
+      },
+      {
+        "chunk_id": "2309.06180::s002::background::c000",
+        "score": 0.54549956,
+        "document_id": "2309.06180",
+        "section_title": "Background"
+      },
+      {
+        "chunk_id": "2112.04426::s002::method::c000",
+        "score": 0.54432106,
+        "document_id": "2112.04426",
+        "section_title": "Method"
+      },
+      {
+        "chunk_id": "2401.00368::s012::analysis-of-training-hyperparameters::c000",
+        "score": 0.54237604,
+        "document_id": "2401.00368",
+        "section_title": "Analysis of Training Hyperparameters"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2309.06180::s002::background::c000",
+        "2401.00368::s014::limitations::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.3333333333333333,
+      "f1": 0.15384615384615383,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 25,
+    "golden_found": [
+      "2309.06180::s002::background::c000",
+      "2401.00368::s014::limitations::c000"
+    ],
+    "golden_missed": [
+      "2309.06180::s001::introduction::c000",
+      "2309.06180::s030::conclusion::c000",
+      "2401.00368::s000::abstract::c000",
+      "2401.00368::s001::introduction::c000"
+    ],
+    "recall": 0.3333333333333333,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "02bd4191-318e-5818-bb85-f57356d4b344",
+      "score": 11.553056,
+      "chunk_id": "2004.04906::s007::wikipedia-data-pre-processing::c000",
+      "document_id": "2004.04906",
+      "section_title": "Wikipedia Data Pre-processing",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 205,
+      "overlap_prev_tokens": 0,
+      "text": "Following (Lee et al., 2019), we use the English Wikipedia dump from Dec. 20, 2018 as the source documents for answering questions.We first apply the pre-processing code released in DrQA (Chen et al., 2017) to extract the clean, text-portion of articles from the Wikipedia dump.This step removes semi-structured data, such as tables, infoboxes, lists, as well as the disambiguation pages.We then split each article into multiple, disjoint text blocks of 100 words as passages, serving as our basic retrieval units, following (Wang et al., 2019), which results in 21,015,324 passages in the end. 5ach passage is also prepended with the title of the Wikipedia article where the passage is from, along with an [SEP] token.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s004::embedding-retrieval-model::c000",
+      "score": 0.6189097,
+      "document_id": "2004.13969",
+      "section_title": "Embedding Retrieval Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "cd3492f8-52d5-5884-a8ad-23af28254309",
+      "score": 11.191341,
+      "chunk_id": "2112.04426::s014::language-modelling::c000",
+      "document_id": "2112.04426",
+      "section_title": "Language modelling",
+      "section_index": 14,
+      "chunk_index": 0,
+      "token_count": 1824,
+      "overlap_prev_tokens": 0,
+      "text": "Datasets.We evaluate our models on C4 (Raffel et al., 2020), Wikitext103 (Merity et al., 2017), Curation Corpus (Curation, 2020), Lambada (Paperno et al., 2016) and the Pile (Gao et al., 2020).We also evaluate on a set of manually selected Wikipedia articles that were added or heavily edited in September 2021, months after our pre-training and retrieval dataset was collected (details are given in §A.2).We construct the dataset with articles from the \"future\" and manually remove new articles that strongly overlap documents in our training data.This guarantees that the evaluation documents are not leaked in our training data.For C4, Wikitext103, the Pile, and our Wikipedia dataset we evaluate the language modelling performance on entire documents and measure the bits-per-byte (bpb).We favour bits-per-byte over loss as it is tokenizer agnostic.We evaluate with a sequence length of 2048 tokens but use a stride of 1024 within documents to mitigate boundary effects.On Curation Corpus we concatenate the article, the \"TL;DR:\" string, and the summary, but only evaluate the bpb on the summary.For Lambada we evaluate the accuracy on the last word, using greedy generation. Model scaling.In Fig. 1(left) and Fig. 3 we show the language modelling performance as we scale models from 150 million to 7 billion (non-embedding) parameters.We see that on all datasets, Retro outperforms the baseline at all model sizes.Furthermore, we observe that improvements do not diminish as we scale the models.The performance is dataset dependent, with the largest gains on Wikitext103 and C4.Wikipedia articles and other web pages are similar to Wikitext103 documents, even if not exact copies ( §4.4), we thus obtain dramatic improvements on Wikitext103 as our retrieval model is able to directly exploit these overlaps.The smallest gains are for Curation Corpus, where Retro only slightly outperforms the baseline.This is expected as Curation Corpus summaries are designed to only contain information from the source article and are not included in our retrieval database.On our \"future\" Wikipedia September 2021 dataset, we also observe consistent gains for all model sizes.Data scaling.Fig. 1 (middle) shows how scaling the retrieval database at evaluation improves the language modelling performance.We observe dramatic gains as the retrieval data is increased from Wikipedia (4 billion tokens) to all of Massive text (1.7T tokens).Fig. 1(right) shows how performance scales as we increase the number of retrieved chunks.Despite being only trained with 2 neighbours, we see consistent improvements for all models when the number of neighbours is increased from 1 to 10. Furthermore, we observe that larger models are able to better utilise more neighbours: the 172M model improves with up to 10 neighbours, whereas the 7B model improves with up to 40 neighbours. The Pile.We evaluate our 7B models on the Pile test setsfoot_1 and compare against the 178B parameter Jurrasic-1 (Lieber et al., 2021) model and the 280B parameter Gopher (Rae et al., 2021) model.We do not compare against GPT-3 as it is outperformed by Jurassic-1 and Gopher on almost all subsets.Fig. 4 shows the relative improvements in bits-per-byte over our 7B transformer baseline for our dm_mathematics ubuntu_irc nih_exporter arxiv uspto_backgrounds opensubtitles philpapers hackernews stackexchange freelaw pubmed_abstracts books3 pile_cc pubmed_central gutenberg_pg_19 github 20 0 20 40 60 80 100 % improvement Relative bits-per-byte improvement over our 7B baseline without retrieval Jurassic-1 (178B) Gopher (280B) RETRO (7.5B) Figure 4 | The Pile: Comparison of our 7B baseline against Jurassic-1, Gopher, and Re t ro.We observe that the retrieval model outperforms the baseline on all test sets and outperforms Jurassic-1 on a majority of them, despite being over an order of magnitude smaller. 7.5B Re t ro model, Jurassic-1 and Gopher.Jurassic-1 outperforms the baseline on all datasets except for books, likely due to the inclusion of books in our training data.Gopher and Re t ro outperform the baseline on all test sets.Overall, Retro 7.5B outperforms Jurassic-1 and Gopher on a majority of the test sets.On the dm_mathematics and ubuntu_irc subsets, our Retro model does not outperform our 7B baseline and underperforms Jurassic-1.We hypothesise that the retrieved neighbours on these datasets are not helpful, due to a combination of what is in our retrieval dataset and the efficacy of the nearest-neighbour search. Wikitext103.To validate our approach in a controlled setting, we compare our method with NN-LM (Khandelwal et al., 2020) on the Wikitext103 dataset in Table 4.We train a baseline transformer on the training set of Wikitext103.This transformer has 24 layers, 1024 hidden units, 16 heads and a key size of 64, as in Baevski and Auli (2019).Our baseline does not have adaptive input, and our tokenizer has an open vocabulary, unlike Baevski and Auli (2019), which makes our baseline Table 4 | Perplexities on Wikitext103.When using the Wikpedia dataset for retrieval, Ret ro performs similarly to our implementation of NN-LM.As we scale the retrieval dataset, Ret ro performs much better.The perplexities for retrieving from full MassiveText are quite low, which is partly due to partial overlap with Wikitext103 not caught by our deduplication. Model Retrieval Set #Database tokens #Database keys Valid Test Adaptive Inputs (Baevski and Auli, 2019) ---17.9618.65 Spal m (Yogatama et al., 2021) Wikipedia 3B 3B 17.20 17.60 NN-LM (Khandelwal et al., 2020) Wikipedia 3B 3B 16.06 16.12 Megatron (Shoeybi et al., 2019) ----10.81Baseline transformer (ours) ---21.5322.96 NN-LM (ours) Wikipedia 4B 4B 18.52 19.54 Re t ro Wikipedia 4B 0.06B 18.46 18.97 Re t ro C4 174B 2.9B 12.87 10.23 Re t ro MassiveText (1%) 18B 0.8B 18.92 20.33 Re t ro MassiveText (10%) 179B 4B 13.54 14.95 Re t ro MassiveText (100%) 1792B 28B 3.21 3.92 perplexities a bit higher.The full experiment details and hyperparameters are given in §C.2 and Table 11.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s011::d-embedding::c000",
+      "score": 0.59637016,
+      "document_id": "2312.10997",
+      "section_title": "D. Embedding",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "853ec0c6-de49-55a1-b187-14578e805d75",
+      "score": 11.15566,
+      "chunk_id": "2004.13969::s005::residual-based-learning::c000",
+      "document_id": "2004.13969",
+      "section_title": "Residual-based Learning",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 825,
+      "overlap_prev_tokens": 0,
+      "text": "We propose a novel residual-based learning framework to ensure that the lexical retrieval model and the embedding retrieval model work well together.While BM25 has just two trainable parameters, the embedding model has more flexibility.To make the best use of the embedding model, we must avoid the embedding model \"relearning\" signals already captured by the lexical model.Instead, we focus its capacity on semantic level matching missing in the lexical model.In general, the neural embedding model training uses hinge loss [36] defined over a triplet: a query q, a relevant document d + , and an irrelevant document d -serving as a negative example: L = [m -s emb (q, d + ) + s emb (q, d -)] +(5) where [x] + = max{0, x}, and m is a static loss margin.In order to train embeddings that complement lexical retrieval, we propose two techniques: sampling negative examples d -from lexical retrieval errors, and replacing static margin m with a variable margin that conditions on the lexical retrieval's residuals. Error-based Negative Sampling We sample negative examples (d -in Eq. 5) from those documents mistakenly retrieved by lexical retrieval.Given a positive query-document pair, we uniformly sample irrelevant examples from the top N documents returned by lexical retrieval with probability p.With such negative samples, the embedding model learns to differentiate relevant documents from confusing ones that are lexically similar to the query but semantically irrelevant. Residual-based Margin Intuitively, different query-document pairs require different levels of extra semantic information for matching on top of exact matching signals.Only when lexical matching fails will the semantic matching signal be necessary.Our negative sampling strategy does not tell the neural model the degree of error made by the lexical retrieval that it needs to fix.To address this challenge, we propose a new residual margin.In particular, in the hinge loss, the conventional static constant margin m is replaced by a linear residual margin function m r , defined over s lex (q, d + ) and s lex (q, d -), the lexical retrieval scores: m r (s lex (q, d + ), s lex (q, d -)) = ξ -λ train (s lex (q, d + ) -s lex (q, d -)), (6 ) where ξ is a constant non-negative bias term.The difference s lex (q, d + )-s lex (q, d -) corresponds to a residual of the lexical retrieval.We use a scaling factor λ train to adjust the contribution of residual.Consequently, the full loss becomes a function of both lexical and embedding scores computed on the triplet, L = [m r (s lex (q, d + ), s lex (q, d -)) -s emb (q, d + ) + s emb (q, d -)] +(7) For pairs where the lexical retrieval model already gives an effective document ranking, the residual margin m r (Eq.6) becomes small or even becomes negative. In such situations, the neural embedding model makes little gradient update, and it does not need to, as the lexical retrieval model already produces satisfying results.On the other hand, if there is a vocabulary mismatch or topic difference, the lexical model may fail, causing the residual margin to be high and thereby driving the embedding model to accommodate in gradient update.Through the course of training, the neural model learns to encode the semantic patterns that are not captured by text surface forms.When training finishes, the two models will work together, as clear.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.03533::s007::applications-to-text-embedding-tasks::c000",
+      "score": 0.58277446,
+      "document_id": "2212.03533",
+      "section_title": "Applications to Text Embedding Tasks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "71e4b580-0e11-5641-8056-7e488096604e",
+      "score": 11.072359,
+      "chunk_id": "2401.00368::s010::multilingual-retrieval::c000",
+      "document_id": "2401.00368",
+      "section_title": "Multilingual Retrieval",
+      "section_index": 10,
+      "chunk_index": 0,
+      "token_count": 369,
+      "overlap_prev_tokens": 0,
+      "text": "To assess the multilingual capabilities of our model, we conduct an evaluation on the MIRACL dataset (Zhang et al., 2023b), which comprises human-annotated queries and relevance judgments across 18 languages.The validation set contains labels for 16 languages.As shown in Table 2, our model surpasses mE5 large on high-resource languages, notably on English.Nevertheless, for lowresource languages, our model remains suboptimal compared to mE5 base .We attribute this to the fact that Mistral-7B is predominantly pre-trained on English data, and we anticipate that future multilingual LLMs will leverage our method to bridge this gap. To evaluate our model's cross-lingual retrieval capability, we report Bitext mining results in Table 4.For baselines including mContriever (Izacard et al., 2021), LaBSE (Feng et al., 2022), and mE5 (Wang et al., 2024) trastive pre-training for LLMs, particularly those that have been pre-trained on trillions of tokens. Figure 3 shows that contrastive pre-training benefits XLM-R large , enhancing its retrieval performance by 8.2 points when fine-tuned on the same data, which aligns with prior findings.However, for Mistral-7B based models, contrastive pre-training has negligible impact on the model quality.This implies that extensive auto-regressive pre-training enables LLMs to acquire good text representations, and only minimal fine-tuning is required to transform them into effective embedding models.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s006::retrieval-with-clear::c000",
+      "score": 0.5672138,
+      "document_id": "2004.13969",
+      "section_title": "Retrieval with CLEAR",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "id": "521821f4-4311-5d72-9f33-1f5a4a1f2a8a",
+      "score": 10.87557,
+      "chunk_id": "2402.03216::s009::multi-lingual-retrieval::c000",
+      "document_id": "2402.03216",
+      "section_title": "Multi-Lingual Retrieval",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 915,
+      "overlap_prev_tokens": 0,
+      "text": "We evaluate the multi-lingual retrieval performance with MIRACL (Zhang et al., 2023c), which consists of ad-hoc retrieval tasks in 18 languages.Each task is made up of query and passage presented in the same language.Following the official benchmark, we evaluate our method using Pyserini (Lin et al., 2021), and use nDCG@10 as the primary evaluation metric (Recall@100 is also measured and reported in Appendix C.1).Specifically, for the dense method (denoted as Dense), we first use it to generate the embeddings of the corpus and then build the dense index for searching top-1000 candidates with Faiss.For the sparse method (denoted as Sparse), we first use it to generate the weights of the corpus and then build the sparse index for searching top-1000 candidates with Lucene.For the multi-vector method (denoted as Multi-vec), considering its heavy cost, we use it as reranker to re-rank the top-200 candidates from dense method.For the hybrid retrieval of dense method and sparse method (denoted as Dense+Sparse), we set w 1 = 1, w 2 = 0.3 and w 3 = 0 in equation( 1) to re-rank the union set of top-1000 candidates from Dense and top-1000 candidate from Sparse.For the hybrid retrieval of all three methods (denoted as All), we set w 1 = 1, w 2 = 0.3 and w 3 = 1 in equation( 1) to re-rank the top-200 candidates from Dense.We incorporate the following baselines in our experiment: the lexical retrieval method: BM25 (Robertson and Zaragoza, 2009); the dense retrieval methods: mDPR 3 (Zhang et al., 2023b), mContriever 4 (Izacard et al., 2022), mE5 large (Wang et al., 2022) and E5 mistral-7b (Wang et al., 2023).To make the BM25 and M3 more comparable, in the experiment, we use the same tokenizer as M3 (i.e., the tokenizer of XLM-Roberta) for BM25.Using the same vocabulary from XLM-Roberta can also ensure that both approaches have the same retrieval latency.The results of BM25 with different tokenizers are shown in Appendix C.2.We also make a comparison with Text-Embedding-3-Large(abbreviated as OpenAI-3), which was recently released by OpenAI 5 . We can make the following observations according to the experiment result in Table 1.Firstly, M3-Embedding already achieves a superior retrieval performance with only its dense retrieval functionality (Dense).It not only outperforms other baseline methods in the average performance, but also maintains a consistent empirical advantage in most of individual languages.Even compared with E5 mistral-7b , which leverages a much larger Mistral-7B model as the text encoder and specifically trained with English data, our method is able to produce a similar result in English and notably higher results in the other languages.Besides, the sparse retrieval functionality (Sparse) is also effectively trained by M3-Embedding, as it outper- Table 2: Cross-lingual retrieval performance on MKQA (measured by Recall@100). forms the typical BM25 methods in all languages.We can also observe the additional improvement from multi-vector retrieval, which relies on finegrained interactions between query and passage's embeddings to compute the relevance score.Finally, the collaboration of dense and sparse method (Dense+Sparse) leads to a further improvement over each individual method, and the collaboration of all three methods (All) brings forth the best performance.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s011::text-search::c000",
+      "score": 0.56610644,
+      "document_id": "2201.10005",
+      "section_title": "Text Search",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s017::run-time-efficiency::c000",
+      "score": 0.56571794,
+      "document_id": "2004.04906",
+      "section_title": "Run-time Efficiency",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s031::index-compression::c000",
+      "score": 0.56498206,
+      "document_id": "2208.03299",
+      "section_title": "Index Compression",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s010::efficient-retriever-fine-tuning::c000",
+      "score": 0.55824894,
+      "document_id": "2208.03299",
+      "section_title": "Efficient retriever fine-tuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.12832::s008::top-k-re-ranking-with-colbert::c000",
+      "score": 0.5582278,
+      "document_id": "2004.12832",
+      "section_title": "Top-k Re-ranking with ColBERT",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.03216::s007::efficient-batching::c000",
+      "score": 0.557318,
+      "document_id": "2402.03216",
+      "section_title": "Efficient Batching",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s029::related-work::c000",
+      "score": 0.5551854,
+      "document_id": "2309.06180",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.07316::s003::embedding-models::c000",
+      "score": 0.55498683,
+      "document_id": "2210.07316",
+      "section_title": "Embedding Models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.07316::s009::analysis::c001",
+      "score": 0.55457735,
+      "document_id": "2210.07316",
+      "section_title": "Analysis",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s010::asynchronous-update-of-the-datastore-index::c000",
+      "score": 0.5514562,
+      "document_id": "2301.12652",
+      "section_title": "Asynchronous Update of the Datastore Index",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00368::s014::limitations::c000",
+      "score": 0.54698676,
+      "document_id": "2401.00368",
+      "section_title": "Limitations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 20,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2312.10997::s007::iii-retrieval::c000",
+      "score": 0.5465459,
+      "document_id": "2312.10997",
+      "section_title": "III. RETRIEVAL",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s005::nearest-neighbour-retrieval::c000",
+      "score": 0.5460511,
+      "document_id": "2112.04426",
+      "section_title": "Nearest neighbour retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.06180::s002::background::c000",
+      "score": 0.54549956,
+      "document_id": "2309.06180",
+      "section_title": "Background",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 23,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2112.04426::s002::method::c000",
+      "score": 0.54432106,
+      "document_id": "2112.04426",
+      "section_title": "Method",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 24,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00368::s012::analysis-of-training-hyperparameters::c000",
+      "score": 0.54237604,
+      "document_id": "2401.00368",
+      "section_title": "Analysis of Training Hyperparameters",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 25,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2309.06180::s002::background::c000",
+      "2401.00368::s014::limitations::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 25,
+    "precision": 0.08,
+    "recall": 0.3333333333333333,
+    "f1": 0.12903225806451613,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.05,
+    "dcg": 0.44577454068248457
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.08,
+    "chunk_recall_at_30": 0.3333333333333333,
+    "mrr_at_30": 0.05,
+    "dcg_at_30": 0.44577454068248457,
+    "chunk_f1_at_30": 0.12903225806451613
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "8facea273d9a0aa21fae8f61663b87300e8cb4a18bf2a5348640ea4a4cd92802",
+  "checkpoint_status": "complete"
+}

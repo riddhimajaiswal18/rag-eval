@@ -1,0 +1,580 @@
+{
+  "query_identifier": "single_135",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_135 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "For self-attention and recurrent layers, what are the maximum path lengths and sequential operation counts per layer?",
+  "gold_chunk_ids": [
+    "1706.03762::s012::why-self-attention::c000"
+  ],
+  "golden_chunk_count": 1,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "767792fb-7c53-5edb-977c-747c5f9121c6",
+        "score": 42.846615,
+        "chunk_id": "1706.03762::s012::why-self-attention::c000",
+        "document_id": "1706.03762",
+        "section_title": "Why Self-Attention",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 683,
+        "overlap_prev_tokens": 0,
+        "text": "In this section we compare various aspects of self-attention layers to the recurrent and convolutional layers commonly used for mapping one variable-length sequence of symbol representations (x 1 , ..., x n ) to another sequence of equal length (z 1 , ..., z n ), with x i , z i ∈ R d , such as a hidden layer in a typical sequence transduction encoder or decoder.Motivating our use of self-attention we consider three desiderata. One is the total computational complexity per layer.Another is the amount of computation that can be parallelized, as measured by the minimum number of sequential operations required. The third is the path length between long-range dependencies in the network.Learning long-range dependencies is a key challenge in many sequence transduction tasks.One key factor affecting the ability to learn such dependencies is the length of the paths forward and backward signals have to traverse in the network.The shorter these paths between any combination of positions in the input and output sequences, the easier it is to learn long-range dependencies [12].Hence we also compare the maximum path length between any two input and output positions in networks composed of the different layer types. As noted in Table 1, a self-attention layer connects all positions with a constant number of sequentially executed operations, whereas a recurrent layer requires O(n) sequential operations.In terms of computational complexity, self-attention layers are faster than recurrent layers when the sequence length n is smaller than the representation dimensionality d, which is most often the case with sentence representations used by state-of-the-art models in machine translations, such as word-piece [38] and byte-pair [31] representations.To improve computational performance for tasks involving very long sequences, self-attention could be restricted to considering only a neighborhood of size r in the input sequence centered around the respective output position.This would increase the maximum path length to O(n/r).We plan to investigate this approach further in future work. A single convolutional layer with kernel width k < n does not connect all pairs of input and output positions.Doing so requires a stack of O(n/k) convolutional layers in the case of contiguous kernels, or O(log k (n)) in the case of dilated convolutions [18], increasing the length of the longest paths between any two positions in the network.Convolutional layers are generally more expensive than recurrent layers, by a factor of k.Separable convolutions [6], however, decrease the complexity considerably, to O(k • n • d + n • d 2 ). Even with k = n, however, the complexity of a separable convolution is equal to the combination of a self-attention layer and a point-wise feed-forward layer, the approach we take in our model. As side benefit, self-attention could yield more interpretable models.We inspect attention distributions from our models and present and discuss examples in the appendix.Not only do individual attention heads clearly learn to perform different tasks, many appear to exhibit behavior related to the syntactic and semantic structure of the sentences.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "ccf995d7-f52f-5218-ac29-8e37a8f19d19",
+        "score": 25.189495,
+        "chunk_id": "1910.10683::s003::model::c000",
+        "document_id": "1910.10683",
+        "section_title": "Model",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 1483,
+        "overlap_prev_tokens": 0,
+        "text": "Early results on transfer learning for NLP leveraged recurrent neural networks (Peters et al., 2018;Howard and Ruder, 2018), but it has recently become more common to use models based on the \"Transformer\" architecture (Vaswani et al., 2017).The Transformer was initially shown to be effective for machine translation, but it has subsequently been used in a wide variety of NLP settings (Radford et al., 2018;Devlin et al., 2018;McCann et al., 2018;Yu et al., 2018).Due to its increasing ubiquity, all of the models we study are based on the Transformer architecture.Apart from the details mentioned below and the variants we explore in Section 3.2, we do not deviate significantly from this architecture as originally proposed.Instead of providing a comprehensive definition of this model, we refer the interested reader to the original paper (Vaswani et al., 2017) or follow-up tutorials 3,4 for a more detailed introduction. The primary building block of the Transformer is self-attention (Cheng et al., 2016).Self-attention is a variant of attention (Graves, 2013;Bahdanau et al., 2015) that processes a sequence by replacing each element by a weighted average of the rest of the sequence.The original Transformer consisted of an encoder-decoder architecture and was intended for sequence-to-sequence (Sutskever et al., 2014;Kalchbrenner et al., 2014) tasks.It has recently also become common to use models consisting of a single Transformer layer stack, with varying forms of self-attention used to produce architectures appropriate for language modeling (Radford et al., 2018;Al-Rfou et al., 2019) or classification and span prediction tasks (Devlin et al., 2018;Yang et al., 2019).We empirically explore these architectural variants in Section 3.2. Overall, our encoder-decoder Transformer implementation closely follows its originallyproposed form (Vaswani et al., 2017).First, an input sequence of tokens is mapped to a sequence of embeddings, which is then passed into the encoder.The encoder consists of a stack of \"blocks\", each of which comprises two subcomponents: a self-attention layer followed by a small feed-forward network.Layer normalization (Ba et al., 2016) is applied to the input of each subcomponent.We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied.After layer normalization, a residual skip connection (He et al., 2016) adds each subcomponent's input to its output.Dropout (Srivastava et al., 2014) is applied within the feed-forward network, on the skip connection, on the attention weights, and at the input and output of the entire stack.The decoder is similar in structure to the encoder except that it includes a standard attention 3. http://nlp.seas.harvard.edu/2018/04/03/attention.html 4. http://jalammar.github.io/illustrated-transformer/mechanism after each self-attention layer that attends to the output of the encoder.The self-attention mechanism in the decoder also uses a form of autoregressive or causal selfattention, which only allows the model to attend to past outputs.The output of the final decoder block is fed into a dense layer with a softmax output, whose weights are shared with the input embedding matrix.All attention mechanisms in the Transformer are split up into independent \"heads\" whose outputs are concatenated before being further processed. Since self-attention is order-independent (i.e. it is an operation on sets), it is common to provide an explicit position signal to the Transformer.While the original Transformer used a sinusoidal position signal or learned position embeddings, it has recently become more common to use relative position embeddings (Shaw et al., 2018;Huang et al., 2018a).Instead of using a fixed embedding for each position, relative position embeddings produce a different learned embedding according to the offset between the \"key\" and \"query\" being compared in the self-attention mechanism.We use a simplified form of position embeddings where each \"embedding\" is simply a scalar that is added to the corresponding logit used for computing the attention weights.For efficiency, we also share the position embedding parameters across all layers in our model, though within a given layer each attention head uses a different learned position embedding.Typically, a fixed number of embeddings are learned, each corresponding to a range of possible key-query offsets.In this work, we use 32 embeddings for all of our models with ranges that increase in size logarithmically up to an offset of 128 beyond which we assign all relative positions to the same embedding.Note that a given layer is insensitive to relative position beyond 128 tokens, but subsequent layers can build a sensitivity to larger offsets by combining local information from previous layers.To summarize, our model is roughly equivalent to the original Transformer proposed by Vaswani et al. (2017) with the exception of removing the Layer Norm bias, placing the layer normalization outside the residual path, and using a different position embedding scheme.Since these architectural changes are orthogonal to the experimental factors we consider in our empirical survey of transfer learning, we leave the ablation of their impact for future work. As part of our study, we experiment with the scalability of these models, i.e. how their performance changes as they are made to have more parameters or layers.Training large models can be non-trivial since they might not fit on a single machine and require a great deal of computation.As a result, we use a combination of model and data parallelism and train models on \"slices\" of Cloud TPU Pods. 5 TPU pods are are multi-rack ML supercomputers that contain 1,024 TPU v3 chips connected via a high-speed 2D mesh interconnect with supporting CPU host machines.We leverage the Mesh TensorFlow library (Shazeer et al., 2018) for ease of implementation of both model parallelism and data parallelism (Krizhevsky, 2014).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "6b8f52dc-100b-5391-ac1f-cc7b36cc7e5d",
+        "score": 24.091923,
+        "chunk_id": "1706.03762::s022::conclusion::c000",
+        "document_id": "1706.03762",
+        "section_title": "Conclusion",
+        "section_index": 22,
+        "chunk_index": 0,
+        "token_count": 346,
+        "overlap_prev_tokens": 0,
+        "text": "In this work, we presented the Transformer, the first sequence transduction model based entirely on attention, replacing the recurrent layers most commonly used in encoder-decoder architectures with multi-headed self-attention. For translation tasks, the Transformer can be trained significantly faster than architectures based on recurrent or convolutional layers.On both WMT 2014 English-to-German and WMT 2014 English-to-French translation tasks, we achieve a new state of the art.In the former task our best model outperforms even all previously reported ensembles. We are excited about the future of attention-based models and plan to apply them to other tasks.We plan to extend the Transformer to problems involving input and output modalities other than text and to investigate local, restricted attention mechanisms to efficiently handle large inputs and outputs such as images, audio and video.Making generation less sequential is another research goals of ours. The code we used to train and evaluate our models is available at https://github.com/ tensorflow/tensor2tensor. Attention Visualizations Input-Input Layer5 It is in this spirit that a majority of American governments have passed new laws since 2009 making the registration or voting process more difficult .<EOS> <pad> <pad> <pad> <pad> <pad> <pad> It is in this spirit that a majority of American governments have passed new laws since 2009 making the registration or voting process more difficult .<EOS> <pad> <pad> <pad> <pad> <pad> <pad>",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "92fb2233-f78d-54e7-9d58-6d1cf242f5df",
+        "score": 22.77959,
+        "chunk_id": "1706.03762::s001::introduction::c000",
+        "document_id": "1706.03762",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 377,
+        "overlap_prev_tokens": 0,
+        "text": "Recurrent neural networks, long short-term memory [13] and gated recurrent [7] neural networks in particular, have been firmly established as state of the art approaches in sequence modeling and transduction problems such as language modeling and machine translation [35,2,5].Numerous efforts have since continued to push the boundaries of recurrent language models and encoder-decoder architectures [38,24,15]. Recurrent models typically factor computation along the symbol positions of the input and output sequences.Aligning the positions to steps in computation time, they generate a sequence of hidden states h t , as a function of the previous hidden state h t-1 and the input for position t.This inherently sequential nature precludes parallelization within training examples, which becomes critical at longer sequence lengths, as memory constraints limit batching across examples.Recent work has achieved significant improvements in computational efficiency through factorization tricks [21] and conditional computation [32], while also improving model performance in case of the latter.The fundamental constraint of sequential computation, however, remains. Attention mechanisms have become an integral part of compelling sequence modeling and transduction models in various tasks, allowing modeling of dependencies without regard to their distance in the input or output sequences [2,19].In all but a few cases [27], however, such attention mechanisms are used in conjunction with a recurrent network. In this work we propose the Transformer, a model architecture eschewing recurrence and instead relying entirely on an attention mechanism to draw global dependencies between input and output.The Transformer allows for significantly more parallelization and can reach a new state of the art in translation quality after being trained for as little as twelve hours on eight P100 GPUs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "852e1c0d-03cf-59b7-bfc6-8d782e587b75",
+        "score": 22.198729,
+        "chunk_id": "2309.06180::s003::transformer-based-large-language-models::c000",
+        "document_id": "2309.06180",
+        "section_title": "Transformer-Based Large Language Models",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 626,
+        "overlap_prev_tokens": 0,
+        "text": "The task of language modeling is to model the probability of a list of tokens ( 1 , . . ., ).Since language has a natural sequential ordering, it is common to factorize the joint probability over the whole sequence as the product of conditional probabilities (a.k.a.autoregressive decomposition [3]): 𝑃 (𝑥) = 𝑃 (𝑥 1 ) • 𝑃 (𝑥 2 | 𝑥 1 ) • • • 𝑃 (𝑥 𝑛 | 𝑥 1 , . . . , 𝑥 𝑛-1 ).(1) Transformers [53] have become the de facto standard architecture for modeling the probability above at a large scale.The most important component of a Transformer-based language model is its self-attention layers.For an input hidden state sequence ( 1 , . . ., ) ∈ R × , a self-attention layer first applies linear transformations on each position to get the query, key, and value vectors: 𝑞 𝑖 = 𝑊 𝑞 𝑥 𝑖 , 𝑘 𝑖 = 𝑊 𝑘 𝑥 𝑖 , 𝑣 𝑖 = 𝑊 𝑣 𝑥 𝑖 .(2) Then, the self-attention layer computes the attention score by multiplying the query vector at one position with all the key vectors before it and compute the output as the weighted average over the value vectors: 𝑎 𝑖 𝑗 = exp(𝑞 ⊤ 𝑖 𝑘 𝑗 / √ 𝑑) 𝑖 𝑡 =1 exp(𝑞 ⊤ 𝑖 𝑘 𝑡 / √ 𝑑) , 𝑜 𝑖 = 𝑖 ∑︁ 𝑗=1 𝑎 𝑖 𝑗 𝑣 𝑗 .(3) Besides the computation in Eq. 4, all other components in the Transformer model, including the embedding layer, feed-forward layer, layer normalization [2], residual connection [22], output logit computation, and the query, key, and value transformation in Eq. 2, are all applied independently position-wise in a form of = ( ).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "1706.03762::s012::why-self-attention::c000",
+        "score": 0.772507,
+        "document_id": "1706.03762",
+        "section_title": "Why Self-Attention"
+      },
+      {
+        "chunk_id": "1706.03762::s010::embeddings-and-softmax::c000",
+        "score": 0.6103248,
+        "document_id": "1706.03762",
+        "section_title": "Embeddings and Softmax"
+      },
+      {
+        "chunk_id": "1706.03762::s002::background::c000",
+        "score": 0.6052115,
+        "document_id": "1706.03762",
+        "section_title": "Background"
+      },
+      {
+        "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+        "score": 0.59426224,
+        "document_id": "1706.03762",
+        "section_title": "Applications of Attention in our Model"
+      },
+      {
+        "chunk_id": "2205.14135::s002::standard-attention-implementation::c000",
+        "score": 0.5873183,
+        "document_id": "2205.14135",
+        "section_title": "Standard Attention Implementation"
+      },
+      {
+        "chunk_id": "1706.03762::s009::position-wise-feed-forward-networks::c000",
+        "score": 0.586794,
+        "document_id": "1706.03762",
+        "section_title": "Position-wise Feed-Forward Networks"
+      },
+      {
+        "chunk_id": "2205.14135::s017::model::c000",
+        "score": 0.58672255,
+        "document_id": "2205.14135",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "2205.14135::s021::b-algorithm-details::c000",
+        "score": 0.5653736,
+        "document_id": "2205.14135",
+        "section_title": "B Algorithm Details"
+      },
+      {
+        "chunk_id": "2205.14135::s044::e-6-full-benchmarking-results::c000",
+        "score": 0.5625838,
+        "document_id": "2205.14135",
+        "section_title": "E.6 Full Benchmarking Results"
+      },
+      {
+        "chunk_id": "1706.03762::s004::encoder-and-decoder-stacks::c000",
+        "score": 0.56250644,
+        "document_id": "1706.03762",
+        "section_title": "Encoder and Decoder Stacks"
+      },
+      {
+        "chunk_id": "2309.06180::s003::transformer-based-large-language-models::c000",
+        "score": 0.5608752,
+        "document_id": "2309.06180",
+        "section_title": "Transformer-Based Large Language Models"
+      },
+      {
+        "chunk_id": "2205.14135::s042::e-4-comparison-with-apex-fmha::c000",
+        "score": 0.55848324,
+        "document_id": "2205.14135",
+        "section_title": "E.4 Comparison with Apex FMHA"
+      },
+      {
+        "chunk_id": "2205.14135::s018::benchmarking-attention::c000",
+        "score": 0.5581217,
+        "document_id": "2205.14135",
+        "section_title": "Benchmarking Attention"
+      },
+      {
+        "chunk_id": "2205.14135::s000::abstract::c000",
+        "score": 0.5578178,
+        "document_id": "2205.14135",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "1706.03762::s007::multi-head-attention::c000",
+        "score": 0.55534005,
+        "document_id": "1706.03762",
+        "section_title": "Multi-Head Attention"
+      },
+      {
+        "chunk_id": "1706.03762::s001::introduction::c000",
+        "score": 0.5540439,
+        "document_id": "1706.03762",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+        "score": 0.5529575,
+        "document_id": "1901.02860",
+        "section_title": "Segment-Level Recurrence with State Reuse"
+      },
+      {
+        "chunk_id": "1910.10683::s019::comparing-different-model-structures::c000",
+        "score": 0.5513088,
+        "document_id": "1910.10683",
+        "section_title": "Comparing Different Model Structures"
+      },
+      {
+        "chunk_id": "2205.14135::s001::introduction::c000",
+        "score": 0.54675364,
+        "document_id": "2205.14135",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2205.14135::s033::c-proofs::c000",
+        "score": 0.5463235,
+        "document_id": "2205.14135",
+        "section_title": "C Proofs"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "1706.03762::s012::why-self-attention::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 1.0,
+      "f1": 0.33333333333333337,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1706.03762::s012::why-self-attention::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 20,
+      "precision": 0.05,
+      "recall": 1.0,
+      "f1": 0.09523809523809523,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "1706.03762::s012::why-self-attention::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "767792fb-7c53-5edb-977c-747c5f9121c6",
+      "score": 42.846615,
+      "chunk_id": "1706.03762::s012::why-self-attention::c000",
+      "document_id": "1706.03762",
+      "section_title": "Why Self-Attention",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 683,
+      "overlap_prev_tokens": 0,
+      "text": "In this section we compare various aspects of self-attention layers to the recurrent and convolutional layers commonly used for mapping one variable-length sequence of symbol representations (x 1 , ..., x n ) to another sequence of equal length (z 1 , ..., z n ), with x i , z i ∈ R d , such as a hidden layer in a typical sequence transduction encoder or decoder.Motivating our use of self-attention we consider three desiderata. One is the total computational complexity per layer.Another is the amount of computation that can be parallelized, as measured by the minimum number of sequential operations required. The third is the path length between long-range dependencies in the network.Learning long-range dependencies is a key challenge in many sequence transduction tasks.One key factor affecting the ability to learn such dependencies is the length of the paths forward and backward signals have to traverse in the network.The shorter these paths between any combination of positions in the input and output sequences, the easier it is to learn long-range dependencies [12].Hence we also compare the maximum path length between any two input and output positions in networks composed of the different layer types. As noted in Table 1, a self-attention layer connects all positions with a constant number of sequentially executed operations, whereas a recurrent layer requires O(n) sequential operations.In terms of computational complexity, self-attention layers are faster than recurrent layers when the sequence length n is smaller than the representation dimensionality d, which is most often the case with sentence representations used by state-of-the-art models in machine translations, such as word-piece [38] and byte-pair [31] representations.To improve computational performance for tasks involving very long sequences, self-attention could be restricted to considering only a neighborhood of size r in the input sequence centered around the respective output position.This would increase the maximum path length to O(n/r).We plan to investigate this approach further in future work. A single convolutional layer with kernel width k < n does not connect all pairs of input and output positions.Doing so requires a stack of O(n/k) convolutional layers in the case of contiguous kernels, or O(log k (n)) in the case of dilated convolutions [18], increasing the length of the longest paths between any two positions in the network.Convolutional layers are generally more expensive than recurrent layers, by a factor of k.Separable convolutions [6], however, decrease the complexity considerably, to O(k • n • d + n • d 2 ). Even with k = n, however, the complexity of a separable convolution is equal to the combination of a self-attention layer and a point-wise feed-forward layer, the approach we take in our model. As side benefit, self-attention could yield more interpretable models.We inspect attention distributions from our models and present and discuss examples in the appendix.Not only do individual attention heads clearly learn to perform different tasks, many appear to exhibit behavior related to the syntactic and semantic structure of the sentences.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "852e1c0d-03cf-59b7-bfc6-8d782e587b75",
+      "score": 22.198729,
+      "chunk_id": "2309.06180::s003::transformer-based-large-language-models::c000",
+      "document_id": "2309.06180",
+      "section_title": "Transformer-Based Large Language Models",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 626,
+      "overlap_prev_tokens": 0,
+      "text": "The task of language modeling is to model the probability of a list of tokens ( 1 , . . ., ).Since language has a natural sequential ordering, it is common to factorize the joint probability over the whole sequence as the product of conditional probabilities (a.k.a.autoregressive decomposition [3]): 𝑃 (𝑥) = 𝑃 (𝑥 1 ) • 𝑃 (𝑥 2 | 𝑥 1 ) • • • 𝑃 (𝑥 𝑛 | 𝑥 1 , . . . , 𝑥 𝑛-1 ).(1) Transformers [53] have become the de facto standard architecture for modeling the probability above at a large scale.The most important component of a Transformer-based language model is its self-attention layers.For an input hidden state sequence ( 1 , . . ., ) ∈ R × , a self-attention layer first applies linear transformations on each position to get the query, key, and value vectors: 𝑞 𝑖 = 𝑊 𝑞 𝑥 𝑖 , 𝑘 𝑖 = 𝑊 𝑘 𝑥 𝑖 , 𝑣 𝑖 = 𝑊 𝑣 𝑥 𝑖 .(2) Then, the self-attention layer computes the attention score by multiplying the query vector at one position with all the key vectors before it and compute the output as the weighted average over the value vectors: 𝑎 𝑖 𝑗 = exp(𝑞 ⊤ 𝑖 𝑘 𝑗 / √ 𝑑) 𝑖 𝑡 =1 exp(𝑞 ⊤ 𝑖 𝑘 𝑡 / √ 𝑑) , 𝑜 𝑖 = 𝑖 ∑︁ 𝑗=1 𝑎 𝑖 𝑗 𝑣 𝑗 .(3) Besides the computation in Eq. 4, all other components in the Transformer model, including the embedding layer, feed-forward layer, layer normalization [2], residual connection [22], output logit computation, and the query, key, and value transformation in Eq. 2, are all applied independently position-wise in a form of = ( ).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08846153846153847,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "92fb2233-f78d-54e7-9d58-6d1cf242f5df",
+      "score": 22.77959,
+      "chunk_id": "1706.03762::s001::introduction::c000",
+      "document_id": "1706.03762",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 377,
+      "overlap_prev_tokens": 0,
+      "text": "Recurrent neural networks, long short-term memory [13] and gated recurrent [7] neural networks in particular, have been firmly established as state of the art approaches in sequence modeling and transduction problems such as language modeling and machine translation [35,2,5].Numerous efforts have since continued to push the boundaries of recurrent language models and encoder-decoder architectures [38,24,15]. Recurrent models typically factor computation along the symbol positions of the input and output sequences.Aligning the positions to steps in computation time, they generate a sequence of hidden states h t , as a function of the previous hidden state h t-1 and the input for position t.This inherently sequential nature precludes parallelization within training examples, which becomes critical at longer sequence lengths, as memory constraints limit batching across examples.Recent work has achieved significant improvements in computational efficiency through factorization tricks [21] and conditional computation [32], while also improving model performance in case of the latter.The fundamental constraint of sequential computation, however, remains. Attention mechanisms have become an integral part of compelling sequence modeling and transduction models in various tasks, allowing modeling of dependencies without regard to their distance in the input or output sequences [2,19].In all but a few cases [27], however, such attention mechanisms are used in conjunction with a recurrent network. In this work we propose the Transformer, a model architecture eschewing recurrence and instead relying entirely on an attention mechanism to draw global dependencies between input and output.The Transformer allows for significantly more parallelization and can reach a new state of the art in translation quality after being trained for as little as twelve hours on eight P100 GPUs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08488964346349745,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "ccf995d7-f52f-5218-ac29-8e37a8f19d19",
+      "score": 25.189495,
+      "chunk_id": "1910.10683::s003::model::c000",
+      "document_id": "1910.10683",
+      "section_title": "Model",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 1483,
+      "overlap_prev_tokens": 0,
+      "text": "Early results on transfer learning for NLP leveraged recurrent neural networks (Peters et al., 2018;Howard and Ruder, 2018), but it has recently become more common to use models based on the \"Transformer\" architecture (Vaswani et al., 2017).The Transformer was initially shown to be effective for machine translation, but it has subsequently been used in a wide variety of NLP settings (Radford et al., 2018;Devlin et al., 2018;McCann et al., 2018;Yu et al., 2018).Due to its increasing ubiquity, all of the models we study are based on the Transformer architecture.Apart from the details mentioned below and the variants we explore in Section 3.2, we do not deviate significantly from this architecture as originally proposed.Instead of providing a comprehensive definition of this model, we refer the interested reader to the original paper (Vaswani et al., 2017) or follow-up tutorials 3,4 for a more detailed introduction. The primary building block of the Transformer is self-attention (Cheng et al., 2016).Self-attention is a variant of attention (Graves, 2013;Bahdanau et al., 2015) that processes a sequence by replacing each element by a weighted average of the rest of the sequence.The original Transformer consisted of an encoder-decoder architecture and was intended for sequence-to-sequence (Sutskever et al., 2014;Kalchbrenner et al., 2014) tasks.It has recently also become common to use models consisting of a single Transformer layer stack, with varying forms of self-attention used to produce architectures appropriate for language modeling (Radford et al., 2018;Al-Rfou et al., 2019) or classification and span prediction tasks (Devlin et al., 2018;Yang et al., 2019).We empirically explore these architectural variants in Section 3.2. Overall, our encoder-decoder Transformer implementation closely follows its originallyproposed form (Vaswani et al., 2017).First, an input sequence of tokens is mapped to a sequence of embeddings, which is then passed into the encoder.The encoder consists of a stack of \"blocks\", each of which comprises two subcomponents: a self-attention layer followed by a small feed-forward network.Layer normalization (Ba et al., 2016) is applied to the input of each subcomponent.We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied.After layer normalization, a residual skip connection (He et al., 2016) adds each subcomponent's input to its output.Dropout (Srivastava et al., 2014) is applied within the feed-forward network, on the skip connection, on the attention weights, and at the input and output of the entire stack.The decoder is similar in structure to the encoder except that it includes a standard attention 3. http://nlp.seas.harvard.edu/2018/04/03/attention.html 4. http://jalammar.github.io/illustrated-transformer/mechanism after each self-attention layer that attends to the output of the encoder.The self-attention mechanism in the decoder also uses a form of autoregressive or causal selfattention, which only allows the model to attend to past outputs.The output of the final decoder block is fed into a dense layer with a softmax output, whose weights are shared with the input embedding matrix.All attention mechanisms in the Transformer are split up into independent \"heads\" whose outputs are concatenated before being further processed. Since self-attention is order-independent (i.e. it is an operation on sets), it is common to provide an explicit position signal to the Transformer.While the original Transformer used a sinusoidal position signal or learned position embeddings, it has recently become more common to use relative position embeddings (Shaw et al., 2018;Huang et al., 2018a).Instead of using a fixed embedding for each position, relative position embeddings produce a different learned embedding according to the offset between the \"key\" and \"query\" being compared in the self-attention mechanism.We use a simplified form of position embeddings where each \"embedding\" is simply a scalar that is added to the corresponding logit used for computing the attention weights.For efficiency, we also share the position embedding parameters across all layers in our model, though within a given layer each attention head uses a different learned position embedding.Typically, a fixed number of embeddings are learned, each corresponding to a range of possible key-query offsets.In this work, we use 32 embeddings for all of our models with ranges that increase in size logarithmically up to an offset of 128 beyond which we assign all relative positions to the same embedding.Note that a given layer is insensitive to relative position beyond 128 tokens, but subsequent layers can build a sensitivity to larger offsets by combining local information from previous layers.To summarize, our model is roughly equivalent to the original Transformer proposed by Vaswani et al. (2017) with the exception of removing the Layer Norm bias, placing the layer normalization outside the residual path, and using a different position embedding scheme.Since these architectural changes are orthogonal to the experimental factors we consider in our empirical survey of transfer learning, we leave the ablation of their impact for future work. As part of our study, we experiment with the scalability of these models, i.e. how their performance changes as they are made to have more parameters or layers.Training large models can be non-trivial since they might not fit on a single machine and require a great deal of computation.As a result, we use a combination of model and data parallelism and train models on \"slices\" of Cloud TPU Pods. 5 TPU pods are are multi-rack ML supercomputers that contain 1,024 TPU v3 chips connected via a high-speed 2D mesh interconnect with supporting CPU host machines.We leverage the Mesh TensorFlow library (Shazeer et al., 2018) for ease of implementation of both model parallelism and data parallelism (Krizhevsky, 2014).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s010::embeddings-and-softmax::c000",
+      "score": 0.6103248,
+      "document_id": "1706.03762",
+      "section_title": "Embeddings and Softmax",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "6b8f52dc-100b-5391-ac1f-cc7b36cc7e5d",
+      "score": 24.091923,
+      "chunk_id": "1706.03762::s022::conclusion::c000",
+      "document_id": "1706.03762",
+      "section_title": "Conclusion",
+      "section_index": 22,
+      "chunk_index": 0,
+      "token_count": 346,
+      "overlap_prev_tokens": 0,
+      "text": "In this work, we presented the Transformer, the first sequence transduction model based entirely on attention, replacing the recurrent layers most commonly used in encoder-decoder architectures with multi-headed self-attention. For translation tasks, the Transformer can be trained significantly faster than architectures based on recurrent or convolutional layers.On both WMT 2014 English-to-German and WMT 2014 English-to-French translation tasks, we achieve a new state of the art.In the former task our best model outperforms even all previously reported ensembles. We are excited about the future of attention-based models and plan to apply them to other tasks.We plan to extend the Transformer to problems involving input and output modalities other than text and to investigate local, restricted attention mechanisms to efficiently handle large inputs and outputs such as images, audio and video.Making generation less sequential is another research goals of ours. The code we used to train and evaluate our models is available at https://github.com/ tensorflow/tensor2tensor. Attention Visualizations Input-Input Layer5 It is in this spirit that a majority of American governments have passed new laws since 2009 making the registration or voting process more difficult .<EOS> <pad> <pad> <pad> <pad> <pad> <pad> It is in this spirit that a majority of American governments have passed new laws since 2009 making the registration or voting process more difficult .<EOS> <pad> <pad> <pad> <pad> <pad> <pad>",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s002::background::c000",
+      "score": 0.6052115,
+      "document_id": "1706.03762",
+      "section_title": "Background",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+      "score": 0.59426224,
+      "document_id": "1706.03762",
+      "section_title": "Applications of Attention in our Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s002::standard-attention-implementation::c000",
+      "score": 0.5873183,
+      "document_id": "2205.14135",
+      "section_title": "Standard Attention Implementation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s009::position-wise-feed-forward-networks::c000",
+      "score": 0.586794,
+      "document_id": "1706.03762",
+      "section_title": "Position-wise Feed-Forward Networks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s017::model::c000",
+      "score": 0.58672255,
+      "document_id": "2205.14135",
+      "section_title": "Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s021::b-algorithm-details::c000",
+      "score": 0.5653736,
+      "document_id": "2205.14135",
+      "section_title": "B Algorithm Details",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s044::e-6-full-benchmarking-results::c000",
+      "score": 0.5625838,
+      "document_id": "2205.14135",
+      "section_title": "E.6 Full Benchmarking Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s004::encoder-and-decoder-stacks::c000",
+      "score": 0.56250644,
+      "document_id": "1706.03762",
+      "section_title": "Encoder and Decoder Stacks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s042::e-4-comparison-with-apex-fmha::c000",
+      "score": 0.55848324,
+      "document_id": "2205.14135",
+      "section_title": "E.4 Comparison with Apex FMHA",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s018::benchmarking-attention::c000",
+      "score": 0.5581217,
+      "document_id": "2205.14135",
+      "section_title": "Benchmarking Attention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s000::abstract::c000",
+      "score": 0.5578178,
+      "document_id": "2205.14135",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s007::multi-head-attention::c000",
+      "score": 0.55534005,
+      "document_id": "1706.03762",
+      "section_title": "Multi-Head Attention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1901.02860::s005::segment-level-recurrence-with-state-reuse::c000",
+      "score": 0.5529575,
+      "document_id": "1901.02860",
+      "section_title": "Segment-Level Recurrence with State Reuse",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s019::comparing-different-model-structures::c000",
+      "score": 0.5513088,
+      "document_id": "1910.10683",
+      "section_title": "Comparing Different Model Structures",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s001::introduction::c000",
+      "score": 0.54675364,
+      "document_id": "2205.14135",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s033::c-proofs::c000",
+      "score": 0.5463235,
+      "document_id": "2205.14135",
+      "section_title": "C Proofs",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1706.03762::s012::why-self-attention::c000"
+    ],
+    "relevant_count": 1,
+    "retrieved_count": 22,
+    "precision": 0.045454545454545456,
+    "recall": 1.0,
+    "f1": 0.08695652173913045,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.0
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.045454545454545456,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.0,
+    "chunk_f1_at_30": 0.08695652173913045
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "a4c88e4e9518d290505ef3e4d3be6020892028821247adee50ae99a88dcf4d3d",
+  "checkpoint_status": "complete"
+}

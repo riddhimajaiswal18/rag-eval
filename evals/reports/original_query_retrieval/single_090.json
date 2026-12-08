@@ -1,0 +1,577 @@
+{
+  "query_identifier": "single_090",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_090 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Why annotate supporting facts?",
+  "gold_chunk_ids": [
+    "1809.09600::s000::abstract::c000",
+    "1809.09600::s001::introduction::c000",
+    "1809.09600::s006::supporting-facts-as-strong-supervision::c000"
+  ],
+  "golden_chunk_count": 3,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "490f927f-9c6d-5372-9701-5f21608231ff",
+        "score": 13.493515,
+        "chunk_id": "1809.09600::s008::establishing-human-performance::c000",
+        "document_id": "1809.09600",
+        "section_title": "Establishing Human Performance",
+        "section_index": 8,
+        "chunk_index": 0,
+        "token_count": 367,
+        "overlap_prev_tokens": 0,
+        "text": "To establish human performance on our dataset, we randomly sampled 1,000 examples from the dev and test sets, and had at least three additional Turkers provide answers and supporting facts for these examples.As a baseline, we treat the original Turker during data collection as the prediction, and the newly collected answers and supporting facts as references, to evaluate human performance.For each example, we choose the answer and supporting fact reference that maximize the F 1 score to report the final metrics to reduce the effect of ambiguity (Rajpurkar et al., 2016).As can be seen in Table 8, the original crowd worker achieves very high performance in both finding supporting facts, and answering the question correctly.If the baseline model were provided with the correct supporting paragraphs to begin with, it achieves parity with the crowd worker in finding supporting facts, but still falls short at finding the actual answer.When distractor paragraphs are present, the performance gap between the baseline model and the crowd worker on both tasks is enlarged to ∼30% for both EM and F 1 . We further establish the upper bound of human performance in HOTPOTQA, by taking the maximum EM and F 1 for each example.Here, we use each Turker's answer in turn as the prediction, and evaluate it against all other workers' answers.As can be seen in Table 8, most of the metrics are close to 100%, illustrating that on most examples, at least a subset of Turkers agree with each other, showing high inter-annotator agreement.We also note that crowd workers agree less on supporting facts, which could reflect that this task is inherently more subjective than answering the question.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "3bc64ff5-62e3-51f2-9910-1256522a80e5",
+        "score": 13.224153,
+        "chunk_id": "1809.09600::s007::results::c000",
+        "document_id": "1809.09600",
+        "section_title": "Results",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 1279,
+        "overlap_prev_tokens": 0,
+        "text": "We evaluate our model in the two benchmark settings.In the full wiki setting, to enable efficient tfidf retrieval among 5,000,000+ wiki paragraphs, given a question we first return a candidate pool of at most 5,000 paragraphs using an inverted-indexbased filtering strategy 6 and then select the top 10 paragraphs in the pool as the final candidates using bigram tf-idf. 7Retrieval performance is shown in 6 See Appendix C for details. 7 We choose the number of final candidates as 10 to stay consistent with the distractor setting where candidates are 2 Table 5.After retrieving these 10 paragraphs, we then use the model trained in the distractor setting to evaluate its performance on these final candidate paragraphs. Following previous work (Rajpurkar et al., 2016), we use exact match (EM) and F 1 as two evaluation metrics.To assess the explainability of the models, we further introduce two sets of metrics involving the supporting facts.The first set focuses on evaluating the supporting facts directly, namely EM and F 1 on the set of supporting fact sentences as compared to the gold set.The second set features joint metrics that combine the evaluation of answer spans and supporting facts as follows.For each example, given its precision and recall on the answer span (P (ans) , R (ans) ) and the supporting facts (P (sup) , R (sup) ), respectively, we calculate joint F 1 as P (joint) = P (ans) P (sup) , R (joint) = R (ans) R (sup) , Joint F 1 = 2P (joint) R (joint) P (joint) + R (joint) . Joint EM is 1 only if both tasks achieve an exact match and otherwise 0. Intuitively, these metrics penalize systems that perform poorly on either task.All metrics are evaluated example-byexample, and then averaged over examples in the evaluation set. The performance of our model on the benchmark settings is reported in Table 4, where all numbers are obtained with strong supervision over supporting facts.From the distractor setting to the full wiki setting, expanding the scope of the context increases the difficulty of question answering.The performance in the full wiki setting is substantially lower, which poses a challenge to existing techniques on retrieval-based question answering.Overall, model performance in all settings is significantly lower than human performance as shown in Section 5.3, which indicates that more technical advancements are needed in future work. We also investigate the explainability of our model by measuring supporting fact prediction performance.Our model achieves 60+ supporting fact prediction F 1 and ∼40 joint F 1 , which indicates there is room for further improvement in terms of explainability. In Table 6, we break down the performance on different question types.In the distractor setting, comparison questions have lower F 1 scores gold paragraphs plus 8 distractors.Table 6: Performance breakdown over different question types on the dev set in the distractor setting.\"Br\" denotes questions collected using bridge entities, and \"Cp\" denotes comparison questions. than questions involving bridge entities (as defined in Section 2), which indicates that better modeling this novel question type might need better neural architectures.In the full wiki setting, the performance of bridge entity questions drops significantly while that of comparison questions decreases only marginally.This is because both entities usually appear in the comparison questions, and thus reduces the difficulty of retrieval.Combined with the retrieval performance in Table 5, we believe that the deterioration in the full wiki setting in Table 4 is largely due to the difficulty of retrieving both entities. We perform an ablation study in the distractor setting, and report the results in Table 7.Both selfattention and character-level models contribute notably to the final performance, which is consistent with prior work.This means that techniques targeted at single-hop QA are still somewhat effective in our setting.Moreover, removing strong supervision over supporting facts decreases performance, which demonstrates the effectiveness of our approach and the usefulness of the supporting facts.We establish an estimate of the upper bound of strong supervision by only considering the supporting facts as the oracle context input to our Setting EM F1 our model 44.44 58.28 -sup fact 42.79 56.19 -sup fact, self attention 41.59 55.19 -sup fact, char model 41.66 55.25 -sup fact, train-easy 41.61 55.12 -sup fact, train-easy, train-medium 31.07 43.61 gold only 48.38 63.58 sup fact only 51.95 66.98 Table 7: Ablation study of question answering performance on the dev set in the distractor setting.\"-sup fact\" means removing strong supervision over supporting facts from our model.\"-train-easy\" and \"-trainmedium\" means discarding the according data splits from training.\"gold only\" and \"sup fact only\" refer to using the gold paragraphs or the supporting facts as the only context input to the model. model, which achieves a 10+ F 1 improvement over not using the supporting facts.Compared with the gain of strong supervision in our model (∼2 points in F 1 ), our proposed method of incorporating supporting facts supervision is most likely suboptimal, and we leave the challenge of better modeling to future work.At last, we show that combining all data splits (train-easy, train-medium, and train-hard) yields the best performance, which is adopted as the default setting.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "49a9e102-ca93-5cf6-914c-97f3f345f30b",
+        "score": 12.8694,
+        "chunk_id": "1809.09600::s000::abstract::c000",
+        "document_id": "1809.09600",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 215,
+        "overlap_prev_tokens": 0,
+        "text": "Existing question answering (QA) datasets fail to train QA systems to perform complex reasoning and provide explanations for answers.We introduce HOTPOTQA, a new dataset with 113k Wikipedia-based question-answer pairs with four key features: (1) the questions require finding and reasoning over multiple supporting documents to answer; (2) the questions are diverse and not constrained to any pre-existing knowledge bases or knowledge schemas; (3) we provide sentence-level supporting facts required for reasoning, allowing QA systems to reason with strong supervision and explain the predictions; (4) we offer a new type of factoid comparison questions to test QA systems' ability to extract relevant facts and perform necessary comparison.We show that HOTPOTQA is challenging for the latest QA systems, and the supporting facts enable models to improve performance and make explainable predictions. * These authors contributed equally.The order of authorship is decided through dice rolling. † Work done when WWC was at CMU.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "94974b8b-bbaa-51b7-8014-d119a1f4b3dd",
+        "score": 10.932356,
+        "chunk_id": "1809.09600::s006::supporting-facts-as-strong-supervision::c000",
+        "document_id": "1809.09600",
+        "section_title": "Supporting Facts as Strong Supervision.",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 197,
+        "overlap_prev_tokens": 0,
+        "text": "To evaluate the baseline model's performance in predicting explainable supporting facts, as well as how much they improve QA performance, we additionally design a component to incorporate such strong supervision into our model.For each sentence, we concatenate the output of the selfattention layer at the first and last positions, and use a binary linear classifier to predict the probability that the current sentence is a supporting fact.We minimize a binary cross entropy loss for this classifier.This objective is jointly optimized with the normal question answering objective in a multi-task learning setting, and they share the same low-level representations.With this classifier, the model can also be evaluated on the task of supporting fact prediction to gauge its explainability.Our overall architecture is illustrated in Figure 3. Though it is possible to build a pipeline system, in this work we focus on an end-to-end one, which is easier to tune and faster to train.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "86ffcf6d-d980-5144-9d89-d4996deed57c",
+        "score": 10.741832,
+        "chunk_id": "1809.09600::s011::a-data-collection-details-a-1-data-preprocessing::c000",
+        "document_id": "1809.09600",
+        "section_title": "A Data Collection Details A.1 Data Preprocessing",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 106,
+        "overlap_prev_tokens": 0,
+        "text": "We downloaded the dump of English Wikipedia of October 1, 2017, and extracted text and hyperlinks with WikiExtractor. 8We use Stanford CoreNLP 3.8.0(Manning et al., 2014) for word and sentence tokenization.We use the resulting sentence boundaries for collection of supporting facts, and use token boundaries to check whether Turkers are providing answers that cover spans of entire tokens to avoid nonsensical partial-word answers.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "1809.09600::s006::supporting-facts-as-strong-supervision::c000",
+        "score": 0.4969549,
+        "document_id": "1809.09600",
+        "section_title": "Supporting Facts as Strong Supervision."
+      },
+      {
+        "chunk_id": "2401.00396::s011::human-annotation::c000",
+        "score": 0.47298408,
+        "document_id": "2401.00396",
+        "section_title": "Human Annotation"
+      },
+      {
+        "chunk_id": "2009.02252::s009::provenance-annotation-campaign::c000",
+        "score": 0.46659052,
+        "document_id": "2009.02252",
+        "section_title": "Provenance Annotation Campaign"
+      },
+      {
+        "chunk_id": "1809.09600::s008::establishing-human-performance::c000",
+        "score": 0.4579637,
+        "document_id": "1809.09600",
+        "section_title": "Establishing Human Performance"
+      },
+      {
+        "chunk_id": "2404.16130::s037::e-4-global-answer-generation::c000",
+        "score": 0.44550562,
+        "document_id": "2404.16130",
+        "section_title": "E.4 Global Answer Generation"
+      },
+      {
+        "chunk_id": "2401.00396::s013::implicit-truth::c000",
+        "score": 0.4435106,
+        "document_id": "2401.00396",
+        "section_title": "Implicit Truth"
+      },
+      {
+        "chunk_id": "2401.00396::s012::annotations-for-adaptive-evaluation::c000",
+        "score": 0.4424872,
+        "document_id": "2401.00396",
+        "section_title": "Annotations for Adaptive Evaluation"
+      },
+      {
+        "chunk_id": "1809.09600::s000::abstract::c000",
+        "score": 0.44129097,
+        "document_id": "1809.09600",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2310.11511::s018::a-self-rag-details::c000",
+        "score": 0.44055888,
+        "document_id": "2310.11511",
+        "section_title": "A SELF-RAG DETAILS"
+      },
+      {
+        "chunk_id": "2408.08067::s034::precision::c000",
+        "score": 0.43819815,
+        "document_id": "2408.08067",
+        "section_title": "Precision"
+      },
+      {
+        "chunk_id": "2401.00396::s008::subtle-introduction-of-baseless-information::c000",
+        "score": 0.43244043,
+        "document_id": "2401.00396",
+        "section_title": "Subtle Introduction of Baseless Information:"
+      },
+      {
+        "chunk_id": "2009.02252::s004::fact-checking::c000",
+        "score": 0.4302504,
+        "document_id": "2009.02252",
+        "section_title": "Fact Checking"
+      },
+      {
+        "chunk_id": "1809.09600::s007::results::c000",
+        "score": 0.42663586,
+        "document_id": "1809.09600",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2310.11511::s021::4::c000",
+        "score": 0.42415223,
+        "document_id": "2310.11511",
+        "section_title": "4:"
+      },
+      {
+        "chunk_id": "2401.00396::s007::evident-introduction-of-baseless-information::c000",
+        "score": 0.42296582,
+        "document_id": "2401.00396",
+        "section_title": "Evident Introduction of Baseless Information:"
+      },
+      {
+        "chunk_id": "2212.10509::s016::d-additional-cot-generation-examples::c000",
+        "score": 0.4212945,
+        "document_id": "2212.10509",
+        "section_title": "D Additional CoT Generation Examples"
+      },
+      {
+        "chunk_id": "2309.15217::s006::the-wikieval-dataset::c000",
+        "score": 0.41596487,
+        "document_id": "2309.15217",
+        "section_title": "The WikiEval Dataset"
+      },
+      {
+        "chunk_id": "2310.11511::s017::ethical-concerns::c000",
+        "score": 0.413696,
+        "document_id": "2310.11511",
+        "section_title": "ETHICAL CONCERNS"
+      },
+      {
+        "chunk_id": "2408.08067::s020::a-2-long-form-answer-generation::c000",
+        "score": 0.41131532,
+        "document_id": "2408.08067",
+        "section_title": "A.2 Long-form Answer Generation"
+      },
+      {
+        "chunk_id": "2408.08067::s024::c-details-of-meta-evaluation::c000",
+        "score": 0.41131023,
+        "document_id": "2408.08067",
+        "section_title": "C Details of Meta Evaluation"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "1809.09600::s000::abstract::c000",
+        "1809.09600::s006::supporting-facts-as-strong-supervision::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.6666666666666666,
+      "f1": 0.5,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1809.09600::s000::abstract::c000",
+        "1809.09600::s006::supporting-facts-as-strong-supervision::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.6666666666666666,
+      "f1": 0.1739130434782609,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "1809.09600::s000::abstract::c000",
+      "1809.09600::s006::supporting-facts-as-strong-supervision::c000"
+    ],
+    "golden_missed": [
+      "1809.09600::s001::introduction::c000"
+    ],
+    "recall": 0.6666666666666666,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "490f927f-9c6d-5372-9701-5f21608231ff",
+      "score": 13.493515,
+      "chunk_id": "1809.09600::s008::establishing-human-performance::c000",
+      "document_id": "1809.09600",
+      "section_title": "Establishing Human Performance",
+      "section_index": 8,
+      "chunk_index": 0,
+      "token_count": 367,
+      "overlap_prev_tokens": 0,
+      "text": "To establish human performance on our dataset, we randomly sampled 1,000 examples from the dev and test sets, and had at least three additional Turkers provide answers and supporting facts for these examples.As a baseline, we treat the original Turker during data collection as the prediction, and the newly collected answers and supporting facts as references, to evaluate human performance.For each example, we choose the answer and supporting fact reference that maximize the F 1 score to report the final metrics to reduce the effect of ambiguity (Rajpurkar et al., 2016).As can be seen in Table 8, the original crowd worker achieves very high performance in both finding supporting facts, and answering the question correctly.If the baseline model were provided with the correct supporting paragraphs to begin with, it achieves parity with the crowd worker in finding supporting facts, but still falls short at finding the actual answer.When distractor paragraphs are present, the performance gap between the baseline model and the crowd worker on both tasks is enlarged to ∼30% for both EM and F 1 . We further establish the upper bound of human performance in HOTPOTQA, by taking the maximum EM and F 1 for each example.Here, we use each Turker's answer in turn as the prediction, and evaluate it against all other workers' answers.As can be seen in Table 8, most of the metrics are close to 100%, illustrating that on most examples, at least a subset of Turkers agree with each other, showing high inter-annotator agreement.We also note that crowd workers agree less on supporting facts, which could reflect that this task is inherently more subjective than answering the question.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11513157894736842,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "94974b8b-bbaa-51b7-8014-d119a1f4b3dd",
+      "score": 10.932356,
+      "chunk_id": "1809.09600::s006::supporting-facts-as-strong-supervision::c000",
+      "document_id": "1809.09600",
+      "section_title": "Supporting Facts as Strong Supervision.",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 197,
+      "overlap_prev_tokens": 0,
+      "text": "To evaluate the baseline model's performance in predicting explainable supporting facts, as well as how much they improve QA performance, we additionally design a component to incorporate such strong supervision into our model.For each sentence, we concatenate the output of the selfattention layer at the first and last positions, and use a binary linear classifier to predict the probability that the current sentence is a supporting fact.We minimize a binary cross entropy loss for this classifier.This objective is jointly optimized with the normal question answering objective in a multi-task learning setting, and they share the same low-level representations.With this classifier, the model can also be evaluated on the task of supporting fact prediction to gauge its explainability.Our overall architecture is illustrated in Figure 3. Though it is possible to build a pipeline system, in this work we focus on an end-to-end one, which is easier to tune and faster to train.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11513157894736842,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "49a9e102-ca93-5cf6-914c-97f3f345f30b",
+      "score": 12.8694,
+      "chunk_id": "1809.09600::s000::abstract::c000",
+      "document_id": "1809.09600",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 215,
+      "overlap_prev_tokens": 0,
+      "text": "Existing question answering (QA) datasets fail to train QA systems to perform complex reasoning and provide explanations for answers.We introduce HOTPOTQA, a new dataset with 113k Wikipedia-based question-answer pairs with four key features: (1) the questions require finding and reasoning over multiple supporting documents to answer; (2) the questions are diverse and not constrained to any pre-existing knowledge bases or knowledge schemas; (3) we provide sentence-level supporting facts required for reasoning, allowing QA systems to reason with strong supervision and explain the predictions; (4) we offer a new type of factoid comparison questions to test QA systems' ability to extract relevant facts and perform necessary comparison.We show that HOTPOTQA is challenging for the latest QA systems, and the supporting facts enable models to improve performance and make explainable predictions. * These authors contributed equally.The order of authorship is decided through dice rolling. † Work done when WWC was at CMU.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09903381642512077,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "id": "3bc64ff5-62e3-51f2-9910-1256522a80e5",
+      "score": 13.224153,
+      "chunk_id": "1809.09600::s007::results::c000",
+      "document_id": "1809.09600",
+      "section_title": "Results",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 1279,
+      "overlap_prev_tokens": 0,
+      "text": "We evaluate our model in the two benchmark settings.In the full wiki setting, to enable efficient tfidf retrieval among 5,000,000+ wiki paragraphs, given a question we first return a candidate pool of at most 5,000 paragraphs using an inverted-indexbased filtering strategy 6 and then select the top 10 paragraphs in the pool as the final candidates using bigram tf-idf. 7Retrieval performance is shown in 6 See Appendix C for details. 7 We choose the number of final candidates as 10 to stay consistent with the distractor setting where candidates are 2 Table 5.After retrieving these 10 paragraphs, we then use the model trained in the distractor setting to evaluate its performance on these final candidate paragraphs. Following previous work (Rajpurkar et al., 2016), we use exact match (EM) and F 1 as two evaluation metrics.To assess the explainability of the models, we further introduce two sets of metrics involving the supporting facts.The first set focuses on evaluating the supporting facts directly, namely EM and F 1 on the set of supporting fact sentences as compared to the gold set.The second set features joint metrics that combine the evaluation of answer spans and supporting facts as follows.For each example, given its precision and recall on the answer span (P (ans) , R (ans) ) and the supporting facts (P (sup) , R (sup) ), respectively, we calculate joint F 1 as P (joint) = P (ans) P (sup) , R (joint) = R (ans) R (sup) , Joint F 1 = 2P (joint) R (joint) P (joint) + R (joint) . Joint EM is 1 only if both tasks achieve an exact match and otherwise 0. Intuitively, these metrics penalize systems that perform poorly on either task.All metrics are evaluated example-byexample, and then averaged over examples in the evaluation set. The performance of our model on the benchmark settings is reported in Table 4, where all numbers are obtained with strong supervision over supporting facts.From the distractor setting to the full wiki setting, expanding the scope of the context increases the difficulty of question answering.The performance in the full wiki setting is substantially lower, which poses a challenge to existing techniques on retrieval-based question answering.Overall, model performance in all settings is significantly lower than human performance as shown in Section 5.3, which indicates that more technical advancements are needed in future work. We also investigate the explainability of our model by measuring supporting fact prediction performance.Our model achieves 60+ supporting fact prediction F 1 and ∼40 joint F 1 , which indicates there is room for further improvement in terms of explainability. In Table 6, we break down the performance on different question types.In the distractor setting, comparison questions have lower F 1 scores gold paragraphs plus 8 distractors.Table 6: Performance breakdown over different question types on the dev set in the distractor setting.\"Br\" denotes questions collected using bridge entities, and \"Cp\" denotes comparison questions. than questions involving bridge entities (as defined in Section 2), which indicates that better modeling this novel question type might need better neural architectures.In the full wiki setting, the performance of bridge entity questions drops significantly while that of comparison questions decreases only marginally.This is because both entities usually appear in the comparison questions, and thus reduces the difficulty of retrieval.Combined with the retrieval performance in Table 5, we believe that the deterioration in the full wiki setting in Table 4 is largely due to the difficulty of retrieving both entities. We perform an ablation study in the distractor setting, and report the results in Table 7.Both selfattention and character-level models contribute notably to the final performance, which is consistent with prior work.This means that techniques targeted at single-hop QA are still somewhat effective in our setting.Moreover, removing strong supervision over supporting facts decreases performance, which demonstrates the effectiveness of our approach and the usefulness of the supporting facts.We establish an estimate of the upper bound of strong supervision by only considering the supporting facts as the oracle context input to our Setting EM F1 our model 44.44 58.28 -sup fact 42.79 56.19 -sup fact, self attention 41.59 55.19 -sup fact, char model 41.66 55.25 -sup fact, train-easy 41.61 55.12 -sup fact, train-easy, train-medium 31.07 43.61 gold only 48.38 63.58 sup fact only 51.95 66.98 Table 7: Ablation study of question answering performance on the dev set in the distractor setting.\"-sup fact\" means removing strong supervision over supporting facts from our model.\"-train-easy\" and \"-trainmedium\" means discarding the according data splits from training.\"gold only\" and \"sup fact only\" refer to using the gold paragraphs or the supporting facts as the only context input to the model. model, which achieves a 10+ F 1 improvement over not using the supporting facts.Compared with the gain of strong supervision in our model (∼2 points in F 1 ), our proposed method of incorporating supporting facts supervision is most likely suboptimal, and we leave the challenge of better modeling to future work.At last, we show that combining all data splits (train-easy, train-medium, and train-hard) yields the best performance, which is adopted as the default setting.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09453781512605042,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s011::human-annotation::c000",
+      "score": 0.47298408,
+      "document_id": "2401.00396",
+      "section_title": "Human Annotation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2009.02252::s009::provenance-annotation-campaign::c000",
+      "score": 0.46659052,
+      "document_id": "2009.02252",
+      "section_title": "Provenance Annotation Campaign",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "86ffcf6d-d980-5144-9d89-d4996deed57c",
+      "score": 10.741832,
+      "chunk_id": "1809.09600::s011::a-data-collection-details-a-1-data-preprocessing::c000",
+      "document_id": "1809.09600",
+      "section_title": "A Data Collection Details A.1 Data Preprocessing",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 106,
+      "overlap_prev_tokens": 0,
+      "text": "We downloaded the dump of English Wikipedia of October 1, 2017, and extracted text and hyperlinks with WikiExtractor. 8We use Stanford CoreNLP 3.8.0(Manning et al., 2014) for word and sentence tokenization.We use the resulting sentence boundaries for collection of supporting facts, and use token boundaries to check whether Turkers are providing answers that cover spans of entire tokens to avoid nonsensical partial-word answers.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s037::e-4-global-answer-generation::c000",
+      "score": 0.44550562,
+      "document_id": "2404.16130",
+      "section_title": "E.4 Global Answer Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s013::implicit-truth::c000",
+      "score": 0.4435106,
+      "document_id": "2401.00396",
+      "section_title": "Implicit Truth",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s012::annotations-for-adaptive-evaluation::c000",
+      "score": 0.4424872,
+      "document_id": "2401.00396",
+      "section_title": "Annotations for Adaptive Evaluation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s018::a-self-rag-details::c000",
+      "score": 0.44055888,
+      "document_id": "2310.11511",
+      "section_title": "A SELF-RAG DETAILS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s034::precision::c000",
+      "score": 0.43819815,
+      "document_id": "2408.08067",
+      "section_title": "Precision",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s008::subtle-introduction-of-baseless-information::c000",
+      "score": 0.43244043,
+      "document_id": "2401.00396",
+      "section_title": "Subtle Introduction of Baseless Information:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2009.02252::s004::fact-checking::c000",
+      "score": 0.4302504,
+      "document_id": "2009.02252",
+      "section_title": "Fact Checking",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s021::4::c000",
+      "score": 0.42415223,
+      "document_id": "2310.11511",
+      "section_title": "4:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00396::s007::evident-introduction-of-baseless-information::c000",
+      "score": 0.42296582,
+      "document_id": "2401.00396",
+      "section_title": "Evident Introduction of Baseless Information:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10509::s016::d-additional-cot-generation-examples::c000",
+      "score": 0.4212945,
+      "document_id": "2212.10509",
+      "section_title": "D Additional CoT Generation Examples",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2309.15217::s006::the-wikieval-dataset::c000",
+      "score": 0.41596487,
+      "document_id": "2309.15217",
+      "section_title": "The WikiEval Dataset",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s017::ethical-concerns::c000",
+      "score": 0.413696,
+      "document_id": "2310.11511",
+      "section_title": "ETHICAL CONCERNS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s020::a-2-long-form-answer-generation::c000",
+      "score": 0.41131532,
+      "document_id": "2408.08067",
+      "section_title": "A.2 Long-form Answer Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2408.08067::s024::c-details-of-meta-evaluation::c000",
+      "score": 0.41131023,
+      "document_id": "2408.08067",
+      "section_title": "C Details of Meta Evaluation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1809.09600::s000::abstract::c000",
+      "1809.09600::s006::supporting-facts-as-strong-supervision::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 21,
+    "precision": 0.09523809523809523,
+    "recall": 0.6666666666666666,
+    "f1": 0.16666666666666666,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.5,
+    "dcg": 1.1309297535714575
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.09523809523809523,
+    "chunk_recall_at_30": 0.6666666666666666,
+    "mrr_at_30": 0.5,
+    "dcg_at_30": 1.1309297535714575,
+    "chunk_f1_at_30": 0.16666666666666666
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "45dccc01a45f54e422e2fe515afb69d9a02fb7e63f2a5b17442f25eb7ee5c363",
+  "checkpoint_status": "complete"
+}

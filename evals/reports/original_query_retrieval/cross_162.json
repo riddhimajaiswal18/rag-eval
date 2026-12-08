@@ -1,0 +1,581 @@
+{
+  "query_identifier": "cross_162",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_162 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How can graph information be injected into a frozen LLM, and how does that relate to learned soft prompts?",
+  "gold_chunk_ids": [
+    "2104.08691::s000::abstract::c000",
+    "2104.08691::s003::prompt-tuning::c000",
+    "2104.08691::s004::design-decisions::c000",
+    "2402.07630::s016::answer-generation::c000"
+  ],
+  "golden_chunk_count": 4,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "fc0dc5b9-e798-57ce-b170-d4f3ff4f34b9",
+        "score": 26.46801,
+        "chunk_id": "2104.08691::s000::abstract::c000",
+        "document_id": "2104.08691",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 271,
+        "overlap_prev_tokens": 0,
+        "text": "In this work, we explore \"prompt tuning,\" a simple yet effective mechanism for learning \"soft prompts\" to condition frozen language models to perform specific downstream tasks.Unlike the discrete text prompts used by GPT-3, soft prompts are learned through backpropagation and can be tuned to incorporate signals from any number of labeled examples.Our end-to-end learned approach outperforms GPT-3's few-shot learning by a large margin.More remarkably, through ablations on model size using T5, we show that prompt tuning becomes more competitive with scale: as models exceed billions of parameters, our method \"closes the gap\" and matches the strong performance of model tuning (where all model weights are tuned).This finding is especially relevant because large models are costly to share and serve and the ability to reuse one frozen model for multiple downstream tasks can ease this burden.Our method can be seen as a simplification of the recently proposed \"prefix tuning\" of Li and Liang (2021) and we provide a comparison to this and other similar approaches.Finally, we show that conditioning a frozen model with soft prompts confers benefits in robustness to domain transfer and enables efficient \"prompt ensembling.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "51dc96bb-d016-504e-8916-28b21e7aad0d",
+        "score": 21.065403,
+        "chunk_id": "2104.08691::s012::interpretability::c000",
+        "document_id": "2104.08691",
+        "section_title": "Interpretability",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 552,
+        "overlap_prev_tokens": 0,
+        "text": "An ideally interpretable prompt would consist of natural language that clearly describes the task at hand, explicitly asks the model for some result or action, and makes it easy to understand why the prompt elicited such behavior from the model. As prompt tuning works in the continuous embedding space rather than the discrete token space, interpreting prompts becomes more difficult.To test the interpretability of our learned soft prompts, we compute the nearest neighbors to each prompt token from the frozen model's vocabulary.We use cosine distance between the vocabulary embedding vector and the prompt token representation as the similarity metric. We observe that for a given learned prompt token, the top-5 nearest neighbors form tight semantic clusters.For example, we see lexically similar clusters such as { Technology / technology / Technologies / technological / technologies }, as well as more diverse but still strongly related clusters such as { entirely / completely / totally / altogether / 100% }.The nature of these clusters suggests that the prompts are in fact learning \"word-like\" representations.We found that random vectors drawn from the embedding space do not show this sort of semantic clustering. When initializing the prompts using the \"classlabel\" strategy, we often find that the class labels persist through training.Specifically, if a prompt token is initialized to a given label, that label is often among the learned token's nearest neighbors after tuning.When initializing with the \"Random Uniform\" or \"Sampled Vocab\" methods, the class labels can also be found in the nearest neighbors of the prompts; however they tend to appear as neighbors to multiple prompt tokens.This suggests that the model is learning to store the expected output classes in the prompts as reference, and initializing the prompt to outputs classes makes this easier and more centralized. When examining longer prompts (e.g.size 100), we often find several prompt tokens with the same nearest neighbors.This suggests there is either excess capacity in the prompt, or that the lack of sequential structure in the prompt representation makes it difficult for the model to localize information to a specific position. While the learned prompts taken as sequences show little interpretability, we do observe a high frequency of words like science, technology and engineering as the nearest neighbors for prompts trained on the BoolQ dataset and approximately 20% of the questions are in the \"Nature/Science\" category.While more investigation is needed, this suggests that one role of the prompt may be to prime the model to interpret inputs in a specific domain or context (e.g.\"scientific\").",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "da52d7ef-3d7f-596a-8877-af9a8805400a",
+        "score": 20.607273,
+        "chunk_id": "2402.07630::s016::answer-generation::c000",
+        "document_id": "2402.07630",
+        "section_title": "Answer Generation",
+        "section_index": 16,
+        "chunk_index": 0,
+        "token_count": 595,
+        "overlap_prev_tokens": 0,
+        "text": "Graph Encoder.Let S * = (V * , E * ) represent the retrieved subgraph.We use a graph encoder to model the structure of this graph, specifically using a standard Graph Attention Network (GAT) [43].Our approach for encoding the retrieved subgraph is defined as follows: h g = POOL(GNN ϕ1 (S * )) ∈ R dg ,(9) Here, POOL denotes the mean pooling operation, and d g is the dimension of the graph encoder. Projection Layer.We incorporate a multilayer perceptron (MLP) to align the graph token with the vector space of the LLM: ĥg = MLP ϕ2 (h g ) ∈ R d l ,(10) where d l is the dimension of the LLM's hidden embedding. Text Embedder.To leverage the text-reasoning capabilities of LLMs, we transform the retrieved subgraph S * into a textual format.This transformation involves flattening the textual attributes of the nodes and edges, as illustrated in the green box in Figure 2. We refer to this operation as textualize(•).Subsequently, we combine the textualized graph with the query to generate a response.Let x q denote the query; we concatenate it with the textualized graph textualize(S * ).We then map the result to an embedding h t using a text embedder, which is the first layer of a pretrained and frozen LLM: h t = TextEmbedder([textualize(S * ); x q ]) ∈ R L×d l ,(11) where [; ] represents the concatenation operation, and L is the number of tokens. LLM Generation with Graph Prompt Tuning.The final stage involves generating the answer Y given the graph token ĥg , acting as a soft prompt, and the text embedder output h t .These inputs are fed through the self-attention layers of a pretrained frozen LLM, with parameter θ.The generation process is represented as follows: p θ,ϕ1,ϕ2 (Y |S * , x q ) = r i=1 p θ,ϕ1,ϕ2 (y i |y <i , [ ĥg ; h t ]),(12) where [ ĥg ; h t ] concatenates the graph token ĥg and the text embedder output h t .While θ is frozen, the graph token ĥg receives gradients, enabling the optimization of the parameters of the graph encoder ϕ 1 and the projection layer ϕ 2 through standard backpropagation. 6 Experiments",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "13d64e4d-13c2-593b-9288-fcd4beeae999",
+        "score": 20.524376,
+        "chunk_id": "2402.07630::s026::b-2-details-of-model-configurations::c000",
+        "document_id": "2402.07630",
+        "section_title": "B.2 Details of Model Configurations",
+        "section_index": 26,
+        "chunk_index": 0,
+        "token_count": 673,
+        "overlap_prev_tokens": 0,
+        "text": "In our experiments, we consider three model configurations: 1) Inference-only: Using a frozen LLM for direct question answering with textual graph and question, see Figure 4. • Zero-shot.In this approach, the model is given a textual graph description and a task description, and is immediately asked to produce the desired output.No additional examples or demonstrations are provided. • Zero-CoT.Zero-shot Chain-of-thought (Zero-CoT) prompting [18] is a follow-up to CoT prompting [45], which introduces an incredibly simple zero shot prompt by appending the words \"Let's think step by step.\" to the end of a question. • CoT-BAG.Build-a-Graph Prompting (BAG) [44] is a prompting technique that adds \"Let's construct a graph with the nodes and edges first.\"after the textual description of the graph is explicitly given. • KAPING.KAPING [1] is a zero-shot knowledge-augmented prompting method for knowledge graph question answering.It first retrieves triples related to the question from the graph, then prepends them to the input question in the form of a prompt, which is then forwarded to LLMs to generate the answer. 2) Frozen LLM w/ prompt tuning (PT): Keeping the parameters of the LLM frozen and adapting only the prompt.This includes soft prompt tuning (see Figure 5a), GraphToken [31], which is a graph prompt tuning method, and our G-Retriever method (see Figure5b). LLM (Self Attention Layers) LLM (Text Embedder) prompt bieber frozen trainable node_id, node_attr 0,p!nk 1,gender 2,1club.fm:power ... src, edge_attr, dst 0,is_reviewed,1 2,artist,0 3,contributions,4 ... Question: What is the name of justin bieber brother?Answer: (a) Prompt Tuning Graph Encoder LLM (Self Attention Layers) LLM (Text Embedder) bieber jaxon Projection node_id, node_attr 15, justin bieber 294, jaxon bieber 356, jeremy bieber 551, src, edge_attr, dst 294, parents, 356 356, children, 15 551, sibling, 294 551, sibling, 15 Question: What is the name of justin bieber brother?Answer: frozen trainable (b) G-Retriever 3) Tuned LLM: Fine-tuning the LLM with LoRA.This includes standard fine-tuning of an LLM for downstream tasks using LoRA (see Figure 6a) and G-Retriever with LoRA (see Figure 6b).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "9f6e4ed4-3598-5586-91b1-7a4c4d7b653f",
+        "score": 19.941717,
+        "chunk_id": "2312.10997::s008::a-retrieval-source::c001",
+        "document_id": "2312.10997",
+        "section_title": "A. Retrieval Source",
+        "section_index": 8,
+        "chunk_index": 1,
+        "token_count": 802,
+        "overlap_prev_tokens": 99,
+        "text": "into the data can complicate semantic similarity searches.When dealing with semi-structured data, one approach involves leveraging the code capabilities of LLMs to execute Text-2-SQL queries on tables within databases, such as TableGPT [85].Alternatively, tables can be transformed into text format for further analysis using text-based methods [75].However, both of these methods are not optimal solutions, indicating substantial research opportunities in this area. Structured data, such as knowledge graphs (KGs) [86] , which are typically verified and can provide more precise information.KnowledGPT [15] generates KB search queries and stores knowledge in a personalized base, enhancing the RAG model's knowledge richness.In response to the limitations of LLMs in understanding and answering questions about textual graphs, G-Retriever [84] integrates Graph Neural Networks (GNNs), LLMs and RAG, enhancing graph comprehension and question-answering capabilities through soft prompting of the LLM, and employs the Prize-Collecting Steiner Tree (PCST) optimization problem for targeted graph retrieval.On the contrary, it requires additional effort to build, validate, and maintain structured databases.On the contrary, it requires additional effort to build, validate, and maintain structured databases. LLMs-Generated Content.Addressing the limitations of external auxiliary information in RAG, some research has focused on exploiting LLMs' internal knowledge.SKR [58] classifies questions as known or unknown, applying retrieval enhancement selectively.GenRead [13] replaces the retriever with an LLM generator, finding that LLM-generated contexts often contain more accurate answers due to better alignment with the pre-training objectives of causal language modeling.Selfmem [17] iteratively creates an unbounded memory pool with a retrieval-enhanced generator, using a memory selector to choose outputs that serve as dual problems to the original question, thus self-enhancing the generative model.These methodologies underscore the breadth of innovative data source utilization in RAG, striving to improve model performance and task effectiveness. 2) Retrieval Granularity: Another important factor besides the data format of the retrieval source is the granularity of the retrieved data.Coarse-grained retrieval units theoretically can provide more relevant information for the problem, but they may also contain redundant content, which could distract the retriever and language models in downstream tasks [50], [87].On the other hand, fine-grained retrieval unit granularity increases the burden of retrieval and does not guarantee semantic integrity and meeting the required knowledge.Choosing the appropriate retrieval granularity during inference can be a simple and effective strategy to improve the retrieval and downstream task performance of dense retrievers. In text, retrieval granularity ranges from fine to coarse, including Token, Phrase, Sentence, Proposition, Chunks, Document.Among them, DenseX [30]proposed the concept of using propositions as retrieval units.Propositions are defined as atomic expressions in the text, each encapsulating a unique factual segment and presented in a concise, self-contained natural language format.This approach aims to enhance retrieval precision and relevance.On the Knowledge Graph (KG), retrieval granularity includes Entity, Triplet, and sub-Graph.The granularity of retrieval can also be adapted to downstream tasks, such as retrieving Item IDs [40]in recommendation tasks and Sentence pairs [38].Detailed information is illustrated in Table I.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2402.07630::s026::b-2-details-of-model-configurations::c000",
+        "score": 0.7354866,
+        "document_id": "2402.07630",
+        "section_title": "B.2 Details of Model Configurations"
+      },
+      {
+        "chunk_id": "2402.07630::s016::answer-generation::c000",
+        "score": 0.6906029,
+        "document_id": "2402.07630",
+        "section_title": "Answer Generation"
+      },
+      {
+        "chunk_id": "2402.07630::s006::formalization::c000",
+        "score": 0.67670953,
+        "document_id": "2402.07630",
+        "section_title": "Formalization"
+      },
+      {
+        "chunk_id": "2402.07630::s018::main-results::c000",
+        "score": 0.67322654,
+        "document_id": "2402.07630",
+        "section_title": "Main Results"
+      },
+      {
+        "chunk_id": "2402.07630::s005::related-work::c000",
+        "score": 0.6428403,
+        "document_id": "2402.07630",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2104.08691::s000::abstract::c000",
+        "score": 0.6324891,
+        "document_id": "2104.08691",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2402.07630::s001::introduction::c000",
+        "score": 0.6322458,
+        "document_id": "2402.07630",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2402.07630::s012::g-retriever::c000",
+        "score": 0.62366486,
+        "document_id": "2402.07630",
+        "section_title": "G-Retriever"
+      },
+      {
+        "chunk_id": "2402.07630::s038::f-hallucination-in-graph-llms::c000",
+        "score": 0.601668,
+        "document_id": "2402.07630",
+        "section_title": "F Hallucination in Graph LLMs"
+      },
+      {
+        "chunk_id": "2402.07630::s023::a-impact-statements::c000",
+        "score": 0.60072494,
+        "document_id": "2402.07630",
+        "section_title": "A Impact Statements"
+      },
+      {
+        "chunk_id": "2402.07630::s000::abstract::c000",
+        "score": 0.5872622,
+        "document_id": "2402.07630",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2402.07630::s025::llm::c000",
+        "score": 0.57672715,
+        "document_id": "2402.07630",
+        "section_title": "LLM."
+      },
+      {
+        "chunk_id": "2404.16130::s027::a-entity-and-relationship-extraction-approach::c000",
+        "score": 0.57254255,
+        "document_id": "2404.16130",
+        "section_title": "A Entity and Relationship Extraction Approach"
+      },
+      {
+        "chunk_id": "2402.07630::s013::indexing::c000",
+        "score": 0.5684041,
+        "document_id": "2402.07630",
+        "section_title": "Indexing"
+      },
+      {
+        "chunk_id": "2312.10997::s008::a-retrieval-source::c001",
+        "score": 0.564428,
+        "document_id": "2312.10997",
+        "section_title": "A. Retrieval Source"
+      },
+      {
+        "chunk_id": "2104.08691::s001::introduction::c000",
+        "score": 0.56337744,
+        "document_id": "2104.08691",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2402.07630::s017::experiment-setup::c000",
+        "score": 0.56294066,
+        "document_id": "2402.07630",
+        "section_title": "Experiment Setup"
+      },
+      {
+        "chunk_id": "2104.08691::s013::conclusion::c000",
+        "score": 0.5626892,
+        "document_id": "2104.08691",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2104.08691::s004::design-decisions::c000",
+        "score": 0.5604873,
+        "document_id": "2104.08691",
+        "section_title": "Design Decisions"
+      },
+      {
+        "chunk_id": "2306.07174::s002::methods::c000",
+        "score": 0.5590533,
+        "document_id": "2306.07174",
+        "section_title": "Methods"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2104.08691::s000::abstract::c000",
+        "2402.07630::s016::answer-generation::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.5,
+      "f1": 0.4444444444444445,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2104.08691::s000::abstract::c000",
+        "2104.08691::s004::design-decisions::c000",
+        "2402.07630::s016::answer-generation::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.75,
+      "f1": 0.24999999999999997,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2104.08691::s000::abstract::c000",
+      "2104.08691::s004::design-decisions::c000",
+      "2402.07630::s016::answer-generation::c000"
+    ],
+    "golden_missed": [
+      "2104.08691::s003::prompt-tuning::c000"
+    ],
+    "recall": 0.75,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "13d64e4d-13c2-593b-9288-fcd4beeae999",
+      "score": 20.524376,
+      "chunk_id": "2402.07630::s026::b-2-details-of-model-configurations::c000",
+      "document_id": "2402.07630",
+      "section_title": "B.2 Details of Model Configurations",
+      "section_index": 26,
+      "chunk_index": 0,
+      "token_count": 673,
+      "overlap_prev_tokens": 0,
+      "text": "In our experiments, we consider three model configurations: 1) Inference-only: Using a frozen LLM for direct question answering with textual graph and question, see Figure 4. • Zero-shot.In this approach, the model is given a textual graph description and a task description, and is immediately asked to produce the desired output.No additional examples or demonstrations are provided. • Zero-CoT.Zero-shot Chain-of-thought (Zero-CoT) prompting [18] is a follow-up to CoT prompting [45], which introduces an incredibly simple zero shot prompt by appending the words \"Let's think step by step.\" to the end of a question. • CoT-BAG.Build-a-Graph Prompting (BAG) [44] is a prompting technique that adds \"Let's construct a graph with the nodes and edges first.\"after the textual description of the graph is explicitly given. • KAPING.KAPING [1] is a zero-shot knowledge-augmented prompting method for knowledge graph question answering.It first retrieves triples related to the question from the graph, then prepends them to the input question in the form of a prompt, which is then forwarded to LLMs to generate the answer. 2) Frozen LLM w/ prompt tuning (PT): Keeping the parameters of the LLM frozen and adapting only the prompt.This includes soft prompt tuning (see Figure 5a), GraphToken [31], which is a graph prompt tuning method, and our G-Retriever method (see Figure5b). LLM (Self Attention Layers) LLM (Text Embedder) prompt bieber frozen trainable node_id, node_attr 0,p!nk 1,gender 2,1club.fm:power ... src, edge_attr, dst 0,is_reviewed,1 2,artist,0 3,contributions,4 ... Question: What is the name of justin bieber brother?Answer: (a) Prompt Tuning Graph Encoder LLM (Self Attention Layers) LLM (Text Embedder) bieber jaxon Projection node_id, node_attr 15, justin bieber 294, jaxon bieber 356, jeremy bieber 551, src, edge_attr, dst 294, parents, 356 356, children, 15 551, sibling, 294 551, sibling, 15 Question: What is the name of justin bieber brother?Answer: frozen trainable (b) G-Retriever 3) Tuned LLM: Fine-tuning the LLM with LoRA.This includes standard fine-tuning of an LLM for downstream tasks using LoRA (see Figure 6a) and G-Retriever with LoRA (see Figure 6b).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11513157894736842,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "da52d7ef-3d7f-596a-8877-af9a8805400a",
+      "score": 20.607273,
+      "chunk_id": "2402.07630::s016::answer-generation::c000",
+      "document_id": "2402.07630",
+      "section_title": "Answer Generation",
+      "section_index": 16,
+      "chunk_index": 0,
+      "token_count": 595,
+      "overlap_prev_tokens": 0,
+      "text": "Graph Encoder.Let S * = (V * , E * ) represent the retrieved subgraph.We use a graph encoder to model the structure of this graph, specifically using a standard Graph Attention Network (GAT) [43].Our approach for encoding the retrieved subgraph is defined as follows: h g = POOL(GNN ϕ1 (S * )) ∈ R dg ,(9) Here, POOL denotes the mean pooling operation, and d g is the dimension of the graph encoder. Projection Layer.We incorporate a multilayer perceptron (MLP) to align the graph token with the vector space of the LLM: ĥg = MLP ϕ2 (h g ) ∈ R d l ,(10) where d l is the dimension of the LLM's hidden embedding. Text Embedder.To leverage the text-reasoning capabilities of LLMs, we transform the retrieved subgraph S * into a textual format.This transformation involves flattening the textual attributes of the nodes and edges, as illustrated in the green box in Figure 2. We refer to this operation as textualize(•).Subsequently, we combine the textualized graph with the query to generate a response.Let x q denote the query; we concatenate it with the textualized graph textualize(S * ).We then map the result to an embedding h t using a text embedder, which is the first layer of a pretrained and frozen LLM: h t = TextEmbedder([textualize(S * ); x q ]) ∈ R L×d l ,(11) where [; ] represents the concatenation operation, and L is the number of tokens. LLM Generation with Graph Prompt Tuning.The final stage involves generating the answer Y given the graph token ĥg , acting as a soft prompt, and the text embedder output h t .These inputs are fed through the self-attention layers of a pretrained frozen LLM, with parameter θ.The generation process is represented as follows: p θ,ϕ1,ϕ2 (Y |S * , x q ) = r i=1 p θ,ϕ1,ϕ2 (y i |y <i , [ ĥg ; h t ]),(12) where [ ĥg ; h t ] concatenates the graph token ĥg and the text embedder output h t .While θ is frozen, the graph token ĥg receives gradients, enabling the optimization of the parameters of the graph encoder ϕ 1 and the projection layer ϕ 2 through standard backpropagation. 6 Experiments",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11437908496732026,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "fc0dc5b9-e798-57ce-b170-d4f3ff4f34b9",
+      "score": 26.46801,
+      "chunk_id": "2104.08691::s000::abstract::c000",
+      "document_id": "2104.08691",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 271,
+      "overlap_prev_tokens": 0,
+      "text": "In this work, we explore \"prompt tuning,\" a simple yet effective mechanism for learning \"soft prompts\" to condition frozen language models to perform specific downstream tasks.Unlike the discrete text prompts used by GPT-3, soft prompts are learned through backpropagation and can be tuned to incorporate signals from any number of labeled examples.Our end-to-end learned approach outperforms GPT-3's few-shot learning by a large margin.More remarkably, through ablations on model size using T5, we show that prompt tuning becomes more competitive with scale: as models exceed billions of parameters, our method \"closes the gap\" and matches the strong performance of model tuning (where all model weights are tuned).This finding is especially relevant because large models are costly to share and serve and the ability to reuse one frozen model for multiple downstream tasks can ease this burden.Our method can be seen as a simplification of the recently proposed \"prefix tuning\" of Li and Liang (2021) and we provide a comparison to this and other similar approaches.Finally, we show that conditioning a frozen model with soft prompts confers benefits in robustness to domain transfer and enables efficient \"prompt ensembling.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11011904761904762,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "id": "9f6e4ed4-3598-5586-91b1-7a4c4d7b653f",
+      "score": 19.941717,
+      "chunk_id": "2312.10997::s008::a-retrieval-source::c001",
+      "document_id": "2312.10997",
+      "section_title": "A. Retrieval Source",
+      "section_index": 8,
+      "chunk_index": 1,
+      "token_count": 802,
+      "overlap_prev_tokens": 99,
+      "text": "into the data can complicate semantic similarity searches.When dealing with semi-structured data, one approach involves leveraging the code capabilities of LLMs to execute Text-2-SQL queries on tables within databases, such as TableGPT [85].Alternatively, tables can be transformed into text format for further analysis using text-based methods [75].However, both of these methods are not optimal solutions, indicating substantial research opportunities in this area. Structured data, such as knowledge graphs (KGs) [86] , which are typically verified and can provide more precise information.KnowledGPT [15] generates KB search queries and stores knowledge in a personalized base, enhancing the RAG model's knowledge richness.In response to the limitations of LLMs in understanding and answering questions about textual graphs, G-Retriever [84] integrates Graph Neural Networks (GNNs), LLMs and RAG, enhancing graph comprehension and question-answering capabilities through soft prompting of the LLM, and employs the Prize-Collecting Steiner Tree (PCST) optimization problem for targeted graph retrieval.On the contrary, it requires additional effort to build, validate, and maintain structured databases.On the contrary, it requires additional effort to build, validate, and maintain structured databases. LLMs-Generated Content.Addressing the limitations of external auxiliary information in RAG, some research has focused on exploiting LLMs' internal knowledge.SKR [58] classifies questions as known or unknown, applying retrieval enhancement selectively.GenRead [13] replaces the retriever with an LLM generator, finding that LLM-generated contexts often contain more accurate answers due to better alignment with the pre-training objectives of causal language modeling.Selfmem [17] iteratively creates an unbounded memory pool with a retrieval-enhanced generator, using a memory selector to choose outputs that serve as dual problems to the original question, thus self-enhancing the generative model.These methodologies underscore the breadth of innovative data source utilization in RAG, striving to improve model performance and task effectiveness. 2) Retrieval Granularity: Another important factor besides the data format of the retrieval source is the granularity of the retrieved data.Coarse-grained retrieval units theoretically can provide more relevant information for the problem, but they may also contain redundant content, which could distract the retriever and language models in downstream tasks [50], [87].On the other hand, fine-grained retrieval unit granularity increases the burden of retrieval and does not guarantee semantic integrity and meeting the required knowledge.Choosing the appropriate retrieval granularity during inference can be a simple and effective strategy to improve the retrieval and downstream task performance of dense retrievers. In text, retrieval granularity ranges from fine to coarse, including Token, Phrase, Sentence, Proposition, Chunks, Document.Among them, DenseX [30]proposed the concept of using propositions as retrieval units.Propositions are defined as atomic expressions in the text, each encapsulating a unique factual segment and presented in a concise, self-contained natural language format.This approach aims to enhance retrieval precision and relevance.On the Knowledge Graph (KG), retrieval granularity includes Entity, Triplet, and sub-Graph.The granularity of retrieval can also be adapted to downstream tasks, such as retrieving Item IDs [40]in recommendation tasks and Sentence pairs [38].Detailed information is illustrated in Table I.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08333333333333334,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "51dc96bb-d016-504e-8916-28b21e7aad0d",
+      "score": 21.065403,
+      "chunk_id": "2104.08691::s012::interpretability::c000",
+      "document_id": "2104.08691",
+      "section_title": "Interpretability",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 552,
+      "overlap_prev_tokens": 0,
+      "text": "An ideally interpretable prompt would consist of natural language that clearly describes the task at hand, explicitly asks the model for some result or action, and makes it easy to understand why the prompt elicited such behavior from the model. As prompt tuning works in the continuous embedding space rather than the discrete token space, interpreting prompts becomes more difficult.To test the interpretability of our learned soft prompts, we compute the nearest neighbors to each prompt token from the frozen model's vocabulary.We use cosine distance between the vocabulary embedding vector and the prompt token representation as the similarity metric. We observe that for a given learned prompt token, the top-5 nearest neighbors form tight semantic clusters.For example, we see lexically similar clusters such as { Technology / technology / Technologies / technological / technologies }, as well as more diverse but still strongly related clusters such as { entirely / completely / totally / altogether / 100% }.The nature of these clusters suggests that the prompts are in fact learning \"word-like\" representations.We found that random vectors drawn from the embedding space do not show this sort of semantic clustering. When initializing the prompts using the \"classlabel\" strategy, we often find that the class labels persist through training.Specifically, if a prompt token is initialized to a given label, that label is often among the learned token's nearest neighbors after tuning.When initializing with the \"Random Uniform\" or \"Sampled Vocab\" methods, the class labels can also be found in the nearest neighbors of the prompts; however they tend to appear as neighbors to multiple prompt tokens.This suggests that the model is learning to store the expected output classes in the prompts as reference, and initializing the prompt to outputs classes makes this easier and more centralized. When examining longer prompts (e.g.size 100), we often find several prompt tokens with the same nearest neighbors.This suggests there is either excess capacity in the prompt, or that the lack of sequential structure in the prompt representation makes it difficult for the model to localize information to a specific position. While the learned prompts taken as sequences show little interpretability, we do observe a high frequency of words like science, technology and engineering as the nearest neighbors for prompts trained on the BoolQ dataset and approximately 20% of the questions are in the \"Nature/Science\" category.While more investigation is needed, this suggests that one role of the prompt may be to prime the model to interpret inputs in a specific domain or context (e.g.\"scientific\").",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s006::formalization::c000",
+      "score": 0.67670953,
+      "document_id": "2402.07630",
+      "section_title": "Formalization",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s018::main-results::c000",
+      "score": 0.67322654,
+      "document_id": "2402.07630",
+      "section_title": "Main Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s005::related-work::c000",
+      "score": 0.6428403,
+      "document_id": "2402.07630",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s001::introduction::c000",
+      "score": 0.6322458,
+      "document_id": "2402.07630",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s012::g-retriever::c000",
+      "score": 0.62366486,
+      "document_id": "2402.07630",
+      "section_title": "G-Retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s038::f-hallucination-in-graph-llms::c000",
+      "score": 0.601668,
+      "document_id": "2402.07630",
+      "section_title": "F Hallucination in Graph LLMs",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s023::a-impact-statements::c000",
+      "score": 0.60072494,
+      "document_id": "2402.07630",
+      "section_title": "A Impact Statements",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s000::abstract::c000",
+      "score": 0.5872622,
+      "document_id": "2402.07630",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s025::llm::c000",
+      "score": 0.57672715,
+      "document_id": "2402.07630",
+      "section_title": "LLM.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s027::a-entity-and-relationship-extraction-approach::c000",
+      "score": 0.57254255,
+      "document_id": "2404.16130",
+      "section_title": "A Entity and Relationship Extraction Approach",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s013::indexing::c000",
+      "score": 0.5684041,
+      "document_id": "2402.07630",
+      "section_title": "Indexing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08691::s001::introduction::c000",
+      "score": 0.56337744,
+      "document_id": "2104.08691",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s017::experiment-setup::c000",
+      "score": 0.56294066,
+      "document_id": "2402.07630",
+      "section_title": "Experiment Setup",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08691::s013::conclusion::c000",
+      "score": 0.5626892,
+      "document_id": "2104.08691",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08691::s004::design-decisions::c000",
+      "score": 0.5604873,
+      "document_id": "2104.08691",
+      "section_title": "Design Decisions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2306.07174::s002::methods::c000",
+      "score": 0.5590533,
+      "document_id": "2306.07174",
+      "section_title": "Methods",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2104.08691::s000::abstract::c000",
+      "2104.08691::s004::design-decisions::c000",
+      "2402.07630::s016::answer-generation::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 21,
+    "precision": 0.14285714285714285,
+    "recall": 0.75,
+    "f1": 0.24,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.5,
+    "dcg": 1.3586000022684106
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.14285714285714285,
+    "chunk_recall_at_30": 0.75,
+    "mrr_at_30": 0.5,
+    "dcg_at_30": 1.3586000022684106,
+    "chunk_f1_at_30": 0.24
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "2885e5dc2d6af341c094888725e12702e9b0a1e4218a4650e3c61e0645d1b567",
+  "checkpoint_status": "complete"
+}

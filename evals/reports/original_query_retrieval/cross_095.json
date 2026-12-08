@@ -1,0 +1,586 @@
+{
+  "query_identifier": "cross_095",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_095 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Fusing signals from several retrievers: self-knowledge distillation across heads versus combining lexical and semantic retrieval by residual training.",
+  "gold_chunk_ids": [
+    "2004.13969::s000::abstract::c000",
+    "2004.13969::s001::introduction::c000",
+    "2004.13969::s005::residual-based-learning::c000",
+    "2402.03216::s000::abstract::c000",
+    "2402.03216::s006::self-knowledge-distillation::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "853ec0c6-de49-55a1-b187-14578e805d75",
+        "score": 27.578384,
+        "chunk_id": "2004.13969::s005::residual-based-learning::c000",
+        "document_id": "2004.13969",
+        "section_title": "Residual-based Learning",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 825,
+        "overlap_prev_tokens": 0,
+        "text": "We propose a novel residual-based learning framework to ensure that the lexical retrieval model and the embedding retrieval model work well together.While BM25 has just two trainable parameters, the embedding model has more flexibility.To make the best use of the embedding model, we must avoid the embedding model \"relearning\" signals already captured by the lexical model.Instead, we focus its capacity on semantic level matching missing in the lexical model.In general, the neural embedding model training uses hinge loss [36] defined over a triplet: a query q, a relevant document d + , and an irrelevant document d -serving as a negative example: L = [m -s emb (q, d + ) + s emb (q, d -)] +(5) where [x] + = max{0, x}, and m is a static loss margin.In order to train embeddings that complement lexical retrieval, we propose two techniques: sampling negative examples d -from lexical retrieval errors, and replacing static margin m with a variable margin that conditions on the lexical retrieval's residuals. Error-based Negative Sampling We sample negative examples (d -in Eq. 5) from those documents mistakenly retrieved by lexical retrieval.Given a positive query-document pair, we uniformly sample irrelevant examples from the top N documents returned by lexical retrieval with probability p.With such negative samples, the embedding model learns to differentiate relevant documents from confusing ones that are lexically similar to the query but semantically irrelevant. Residual-based Margin Intuitively, different query-document pairs require different levels of extra semantic information for matching on top of exact matching signals.Only when lexical matching fails will the semantic matching signal be necessary.Our negative sampling strategy does not tell the neural model the degree of error made by the lexical retrieval that it needs to fix.To address this challenge, we propose a new residual margin.In particular, in the hinge loss, the conventional static constant margin m is replaced by a linear residual margin function m r , defined over s lex (q, d + ) and s lex (q, d -), the lexical retrieval scores: m r (s lex (q, d + ), s lex (q, d -)) = ξ -λ train (s lex (q, d + ) -s lex (q, d -)), (6 ) where ξ is a constant non-negative bias term.The difference s lex (q, d + )-s lex (q, d -) corresponds to a residual of the lexical retrieval.We use a scaling factor λ train to adjust the contribution of residual.Consequently, the full loss becomes a function of both lexical and embedding scores computed on the triplet, L = [m r (s lex (q, d + ), s lex (q, d -)) -s emb (q, d + ) + s emb (q, d -)] +(7) For pairs where the lexical retrieval model already gives an effective document ranking, the residual margin m r (Eq.6) becomes small or even becomes negative. In such situations, the neural embedding model makes little gradient update, and it does not need to, as the lexical retrieval model already produces satisfying results.On the other hand, if there is a vocabulary mismatch or topic difference, the lexical model may fail, causing the residual margin to be high and thereby driving the embedding model to accommodate in gradient update.Through the course of training, the neural model learns to encode the semantic patterns that are not captured by text surface forms.When training finishes, the two models will work together, as clear.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "a628d556-17b6-5bde-af74-d2a0b84cebc9",
+        "score": 26.677591,
+        "chunk_id": "2004.13969::s001::introduction::c000",
+        "document_id": "2004.13969",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 722,
+        "overlap_prev_tokens": 0,
+        "text": "State-of-the-art search engines adopt a multi-stage retrieval pipeline system: an efficient first-stage retriever uses a query to fetch a set of documents from the entire document collection, and subsequently one or more rerankers refine the ranking [28].The retriever needs to run fast with high efficiency in order to scan through the entire corpus with low latency.As a result, retrievers have remained simple and give only mediocre performance.With recent deep neural models like BERT [10] rerankers pushing reranking accuracy to new levels, first-stage retrievers are gradually becoming the bottleneck in modern search engines. Typical first-stage retrievers adopt a bag-of-words retrieval model that computes the relevance score based on heuristics defined over the exact word overlap between queries and documents.Models such as BM25 [32] remained state-ofthe-art for decades and are still widely used today.Though successful, lexical retrieval struggles when matching goes beyond surface forms and fails when query and document mention the same concept using different words (vocabulary mismatch), or share only high-level similarities in topics or language styles. An alternative approach for first-stage retrieval is a neural-based, dense embedding retrieval: query words are mapped into a single vector query representation to search against document vectors.Such methods learn an inner product space where retrieval can be done efficiently leveraging recent advances in maximum inner product search (MIPS) [34,15,12].Instead of heuristics, embedding retrieval learns an encoder to understand and encode queries and documents, and the encoded vectors can softly match beyond text surface form.However, single vector representations have limited capacity [1], and are unable to produce granular token-level matching signals that are critical to accurate retrieval [11,33]. We desire a model that can capture both token-level and semantic-level information for matching.We propose a novel first-stage retrieval model, Complementary Retrieval Model ( clear), that uses dense embedding retrieval to complement exact lexical retrieval.clear adopts a single-stage-multi-retriever design consisting of a lexical retrieval model based on BM25 and an embedding retrieval model based on a Siamese framework that uses BERT [10] to generate query/document embedding representations.Importantly, unlike existing techniques that train embeddings directly for ranking independently [40,4], clear explicitly trains the embedding retrieval model with a residual method: the embedding model is trained to build upon the lexical model's exact matching signals and to fix the mistakes made by the lexical model by supplementing semantic level information, effectively learning semantic matching not captured by the lexical model, which we term the un-captured residual. Our experiments on large-scale retrieval data sets show the substantial and consistent advantages of clear over state-of-the-art lexical retrieval models, a strong BERT-based embedding-only retrieval model, and a fusion of the two.Furthermore, clear's initial retrieval provides additive gains to downstream rerankers, improving end-to-end accuracy and efficiency.Our qualitative analysis reveals promising improvements as well as new challenges brought by clear.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "a3863356-9c1c-5436-b01b-e84fe57b3d0b",
+        "score": 23.860111,
+        "chunk_id": "2004.13969::s000::abstract::c000",
+        "document_id": "2004.13969",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 118,
+        "overlap_prev_tokens": 0,
+        "text": "This paper presents clear, a retrieval model that seeks to complement classical lexical exact-match models such as BM25 with semantic matching signals from a neural embedding matching model.clear explicitly trains the neural embedding to encode language structures and semantics that lexical retrieval fails to capture with a novel residual-based embedding learning method.Empirical evaluations demonstrate the advantages of clear over state-of-the-art retrieval models, and that it can substantially improve the end-to-end accuracy and efficiency of reranking pipelines.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "61b6c8da-c27b-5b66-924f-448119949d42",
+        "score": 20.669992,
+        "chunk_id": "2112.09118::s001::introduction::c000",
+        "document_id": "2112.09118",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1550,
+        "overlap_prev_tokens": 0,
+        "text": "Document retrieval is the task of finding relevant documents in a large collection to answer specific queries.This is an important task by itself and a core component to solve many natural language processing (NLP) problems, such as open domain question answering (Chen et al., 2017a) or fact checking (Thorne et al., 2018).Traditionally, retrieval systems, or retrievers, leverage lexical similarities to match queries and documents, using, for instance, TF-IDF or BM25 weighting (Robertson & Zaragoza, 2009).These approaches, based on near-exact matches between tokens of the queries and documents, suffer from the lexical gap and do not generalize well (Berger et al., 2000).By contrast, approaches based on neural networks allow learning beyond lexical similarities, resulting in state-of-the-art performance on question answering benchmarks, such as MS MARCO (Nguyen et al., 2016) or NaturalQuestions (Kwiatkowski et al., 2019). The strong retrieval results of neural networks have been possible for domains and applications where large training datasets are available.In the case of retrieval, creating these datasets requires manually matching queries to the relevant documents in the collection.This is hardly possible when the collection (2019) introduced a cross-encoder model, based on the BERT model (Devlin et al., 2019), which jointly encodes queries and documents.The application of a strong pre-trained model, as well as the cross-encoder architecture, lead to important improvement on the MS MARCO benchmark (Bajaj et al., 2016). The methods described in the previous paragraph were applied to re-rank documents, which were retrieved with a traditional IR system such as BM25.Gillick et al. (2018) first studied whether continuous retrievers, based on bi-encoder neural models, could be viable alternative to re-ranking.In the context of question answering, Karpukhin et al. (2020) introduced a dense passage retriever (DPR) based on the bi-encoder architecture.This model is initialized with a BERT network, and trained discriminatively using pairs of queries and relevant documents, with hard negatives from BM25.Xiong et al. (2020) further extended this work by mining hard negatives with the model itself during optimization, and trained on the MS MARCO dataset.Once a collection of documents, such as Wikipedia articles, is encoded, retrieval is performed with a fast k-nearest neighbors library such as FAISS Johnson et al. (2019).To alleviate the limitations of bi-encoders, Humeau et al. (2019) introduces the poly-encoder architecture, where documents are encoded by multiple vectors.Similarly, Khattab et al. (2020) proposes the ColBERT model, which keeps a vector representation for each term of the queries and documents.To make the retrieval tractable, the term-level function is approximated to first retrieve an initial set of candidates, which are then re-ranked with the true score.In the context of question answering, knowledge distillation has been used to train retrievers, either using the attention scores of the reader of the downstream task as synthetic labels (Izacard & Grave, 2020a), or the relevance score from a cross encoder (Yang & Seo, 2020).Luan et al. (2020) compares, theoretically and empirically, the performance of sparse and dense retrievers, including bi-, cross-and poly-encoders.Dense retrievers, such as DPR, can lead to indices weighing nearly 100GB when encoding document collections such as Wikipedia.Izacard et al. (2020) shows how to compress such indices, with limited impact on performance, making them more practical to use. Self-supervised learning for NLP.Following the success of word2vec (Mikolov et al., 2013), many self-supervised techniques have been proposed to learn representation of text.Here, we briefly review the ones that are most related to our approach: sentence level models and contrastive techniques.Jernite et al. (2017) introduced different objective functions to learn sentence representations, including next sentence prediction and sentence order prediction.These objectives were later used in pre-trained models based on transformers, such as BERT (Devlin et al., 2019) and AlBERT (Lan et al., 2019).In the context of retrieval, Lee et al. (2019) introduced the inverse cloze task (ICT), whose purpose is to predict the context surrounding a span of text.Guu et al. (2020) integrated a bi-encoder retriever model in a BERT pre-training scheme.The retrieved documents are used as additional context in the BERT task, and the whole system is trained end-to-end in an unsupervised way.Similarly, Lewis et al. (2020) proposed to jointly learn a retriever and a generative seq2seq model, using self-supervised training.Chang et al. (2020) compares different pre-training tasks for retrieval, including the inverse cloze task.In the context of natural language processing, Fang et al. (2020) proposed to apply MoCo where positive pairs of sentences are obtained using back-translation.Different works augmented the masked language modeling objective with a contrastive loss (Giorgi et al., 2020;Wu et al., 2020;Meng et al., 2021).SBERT (Reimers & Gurevych, 2019) uses a Siamese network similar to contrastive learning to learn a BERT-like model that is adapted to matching sentence embeddings.Their formulation is similar to our work but requires aligned pairs of sentences to form positive pairs while we propose to use data augmentation to leverage large unaligned textual corpora.Concurrent to this work, Gao & Callan (2021) have also shown the potential of contrastive learning for information retrieval; building on the same observation that both tasks share a similar structure.Spider (Ram et al., 2021), a contemporary work, uses spans appearing multiple times in a document to create pseudo examples for contrastive learning in order to train unsupervised retrievers.Finally, Chen et al. (2021) train a dense retriever to imitate unsupervised lexical-based methods.This improves performance on a range of tasks and achieves state-of-the-art results when combining the resulting dense retriever with Contriever, our model pre-trained with contrastive learning.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "4e738c6d-1334-546d-ae67-98192847ec6e",
+        "score": 20.342754,
+        "chunk_id": "2312.10997::s011::d-embedding::c000",
+        "document_id": "2312.10997",
+        "section_title": "D. Embedding",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 722,
+        "overlap_prev_tokens": 0,
+        "text": "In RAG, retrieval is achieved by calculating the similarity (e.g.cosine similarity) between the embeddings of the question and document chunks, where the semantic representation capability of embedding models plays a key role.This mainly includes a sparse encoder (BM25) and a dense retriever (BERT architecture Pre-training language models).Recent research has introduced prominent embedding models such as AngIE, Voyage, BGE,etc [94]- [96], which are benefit from multi-task instruct tuning.Hugging Face's MTEB leaderboard 7 evaluates embedding models across 8 tasks, covering 58 datasests.Additionally, C-MTEB focuses on Chinese capability, covering 6 tasks and 35 datasets.There is no one-size-fits-all answer to \"which embedding model to use.\"However, some specific models are better suited for particular use cases. 1) Mix/hybrid Retrieval : Sparse and dense embedding approaches capture different relevance features and can benefit from each other by leveraging complementary relevance information.For instance, sparse retrieval models can be used to provide initial search results for training dense retrieval models.Additionally, pre-training language models (PLMs) can be utilized to learn term weights to enhance sparse retrieval.Specifically, it also demonstrates that sparse retrieval models can enhance the zero-shot retrieval capability of dense retrieval models and assist dense retrievers in handling queries containing rare entities, thereby improving robustness. 2) Fine-tuning Embedding Model: In instances where the context significantly deviates from pre-training corpus, particularly within highly specialized disciplines such as healthcare, legal practice, and other sectors replete with proprietary jargon, fine-tuning the embedding model on your own domain dataset becomes essential to mitigate such discrepancies. In addition to supplementing domain knowledge, another purpose of fine-tuning is to align the retriever and generator, for example, using the results of LLM as the supervision signal for fine-tuning, known as LSR (LM-supervised Retriever).PROMPTAGATOR [21] utilizes the LLM as a few-shot query generator to create task-specific retrievers, addressing challenges in supervised fine-tuning, particularly in data-scarce domains.Another approach, LLM-Embedder [97], exploits LLMs to generate reward signals across multiple downstream tasks.The retriever is fine-tuned with two types of supervised signals: hard labels for the dataset and soft rewards from the LLMs.This dual-signal approach fosters a more effective fine-tuning process, tailoring the embedding model to diverse downstream applications.REPLUG [72] utilizes a retriever and an LLM to calculate the probability distributions of the retrieved documents and then performs supervised training by computing the KL divergence.This straightforward and effective training method enhances the performance of the retrieval model by using an LM as the supervisory signal, eliminating the need for specific cross-attention mechanisms.Moreover, inspired by RLHF (Reinforcement Learning from Human Feedback), utilizing LM-based feedback to reinforce the retriever through reinforcement learning.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2402.03216::s006::self-knowledge-distillation::c000",
+        "score": 0.66841,
+        "document_id": "2402.03216",
+        "section_title": "Self-Knowledge Distillation"
+      },
+      {
+        "chunk_id": "2402.03216::s012::ablation-study::c000",
+        "score": 0.63311636,
+        "document_id": "2402.03216",
+        "section_title": "Ablation study"
+      },
+      {
+        "chunk_id": "2004.13969::s010::ablation-studies::c000",
+        "score": 0.62704384,
+        "document_id": "2004.13969",
+        "section_title": "Ablation Studies"
+      },
+      {
+        "chunk_id": "2004.13969::s005::residual-based-learning::c000",
+        "score": 0.61756766,
+        "document_id": "2004.13969",
+        "section_title": "Residual-based Learning"
+      },
+      {
+        "chunk_id": "2004.13969::s013::conclusion::c000",
+        "score": 0.58681965,
+        "document_id": "2004.13969",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2004.13969::s000::abstract::c000",
+        "score": 0.58385944,
+        "document_id": "2004.13969",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2303.07678::s004::llm-output::c000",
+        "score": 0.57387424,
+        "document_id": "2303.07678",
+        "section_title": "LLM Output"
+      },
+      {
+        "chunk_id": "2208.03299::s008::attention-distillation-adist::c000",
+        "score": 0.5728404,
+        "document_id": "2208.03299",
+        "section_title": "Attention Distillation (ADist)."
+      },
+      {
+        "chunk_id": "2208.03299::s006::architecture::c000",
+        "score": 0.57065666,
+        "document_id": "2208.03299",
+        "section_title": "Architecture"
+      },
+      {
+        "chunk_id": "2112.09118::s001::introduction::c000",
+        "score": 0.5695256,
+        "document_id": "2112.09118",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2208.03299::s007::training-objectives-for-the-retriever::c000",
+        "score": 0.5693508,
+        "document_id": "2208.03299",
+        "section_title": "Training objectives for the retriever"
+      },
+      {
+        "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+        "score": 0.5686979,
+        "document_id": "2208.03299",
+        "section_title": "Retrieval in natural language processing"
+      },
+      {
+        "chunk_id": "2208.03299::s021::pre-training-loss-and-tasks::c000",
+        "score": 0.5668012,
+        "document_id": "2208.03299",
+        "section_title": "Pre-training loss and tasks"
+      },
+      {
+        "chunk_id": "2402.03216::s005::hybrid-retrieval::c000",
+        "score": 0.5663483,
+        "document_id": "2402.03216",
+        "section_title": "Hybrid Retrieval"
+      },
+      {
+        "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+        "score": 0.5663078,
+        "document_id": "2002.08909",
+        "section_title": "Knowledge Retriever"
+      },
+      {
+        "chunk_id": "2004.13969::s002::related-work::c000",
+        "score": 0.5636555,
+        "document_id": "2004.13969",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2301.12652::s009::loss-function::c000",
+        "score": 0.5632748,
+        "document_id": "2301.12652",
+        "section_title": "Loss Function"
+      },
+      {
+        "chunk_id": "2002.08909::s000::abstract::c000",
+        "score": 0.5603763,
+        "document_id": "2002.08909",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2004.13969::s001::introduction::c000",
+        "score": 0.5590184,
+        "document_id": "2004.13969",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2212.10496::s002::related-works::c000",
+        "score": 0.55480236,
+        "document_id": "2212.10496",
+        "section_title": "Related Works"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2004.13969::s000::abstract::c000",
+        "2004.13969::s001::introduction::c000",
+        "2004.13969::s005::residual-based-learning::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 5,
+      "precision": 0.6,
+      "recall": 0.6,
+      "f1": 0.6,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2004.13969::s000::abstract::c000",
+        "2004.13969::s001::introduction::c000",
+        "2004.13969::s005::residual-based-learning::c000",
+        "2402.03216::s006::self-knowledge-distillation::c000"
+      ],
+      "relevant_count": 4,
+      "retrieved_count": 20,
+      "precision": 0.2,
+      "recall": 0.8,
+      "f1": 0.32000000000000006,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2004.13969::s000::abstract::c000",
+      "2004.13969::s001::introduction::c000",
+      "2004.13969::s005::residual-based-learning::c000",
+      "2402.03216::s006::self-knowledge-distillation::c000"
+    ],
+    "golden_missed": [
+      "2402.03216::s000::abstract::c000"
+    ],
+    "recall": 0.8,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "853ec0c6-de49-55a1-b187-14578e805d75",
+      "score": 27.578384,
+      "chunk_id": "2004.13969::s005::residual-based-learning::c000",
+      "document_id": "2004.13969",
+      "section_title": "Residual-based Learning",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 825,
+      "overlap_prev_tokens": 0,
+      "text": "We propose a novel residual-based learning framework to ensure that the lexical retrieval model and the embedding retrieval model work well together.While BM25 has just two trainable parameters, the embedding model has more flexibility.To make the best use of the embedding model, we must avoid the embedding model \"relearning\" signals already captured by the lexical model.Instead, we focus its capacity on semantic level matching missing in the lexical model.In general, the neural embedding model training uses hinge loss [36] defined over a triplet: a query q, a relevant document d + , and an irrelevant document d -serving as a negative example: L = [m -s emb (q, d + ) + s emb (q, d -)] +(5) where [x] + = max{0, x}, and m is a static loss margin.In order to train embeddings that complement lexical retrieval, we propose two techniques: sampling negative examples d -from lexical retrieval errors, and replacing static margin m with a variable margin that conditions on the lexical retrieval's residuals. Error-based Negative Sampling We sample negative examples (d -in Eq. 5) from those documents mistakenly retrieved by lexical retrieval.Given a positive query-document pair, we uniformly sample irrelevant examples from the top N documents returned by lexical retrieval with probability p.With such negative samples, the embedding model learns to differentiate relevant documents from confusing ones that are lexically similar to the query but semantically irrelevant. Residual-based Margin Intuitively, different query-document pairs require different levels of extra semantic information for matching on top of exact matching signals.Only when lexical matching fails will the semantic matching signal be necessary.Our negative sampling strategy does not tell the neural model the degree of error made by the lexical retrieval that it needs to fix.To address this challenge, we propose a new residual margin.In particular, in the hinge loss, the conventional static constant margin m is replaced by a linear residual margin function m r , defined over s lex (q, d + ) and s lex (q, d -), the lexical retrieval scores: m r (s lex (q, d + ), s lex (q, d -)) = ξ -λ train (s lex (q, d + ) -s lex (q, d -)), (6 ) where ξ is a constant non-negative bias term.The difference s lex (q, d + )-s lex (q, d -) corresponds to a residual of the lexical retrieval.We use a scaling factor λ train to adjust the contribution of residual.Consequently, the full loss becomes a function of both lexical and embedding scores computed on the triplet, L = [m r (s lex (q, d + ), s lex (q, d -)) -s emb (q, d + ) + s emb (q, d -)] +(7) For pairs where the lexical retrieval model already gives an effective document ranking, the residual margin m r (Eq.6) becomes small or even becomes negative. In such situations, the neural embedding model makes little gradient update, and it does not need to, as the lexical retrieval model already produces satisfying results.On the other hand, if there is a vocabulary mismatch or topic difference, the lexical model may fail, causing the residual margin to be high and thereby driving the embedding model to accommodate in gradient update.Through the course of training, the neural model learns to encode the semantic patterns that are not captured by text surface forms.When training finishes, the two models will work together, as clear.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11513157894736842,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "a3863356-9c1c-5436-b01b-e84fe57b3d0b",
+      "score": 23.860111,
+      "chunk_id": "2004.13969::s000::abstract::c000",
+      "document_id": "2004.13969",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 118,
+      "overlap_prev_tokens": 0,
+      "text": "This paper presents clear, a retrieval model that seeks to complement classical lexical exact-match models such as BM25 with semantic matching signals from a neural embedding matching model.clear explicitly trains the neural embedding to encode language structures and semantics that lexical retrieval fails to capture with a novel residual-based embedding learning method.Empirical evaluations demonstrate the advantages of clear over state-of-the-art retrieval models, and that it can substantially improve the end-to-end accuracy and efficiency of reranking pipelines.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10317460317460317,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "61b6c8da-c27b-5b66-924f-448119949d42",
+      "score": 20.669992,
+      "chunk_id": "2112.09118::s001::introduction::c000",
+      "document_id": "2112.09118",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1550,
+      "overlap_prev_tokens": 0,
+      "text": "Document retrieval is the task of finding relevant documents in a large collection to answer specific queries.This is an important task by itself and a core component to solve many natural language processing (NLP) problems, such as open domain question answering (Chen et al., 2017a) or fact checking (Thorne et al., 2018).Traditionally, retrieval systems, or retrievers, leverage lexical similarities to match queries and documents, using, for instance, TF-IDF or BM25 weighting (Robertson & Zaragoza, 2009).These approaches, based on near-exact matches between tokens of the queries and documents, suffer from the lexical gap and do not generalize well (Berger et al., 2000).By contrast, approaches based on neural networks allow learning beyond lexical similarities, resulting in state-of-the-art performance on question answering benchmarks, such as MS MARCO (Nguyen et al., 2016) or NaturalQuestions (Kwiatkowski et al., 2019). The strong retrieval results of neural networks have been possible for domains and applications where large training datasets are available.In the case of retrieval, creating these datasets requires manually matching queries to the relevant documents in the collection.This is hardly possible when the collection (2019) introduced a cross-encoder model, based on the BERT model (Devlin et al., 2019), which jointly encodes queries and documents.The application of a strong pre-trained model, as well as the cross-encoder architecture, lead to important improvement on the MS MARCO benchmark (Bajaj et al., 2016). The methods described in the previous paragraph were applied to re-rank documents, which were retrieved with a traditional IR system such as BM25.Gillick et al. (2018) first studied whether continuous retrievers, based on bi-encoder neural models, could be viable alternative to re-ranking.In the context of question answering, Karpukhin et al. (2020) introduced a dense passage retriever (DPR) based on the bi-encoder architecture.This model is initialized with a BERT network, and trained discriminatively using pairs of queries and relevant documents, with hard negatives from BM25.Xiong et al. (2020) further extended this work by mining hard negatives with the model itself during optimization, and trained on the MS MARCO dataset.Once a collection of documents, such as Wikipedia articles, is encoded, retrieval is performed with a fast k-nearest neighbors library such as FAISS Johnson et al. (2019).To alleviate the limitations of bi-encoders, Humeau et al. (2019) introduces the poly-encoder architecture, where documents are encoded by multiple vectors.Similarly, Khattab et al. (2020) proposes the ColBERT model, which keeps a vector representation for each term of the queries and documents.To make the retrieval tractable, the term-level function is approximated to first retrieve an initial set of candidates, which are then re-ranked with the true score.In the context of question answering, knowledge distillation has been used to train retrievers, either using the attention scores of the reader of the downstream task as synthetic labels (Izacard & Grave, 2020a), or the relevance score from a cross encoder (Yang & Seo, 2020).Luan et al. (2020) compares, theoretically and empirically, the performance of sparse and dense retrievers, including bi-, cross-and poly-encoders.Dense retrievers, such as DPR, can lead to indices weighing nearly 100GB when encoding document collections such as Wikipedia.Izacard et al. (2020) shows how to compress such indices, with limited impact on performance, making them more practical to use. Self-supervised learning for NLP.Following the success of word2vec (Mikolov et al., 2013), many self-supervised techniques have been proposed to learn representation of text.Here, we briefly review the ones that are most related to our approach: sentence level models and contrastive techniques.Jernite et al. (2017) introduced different objective functions to learn sentence representations, including next sentence prediction and sentence order prediction.These objectives were later used in pre-trained models based on transformers, such as BERT (Devlin et al., 2019) and AlBERT (Lan et al., 2019).In the context of retrieval, Lee et al. (2019) introduced the inverse cloze task (ICT), whose purpose is to predict the context surrounding a span of text.Guu et al. (2020) integrated a bi-encoder retriever model in a BERT pre-training scheme.The retrieved documents are used as additional context in the BERT task, and the whole system is trained end-to-end in an unsupervised way.Similarly, Lewis et al. (2020) proposed to jointly learn a retriever and a generative seq2seq model, using self-supervised training.Chang et al. (2020) compares different pre-training tasks for retrieval, including the inverse cloze task.In the context of natural language processing, Fang et al. (2020) proposed to apply MoCo where positive pairs of sentences are obtained using back-translation.Different works augmented the masked language modeling objective with a contrastive loss (Giorgi et al., 2020;Wu et al., 2020;Meng et al., 2021).SBERT (Reimers & Gurevych, 2019) uses a Siamese network similar to contrastive learning to learn a BERT-like model that is adapted to matching sentence embeddings.Their formulation is similar to our work but requires aligned pairs of sentences to form positive pairs while we propose to use data augmentation to leverage large unaligned textual corpora.Concurrent to this work, Gao & Callan (2021) have also shown the potential of contrastive learning for information retrieval; building on the same observation that both tasks share a similar structure.Spider (Ram et al., 2021), a contemporary work, uses spans appearing multiple times in a document to create pseudo examples for contrastive learning in order to train unsupervised retrievers.Finally, Chen et al. (2021) train a dense retriever to imitate unsupervised lexical-based methods.This improves performance on a range of tasks and achieves state-of-the-art results when combining the resulting dense retriever with Contriever, our model pre-trained with contrastive learning.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09263157894736843,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "a628d556-17b6-5bde-af74-d2a0b84cebc9",
+      "score": 26.677591,
+      "chunk_id": "2004.13969::s001::introduction::c000",
+      "document_id": "2004.13969",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 722,
+      "overlap_prev_tokens": 0,
+      "text": "State-of-the-art search engines adopt a multi-stage retrieval pipeline system: an efficient first-stage retriever uses a query to fetch a set of documents from the entire document collection, and subsequently one or more rerankers refine the ranking [28].The retriever needs to run fast with high efficiency in order to scan through the entire corpus with low latency.As a result, retrievers have remained simple and give only mediocre performance.With recent deep neural models like BERT [10] rerankers pushing reranking accuracy to new levels, first-stage retrievers are gradually becoming the bottleneck in modern search engines. Typical first-stage retrievers adopt a bag-of-words retrieval model that computes the relevance score based on heuristics defined over the exact word overlap between queries and documents.Models such as BM25 [32] remained state-ofthe-art for decades and are still widely used today.Though successful, lexical retrieval struggles when matching goes beyond surface forms and fails when query and document mention the same concept using different words (vocabulary mismatch), or share only high-level similarities in topics or language styles. An alternative approach for first-stage retrieval is a neural-based, dense embedding retrieval: query words are mapped into a single vector query representation to search against document vectors.Such methods learn an inner product space where retrieval can be done efficiently leveraging recent advances in maximum inner product search (MIPS) [34,15,12].Instead of heuristics, embedding retrieval learns an encoder to understand and encode queries and documents, and the encoded vectors can softly match beyond text surface form.However, single vector representations have limited capacity [1], and are unable to produce granular token-level matching signals that are critical to accurate retrieval [11,33]. We desire a model that can capture both token-level and semantic-level information for matching.We propose a novel first-stage retrieval model, Complementary Retrieval Model ( clear), that uses dense embedding retrieval to complement exact lexical retrieval.clear adopts a single-stage-multi-retriever design consisting of a lexical retrieval model based on BM25 and an embedding retrieval model based on a Siamese framework that uses BERT [10] to generate query/document embedding representations.Importantly, unlike existing techniques that train embeddings directly for ranking independently [40,4], clear explicitly trains the embedding retrieval model with a residual method: the embedding model is trained to build upon the lexical model's exact matching signals and to fix the mistakes made by the lexical model by supplementing semantic level information, effectively learning semantic matching not captured by the lexical model, which we term the un-captured residual. Our experiments on large-scale retrieval data sets show the substantial and consistent advantages of clear over state-of-the-art lexical retrieval models, a strong BERT-based embedding-only retrieval model, and a fusion of the two.Furthermore, clear's initial retrieval provides additive gains to downstream rerankers, improving end-to-end accuracy and efficiency.Our qualitative analysis reveals promising improvements as well as new challenges brought by clear.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08823529411764705,
+      "rank": 4,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2402.03216::s006::self-knowledge-distillation::c000",
+      "score": 0.66841,
+      "document_id": "2402.03216",
+      "section_title": "Self-Knowledge Distillation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 5,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2402.03216::s012::ablation-study::c000",
+      "score": 0.63311636,
+      "document_id": "2402.03216",
+      "section_title": "Ablation study",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s010::ablation-studies::c000",
+      "score": 0.62704384,
+      "document_id": "2004.13969",
+      "section_title": "Ablation Studies",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "id": "4e738c6d-1334-546d-ae67-98192847ec6e",
+      "score": 20.342754,
+      "chunk_id": "2312.10997::s011::d-embedding::c000",
+      "document_id": "2312.10997",
+      "section_title": "D. Embedding",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 722,
+      "overlap_prev_tokens": 0,
+      "text": "In RAG, retrieval is achieved by calculating the similarity (e.g.cosine similarity) between the embeddings of the question and document chunks, where the semantic representation capability of embedding models plays a key role.This mainly includes a sparse encoder (BM25) and a dense retriever (BERT architecture Pre-training language models).Recent research has introduced prominent embedding models such as AngIE, Voyage, BGE,etc [94]- [96], which are benefit from multi-task instruct tuning.Hugging Face's MTEB leaderboard 7 evaluates embedding models across 8 tasks, covering 58 datasests.Additionally, C-MTEB focuses on Chinese capability, covering 6 tasks and 35 datasets.There is no one-size-fits-all answer to \"which embedding model to use.\"However, some specific models are better suited for particular use cases. 1) Mix/hybrid Retrieval : Sparse and dense embedding approaches capture different relevance features and can benefit from each other by leveraging complementary relevance information.For instance, sparse retrieval models can be used to provide initial search results for training dense retrieval models.Additionally, pre-training language models (PLMs) can be utilized to learn term weights to enhance sparse retrieval.Specifically, it also demonstrates that sparse retrieval models can enhance the zero-shot retrieval capability of dense retrieval models and assist dense retrievers in handling queries containing rare entities, thereby improving robustness. 2) Fine-tuning Embedding Model: In instances where the context significantly deviates from pre-training corpus, particularly within highly specialized disciplines such as healthcare, legal practice, and other sectors replete with proprietary jargon, fine-tuning the embedding model on your own domain dataset becomes essential to mitigate such discrepancies. In addition to supplementing domain knowledge, another purpose of fine-tuning is to align the retriever and generator, for example, using the results of LLM as the supervision signal for fine-tuning, known as LSR (LM-supervised Retriever).PROMPTAGATOR [21] utilizes the LLM as a few-shot query generator to create task-specific retrievers, addressing challenges in supervised fine-tuning, particularly in data-scarce domains.Another approach, LLM-Embedder [97], exploits LLMs to generate reward signals across multiple downstream tasks.The retriever is fine-tuned with two types of supervised signals: hard labels for the dataset and soft rewards from the LLMs.This dual-signal approach fosters a more effective fine-tuning process, tailoring the embedding model to diverse downstream applications.REPLUG [72] utilizes a retriever and an LLM to calculate the probability distributions of the retrieved documents and then performs supervised training by computing the KL divergence.This straightforward and effective training method enhances the performance of the retrieval model by using an LM as the supervisory signal, eliminating the need for specific cross-attention mechanisms.Moreover, inspired by RLHF (Reinforcement Learning from Human Feedback), utilizing LM-based feedback to reinforce the retriever through reinforcement learning.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s013::conclusion::c000",
+      "score": 0.58681965,
+      "document_id": "2004.13969",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2303.07678::s004::llm-output::c000",
+      "score": 0.57387424,
+      "document_id": "2303.07678",
+      "section_title": "LLM Output",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s008::attention-distillation-adist::c000",
+      "score": 0.5728404,
+      "document_id": "2208.03299",
+      "section_title": "Attention Distillation (ADist).",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "score": 0.57065666,
+      "document_id": "2208.03299",
+      "section_title": "Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s007::training-objectives-for-the-retriever::c000",
+      "score": 0.5693508,
+      "document_id": "2208.03299",
+      "section_title": "Training objectives for the retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+      "score": 0.5686979,
+      "document_id": "2208.03299",
+      "section_title": "Retrieval in natural language processing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s021::pre-training-loss-and-tasks::c000",
+      "score": 0.5668012,
+      "document_id": "2208.03299",
+      "section_title": "Pre-training loss and tasks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.03216::s005::hybrid-retrieval::c000",
+      "score": 0.5663483,
+      "document_id": "2402.03216",
+      "section_title": "Hybrid Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+      "score": 0.5663078,
+      "document_id": "2002.08909",
+      "section_title": "Knowledge Retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s002::related-work::c000",
+      "score": 0.5636555,
+      "document_id": "2004.13969",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s009::loss-function::c000",
+      "score": 0.5632748,
+      "document_id": "2301.12652",
+      "section_title": "Loss Function",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s000::abstract::c000",
+      "score": 0.5603763,
+      "document_id": "2002.08909",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10496::s002::related-works::c000",
+      "score": 0.55480236,
+      "document_id": "2212.10496",
+      "section_title": "Related Works",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2004.13969::s000::abstract::c000",
+      "2004.13969::s001::introduction::c000",
+      "2004.13969::s005::residual-based-learning::c000",
+      "2402.03216::s006::self-knowledge-distillation::c000"
+    ],
+    "relevant_count": 4,
+    "retrieved_count": 21,
+    "precision": 0.19047619047619047,
+    "recall": 0.8,
+    "f1": 0.3076923076923077,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.4484591188793923
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.19047619047619047,
+    "chunk_recall_at_30": 0.8,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.4484591188793923,
+    "chunk_f1_at_30": 0.3076923076923077
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "d6347b76efa8d53cf1cedd94ae8104517d0d2081046fae4ecf013ee25a52b81a",
+  "checkpoint_status": "complete"
+}

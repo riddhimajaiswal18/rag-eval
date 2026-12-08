@@ -1,0 +1,587 @@
+{
+  "query_identifier": "cross_124",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_124 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Momentum-queue negatives versus huge-batch negatives for unsupervised contrastive learning.",
+  "gold_chunk_ids": [
+    "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+    "2112.09118::s007::experiments::c000",
+    "2112.09118::s017::ablation-studies::c000",
+    "2201.10005::s005::training-objective::c000",
+    "2201.10005::s015::effect-of-batch-size::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "d694fe39-d7ee-576e-8c1b-19af0bf14cf2",
+        "score": 31.836136,
+        "chunk_id": "2112.09118::s017::ablation-studies::c000",
+        "document_id": "2112.09118",
+        "section_title": "Ablation studies",
+        "section_index": 17,
+        "chunk_index": 0,
+        "token_count": 301,
+        "overlap_prev_tokens": 0,
+        "text": "In this section, we investigate the influence of different design choices on our method.In these ablations, all the models are pre-trained on English Wikipedia for 200k gradient steps, with a batch size of 2,048 (on 32 GPUs).Each fine-tuning on MS MARCO takes 20k gradient steps with a batch size of 512 (on 8 GPUs), using AdamW and no hard negatives. MoCo vs. in-batch negatives.First, we compare the two contrastive pre-training methods: MoCo and in-batch negatives.As in in-batch negatives, the number of negative examples is equal to the batch size, we train models with a batch size of 4,096 and restrict the queue in MoCo to the same number of elements.This experiment measures the effect of using of momentum encoder for the keys instead of the same network as for the queries.Using a momentum also prevents from backpropagating the gradient through the keys.We report results, without fine-tuning on MS MARCO in Table 6.We observe that the difference of performance between the two methods is small, especially after fine-tuning on MS MARCO.We thus propose to use MoCo as our contrastive learning framework, since it scales to a larger number of negative examples without the need to increase the batch size.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "3c44cefb-42d7-566a-b12e-9d7a9eba6daa",
+        "score": 29.350029,
+        "chunk_id": "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+        "document_id": "2112.09118",
+        "section_title": "Building large set of negative pairs",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 596,
+        "overlap_prev_tokens": 0,
+        "text": "An important aspect of contrastive learning is to sample a large set of negatives.Most standard frameworks differ from each other in terms of how the negatives are handled, and we briefly describe two of them, in-batch negative sampling and MoCo, that we use in this work. Negatives within a batch.A first solution is to generate the negatives by using the other examples from the same batch: each example in a batch is transformed twice to generate positive pairs, and we generate negatives by using the views from the other examples in the batch.We will refer to this technique as \"in-batch negatives\".In that case, the gradient is back-propagated through the representations of both the queries and the keys.A downside of this approach is that it requires extremely large batch sizes to work well Chen et al. ( 2020), with Qu et al. (2021) reporting improvement in the context of information retrieval up to 8192 negatives.This method has been widely used to train information retrieval models with supervised data Chen et al. (2017b); Karpukhin et al. (2020) and was also considered when using ICT to pre-train retrievers by Lee et al. (2019). Negative pairs across batches.An alternative approach is to store representations from previous batches in a queue and use them as negative examples in the loss (Wu et al., 2018).This allows for smaller batch size but slightly changes the loss by making it asymmetric between \"queries\" (one of the view generated from the elements of the current batch), and \"keys\" (the elements stored in the queue).Gradient is only backpropagated through the \"queries\", and the representation of the \"keys\" are considered as fixed.In practice, the features stored in the queue from previous batches comes form previous iterations of the network.This leads to a drop of performance when the network rapidly changes during training.Instead, He et al. (2020) proposed to generate representations of keys from a second network that is updated more slowly.This approach, called MoCo, considers two networks: one for the keys, parametrized by θ k , and one of the query, parametrized by θ q .The parameters of the query network are updated with backpropagation and stochastic gradient descent, similarly to when using in-batch negatives, while the parameters of the key network, or Momentum encoder, is updated from the parameters of the query network by using a exponential moving average: θ k ← mθ k + (1 -m)θ q , (2 ) where m is the momentum parameter that takes its value in [0, 1].",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "82aff8a5-6037-585a-a3b1-efff842f2f95",
+        "score": 26.605438,
+        "chunk_id": "2212.03533::s016::impacts-of-batch-size::c000",
+        "document_id": "2212.03533",
+        "section_title": "Impacts of Batch Size",
+        "section_index": 16,
+        "chunk_index": 0,
+        "token_count": 510,
+        "overlap_prev_tokens": 0,
+        "text": "Since we use in-batch negatives for contrastive pre-training, larger batch size will provide more negatives and therefore improve the quality of the learned text embeddings.In Table 5, increasing batch size from 1K to 32K leads to consistent gains across all 6 datasets.It is also possible to train with smaller batch sizes by adding hard negatives [50].However, the engineering efforts of mining hard negatives for large datasets (>100M) are non-trivial.Fine-tuning Datasets GTR models are fine-tuned with \"MS-MARCO + NQ\", while Sentence-T5 models use NLI instead.In Table 6, we can see that the \"MS-MARCO + NQ\" setting performs best on retrieval tasks, and the NLI data is beneficial for STS and linear probing classification.Similar observations are also made by Muennighoff et al. [40].Combining all of them leads to the best overall scores on the MTEB benchmark.This also illustrates the importance of dataset diversity for learning text embeddings.Data Filtering One crucial step in our dataset curation pipeline is filtering out low-quality text pairs.In Table 7, when training with 1M pairs, using filtered data has a nearly 6 points advantage.When all the text pairs are used, the \"w/o filter\" setting has about 4× more data but is still behind by 1.6 points.Though recent studies [29,47] show that deep learning models are quite robust to dataset noises, data filtering still has benefits in improving training efficiency and model quality. Negative Sampling We explore two alternative methods to enlarge the number of negatives: Prebatch negatives [33] reuse embeddings from previous batches as additional negatives, while MoCo [25] introduces a momentum encoder and uses a FIFO queue to store negatives.For both approaches, the negative size can be easily scaled up without incurring much GPU memory overhead.The downside is that most negatives are produced by an older version of model parameters.In Table 8, in-batch negatives still perform favorably.Empirically, we find that MoCo is more sensitive to certain hyperparameters such as temperature, better results are possible with more tuning.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "85bd01b8-af4d-533b-9040-ed7ce7af0cb3",
+        "score": 20.605398,
+        "chunk_id": "2112.09118::s007::experiments::c000",
+        "document_id": "2112.09118",
+        "section_title": "Experiments",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 189,
+        "overlap_prev_tokens": 0,
+        "text": "In this section, we empirically evaluate our best retriever trained with contrastive learning, called Contriever (contrastive retriever), which uses MoCo with random cropping.We use a contrastive learning procedure that differs from ICT (Lee et al., 2019) mainly in three aspects.First, positive pairs are sampled using random cropping and tokens from each element of the pair are deleted with a probability of 10%.Second we use MoCo where negatives consists of elements from previous batches stored in a queue.This allows to scale to a large number of negatives.Third we use data from Wikipedia and CCNet (Wenzek et al., 2020) for training.Ablation studies motivating these technical choices are performed in Section 6.More technical details about our model are given in Appendix A.1.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "12be9f7e-2e9f-5fc6-87e2-2b092f23c902",
+        "score": 20.233595,
+        "chunk_id": "2007.00808::s012::related-work::c000",
+        "document_id": "2007.00808",
+        "section_title": "RELATED WORK",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 769,
+        "overlap_prev_tokens": 0,
+        "text": "In early research on neural information retrieval (Neu-IR) (Mitra et al., 2018), a common belief was that the interaction models, those that specifically handle term level matches, are more effective though more expensive (Guo et al., 2016;Xiong et al., 2017;Nogueira & Cho, 2019).Many techniques are developed to reduce their cost, for example, distillation (Gao et al., 2020a) and caching (Humeau et al., 2020;Khattab & Zaharia, 2020;MacAvaney et al., 2020).ANCE shows that a properly trained representation-based BERT-Siamese is in fact as effective as the interaction-based BERT ranker.This finding will motivate many new research explorations in Neu-IR. Deep learning has been used to improve various components of sparse retrieval, for example, term weighting (Dai & Callan, 2019b), query expansion (Zheng et al., 2020), and document expansion (Nogueira et al., 2019).Dense Retrieval chooses a different path and conducts retrieval purely in the embedding space via ANN search (Lee et al., 2019;Chang et al., 2020;Karpukhin et al., 2020;Luan et al., 2020).This work demonstrates that a simple dense retrieval system can achieve SOTA accuracy, while also behaves dramatically different from classic retrieval.The recent advancement in dense retrieval may raise a new generation of search systems. Recent research in contrastive representation learning also shows the benefits of sampling negatives from a larger candidate pool.In computer vision, He et al. (2019) decouple the negative sampling pool size with training batch size, by maintaining a negative candidate pool of recent batches and updating their representation with momentum.This enlarged negative pool significantly improves unsupervised visual representation learning (Chen et al., 2020b).A parallel work (Xiong et al., 2020) improves DPR by sampling negatives from a memory bank (Wu et al., 2018) -in which the representations of negative candidates are frozen so more candidates can be stored.Instead of a bigger local pool, ANCE goes all the way along this trajectory and constructs negatives globally from the entire corpus, using an asynchronously updated ANN index. Besides being a real world application itself, dense retrieval is also a core component in many other language systems, for example, to retrieval relevant information for grounded language models (Khandelwal et al., 2019;Guu et al., 2020), extractive/generative QA (Karpukhin et al., 2020;Lewis et al., 2020b), and fact verification (Xiong et al., 2020), or to find paraphrase pairs for pretraining (Lewis et al., 2020a).There dense retrieval models are either frozen or optimized indirectly by signals from their end tasks.ANCE is orthogonal with those lines of research and focuses on the representation learning for dense retrieval.Its better retrieval accuracy can benefit many language systems.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+        "score": 0.7757939,
+        "document_id": "2112.09118",
+        "section_title": "Building large set of negative pairs"
+      },
+      {
+        "chunk_id": "2112.09118::s017::ablation-studies::c000",
+        "score": 0.69615674,
+        "document_id": "2112.09118",
+        "section_title": "Ablation studies"
+      },
+      {
+        "chunk_id": "2112.09118::s018::number-of-negative-examples::c000",
+        "score": 0.6661316,
+        "document_id": "2112.09118",
+        "section_title": "Number of negative examples."
+      },
+      {
+        "chunk_id": "2212.03533::s016::impacts-of-batch-size::c000",
+        "score": 0.6468002,
+        "document_id": "2212.03533",
+        "section_title": "Impacts of Batch Size"
+      },
+      {
+        "chunk_id": "2112.09118::s007::experiments::c000",
+        "score": 0.6395618,
+        "document_id": "2112.09118",
+        "section_title": "Experiments"
+      },
+      {
+        "chunk_id": "2201.10005::s005::training-objective::c000",
+        "score": 0.6167531,
+        "document_id": "2201.10005",
+        "section_title": "Training Objective"
+      },
+      {
+        "chunk_id": "2112.09118::s004::contrastive-learning::c000",
+        "score": 0.6103477,
+        "document_id": "2112.09118",
+        "section_title": "Contrastive learning"
+      },
+      {
+        "chunk_id": "2212.03533::s005::contrastive-pre-training-with-unlabeled-data::c000",
+        "score": 0.5940995,
+        "document_id": "2212.03533",
+        "section_title": "Contrastive Pre-training with Unlabeled Data"
+      },
+      {
+        "chunk_id": "2402.01613::s017::training-modifications::c000",
+        "score": 0.5850357,
+        "document_id": "2402.01613",
+        "section_title": "Training Modifications"
+      },
+      {
+        "chunk_id": "2201.10005::s015::effect-of-batch-size::c000",
+        "score": 0.5793927,
+        "document_id": "2201.10005",
+        "section_title": "EFFECT OF BATCH SIZE"
+      },
+      {
+        "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+        "score": 0.57560205,
+        "document_id": "2007.00808",
+        "section_title": "Inefficacy of Local In-Batch Negatives:"
+      },
+      {
+        "chunk_id": "2112.09118::s003::unsupervised-training-on-unaligned-documents::c000",
+        "score": 0.56966716,
+        "document_id": "2112.09118",
+        "section_title": "Unsupervised training on unaligned documents"
+      },
+      {
+        "chunk_id": "2402.01613::s005::weakly-supervised-contrastive-pretraining::c000",
+        "score": 0.55943644,
+        "document_id": "2402.01613",
+        "section_title": "Weakly-supervised Contrastive Pretraining"
+      },
+      {
+        "chunk_id": "2201.10005::s019::conclusion::c000",
+        "score": 0.5538738,
+        "document_id": "2201.10005",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2402.01613::s006::contrastive-finetuning::c000",
+        "score": 0.55134493,
+        "document_id": "2402.01613",
+        "section_title": "Contrastive Finetuning"
+      },
+      {
+        "chunk_id": "2007.00808::s003::analyses-on-the-convergence-of-dense-retrieval-training::c000",
+        "score": 0.5472599,
+        "document_id": "2007.00808",
+        "section_title": "ANALYSES ON THE CONVERGENCE OF DENSE RETRIEVAL TRAINING"
+      },
+      {
+        "chunk_id": "2112.09118::s021::b-2-hyperparameters-for-multilingual-fine-tuning::c000",
+        "score": 0.5384958,
+        "document_id": "2112.09118",
+        "section_title": "B.2 Hyperparameters for multilingual fine-tuning"
+      },
+      {
+        "chunk_id": "2201.10005::s017::related-work::c001",
+        "score": 0.5366652,
+        "document_id": "2201.10005",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2007.00808::s000::abstract::c000",
+        "score": 0.5330192,
+        "document_id": "2007.00808",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+        "score": 0.5320766,
+        "document_id": "2007.00808",
+        "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+        "2112.09118::s007::experiments::c000",
+        "2112.09118::s017::ablation-studies::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 5,
+      "precision": 0.6,
+      "recall": 0.6,
+      "f1": 0.6,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+        "2112.09118::s007::experiments::c000",
+        "2112.09118::s017::ablation-studies::c000",
+        "2201.10005::s005::training-objective::c000",
+        "2201.10005::s015::effect-of-batch-size::c000"
+      ],
+      "relevant_count": 5,
+      "retrieved_count": 20,
+      "precision": 0.25,
+      "recall": 1.0,
+      "f1": 0.4,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+      "2112.09118::s007::experiments::c000",
+      "2112.09118::s017::ablation-studies::c000",
+      "2201.10005::s005::training-objective::c000",
+      "2201.10005::s015::effect-of-batch-size::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "d694fe39-d7ee-576e-8c1b-19af0bf14cf2",
+      "score": 31.836136,
+      "chunk_id": "2112.09118::s017::ablation-studies::c000",
+      "document_id": "2112.09118",
+      "section_title": "Ablation studies",
+      "section_index": 17,
+      "chunk_index": 0,
+      "token_count": 301,
+      "overlap_prev_tokens": 0,
+      "text": "In this section, we investigate the influence of different design choices on our method.In these ablations, all the models are pre-trained on English Wikipedia for 200k gradient steps, with a batch size of 2,048 (on 32 GPUs).Each fine-tuning on MS MARCO takes 20k gradient steps with a batch size of 512 (on 8 GPUs), using AdamW and no hard negatives. MoCo vs. in-batch negatives.First, we compare the two contrastive pre-training methods: MoCo and in-batch negatives.As in in-batch negatives, the number of negative examples is equal to the batch size, we train models with a batch size of 4,096 and restrict the queue in MoCo to the same number of elements.This experiment measures the effect of using of momentum encoder for the keys instead of the same network as for the queries.Using a momentum also prevents from backpropagating the gradient through the keys.We report results, without fine-tuning on MS MARCO in Table 6.We observe that the difference of performance between the two methods is small, especially after fine-tuning on MS MARCO.We thus propose to use MoCo as our contrastive learning framework, since it scales to a larger number of negative examples without the need to increase the batch size.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "3c44cefb-42d7-566a-b12e-9d7a9eba6daa",
+      "score": 29.350029,
+      "chunk_id": "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+      "document_id": "2112.09118",
+      "section_title": "Building large set of negative pairs",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 596,
+      "overlap_prev_tokens": 0,
+      "text": "An important aspect of contrastive learning is to sample a large set of negatives.Most standard frameworks differ from each other in terms of how the negatives are handled, and we briefly describe two of them, in-batch negative sampling and MoCo, that we use in this work. Negatives within a batch.A first solution is to generate the negatives by using the other examples from the same batch: each example in a batch is transformed twice to generate positive pairs, and we generate negatives by using the views from the other examples in the batch.We will refer to this technique as \"in-batch negatives\".In that case, the gradient is back-propagated through the representations of both the queries and the keys.A downside of this approach is that it requires extremely large batch sizes to work well Chen et al. ( 2020), with Qu et al. (2021) reporting improvement in the context of information retrieval up to 8192 negatives.This method has been widely used to train information retrieval models with supervised data Chen et al. (2017b); Karpukhin et al. (2020) and was also considered when using ICT to pre-train retrievers by Lee et al. (2019). Negative pairs across batches.An alternative approach is to store representations from previous batches in a queue and use them as negative examples in the loss (Wu et al., 2018).This allows for smaller batch size but slightly changes the loss by making it asymmetric between \"queries\" (one of the view generated from the elements of the current batch), and \"keys\" (the elements stored in the queue).Gradient is only backpropagated through the \"queries\", and the representation of the \"keys\" are considered as fixed.In practice, the features stored in the queue from previous batches comes form previous iterations of the network.This leads to a drop of performance when the network rapidly changes during training.Instead, He et al. (2020) proposed to generate representations of keys from a second network that is updated more slowly.This approach, called MoCo, considers two networks: one for the keys, parametrized by θ k , and one of the query, parametrized by θ q .The parameters of the query network are updated with backpropagation and stochastic gradient descent, similarly to when using in-batch negatives, while the parameters of the key network, or Momentum encoder, is updated from the parameters of the query network by using a exponential moving average: θ k ← mθ k + (1 -m)θ q , (2 ) where m is the momentum parameter that takes its value in [0, 1].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "82aff8a5-6037-585a-a3b1-efff842f2f95",
+      "score": 26.605438,
+      "chunk_id": "2212.03533::s016::impacts-of-batch-size::c000",
+      "document_id": "2212.03533",
+      "section_title": "Impacts of Batch Size",
+      "section_index": 16,
+      "chunk_index": 0,
+      "token_count": 510,
+      "overlap_prev_tokens": 0,
+      "text": "Since we use in-batch negatives for contrastive pre-training, larger batch size will provide more negatives and therefore improve the quality of the learned text embeddings.In Table 5, increasing batch size from 1K to 32K leads to consistent gains across all 6 datasets.It is also possible to train with smaller batch sizes by adding hard negatives [50].However, the engineering efforts of mining hard negatives for large datasets (>100M) are non-trivial.Fine-tuning Datasets GTR models are fine-tuned with \"MS-MARCO + NQ\", while Sentence-T5 models use NLI instead.In Table 6, we can see that the \"MS-MARCO + NQ\" setting performs best on retrieval tasks, and the NLI data is beneficial for STS and linear probing classification.Similar observations are also made by Muennighoff et al. [40].Combining all of them leads to the best overall scores on the MTEB benchmark.This also illustrates the importance of dataset diversity for learning text embeddings.Data Filtering One crucial step in our dataset curation pipeline is filtering out low-quality text pairs.In Table 7, when training with 1M pairs, using filtered data has a nearly 6 points advantage.When all the text pairs are used, the \"w/o filter\" setting has about 4× more data but is still behind by 1.6 points.Though recent studies [29,47] show that deep learning models are quite robust to dataset noises, data filtering still has benefits in improving training efficiency and model quality. Negative Sampling We explore two alternative methods to enlarge the number of negatives: Prebatch negatives [33] reuse embeddings from previous batches as additional negatives, while MoCo [25] introduces a momentum encoder and uses a FIFO queue to store negatives.For both approaches, the negative size can be easily scaled up without incurring much GPU memory overhead.The downside is that most negatives are produced by an older version of model parameters.In Table 8, in-batch negatives still perform favorably.Empirically, we find that MoCo is more sensitive to certain hyperparameters such as temperature, better results are possible with more tuning.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10818713450292397,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "85bd01b8-af4d-533b-9040-ed7ce7af0cb3",
+      "score": 20.605398,
+      "chunk_id": "2112.09118::s007::experiments::c000",
+      "document_id": "2112.09118",
+      "section_title": "Experiments",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 189,
+      "overlap_prev_tokens": 0,
+      "text": "In this section, we empirically evaluate our best retriever trained with contrastive learning, called Contriever (contrastive retriever), which uses MoCo with random cropping.We use a contrastive learning procedure that differs from ICT (Lee et al., 2019) mainly in three aspects.First, positive pairs are sampled using random cropping and tokens from each element of the pair are deleted with a probability of 10%.Second we use MoCo where negatives consists of elements from previous batches stored in a queue.This allows to scale to a large number of negatives.Third we use data from Wikipedia and CCNet (Wenzek et al., 2020) for training.Ablation studies motivating these technical choices are performed in Section 6.More technical details about our model are given in Appendix A.1.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10263157894736842,
+      "rank": 4,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2112.09118::s018::number-of-negative-examples::c000",
+      "score": 0.6661316,
+      "document_id": "2112.09118",
+      "section_title": "Number of negative examples.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "12be9f7e-2e9f-5fc6-87e2-2b092f23c902",
+      "score": 20.233595,
+      "chunk_id": "2007.00808::s012::related-work::c000",
+      "document_id": "2007.00808",
+      "section_title": "RELATED WORK",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 769,
+      "overlap_prev_tokens": 0,
+      "text": "In early research on neural information retrieval (Neu-IR) (Mitra et al., 2018), a common belief was that the interaction models, those that specifically handle term level matches, are more effective though more expensive (Guo et al., 2016;Xiong et al., 2017;Nogueira & Cho, 2019).Many techniques are developed to reduce their cost, for example, distillation (Gao et al., 2020a) and caching (Humeau et al., 2020;Khattab & Zaharia, 2020;MacAvaney et al., 2020).ANCE shows that a properly trained representation-based BERT-Siamese is in fact as effective as the interaction-based BERT ranker.This finding will motivate many new research explorations in Neu-IR. Deep learning has been used to improve various components of sparse retrieval, for example, term weighting (Dai & Callan, 2019b), query expansion (Zheng et al., 2020), and document expansion (Nogueira et al., 2019).Dense Retrieval chooses a different path and conducts retrieval purely in the embedding space via ANN search (Lee et al., 2019;Chang et al., 2020;Karpukhin et al., 2020;Luan et al., 2020).This work demonstrates that a simple dense retrieval system can achieve SOTA accuracy, while also behaves dramatically different from classic retrieval.The recent advancement in dense retrieval may raise a new generation of search systems. Recent research in contrastive representation learning also shows the benefits of sampling negatives from a larger candidate pool.In computer vision, He et al. (2019) decouple the negative sampling pool size with training batch size, by maintaining a negative candidate pool of recent batches and updating their representation with momentum.This enlarged negative pool significantly improves unsupervised visual representation learning (Chen et al., 2020b).A parallel work (Xiong et al., 2020) improves DPR by sampling negatives from a memory bank (Wu et al., 2018) -in which the representations of negative candidates are frozen so more candidates can be stored.Instead of a bigger local pool, ANCE goes all the way along this trajectory and constructs negatives globally from the entire corpus, using an asynchronously updated ANN index. Besides being a real world application itself, dense retrieval is also a core component in many other language systems, for example, to retrieval relevant information for grounded language models (Khandelwal et al., 2019;Guu et al., 2020), extractive/generative QA (Karpukhin et al., 2020;Lewis et al., 2020b), and fact verification (Xiong et al., 2020), or to find paraphrase pairs for pretraining (Lewis et al., 2020a).There dense retrieval models are either frozen or optimized indirectly by signals from their end tasks.ANCE is orthogonal with those lines of research and focuses on the representation learning for dense retrieval.Its better retrieval accuracy can benefit many language systems.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s005::training-objective::c000",
+      "score": 0.6167531,
+      "document_id": "2201.10005",
+      "section_title": "Training Objective",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 7,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2112.09118::s004::contrastive-learning::c000",
+      "score": 0.6103477,
+      "document_id": "2112.09118",
+      "section_title": "Contrastive learning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.03533::s005::contrastive-pre-training-with-unlabeled-data::c000",
+      "score": 0.5940995,
+      "document_id": "2212.03533",
+      "section_title": "Contrastive Pre-training with Unlabeled Data",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.01613::s017::training-modifications::c000",
+      "score": 0.5850357,
+      "document_id": "2402.01613",
+      "section_title": "Training Modifications",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s015::effect-of-batch-size::c000",
+      "score": 0.5793927,
+      "document_id": "2201.10005",
+      "section_title": "EFFECT OF BATCH SIZE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+      "score": 0.57560205,
+      "document_id": "2007.00808",
+      "section_title": "Inefficacy of Local In-Batch Negatives:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s003::unsupervised-training-on-unaligned-documents::c000",
+      "score": 0.56966716,
+      "document_id": "2112.09118",
+      "section_title": "Unsupervised training on unaligned documents",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.01613::s005::weakly-supervised-contrastive-pretraining::c000",
+      "score": 0.55943644,
+      "document_id": "2402.01613",
+      "section_title": "Weakly-supervised Contrastive Pretraining",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s019::conclusion::c000",
+      "score": 0.5538738,
+      "document_id": "2201.10005",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.01613::s006::contrastive-finetuning::c000",
+      "score": 0.55134493,
+      "document_id": "2402.01613",
+      "section_title": "Contrastive Finetuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s003::analyses-on-the-convergence-of-dense-retrieval-training::c000",
+      "score": 0.5472599,
+      "document_id": "2007.00808",
+      "section_title": "ANALYSES ON THE CONVERGENCE OF DENSE RETRIEVAL TRAINING",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s021::b-2-hyperparameters-for-multilingual-fine-tuning::c000",
+      "score": 0.5384958,
+      "document_id": "2112.09118",
+      "section_title": "B.2 Hyperparameters for multilingual fine-tuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s017::related-work::c001",
+      "score": 0.5366652,
+      "document_id": "2201.10005",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s000::abstract::c000",
+      "score": 0.5330192,
+      "document_id": "2007.00808",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+      "score": 0.5320766,
+      "document_id": "2007.00808",
+      "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2112.09118::s006::building-large-set-of-negative-pairs::c000",
+      "2112.09118::s007::experiments::c000",
+      "2112.09118::s017::ablation-studies::c000",
+      "2201.10005::s005::training-objective::c000",
+      "2201.10005::s015::effect-of-batch-size::c000"
+    ],
+    "relevant_count": 5,
+    "retrieved_count": 21,
+    "precision": 0.23809523809523808,
+    "recall": 1.0,
+    "f1": 0.3846153846153846,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.6738825906293138
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.23809523809523808,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.6738825906293138,
+    "chunk_f1_at_30": 0.3846153846153846
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "593ed5889efe974e023ad8d81ca48ded1821f9640e9a82c1dc7bb8d47f95f790",
+  "checkpoint_status": "complete"
+}

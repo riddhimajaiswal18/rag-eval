@@ -1,0 +1,604 @@
+{
+  "query_identifier": "cross_004",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_004 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Compared with retrieving once per input before generating, how does retrieval triggered by uncertainty during long generation differ?",
+  "gold_chunk_ids": [
+    "2005.11401::s001::introduction::c000",
+    "2005.11401::s002::rag-sequence-model::c000",
+    "2005.11401::s004::generator-bart::c000",
+    "2305.06983::s000::abstract::c000",
+    "2305.06983::s008::flare-forward-looking-active-retrieval-augmented-generation::c000",
+    "2305.06983::s011::confidence-based-active-retrieval::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "2f334e37-ecd1-5592-b43b-658f8e34feec",
+        "score": 24.346704,
+        "chunk_id": "2305.06983::s023::limitations::c000",
+        "document_id": "2305.06983",
+        "section_title": "Limitations",
+        "section_index": 23,
+        "chunk_index": 0,
+        "token_count": 727,
+        "overlap_prev_tokens": 0,
+        "text": "We also conduct experiments on Wizard of Wikipedia (Dinan et al., 2019) and ELI5 (Fan et al., 2019), and found that FLARE did not provide significant gains.Wizard of Wikipedia is a knowledgeintensive dialogue generation dataset where the output is relatively short (∼20 tokens on average) so retrieving multiple disparate pieces of information might not be necessary.ELI5 (Fan et al., 2019) is a long-form QA dataset requiring in-depth answers to open-ended questions.Due to issues mentioned in Krishna et al. (2021) such as difficulties of grounding generation in retrieval and evaluation, both single-time retrieval and FLARE did not provide significant gains over not using retrieval. From an engineering perspective, interleaving generation and retrieval with a naive implementation increases both overheads and the cost of generation.LMs need to be activated multiple times (once for each retrieval) and a caching-free implementation also requires recomputing the previous activation each time after retrieval.This issue can be potentially alleviated with special architectural designs that encode the retrieved documents D qt and the input/generation (x/y <t ) independently. A FLARE Implementation Details FLARE instruct implementation details We found that LMs can effectively combine retrieval and downstream task-related skills and generate meaningful search queries while performing the task.However, there are two issues: (1) LMs tend to generate fewer search queries than necessary. (2) Generating excessive search queries can disrupt answer generation and adversely affect performance.We address these issues using two methods respectively.First, we increase the logit of the token \"[\" by 2.0 to improve the chances of LMs generating \"[Search(query)]\".Second, whenever LMs generate a search query, we use it to retrieve relevant information, promptly remove it from the generation, and generate the next few tokens while forbidding \"[\" by adding a large negative value to the logit of \"[\". The initial query of FLARE.FLARE starts with the user input x as the initial query to retrieve documents to generate the first sentence ŝ1 = LM([D x , x]) to bootstrap the iterative generation process.For the following steps, the temporary forward-looking sentence is generated without retrieved documents. Sentence tokenization.For each step t, we generate 64 tokens which are longer than most sentences, and use NLTK sentence tokenizerfoot_4 to extract the first sentence and discard the rest. Efficiency As shown in subsection 6.2, on average retrieval is triggered for 30% ∼ 60% of sentences depending on downstream tasks.In comparision, KNN-LM (Khandelwal et al., 2020) retrieves every token, RETRO or IC-RALM (Borgeaud et al., 2022;Ram et al., 2023) retrievers every 4∼32 tokens, and IRCoT (Trivedi et al., 2022) retrieves every sentence.Compared to single-time retrieval, however, interleaving retrieval and generation with a naive implementation indeed increases overheads, which we discuss in the limitation section (section 9).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "53ad5e5f-2406-5e07-b82f-9c9cdd467b4b",
+        "score": 20.893454,
+        "chunk_id": "2404.10981::s017::enhancing::c000",
+        "document_id": "2404.10981",
+        "section_title": "Enhancing",
+        "section_index": 17,
+        "chunk_index": 0,
+        "token_count": 1088,
+        "overlap_prev_tokens": 0,
+        "text": "Enhancing methods are strategies aimed at improving the quality and relevance of generated outputs by integrating retrieved content in various ways.These methods differ in how they combine, aggregate, or refine retrieved information, offering multiple approaches to enrich the final output.Broadly, these techniques can be grouped into three categories: enhancing with queries, enhancing with ensemble approaches, and enhancing with feedback loops. Enhance with Query.This approach integrates the retrieved documents with the original query, enabling the generator to leverage both sources in producing the final output.By combining the query with the retrieved content, the generation process ensures that the response remains closely aligned with the user's intent while being enriched by relevant information.The focus here is on the seamless fusion of the query and context, allowing the generated output to maintain both relevance and completeness.For instance, the RETRO [9] model enhances generation by integrating retrieved text chunks with the user's query using a chunked cross-attention mechanism, where relevant information from the retrieved neighbors is directly injected into the generation process.This method involves first retrieving similar document chunks based on the query and then using a crossattention module to align and combine these chunks with the input sequence during generation.In-Context RALM [112] takes a comparable approach, directly prepending the retrieved documents to the input query.In this way, the language model can generate responses conditioned on both the query and the retrieved content without requiring changes to the model's architecture.Both examples illustrate a straightforward yet effective method: concatenating the query and retrieved documents into a single input sequence that the LLMs process together, yielding outputs that are contextually enhanced. Enhance with Ensemble.When multiple sources are synthesized, the generation process can achieve a more coherent and well-rounded response.Rather than relying solely on a single source, this approach aggregates information from various documents, allowing the generator to reconcile conflicting details, blend diverse perspectives, and select the most reliable or comprehensive output.The ensemble process can manifest in different ways: it may involve combining insights from several sources into a unified narrative, or generating multiple candidate outputs and choosing the best one based on criteria like consistency, relevance, or factual accuracy.An instance of this strategy is seen in FiD [58], which encodes multiple retrieved passages independently before fusing them in the decoder to create a coherent answer.By treating each passage separately during encoding and then merging them during decoding, the model effectively combines evidence from multiple sources.Meanwhile, in REPLUG [122], an ensemble approach is adopted where each retrieved document is independently prepended to the query and processed separately.The outputs are then aggregated, with relevance scores guiding the weighting of each document's contribution.Through this process, the model capitalizes on diverse information across several sources, leading to improvements in answer accuracy, coverage, and scalability as more data becomes available. Enhance with Feedback.In contrast to approaches that process retrieved information in a single pass, this method introduces iterative refinement into the generation process by incorporating feedback loops.Initially, the generator produces a draft response, which is then evaluated and adjusted based on feedback mechanisms, such as self-reflection or predefined criteria focused on factual accuracy and fluency.This iterative approach aims to incrementally improve the output by identifying and correcting errors or fine-tuning content to better align with quality standards, ultimately producing a polished and reliable response.PRCA [151] offers an example by positioning itself between the retriever and generator, distilling retrieved information based on feedback from the generator.This distilled information serves as a reward model to guide context optimization, leveraging reinforcement learning and metrics like ROUGE-L scores to iteratively refine which details should be emphasized or downplayed.DSP [73], on the other hand, refines both queries and retrieved passages through a multi-hop retrieval process that incorporates programmatically bootstrapped feedback.Here, the language model generates intermediate queries, retrieves relevant passages, and updates the context in subsequent steps-each stage building on the last to refine the final output.Feedback-driven enhancements are also evident in models like Selfmem [21], which focus on generating self-memory.The model first produces an unbounded pool of outputs and then selects the most relevant one as memory for the next generation, guided by metrics like BLEU or ROUGE.Finally, RECITE [122] integrates feedback by generating multiple recitations from the model's internal knowledge and using self-consistency techniques to aggregate the outputs.By introducing diversity in the recitations and leveraging passage hints during generation, this approach selects the best content through majority voting.Together, these methods demonstrate how feedback loops and iterative refinements can lead to outputs that are not only more accurate but also increasingly coherent and contextually grounded as they evolve.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "0742b54b-1c55-5f05-8366-3b4bdfd4c4e5",
+        "score": 20.189856,
+        "chunk_id": "2404.10981::s012::data-modification::c000",
+        "document_id": "2404.10981",
+        "section_title": "Data Modification",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 585,
+        "overlap_prev_tokens": 0,
+        "text": "Document modification techniques play a critical role in enhancing retrieval performance, particularly when integrated with LLMs.These techniques can be broadly categorized into Internal Data Augmentation and External Data Enrichment.Internal Data Augmentation focuses on maximizing the value of existing information within documents or models, while External Data Enrichment introduces supplementary data from outside sources to fill gaps, provide additional context, or broaden the scope of the content. Internal Data Augmentation.Internal Data Augmentation leverages information already present within documents or taps into the inherent knowledge embedded in LLMs.Techniques like paraphrasing, where content is rewritten for improved readability or multiple perspectives, and summarization, which condenses information while retaining core content, are commonly employed.Other methods involve generating supplementary content or explanations that are contextually related without introducing external data.For instance, RECITE [125] utilizes a model's internal memory to recite relevant information before generating responses, thus enhancing performance in tasks like closed-book question answering without external data.KnowledGPT [140] similarly refines the internal knowledge embedded within LLMs, optimizing its use during generation.GENREAD [156] further demonstrates how pre-existing knowledge within LLMs can be used to generate context that enhances task performance, bypassing the need for external sources.In another example, the Selfmem [21] framework allows the model to iteratively use its own outputs as memory in subsequent generation tasks.By selecting and utilizing the best internal outputs as memory, this approach boosts model performance without depending on external memory resources. External Data Enrichment.External Data Enrichment enhances document content by incorporating new information from external sources, enriching the overall context and accuracy.This process can involve integrating facts, data, or contextual knowledge from external datasets or knowledge bases.For example, RA-DIT [89] augments input prompts during fine-tuning by leveraging large datasets like Wikipedia and CommonCrawl, enhancing the model's capability in knowledgeintensive tasks.The dual instruction tuning technique optimizes both the language model and the retriever to more effectively incorporate retrieved information.UPRISE [20] demonstrates how retrieving prompts from diverse task datasets improves model generalization in zero-shot scenarios by enriching the context during inference.Additionally, RARG [159] exemplifies external data enrichment by integrating scientific evidence from academic databases to strengthen responses countering misinformation.This method involves a two-stage retrieval pipeline that identifies and ranks relevant documents, which are then used to support and enhance the factual accuracy of generated responses.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "170284bb-4fb7-5dba-b34b-7e5984fbb434",
+        "score": 19.38748,
+        "chunk_id": "2305.06983::s001::introduction::c000",
+        "document_id": "2305.06983",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 834,
+        "overlap_prev_tokens": 0,
+        "text": "Generative language models (LMs) (Brown et al., 2020;Ouyang et al., 2022;OpenAI, 2023;Chowdhery et al., 2022;Zhang et al., 2022;Touvron et al., 2023;Zhao et al., 2023) have become a foundational component in natural language processing (NLP) systems with their remarkable abilities.Although LMs have memorized some world knowledge during training (Petroni et al., 2019;Roberts et al., 2020;Jiang et al., 2020), they still tend to hallucinate and create imaginary content (Maynez et al., 2020;Zhou et al., 2021).Augmenting LMs with retrieval components that look up relevant information from external knowledge resources is a promising direction to address hallucination (Khandelwal et al., 2020;Izacard et al., 2022). Retrieval augmented LMs commonly use a retrieve-and-generate setup where they retrieve documents based on the user's input, and then generate a complete answer conditioning on the retrieved documents (Chen et al., 2017;Guu et al., 2020;Lewis et al., 2020;Izacard and Grave, 2021;Sachan et al., 2021;Lee et al., 2021;Jiang et al., 2022;Izacard et al., 2022;Nakano et al., 2021;Qian et al., 2023;Lazaridou et al., 2022;Shi et al., 2023).These single-time retrieval augmented LMs outperform purely parametric LMs, particularly for shortform knowledge-intensive generation tasks such as factoid question answering (QA) (Kwiatkowski et al., 2019;Joshi et al., 2017), where the information needs are clear in the user's input, and it is sufficient to retrieve relevant knowledge once solely based on the input. Increasingly powerful large LMs have also demonstrated abilities in more complex tasks that involve generating long-form output, such as longform QA (Fan et al., 2019;Stelmakh et al., 2022), open-domain summarization (Cohen et al., 2021;Hayashi et al., 2021;Giorgi et al., 2022), and (chain-of-thought; CoT) reasoning (Wei et al., 2022;Ho et al., 2020;Geva et al., 2021;Hendrycks et al., 2020).In contrast to short-form generation, long-form generation presents complex information needs that are not always evident from the input alone.Similar to how humans gradually gather information as we create content such as papers, essays, or books, long-form generation with LMs would require gathering multiple pieces of knowledge throughout the generation process.For example, to generate a summary about a particular topic, the initial retrieval based on the topic name Joe Biden (born November 20, 1942) is the 46th president of the United States. He graduated from the University of Delaware in 1965 with a Bachelor of Arts in history and political science. Joe Biden attended the University of Pennsylvania, where he earned a law degree.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "9b7bad9d-fff9-5001-8f15-4cbd88ad06e6",
+        "score": 18.19077,
+        "chunk_id": "2401.15884::s015::ablation-study::c000",
+        "document_id": "2401.15884",
+        "section_title": "Ablation Study",
+        "section_index": 15,
+        "chunk_index": 0,
+        "token_count": 353,
+        "overlap_prev_tokens": 0,
+        "text": "The impact of each triggered action.To further verify the effectiveness of triggered actions designed in the retrieval evaluator, ablation tests for removing each single action in the proposed method were conducted as shown in Table 2. Evaluations on the PopQA dataset were conducted to demonstrate the performance change in terms of accuracy.Specifically, when the action Correct or Incorrect was removed, it was merged with Ambiguous so that the proportion that originally triggered Correct or Incorrect would trigger Ambiguous.On the other hand, when the action Ambiguous was removed, there was only one threshold against which all input queries clearly triggered Correct or Incorrect.From these results, it can be seen that there was a performance drop no matter which action was removed, illustrating that each action contributed to improving the robustness of generation.The impact of each knowledge utilization operation. Table 3 illustrated how the performance changed if a key knowledge utilization operation was ablated.Evaluations on the PopQA dataset in terms of accuracy were conducted by individually removing the knowledge utilization operations of document refinement, search query rewriting, and external knowledge selection.Removing document refinement denoted that the original retrieved documents were directly fed to the following generator, as in most existing works.Additionally, removing search query rewriting denoted that questions were not rewritten into queries consisting of keywords during knowledge searching.Eventually, removing knowledge selection denoted that all searched content of web pages was all regarded as the external knowledge without selection.These results help derive the findings that the performance of the final system degraded no matter which knowledge utilization operation was removed, revealing that each knowledge utilization operation contributed to improving the utilization of knowledge.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2305.06983::s011::confidence-based-active-retrieval::c000",
+        "score": 0.6025554,
+        "document_id": "2305.06983",
+        "section_title": "Confidence-based Active Retrieval"
+      },
+      {
+        "chunk_id": "2305.06983::s022::conclusion::c000",
+        "score": 0.58173233,
+        "document_id": "2305.06983",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2305.06983::s019::ablation-study::c000",
+        "score": 0.5813612,
+        "document_id": "2305.06983",
+        "section_title": "Ablation Study"
+      },
+      {
+        "chunk_id": "2305.06983::s012::confidence-based-query-formulation::c000",
+        "score": 0.57623506,
+        "document_id": "2305.06983",
+        "section_title": "Confidence-based Query Formulation"
+      },
+      {
+        "chunk_id": "2305.06983::s007::active-retrieval-augmented-generation::c000",
+        "score": 0.5674708,
+        "document_id": "2305.06983",
+        "section_title": "Active Retrieval Augmented Generation"
+      },
+      {
+        "chunk_id": "2305.06983::s014::multi-time-retrieval-baselines::c000",
+        "score": 0.5615909,
+        "document_id": "2305.06983",
+        "section_title": "Multi-time Retrieval Baselines"
+      },
+      {
+        "chunk_id": "2305.06983::s003::joe-biden-announced-his-candidacy-for-the-2020-presidential-election-on::c000",
+        "score": 0.5548153,
+        "document_id": "2305.06983",
+        "section_title": "Joe Biden announced his candidacy for the 2020 presidential election on"
+      },
+      {
+        "chunk_id": "2305.06983::s008::flare-forward-looking-active-retrieval-augmented-generation::c000",
+        "score": 0.5514937,
+        "document_id": "2305.06983",
+        "section_title": "FLARE: Forward-Looking Active REtrieval Augmented Generation"
+      },
+      {
+        "chunk_id": "2305.06983::s000::abstract::c000",
+        "score": 0.54053485,
+        "document_id": "2305.06983",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2305.06983::s023::limitations::c000",
+        "score": 0.54018694,
+        "document_id": "2305.06983",
+        "section_title": "Limitations"
+      },
+      {
+        "chunk_id": "2305.06983::s006::single-time-retrieval-augmented-generation::c000",
+        "score": 0.53953433,
+        "document_id": "2305.06983",
+        "section_title": "Single-time Retrieval Augmented Generation"
+      },
+      {
+        "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+        "score": 0.53780884,
+        "document_id": "2312.10997",
+        "section_title": "V. AUGMENTATION PROCESS IN RAG"
+      },
+      {
+        "chunk_id": "2112.04426::s018::using-re-t-ro-for-sampling::c000",
+        "score": 0.533491,
+        "document_id": "2112.04426",
+        "section_title": "Using Re t ro for sampling"
+      },
+      {
+        "chunk_id": "2401.15884::s005::task-formulation::c000",
+        "score": 0.53181887,
+        "document_id": "2401.15884",
+        "section_title": "Task Formulation"
+      },
+      {
+        "chunk_id": "2310.11511::s020::details-of-m-data-creation::c000",
+        "score": 0.52406317,
+        "document_id": "2310.11511",
+        "section_title": "Details of M data creation."
+      },
+      {
+        "chunk_id": "2305.06983::s010::direct-flare::c000",
+        "score": 0.52391887,
+        "document_id": "2305.06983",
+        "section_title": "Direct FLARE"
+      },
+      {
+        "chunk_id": "2312.10997::s017::a-iterative-retrieval::c000",
+        "score": 0.52349937,
+        "document_id": "2312.10997",
+        "section_title": "A. Iterative Retrieval"
+      },
+      {
+        "chunk_id": "2310.11511::s002::related-work::c000",
+        "score": 0.52326465,
+        "document_id": "2310.11511",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "2305.06983::s001::introduction::c000",
+        "score": 0.52273995,
+        "document_id": "2305.06983",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2305.06983::s021::related-work::c000",
+        "score": 0.52241325,
+        "document_id": "2305.06983",
+        "section_title": "Related Work"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2305.06983::s000::abstract::c000",
+        "2305.06983::s008::flare-forward-looking-active-retrieval-augmented-generation::c000",
+        "2305.06983::s011::confidence-based-active-retrieval::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.5,
+      "f1": 0.23076923076923075,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [
+      "2305.06983::s000::abstract::c000",
+      "2305.06983::s008::flare-forward-looking-active-retrieval-augmented-generation::c000",
+      "2305.06983::s011::confidence-based-active-retrieval::c000"
+    ],
+    "golden_missed": [
+      "2005.11401::s001::introduction::c000",
+      "2005.11401::s002::rag-sequence-model::c000",
+      "2005.11401::s004::generator-bart::c000"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "2f334e37-ecd1-5592-b43b-658f8e34feec",
+      "score": 24.346704,
+      "chunk_id": "2305.06983::s023::limitations::c000",
+      "document_id": "2305.06983",
+      "section_title": "Limitations",
+      "section_index": 23,
+      "chunk_index": 0,
+      "token_count": 727,
+      "overlap_prev_tokens": 0,
+      "text": "We also conduct experiments on Wizard of Wikipedia (Dinan et al., 2019) and ELI5 (Fan et al., 2019), and found that FLARE did not provide significant gains.Wizard of Wikipedia is a knowledgeintensive dialogue generation dataset where the output is relatively short (∼20 tokens on average) so retrieving multiple disparate pieces of information might not be necessary.ELI5 (Fan et al., 2019) is a long-form QA dataset requiring in-depth answers to open-ended questions.Due to issues mentioned in Krishna et al. (2021) such as difficulties of grounding generation in retrieval and evaluation, both single-time retrieval and FLARE did not provide significant gains over not using retrieval. From an engineering perspective, interleaving generation and retrieval with a naive implementation increases both overheads and the cost of generation.LMs need to be activated multiple times (once for each retrieval) and a caching-free implementation also requires recomputing the previous activation each time after retrieval.This issue can be potentially alleviated with special architectural designs that encode the retrieved documents D qt and the input/generation (x/y <t ) independently. A FLARE Implementation Details FLARE instruct implementation details We found that LMs can effectively combine retrieval and downstream task-related skills and generate meaningful search queries while performing the task.However, there are two issues: (1) LMs tend to generate fewer search queries than necessary. (2) Generating excessive search queries can disrupt answer generation and adversely affect performance.We address these issues using two methods respectively.First, we increase the logit of the token \"[\" by 2.0 to improve the chances of LMs generating \"[Search(query)]\".Second, whenever LMs generate a search query, we use it to retrieve relevant information, promptly remove it from the generation, and generate the next few tokens while forbidding \"[\" by adding a large negative value to the logit of \"[\". The initial query of FLARE.FLARE starts with the user input x as the initial query to retrieve documents to generate the first sentence ŝ1 = LM([D x , x]) to bootstrap the iterative generation process.For the following steps, the temporary forward-looking sentence is generated without retrieved documents. Sentence tokenization.For each step t, we generate 64 tokens which are longer than most sentences, and use NLTK sentence tokenizerfoot_4 to extract the first sentence and discard the rest. Efficiency As shown in subsection 6.2, on average retrieval is triggered for 30% ∼ 60% of sentences depending on downstream tasks.In comparision, KNN-LM (Khandelwal et al., 2020) retrieves every token, RETRO or IC-RALM (Borgeaud et al., 2022;Ram et al., 2023) retrievers every 4∼32 tokens, and IRCoT (Trivedi et al., 2022) retrieves every sentence.Compared to single-time retrieval, however, interleaving retrieval and generation with a naive implementation indeed increases overheads, which we discuss in the limitation section (section 9).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10250000000000001,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "170284bb-4fb7-5dba-b34b-7e5984fbb434",
+      "score": 19.38748,
+      "chunk_id": "2305.06983::s001::introduction::c000",
+      "document_id": "2305.06983",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 834,
+      "overlap_prev_tokens": 0,
+      "text": "Generative language models (LMs) (Brown et al., 2020;Ouyang et al., 2022;OpenAI, 2023;Chowdhery et al., 2022;Zhang et al., 2022;Touvron et al., 2023;Zhao et al., 2023) have become a foundational component in natural language processing (NLP) systems with their remarkable abilities.Although LMs have memorized some world knowledge during training (Petroni et al., 2019;Roberts et al., 2020;Jiang et al., 2020), they still tend to hallucinate and create imaginary content (Maynez et al., 2020;Zhou et al., 2021).Augmenting LMs with retrieval components that look up relevant information from external knowledge resources is a promising direction to address hallucination (Khandelwal et al., 2020;Izacard et al., 2022). Retrieval augmented LMs commonly use a retrieve-and-generate setup where they retrieve documents based on the user's input, and then generate a complete answer conditioning on the retrieved documents (Chen et al., 2017;Guu et al., 2020;Lewis et al., 2020;Izacard and Grave, 2021;Sachan et al., 2021;Lee et al., 2021;Jiang et al., 2022;Izacard et al., 2022;Nakano et al., 2021;Qian et al., 2023;Lazaridou et al., 2022;Shi et al., 2023).These single-time retrieval augmented LMs outperform purely parametric LMs, particularly for shortform knowledge-intensive generation tasks such as factoid question answering (QA) (Kwiatkowski et al., 2019;Joshi et al., 2017), where the information needs are clear in the user's input, and it is sufficient to retrieve relevant knowledge once solely based on the input. Increasingly powerful large LMs have also demonstrated abilities in more complex tasks that involve generating long-form output, such as longform QA (Fan et al., 2019;Stelmakh et al., 2022), open-domain summarization (Cohen et al., 2021;Hayashi et al., 2021;Giorgi et al., 2022), and (chain-of-thought; CoT) reasoning (Wei et al., 2022;Ho et al., 2020;Geva et al., 2021;Hendrycks et al., 2020).In contrast to short-form generation, long-form generation presents complex information needs that are not always evident from the input alone.Similar to how humans gradually gather information as we create content such as papers, essays, or books, long-form generation with LMs would require gathering multiple pieces of knowledge throughout the generation process.For example, to generate a summary about a particular topic, the initial retrieval based on the topic name Joe Biden (born November 20, 1942) is the 46th president of the United States. He graduated from the University of Delaware in 1965 with a Bachelor of Arts in history and political science. Joe Biden attended the University of Pennsylvania, where he earned a law degree.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08204334365325078,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s011::confidence-based-active-retrieval::c000",
+      "score": 0.6025554,
+      "document_id": "2305.06983",
+      "section_title": "Confidence-based Active Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "id": "53ad5e5f-2406-5e07-b82f-9c9cdd467b4b",
+      "score": 20.893454,
+      "chunk_id": "2404.10981::s017::enhancing::c000",
+      "document_id": "2404.10981",
+      "section_title": "Enhancing",
+      "section_index": 17,
+      "chunk_index": 0,
+      "token_count": 1088,
+      "overlap_prev_tokens": 0,
+      "text": "Enhancing methods are strategies aimed at improving the quality and relevance of generated outputs by integrating retrieved content in various ways.These methods differ in how they combine, aggregate, or refine retrieved information, offering multiple approaches to enrich the final output.Broadly, these techniques can be grouped into three categories: enhancing with queries, enhancing with ensemble approaches, and enhancing with feedback loops. Enhance with Query.This approach integrates the retrieved documents with the original query, enabling the generator to leverage both sources in producing the final output.By combining the query with the retrieved content, the generation process ensures that the response remains closely aligned with the user's intent while being enriched by relevant information.The focus here is on the seamless fusion of the query and context, allowing the generated output to maintain both relevance and completeness.For instance, the RETRO [9] model enhances generation by integrating retrieved text chunks with the user's query using a chunked cross-attention mechanism, where relevant information from the retrieved neighbors is directly injected into the generation process.This method involves first retrieving similar document chunks based on the query and then using a crossattention module to align and combine these chunks with the input sequence during generation.In-Context RALM [112] takes a comparable approach, directly prepending the retrieved documents to the input query.In this way, the language model can generate responses conditioned on both the query and the retrieved content without requiring changes to the model's architecture.Both examples illustrate a straightforward yet effective method: concatenating the query and retrieved documents into a single input sequence that the LLMs process together, yielding outputs that are contextually enhanced. Enhance with Ensemble.When multiple sources are synthesized, the generation process can achieve a more coherent and well-rounded response.Rather than relying solely on a single source, this approach aggregates information from various documents, allowing the generator to reconcile conflicting details, blend diverse perspectives, and select the most reliable or comprehensive output.The ensemble process can manifest in different ways: it may involve combining insights from several sources into a unified narrative, or generating multiple candidate outputs and choosing the best one based on criteria like consistency, relevance, or factual accuracy.An instance of this strategy is seen in FiD [58], which encodes multiple retrieved passages independently before fusing them in the decoder to create a coherent answer.By treating each passage separately during encoding and then merging them during decoding, the model effectively combines evidence from multiple sources.Meanwhile, in REPLUG [122], an ensemble approach is adopted where each retrieved document is independently prepended to the query and processed separately.The outputs are then aggregated, with relevance scores guiding the weighting of each document's contribution.Through this process, the model capitalizes on diverse information across several sources, leading to improvements in answer accuracy, coverage, and scalability as more data becomes available. Enhance with Feedback.In contrast to approaches that process retrieved information in a single pass, this method introduces iterative refinement into the generation process by incorporating feedback loops.Initially, the generator produces a draft response, which is then evaluated and adjusted based on feedback mechanisms, such as self-reflection or predefined criteria focused on factual accuracy and fluency.This iterative approach aims to incrementally improve the output by identifying and correcting errors or fine-tuning content to better align with quality standards, ultimately producing a polished and reliable response.PRCA [151] offers an example by positioning itself between the retriever and generator, distilling retrieved information based on feedback from the generator.This distilled information serves as a reward model to guide context optimization, leveraging reinforcement learning and metrics like ROUGE-L scores to iteratively refine which details should be emphasized or downplayed.DSP [73], on the other hand, refines both queries and retrieved passages through a multi-hop retrieval process that incorporates programmatically bootstrapped feedback.Here, the language model generates intermediate queries, retrieves relevant passages, and updates the context in subsequent steps-each stage building on the last to refine the final output.Feedback-driven enhancements are also evident in models like Selfmem [21], which focus on generating self-memory.The model first produces an unbounded pool of outputs and then selects the most relevant one as memory for the next generation, guided by metrics like BLEU or ROUGE.Finally, RECITE [122] integrates feedback by generating multiple recitations from the model's internal knowledge and using self-consistency techniques to aggregate the outputs.By introducing diversity in the recitations and leveraging passage hints during generation, this approach selects the best content through majority voting.Together, these methods demonstrate how feedback loops and iterative refinements can lead to outputs that are not only more accurate but also increasingly coherent and contextually grounded as they evolve.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s022::conclusion::c000",
+      "score": 0.58173233,
+      "document_id": "2305.06983",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "0742b54b-1c55-5f05-8366-3b4bdfd4c4e5",
+      "score": 20.189856,
+      "chunk_id": "2404.10981::s012::data-modification::c000",
+      "document_id": "2404.10981",
+      "section_title": "Data Modification",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 585,
+      "overlap_prev_tokens": 0,
+      "text": "Document modification techniques play a critical role in enhancing retrieval performance, particularly when integrated with LLMs.These techniques can be broadly categorized into Internal Data Augmentation and External Data Enrichment.Internal Data Augmentation focuses on maximizing the value of existing information within documents or models, while External Data Enrichment introduces supplementary data from outside sources to fill gaps, provide additional context, or broaden the scope of the content. Internal Data Augmentation.Internal Data Augmentation leverages information already present within documents or taps into the inherent knowledge embedded in LLMs.Techniques like paraphrasing, where content is rewritten for improved readability or multiple perspectives, and summarization, which condenses information while retaining core content, are commonly employed.Other methods involve generating supplementary content or explanations that are contextually related without introducing external data.For instance, RECITE [125] utilizes a model's internal memory to recite relevant information before generating responses, thus enhancing performance in tasks like closed-book question answering without external data.KnowledGPT [140] similarly refines the internal knowledge embedded within LLMs, optimizing its use during generation.GENREAD [156] further demonstrates how pre-existing knowledge within LLMs can be used to generate context that enhances task performance, bypassing the need for external sources.In another example, the Selfmem [21] framework allows the model to iteratively use its own outputs as memory in subsequent generation tasks.By selecting and utilizing the best internal outputs as memory, this approach boosts model performance without depending on external memory resources. External Data Enrichment.External Data Enrichment enhances document content by incorporating new information from external sources, enriching the overall context and accuracy.This process can involve integrating facts, data, or contextual knowledge from external datasets or knowledge bases.For example, RA-DIT [89] augments input prompts during fine-tuning by leveraging large datasets like Wikipedia and CommonCrawl, enhancing the model's capability in knowledgeintensive tasks.The dual instruction tuning technique optimizes both the language model and the retriever to more effectively incorporate retrieved information.UPRISE [20] demonstrates how retrieving prompts from diverse task datasets improves model generalization in zero-shot scenarios by enriching the context during inference.Additionally, RARG [159] exemplifies external data enrichment by integrating scientific evidence from academic databases to strengthen responses countering misinformation.This method involves a two-stage retrieval pipeline that identifies and ranks relevant documents, which are then used to support and enhance the factual accuracy of generated responses.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s019::ablation-study::c000",
+      "score": 0.5813612,
+      "document_id": "2305.06983",
+      "section_title": "Ablation Study",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s012::confidence-based-query-formulation::c000",
+      "score": 0.57623506,
+      "document_id": "2305.06983",
+      "section_title": "Confidence-based Query Formulation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "id": "9b7bad9d-fff9-5001-8f15-4cbd88ad06e6",
+      "score": 18.19077,
+      "chunk_id": "2401.15884::s015::ablation-study::c000",
+      "document_id": "2401.15884",
+      "section_title": "Ablation Study",
+      "section_index": 15,
+      "chunk_index": 0,
+      "token_count": 353,
+      "overlap_prev_tokens": 0,
+      "text": "The impact of each triggered action.To further verify the effectiveness of triggered actions designed in the retrieval evaluator, ablation tests for removing each single action in the proposed method were conducted as shown in Table 2. Evaluations on the PopQA dataset were conducted to demonstrate the performance change in terms of accuracy.Specifically, when the action Correct or Incorrect was removed, it was merged with Ambiguous so that the proportion that originally triggered Correct or Incorrect would trigger Ambiguous.On the other hand, when the action Ambiguous was removed, there was only one threshold against which all input queries clearly triggered Correct or Incorrect.From these results, it can be seen that there was a performance drop no matter which action was removed, illustrating that each action contributed to improving the robustness of generation.The impact of each knowledge utilization operation. Table 3 illustrated how the performance changed if a key knowledge utilization operation was ablated.Evaluations on the PopQA dataset in terms of accuracy were conducted by individually removing the knowledge utilization operations of document refinement, search query rewriting, and external knowledge selection.Removing document refinement denoted that the original retrieved documents were directly fed to the following generator, as in most existing works.Additionally, removing search query rewriting denoted that questions were not rewritten into queries consisting of keywords during knowledge searching.Eventually, removing knowledge selection denoted that all searched content of web pages was all regarded as the external knowledge without selection.These results help derive the findings that the performance of the final system degraded no matter which knowledge utilization operation was removed, revealing that each knowledge utilization operation contributed to improving the utilization of knowledge.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s007::active-retrieval-augmented-generation::c000",
+      "score": 0.5674708,
+      "document_id": "2305.06983",
+      "section_title": "Active Retrieval Augmented Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s014::multi-time-retrieval-baselines::c000",
+      "score": 0.5615909,
+      "document_id": "2305.06983",
+      "section_title": "Multi-time Retrieval Baselines",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s003::joe-biden-announced-his-candidacy-for-the-2020-presidential-election-on::c000",
+      "score": 0.5548153,
+      "document_id": "2305.06983",
+      "section_title": "Joe Biden announced his candidacy for the 2020 presidential election on",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s008::flare-forward-looking-active-retrieval-augmented-generation::c000",
+      "score": 0.5514937,
+      "document_id": "2305.06983",
+      "section_title": "FLARE: Forward-Looking Active REtrieval Augmented Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 13,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2305.06983::s000::abstract::c000",
+      "score": 0.54053485,
+      "document_id": "2305.06983",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 14,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2305.06983::s006::single-time-retrieval-augmented-generation::c000",
+      "score": 0.53953433,
+      "document_id": "2305.06983",
+      "section_title": "Single-time Retrieval Augmented Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+      "score": 0.53780884,
+      "document_id": "2312.10997",
+      "section_title": "V. AUGMENTATION PROCESS IN RAG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s018::using-re-t-ro-for-sampling::c000",
+      "score": 0.533491,
+      "document_id": "2112.04426",
+      "section_title": "Using Re t ro for sampling",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.15884::s005::task-formulation::c000",
+      "score": 0.53181887,
+      "document_id": "2401.15884",
+      "section_title": "Task Formulation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s020::details-of-m-data-creation::c000",
+      "score": 0.52406317,
+      "document_id": "2310.11511",
+      "section_title": "Details of M data creation.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s010::direct-flare::c000",
+      "score": 0.52391887,
+      "document_id": "2305.06983",
+      "section_title": "Direct FLARE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s017::a-iterative-retrieval::c000",
+      "score": 0.52349937,
+      "document_id": "2312.10997",
+      "section_title": "A. Iterative Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s002::related-work::c000",
+      "score": 0.52326465,
+      "document_id": "2310.11511",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s021::related-work::c000",
+      "score": 0.52241325,
+      "document_id": "2305.06983",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2305.06983::s000::abstract::c000",
+      "2305.06983::s008::flare-forward-looking-active-retrieval-augmented-generation::c000",
+      "2305.06983::s011::confidence-based-active-retrieval::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 23,
+    "precision": 0.13043478260869565,
+    "recall": 0.5,
+    "f1": 0.20689655172413793,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.3333333333333333,
+    "dcg": 1.018607559847009
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.13043478260869565,
+    "chunk_recall_at_30": 0.5,
+    "mrr_at_30": 0.3333333333333333,
+    "dcg_at_30": 1.018607559847009,
+    "chunk_f1_at_30": 0.20689655172413793
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "04aaf060509a875093fc2411903875a36a5236d91b0d3b2cbfcb34aacdefe123",
+  "checkpoint_status": "complete"
+}

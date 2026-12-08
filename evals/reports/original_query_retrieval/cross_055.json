@@ -1,0 +1,604 @@
+{
+  "query_identifier": "cross_055",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_055 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Reading all retrieved passages jointly versus generating per passage and selecting by critique: how do they differ?",
+  "gold_chunk_ids": [
+    "2007.01282::s001::introduction::c000",
+    "2007.01282::s003::method::c000",
+    "2007.01282::s004::model::c000",
+    "2310.11511::s005::problem-formalization-and-overview::c000",
+    "2310.11511::s010::self-rag-inference::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "59bb78e5-b76d-5c31-8853-e2579045f9f6",
+        "score": 20.557442,
+        "chunk_id": "2007.01282::s004::model::c000",
+        "document_id": "2007.01282",
+        "section_title": "Model",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 776,
+        "overlap_prev_tokens": 0,
+        "text": "NQ TriviaQA SQuAD Open EM EM EM EM F1 DrQA (Chen et al., 2017) ---29.8-Multi-Passage BERT (Wang et al., 2019) ---53.060.9 Path Retriever (Asai et al., 2020) 31.7 --56.5 63.8 Graph Retriever (Min et al., 2019b) 34.7 55.8 ---Hard EM (Min et al., 2019a) 28.8 50.9 ---ORQA (Lee et al., 2019) 31.3 45.1 -20.2 -REALM (Guu et al., 2020) 40.4 ----DPR (Karpukhin et al., 2020) 41.5 57.9 -36.7 -SpanSeqGen (Min et al., 2020) 42.5 ----RAG (Lewis et al., 2020) 44 Retrieval.For the retrieval of support passages, we consider two methods: BM25 (Robertson et al., 1995) and DPR (Karpukhin et al., 2020).In BM25, passages are represented as bag of words, and the ranking function is based on term and inverse document frequencies.We use the implementation from Apache Lucene 1 with default parameters, and tokenize questions and passages with SpaCy. 2 In DPR, passages and questions are represented as dense vector representations, computed using two BERT networks.The ranking function is the dot product between the query and passage representations.Retrieval is performed using approximate nearest neighbors with the FAISS library. 3 Reading.Our generative model for open domain QA is based on a sequence-to-sequence network, pretrained on unsupervised data, such as T5 or BART (Raffel et al., 2019;Lewis et al., 2019).The model takes as input the question, as well as the support passages, and generates the answer.More precisely, each retrieved passage and its title are concatenated with the question, and processed independently from other passages by the encoder.We add special tokens question:, title: and context: before the question, title and text of each passage.Finally, the decoder performs atten-1 lucene.apache.org 2 spacy.io 3 github.com/facebookresearch/faisstion over the concatenation of the resulting representations of all the retrieved passages.The model thus performs evidence fusion in the decoder only, and we refer to it as Fusion-in-Decoder. By processing passages independently in the encoder, but jointly in the decoder, this method differs from Min et al. (2020) and Lewis et al. (2020).Processing passages independently in the encoder allows to scale to large number of contexts, as it only performs self attention over one context at a time.This means that the computation time of the model grows linearly with the number of passages, instead of quadratically.On the other hand, processing passages jointly in the decoder allows to better aggregate evidence from multiple passages.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "ec19debc-1bc9-5c49-b9c6-bf42883170a9",
+        "score": 19.604206,
+        "chunk_id": "2310.11511::s001::introduction::c000",
+        "document_id": "2310.11511",
+        "section_title": "INTRODUCTION",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1103,
+        "overlap_prev_tokens": 0,
+        "text": "State-of-the-art LLMs continue to struggle with factual errors (Mallen et al., 2023;Min et al., 2023) despite their increased model and data scale (Ouyang et al., 2022).Retrieval-Augmented Generation (RAG) methods (Figure 1 left; Lewis et al. 2020;Guu et al. 2020) augment the input of LLMs with relevant retrieved passages, reducing factual errors in knowledge-intensive tasks (Ram et al., 2023;Asai et al., 2023a).However, these methods may hinder the versatility of LLMs or introduce unnecessary or off-topic passages that lead to low-quality generations (Shi et al., 2023) since they retrieve passages indiscriminately regardless of whether the factual grounding is helpful.Moreover, the output is not guaranteed to be consistent with retrieved relevant passages (Gao et al., 2023) since the models are not explicitly trained to leverage and follow facts from provided passages.This work introduces Self-Reflective Retrieval-augmented Generation (SELF-RAG) to improve an LLM's generation quality, including its factual accuracy without hurting its versatility, via on-demand retrieval and self-reflection.We train an arbitrary LM in an end-to-end manner to learn to reflect on its own generation process given a task input by generating both task output and intermittent special tokens (i.e., reflection tokens).Reflection tokens are categorized into retrieval and critique tokens to indicate the need for retrieval and its generation quality respectively (Figure 1 right).In particular, given an input prompt and preceding generations, SELF-RAG first determines if augmenting the continued generation with retrieved passages would be helpful.If so, it outputs a retrieval token that calls a retriever model on demand (Step 1).Subsequently, SELF-RAG concurrently processes multiple retrieved passages, evaluating their relevance and then generating corresponding task outputs (Step 2).It then generates critique tokens to criticize its own output and choose best one (Step 3) in terms of factuality and overall quality.This process differs from conventional RAG (Figure 1 left), which consistently retrieves a fixed number of documents for generation regardless of the retrieval necessity (e.g., the bottom figure example does not require factual knowledge) and never second visits the generation quality.Moreover, SELF-RAG provides citations for each segment with its self-assessment of whether the output is supported by the passage, leading to easier fact verification.SELF-RAG trains an arbitrary LM to generate text with reflection tokens by unifying them as the next token prediction from the expanded model vocabulary.We train our generator LM on a diverse collection of text interleaved with reflection tokens and retrieved passages.Reflection tokens, inspired by reward models used in reinforcement learning (Ziegler et al., 2019;Ouyang et al., 2022), are inserted offline into the original corpus by a trained critic model.This eliminates the need to host a critic model during training, reducing overhead.The critic model, in part, is supervised on a dataset of input, output, and corresponding reflection tokens collected by prompting a propriety LM (i.e., GPT-4;OpenAI 2023).While we draw inspiration from studies that use control tokens to start and guide text generation (Lu et al., 2022;Keskar et al., 2019), our trained LM uses critique tokens to assess its own predictions after each generated segment as an integral part of the generation output.SELF-RAG further enables a customizable decoding algorithm to satisfy hard or soft constraints, which are defined by reflection token predictions.In particular, our inference-time algorithm enables us to (1) flexibly adjust retrieval frequency for different downstream applications and (2) customize models' behaviors to user preferences by leveraging reflection tokens through segment-level beam search using the weighted linear sum of the reflection token probabilities as segment score. Empirical results on six tasks, including reasoning and long-form generation, demonstrate that SELF-RAG significantly outperforms pre-trained and instruction-tuned LLMs that have more parameters and widely adopted RAG approaches with higher citation accuracy.In particular, SELF-RAG outperforms retrieval-augmented ChatGPT on four tasks, Llama2-chat (Touvron et al., 2023) and Alpaca (Dubois et al., 2023) on all tasks.Our analysis demonstrates the effectiveness of training and inference with reflection tokens for overall performance improvements as well as test-time model customizations (e.g., balancing the trade-off between citation previsions and completeness).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "fda26bcf-1380-5059-a715-76417b80a985",
+        "score": 19.508404,
+        "chunk_id": "2112.01488::s021::b-impact-of-compression::c000",
+        "document_id": "2112.01488",
+        "section_title": "B Impact of Compression",
+        "section_index": 21,
+        "chunk_index": 0,
+        "token_count": 699,
+        "overlap_prev_tokens": 0,
+        "text": "Our residual compression approach ( §3.3) preserves approximately the same quality as the uncompressed embeddings.In particular, when applied to a vanilla ColBERT model on MS MARCO whose MRR@10 is 36.2% and Recall@50 is 82.1%, the quality of the model with 2-bit compression is 36.2%MRR@10 and 82.3% Recall@50.With 1-bit compression, the model achieves 35.5% MRR@10 and 81.6% Recall@50. 7 We also tested the residual compression approach on late-interaction retrievers that conduct downstream tasks, namely, ColBERT-QA (Khattab et al., 2021b) for the NaturalQuestions opendomain QA task, and Baleen (Khattab et al., 2021a) for multi-hop reasoning on HoVer for claim verification.On the NQ dev set, ColBERT-QA's success@5 (success@20) dropped only marginally from 75.3% (84.3%) to 74.3% (84.2%) and its downstream Open-QA answer exact match dropped from 47.9% to 47.7%, when using 2-bit compression for retrieval and using the same checkpoints of ColBERT-QA otherwise. 7We contrast this with an early implementation of compression for ColBERT, which used binary representations as in BPR (Yamada et al., 2021a) without residual centroids, and achieves 34.8% (35.7%)MRR@10 and 80.5% (81.8%)Recall@50 with 1-bit (2-bit) binarization.Like the original ColBERT, this form of compression relied on a separate FAISS index for candidate generation.0 200 400 600 Words per passage Pooled Lifestyle Technology Science Recreation Writing Figure 4: LoTTE words per passage 5 10 15 20 Words per query [Forum] Pooled [Forum] Lifestyle [Forum] Technology [Forum] Science [Forum] Recreation [Forum] Writing [Search] Pooled [Search] Lifestyle [Search] Technology [Search] Science [Search] Recreation [Search] Writing The topics covered by LoTTE cover a wide range of linguistic phenomena given the diversity in topics and communities represented.However, since all posts are submitted by anonymous users we do not have demographic information regarding the identify of the contributors.All posts are written in English. Passages As mentioned in §4, we construct LoTTE collections by selecting passages from the StackExchange archive with positive scores.We remove HTML tags from passages and filter out empty passages.For each passage we record its corresponding query and save the query-to-passage mapping to keep track of the posted answers corresponding to each query.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "55b18ade-66a1-53e1-abe8-3af1affbc144",
+        "score": 19.19529,
+        "chunk_id": "2310.11511::s010::self-rag-inference::c000",
+        "document_id": "2310.11511",
+        "section_title": "SELF-RAG INFERENCE",
+        "section_index": 10,
+        "chunk_index": 0,
+        "token_count": 714,
+        "overlap_prev_tokens": 0,
+        "text": "Generating reflection tokens to self-evaluate its own output makes SELF-RAG controllable during the inference phase, enabling it to tailor its behavior to diverse task requirements.For tasks demanding factual accuracy (Min et al., 2023), we aim for the model to retrieve passages more frequently to ensure that the output aligns closely with the available evidence.Conversely, in more open-ended tasks, like composing a personal experience essay, the emphasis shifts towards retrieving less and prioritizing the overall creativity or utility score.In this section, we describe approaches to enforce control to meet these distinct objectives during the inference process. Adaptive retrieval with threshold.SELF-RAG dynamically decides when to retrieve text passages by predicting Retrieve .Alternatively, our framework allows a threshold to be set.Specifically, if the probability of generating the Retrieve =Yes token normalized over all output tokens in Retrieve surpasses a designated threshold, we trigger retrieval (details in Appendix Section A.3). Tree-decoding with critique tokens.At each segment step t, when retrieval is required, based either on hard or soft conditions, R retrieves K passages, and the generator M processes each passage in parallel and outputs K different continuation candidates.We conduct a segment-level beam search (with the beam size=B) to obtain the top-B segment continuations at each timestamp t, and return the best sequence at the end of generation.The score of each segment y t with respect to passage d is updated with a critic score S that is the linear weighted sum of the normalized probability of each Critique token type.For each critique token group G (e.g., ISREL ), we denote its score at timestamp t as s G t , and we compute a segment score as follows: f (y t , d, Critique ) = p(y t |x, d, y <t )) + S( Critique ), where(3) S( Critique ) = G∈G w G s G t for G = { ISREL , ISSUP , ISUSE },(4) where s G t = pt(r) N G i=1 pt(ri) stands for the generation probability of the most desirable reflection token r (e.g., ISREL =Relevant) for the critique token type G with N G distinct tokens (that represent different possible values for G).The weights w G in Eq. 4 are hyperparameters that can be adjusted at inference time to enable customized behaviors at test time.For instance, to ensure that result y is mostly supported by evidence, we can set a weight term for the ISSUP score higher, while relatively lowering weights for other aspects.Alternatively, we could further enforce hard constraints during decoding using Critique .Instead of using a soft reward function in Eq. 4, we could explicitly filter out a segment continuation when the model generates an undesirable Critique token (e.g., ISSUP =No support) .Balancing the trade-off between multiple preferences has been studied in RLHF (Touvron et al., 2023;Wu et al., 2023), which often requires training to change models' behaviors.SELF-RAG tailors an LM with no additional training.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "53ad5e5f-2406-5e07-b82f-9c9cdd467b4b",
+        "score": 19.131495,
+        "chunk_id": "2404.10981::s017::enhancing::c000",
+        "document_id": "2404.10981",
+        "section_title": "Enhancing",
+        "section_index": 17,
+        "chunk_index": 0,
+        "token_count": 1088,
+        "overlap_prev_tokens": 0,
+        "text": "Enhancing methods are strategies aimed at improving the quality and relevance of generated outputs by integrating retrieved content in various ways.These methods differ in how they combine, aggregate, or refine retrieved information, offering multiple approaches to enrich the final output.Broadly, these techniques can be grouped into three categories: enhancing with queries, enhancing with ensemble approaches, and enhancing with feedback loops. Enhance with Query.This approach integrates the retrieved documents with the original query, enabling the generator to leverage both sources in producing the final output.By combining the query with the retrieved content, the generation process ensures that the response remains closely aligned with the user's intent while being enriched by relevant information.The focus here is on the seamless fusion of the query and context, allowing the generated output to maintain both relevance and completeness.For instance, the RETRO [9] model enhances generation by integrating retrieved text chunks with the user's query using a chunked cross-attention mechanism, where relevant information from the retrieved neighbors is directly injected into the generation process.This method involves first retrieving similar document chunks based on the query and then using a crossattention module to align and combine these chunks with the input sequence during generation.In-Context RALM [112] takes a comparable approach, directly prepending the retrieved documents to the input query.In this way, the language model can generate responses conditioned on both the query and the retrieved content without requiring changes to the model's architecture.Both examples illustrate a straightforward yet effective method: concatenating the query and retrieved documents into a single input sequence that the LLMs process together, yielding outputs that are contextually enhanced. Enhance with Ensemble.When multiple sources are synthesized, the generation process can achieve a more coherent and well-rounded response.Rather than relying solely on a single source, this approach aggregates information from various documents, allowing the generator to reconcile conflicting details, blend diverse perspectives, and select the most reliable or comprehensive output.The ensemble process can manifest in different ways: it may involve combining insights from several sources into a unified narrative, or generating multiple candidate outputs and choosing the best one based on criteria like consistency, relevance, or factual accuracy.An instance of this strategy is seen in FiD [58], which encodes multiple retrieved passages independently before fusing them in the decoder to create a coherent answer.By treating each passage separately during encoding and then merging them during decoding, the model effectively combines evidence from multiple sources.Meanwhile, in REPLUG [122], an ensemble approach is adopted where each retrieved document is independently prepended to the query and processed separately.The outputs are then aggregated, with relevance scores guiding the weighting of each document's contribution.Through this process, the model capitalizes on diverse information across several sources, leading to improvements in answer accuracy, coverage, and scalability as more data becomes available. Enhance with Feedback.In contrast to approaches that process retrieved information in a single pass, this method introduces iterative refinement into the generation process by incorporating feedback loops.Initially, the generator produces a draft response, which is then evaluated and adjusted based on feedback mechanisms, such as self-reflection or predefined criteria focused on factual accuracy and fluency.This iterative approach aims to incrementally improve the output by identifying and correcting errors or fine-tuning content to better align with quality standards, ultimately producing a polished and reliable response.PRCA [151] offers an example by positioning itself between the retriever and generator, distilling retrieved information based on feedback from the generator.This distilled information serves as a reward model to guide context optimization, leveraging reinforcement learning and metrics like ROUGE-L scores to iteratively refine which details should be emphasized or downplayed.DSP [73], on the other hand, refines both queries and retrieved passages through a multi-hop retrieval process that incorporates programmatically bootstrapped feedback.Here, the language model generates intermediate queries, retrieves relevant passages, and updates the context in subsequent steps-each stage building on the last to refine the final output.Feedback-driven enhancements are also evident in models like Selfmem [21], which focus on generating self-memory.The model first produces an unbounded pool of outputs and then selects the most relevant one as memory for the next generation, guided by metrics like BLEU or ROUGE.Finally, RECITE [122] integrates feedback by generating multiple recitations from the model's internal knowledge and using self-consistency techniques to aggregate the outputs.By introducing diversity in the recitations and leveraging passage hints during generation, this approach selects the best content through majority voting.Together, these methods demonstrate how feedback loops and iterative refinements can lead to outputs that are not only more accurate but also increasingly coherent and contextually grounded as they evolve.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2212.08073::s016::are-critiques-necessary::c000",
+        "score": 0.5956422,
+        "document_id": "2212.08073",
+        "section_title": "Are Critiques Necessary?"
+      },
+      {
+        "chunk_id": "2310.11511::s020::details-of-m-data-creation::c000",
+        "score": 0.5754324,
+        "document_id": "2310.11511",
+        "section_title": "Details of M data creation."
+      },
+      {
+        "chunk_id": "2310.11511::s009::training-the-generator-model::c000",
+        "score": 0.54973656,
+        "document_id": "2310.11511",
+        "section_title": "TRAINING THE GENERATOR MODEL"
+      },
+      {
+        "chunk_id": "2404.10981::s017::enhancing::c000",
+        "score": 0.5344463,
+        "document_id": "2404.10981",
+        "section_title": "Enhancing"
+      },
+      {
+        "chunk_id": "2310.11511::s010::self-rag-inference::c000",
+        "score": 0.52945906,
+        "document_id": "2310.11511",
+        "section_title": "SELF-RAG INFERENCE"
+      },
+      {
+        "chunk_id": "2310.11511::s005::problem-formalization-and-overview::c000",
+        "score": 0.5289464,
+        "document_id": "2310.11511",
+        "section_title": "PROBLEM FORMALIZATION AND OVERVIEW"
+      },
+      {
+        "chunk_id": "2212.08073::s015::critiqued-revision-direct-revision::c000",
+        "score": 0.51844406,
+        "document_id": "2212.08073",
+        "section_title": "Critiqued Revision Direct Revision"
+      },
+      {
+        "chunk_id": "2212.10509::s018::f-separate-reader-in-ircot-qa::c000",
+        "score": 0.51624656,
+        "document_id": "2212.10509",
+        "section_title": "F Separate Reader in IRCoT QA"
+      },
+      {
+        "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+        "score": 0.5118321,
+        "document_id": "2312.10997",
+        "section_title": "V. AUGMENTATION PROCESS IN RAG"
+      },
+      {
+        "chunk_id": "2404.10981::s004::generation::c000",
+        "score": 0.50990045,
+        "document_id": "2404.10981",
+        "section_title": "Generation."
+      },
+      {
+        "chunk_id": "2305.10601::s008::creative-writing::c000",
+        "score": 0.50524557,
+        "document_id": "2305.10601",
+        "section_title": "Creative writing"
+      },
+      {
+        "chunk_id": "2404.10981::s008::2-2-3::c000",
+        "score": 0.5012041,
+        "document_id": "2404.10981",
+        "section_title": "2.2.3"
+      },
+      {
+        "chunk_id": "2310.11511::s021::4::c000",
+        "score": 0.49690416,
+        "document_id": "2310.11511",
+        "section_title": "4:"
+      },
+      {
+        "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+        "score": 0.4909225,
+        "document_id": "2005.11401",
+        "section_title": "Open-domain Question Answering"
+      },
+      {
+        "chunk_id": "2401.15884::s006::overview-of-model-inference::c000",
+        "score": 0.49052566,
+        "document_id": "2401.15884",
+        "section_title": "Overview of Model Inference"
+      },
+      {
+        "chunk_id": "2404.10981::s014::retrieval-strategy::c001",
+        "score": 0.4902441,
+        "document_id": "2404.10981",
+        "section_title": "Retrieval Strategy"
+      },
+      {
+        "chunk_id": "2310.11511::s003::concurrent-rag-work::c000",
+        "score": 0.4872524,
+        "document_id": "2310.11511",
+        "section_title": "Concurrent RAG work."
+      },
+      {
+        "chunk_id": "2004.04906::s018::experiments-question-answering::c000",
+        "score": 0.4868521,
+        "document_id": "2004.04906",
+        "section_title": "Experiments: Question Answering"
+      },
+      {
+        "chunk_id": "2312.10997::s013::iv-generation::c000",
+        "score": 0.48684582,
+        "document_id": "2312.10997",
+        "section_title": "IV. GENERATION"
+      },
+      {
+        "chunk_id": "2405.14831::s007::baselines::c000",
+        "score": 0.48518604,
+        "document_id": "2405.14831",
+        "section_title": "Baselines"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2007.01282::s004::model::c000",
+        "2310.11511::s010::self-rag-inference::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.4,
+      "f1": 0.4000000000000001,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2310.11511::s005::problem-formalization-and-overview::c000",
+        "2310.11511::s010::self-rag-inference::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.4,
+      "f1": 0.16000000000000003,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [
+      "2007.01282::s004::model::c000",
+      "2310.11511::s005::problem-formalization-and-overview::c000",
+      "2310.11511::s010::self-rag-inference::c000"
+    ],
+    "golden_missed": [
+      "2007.01282::s001::introduction::c000",
+      "2007.01282::s003::method::c000"
+    ],
+    "recall": 0.6,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "55b18ade-66a1-53e1-abe8-3af1affbc144",
+      "score": 19.19529,
+      "chunk_id": "2310.11511::s010::self-rag-inference::c000",
+      "document_id": "2310.11511",
+      "section_title": "SELF-RAG INFERENCE",
+      "section_index": 10,
+      "chunk_index": 0,
+      "token_count": 714,
+      "overlap_prev_tokens": 0,
+      "text": "Generating reflection tokens to self-evaluate its own output makes SELF-RAG controllable during the inference phase, enabling it to tailor its behavior to diverse task requirements.For tasks demanding factual accuracy (Min et al., 2023), we aim for the model to retrieve passages more frequently to ensure that the output aligns closely with the available evidence.Conversely, in more open-ended tasks, like composing a personal experience essay, the emphasis shifts towards retrieving less and prioritizing the overall creativity or utility score.In this section, we describe approaches to enforce control to meet these distinct objectives during the inference process. Adaptive retrieval with threshold.SELF-RAG dynamically decides when to retrieve text passages by predicting Retrieve .Alternatively, our framework allows a threshold to be set.Specifically, if the probability of generating the Retrieve =Yes token normalized over all output tokens in Retrieve surpasses a designated threshold, we trigger retrieval (details in Appendix Section A.3). Tree-decoding with critique tokens.At each segment step t, when retrieval is required, based either on hard or soft conditions, R retrieves K passages, and the generator M processes each passage in parallel and outputs K different continuation candidates.We conduct a segment-level beam search (with the beam size=B) to obtain the top-B segment continuations at each timestamp t, and return the best sequence at the end of generation.The score of each segment y t with respect to passage d is updated with a critic score S that is the linear weighted sum of the normalized probability of each Critique token type.For each critique token group G (e.g., ISREL ), we denote its score at timestamp t as s G t , and we compute a segment score as follows: f (y t , d, Critique ) = p(y t |x, d, y <t )) + S( Critique ), where(3) S( Critique ) = G∈G w G s G t for G = { ISREL , ISSUP , ISUSE },(4) where s G t = pt(r) N G i=1 pt(ri) stands for the generation probability of the most desirable reflection token r (e.g., ISREL =Relevant) for the critique token type G with N G distinct tokens (that represent different possible values for G).The weights w G in Eq. 4 are hyperparameters that can be adjusted at inference time to enable customized behaviors at test time.For instance, to ensure that result y is mostly supported by evidence, we can set a weight term for the ISSUP score higher, while relatively lowering weights for other aspects.Alternatively, we could further enforce hard constraints during decoding using Critique .Instead of using a soft reward function in Eq. 4, we could explicitly filter out a segment continuation when the model generates an undesirable Critique token (e.g., ISSUP =No support) .Balancing the trade-off between multiple preferences has been studied in RLHF (Touvron et al., 2023;Wu et al., 2023), which often requires training to change models' behaviors.SELF-RAG tailors an LM with no additional training.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10263157894736842,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "53ad5e5f-2406-5e07-b82f-9c9cdd467b4b",
+      "score": 19.131495,
+      "chunk_id": "2404.10981::s017::enhancing::c000",
+      "document_id": "2404.10981",
+      "section_title": "Enhancing",
+      "section_index": 17,
+      "chunk_index": 0,
+      "token_count": 1088,
+      "overlap_prev_tokens": 0,
+      "text": "Enhancing methods are strategies aimed at improving the quality and relevance of generated outputs by integrating retrieved content in various ways.These methods differ in how they combine, aggregate, or refine retrieved information, offering multiple approaches to enrich the final output.Broadly, these techniques can be grouped into three categories: enhancing with queries, enhancing with ensemble approaches, and enhancing with feedback loops. Enhance with Query.This approach integrates the retrieved documents with the original query, enabling the generator to leverage both sources in producing the final output.By combining the query with the retrieved content, the generation process ensures that the response remains closely aligned with the user's intent while being enriched by relevant information.The focus here is on the seamless fusion of the query and context, allowing the generated output to maintain both relevance and completeness.For instance, the RETRO [9] model enhances generation by integrating retrieved text chunks with the user's query using a chunked cross-attention mechanism, where relevant information from the retrieved neighbors is directly injected into the generation process.This method involves first retrieving similar document chunks based on the query and then using a crossattention module to align and combine these chunks with the input sequence during generation.In-Context RALM [112] takes a comparable approach, directly prepending the retrieved documents to the input query.In this way, the language model can generate responses conditioned on both the query and the retrieved content without requiring changes to the model's architecture.Both examples illustrate a straightforward yet effective method: concatenating the query and retrieved documents into a single input sequence that the LLMs process together, yielding outputs that are contextually enhanced. Enhance with Ensemble.When multiple sources are synthesized, the generation process can achieve a more coherent and well-rounded response.Rather than relying solely on a single source, this approach aggregates information from various documents, allowing the generator to reconcile conflicting details, blend diverse perspectives, and select the most reliable or comprehensive output.The ensemble process can manifest in different ways: it may involve combining insights from several sources into a unified narrative, or generating multiple candidate outputs and choosing the best one based on criteria like consistency, relevance, or factual accuracy.An instance of this strategy is seen in FiD [58], which encodes multiple retrieved passages independently before fusing them in the decoder to create a coherent answer.By treating each passage separately during encoding and then merging them during decoding, the model effectively combines evidence from multiple sources.Meanwhile, in REPLUG [122], an ensemble approach is adopted where each retrieved document is independently prepended to the query and processed separately.The outputs are then aggregated, with relevance scores guiding the weighting of each document's contribution.Through this process, the model capitalizes on diverse information across several sources, leading to improvements in answer accuracy, coverage, and scalability as more data becomes available. Enhance with Feedback.In contrast to approaches that process retrieved information in a single pass, this method introduces iterative refinement into the generation process by incorporating feedback loops.Initially, the generator produces a draft response, which is then evaluated and adjusted based on feedback mechanisms, such as self-reflection or predefined criteria focused on factual accuracy and fluency.This iterative approach aims to incrementally improve the output by identifying and correcting errors or fine-tuning content to better align with quality standards, ultimately producing a polished and reliable response.PRCA [151] offers an example by positioning itself between the retriever and generator, distilling retrieved information based on feedback from the generator.This distilled information serves as a reward model to guide context optimization, leveraging reinforcement learning and metrics like ROUGE-L scores to iteratively refine which details should be emphasized or downplayed.DSP [73], on the other hand, refines both queries and retrieved passages through a multi-hop retrieval process that incorporates programmatically bootstrapped feedback.Here, the language model generates intermediate queries, retrieves relevant passages, and updates the context in subsequent steps-each stage building on the last to refine the final output.Feedback-driven enhancements are also evident in models like Selfmem [21], which focus on generating self-memory.The model first produces an unbounded pool of outputs and then selects the most relevant one as memory for the next generation, guided by metrics like BLEU or ROUGE.Finally, RECITE [122] integrates feedback by generating multiple recitations from the model's internal knowledge and using self-consistency techniques to aggregate the outputs.By introducing diversity in the recitations and leveraging passage hints during generation, this approach selects the best content through majority voting.Together, these methods demonstrate how feedback loops and iterative refinements can lead to outputs that are not only more accurate but also increasingly coherent and contextually grounded as they evolve.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10263157894736842,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "59bb78e5-b76d-5c31-8853-e2579045f9f6",
+      "score": 20.557442,
+      "chunk_id": "2007.01282::s004::model::c000",
+      "document_id": "2007.01282",
+      "section_title": "Model",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 776,
+      "overlap_prev_tokens": 0,
+      "text": "NQ TriviaQA SQuAD Open EM EM EM EM F1 DrQA (Chen et al., 2017) ---29.8-Multi-Passage BERT (Wang et al., 2019) ---53.060.9 Path Retriever (Asai et al., 2020) 31.7 --56.5 63.8 Graph Retriever (Min et al., 2019b) 34.7 55.8 ---Hard EM (Min et al., 2019a) 28.8 50.9 ---ORQA (Lee et al., 2019) 31.3 45.1 -20.2 -REALM (Guu et al., 2020) 40.4 ----DPR (Karpukhin et al., 2020) 41.5 57.9 -36.7 -SpanSeqGen (Min et al., 2020) 42.5 ----RAG (Lewis et al., 2020) 44 Retrieval.For the retrieval of support passages, we consider two methods: BM25 (Robertson et al., 1995) and DPR (Karpukhin et al., 2020).In BM25, passages are represented as bag of words, and the ranking function is based on term and inverse document frequencies.We use the implementation from Apache Lucene 1 with default parameters, and tokenize questions and passages with SpaCy. 2 In DPR, passages and questions are represented as dense vector representations, computed using two BERT networks.The ranking function is the dot product between the query and passage representations.Retrieval is performed using approximate nearest neighbors with the FAISS library. 3 Reading.Our generative model for open domain QA is based on a sequence-to-sequence network, pretrained on unsupervised data, such as T5 or BART (Raffel et al., 2019;Lewis et al., 2019).The model takes as input the question, as well as the support passages, and generates the answer.More precisely, each retrieved passage and its title are concatenated with the question, and processed independently from other passages by the encoder.We add special tokens question:, title: and context: before the question, title and text of each passage.Finally, the decoder performs atten-1 lucene.apache.org 2 spacy.io 3 github.com/facebookresearch/faisstion over the concatenation of the resulting representations of all the retrieved passages.The model thus performs evidence fusion in the decoder only, and we refer to it as Fusion-in-Decoder. By processing passages independently in the encoder, but jointly in the decoder, this method differs from Min et al. (2020) and Lewis et al. (2020).Processing passages independently in the encoder allows to scale to large number of contexts, as it only performs self attention over one context at a time.This means that the computation time of the model grows linearly with the number of passages, instead of quadratically.On the other hand, processing passages jointly in the decoder allows to better aggregate evidence from multiple passages.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2212.08073::s016::are-critiques-necessary::c000",
+      "score": 0.5956422,
+      "document_id": "2212.08073",
+      "section_title": "Are Critiques Necessary?",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "ec19debc-1bc9-5c49-b9c6-bf42883170a9",
+      "score": 19.604206,
+      "chunk_id": "2310.11511::s001::introduction::c000",
+      "document_id": "2310.11511",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1103,
+      "overlap_prev_tokens": 0,
+      "text": "State-of-the-art LLMs continue to struggle with factual errors (Mallen et al., 2023;Min et al., 2023) despite their increased model and data scale (Ouyang et al., 2022).Retrieval-Augmented Generation (RAG) methods (Figure 1 left; Lewis et al. 2020;Guu et al. 2020) augment the input of LLMs with relevant retrieved passages, reducing factual errors in knowledge-intensive tasks (Ram et al., 2023;Asai et al., 2023a).However, these methods may hinder the versatility of LLMs or introduce unnecessary or off-topic passages that lead to low-quality generations (Shi et al., 2023) since they retrieve passages indiscriminately regardless of whether the factual grounding is helpful.Moreover, the output is not guaranteed to be consistent with retrieved relevant passages (Gao et al., 2023) since the models are not explicitly trained to leverage and follow facts from provided passages.This work introduces Self-Reflective Retrieval-augmented Generation (SELF-RAG) to improve an LLM's generation quality, including its factual accuracy without hurting its versatility, via on-demand retrieval and self-reflection.We train an arbitrary LM in an end-to-end manner to learn to reflect on its own generation process given a task input by generating both task output and intermittent special tokens (i.e., reflection tokens).Reflection tokens are categorized into retrieval and critique tokens to indicate the need for retrieval and its generation quality respectively (Figure 1 right).In particular, given an input prompt and preceding generations, SELF-RAG first determines if augmenting the continued generation with retrieved passages would be helpful.If so, it outputs a retrieval token that calls a retriever model on demand (Step 1).Subsequently, SELF-RAG concurrently processes multiple retrieved passages, evaluating their relevance and then generating corresponding task outputs (Step 2).It then generates critique tokens to criticize its own output and choose best one (Step 3) in terms of factuality and overall quality.This process differs from conventional RAG (Figure 1 left), which consistently retrieves a fixed number of documents for generation regardless of the retrieval necessity (e.g., the bottom figure example does not require factual knowledge) and never second visits the generation quality.Moreover, SELF-RAG provides citations for each segment with its self-assessment of whether the output is supported by the passage, leading to easier fact verification.SELF-RAG trains an arbitrary LM to generate text with reflection tokens by unifying them as the next token prediction from the expanded model vocabulary.We train our generator LM on a diverse collection of text interleaved with reflection tokens and retrieved passages.Reflection tokens, inspired by reward models used in reinforcement learning (Ziegler et al., 2019;Ouyang et al., 2022), are inserted offline into the original corpus by a trained critic model.This eliminates the need to host a critic model during training, reducing overhead.The critic model, in part, is supervised on a dataset of input, output, and corresponding reflection tokens collected by prompting a propriety LM (i.e., GPT-4;OpenAI 2023).While we draw inspiration from studies that use control tokens to start and guide text generation (Lu et al., 2022;Keskar et al., 2019), our trained LM uses critique tokens to assess its own predictions after each generated segment as an integral part of the generation output.SELF-RAG further enables a customizable decoding algorithm to satisfy hard or soft constraints, which are defined by reflection token predictions.In particular, our inference-time algorithm enables us to (1) flexibly adjust retrieval frequency for different downstream applications and (2) customize models' behaviors to user preferences by leveraging reflection tokens through segment-level beam search using the weighted linear sum of the reflection token probabilities as segment score. Empirical results on six tasks, including reasoning and long-form generation, demonstrate that SELF-RAG significantly outperforms pre-trained and instruction-tuned LLMs that have more parameters and widely adopted RAG approaches with higher citation accuracy.In particular, SELF-RAG outperforms retrieval-augmented ChatGPT on four tasks, Llama2-chat (Touvron et al., 2023) and Alpaca (Dubois et al., 2023) on all tasks.Our analysis demonstrates the effectiveness of training and inference with reflection tokens for overall performance improvements as well as test-time model customizations (e.g., balancing the trade-off between citation previsions and completeness).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s020::details-of-m-data-creation::c000",
+      "score": 0.5754324,
+      "document_id": "2310.11511",
+      "section_title": "Details of M data creation.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "fda26bcf-1380-5059-a715-76417b80a985",
+      "score": 19.508404,
+      "chunk_id": "2112.01488::s021::b-impact-of-compression::c000",
+      "document_id": "2112.01488",
+      "section_title": "B Impact of Compression",
+      "section_index": 21,
+      "chunk_index": 0,
+      "token_count": 699,
+      "overlap_prev_tokens": 0,
+      "text": "Our residual compression approach ( §3.3) preserves approximately the same quality as the uncompressed embeddings.In particular, when applied to a vanilla ColBERT model on MS MARCO whose MRR@10 is 36.2% and Recall@50 is 82.1%, the quality of the model with 2-bit compression is 36.2%MRR@10 and 82.3% Recall@50.With 1-bit compression, the model achieves 35.5% MRR@10 and 81.6% Recall@50. 7 We also tested the residual compression approach on late-interaction retrievers that conduct downstream tasks, namely, ColBERT-QA (Khattab et al., 2021b) for the NaturalQuestions opendomain QA task, and Baleen (Khattab et al., 2021a) for multi-hop reasoning on HoVer for claim verification.On the NQ dev set, ColBERT-QA's success@5 (success@20) dropped only marginally from 75.3% (84.3%) to 74.3% (84.2%) and its downstream Open-QA answer exact match dropped from 47.9% to 47.7%, when using 2-bit compression for retrieval and using the same checkpoints of ColBERT-QA otherwise. 7We contrast this with an early implementation of compression for ColBERT, which used binary representations as in BPR (Yamada et al., 2021a) without residual centroids, and achieves 34.8% (35.7%)MRR@10 and 80.5% (81.8%)Recall@50 with 1-bit (2-bit) binarization.Like the original ColBERT, this form of compression relied on a separate FAISS index for candidate generation.0 200 400 600 Words per passage Pooled Lifestyle Technology Science Recreation Writing Figure 4: LoTTE words per passage 5 10 15 20 Words per query [Forum] Pooled [Forum] Lifestyle [Forum] Technology [Forum] Science [Forum] Recreation [Forum] Writing [Search] Pooled [Search] Lifestyle [Search] Technology [Search] Science [Search] Recreation [Search] Writing The topics covered by LoTTE cover a wide range of linguistic phenomena given the diversity in topics and communities represented.However, since all posts are submitted by anonymous users we do not have demographic information regarding the identify of the contributors.All posts are written in English. Passages As mentioned in §4, we construct LoTTE collections by selecting passages from the StackExchange archive with positive scores.We remove HTML tags from passages and filter out empty passages.For each passage we record its corresponding query and save the query-to-passage mapping to keep track of the posted answers corresponding to each query.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s009::training-the-generator-model::c000",
+      "score": 0.54973656,
+      "document_id": "2310.11511",
+      "section_title": "TRAINING THE GENERATOR MODEL",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s005::problem-formalization-and-overview::c000",
+      "score": 0.5289464,
+      "document_id": "2310.11511",
+      "section_title": "PROBLEM FORMALIZATION AND OVERVIEW",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2212.08073::s015::critiqued-revision-direct-revision::c000",
+      "score": 0.51844406,
+      "document_id": "2212.08073",
+      "section_title": "Critiqued Revision Direct Revision",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10509::s018::f-separate-reader-in-ircot-qa::c000",
+      "score": 0.51624656,
+      "document_id": "2212.10509",
+      "section_title": "F Separate Reader in IRCoT QA",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+      "score": 0.5118321,
+      "document_id": "2312.10997",
+      "section_title": "V. AUGMENTATION PROCESS IN RAG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s004::generation::c000",
+      "score": 0.50990045,
+      "document_id": "2404.10981",
+      "section_title": "Generation.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.10601::s008::creative-writing::c000",
+      "score": 0.50524557,
+      "document_id": "2305.10601",
+      "section_title": "Creative writing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s008::2-2-3::c000",
+      "score": 0.5012041,
+      "document_id": "2404.10981",
+      "section_title": "2.2.3",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s021::4::c000",
+      "score": 0.49690416,
+      "document_id": "2310.11511",
+      "section_title": "4:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2005.11401::s013::open-domain-question-answering::c000",
+      "score": 0.4909225,
+      "document_id": "2005.11401",
+      "section_title": "Open-domain Question Answering",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.15884::s006::overview-of-model-inference::c000",
+      "score": 0.49052566,
+      "document_id": "2401.15884",
+      "section_title": "Overview of Model Inference",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s014::retrieval-strategy::c001",
+      "score": 0.4902441,
+      "document_id": "2404.10981",
+      "section_title": "Retrieval Strategy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s003::concurrent-rag-work::c000",
+      "score": 0.4872524,
+      "document_id": "2310.11511",
+      "section_title": "Concurrent RAG work.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s018::experiments-question-answering::c000",
+      "score": 0.4868521,
+      "document_id": "2004.04906",
+      "section_title": "Experiments: Question Answering",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s013::iv-generation::c000",
+      "score": 0.48684582,
+      "document_id": "2312.10997",
+      "section_title": "IV. GENERATION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s007::baselines::c000",
+      "score": 0.48518604,
+      "document_id": "2405.14831",
+      "section_title": "Baselines",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2007.01282::s004::model::c000",
+      "2310.11511::s005::problem-formalization-and-overview::c000",
+      "2310.11511::s010::self-rag-inference::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 23,
+    "precision": 0.13043478260869565,
+    "recall": 0.6,
+    "f1": 0.21428571428571427,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.8010299956639813
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.13043478260869565,
+    "chunk_recall_at_30": 0.6,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.8010299956639813,
+    "chunk_f1_at_30": 0.21428571428571427
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "3adc98ebd0bbdeb8255212ccb618e0a7ad7b632d5c9b0b454ca1e3fd0747529d",
+  "checkpoint_status": "complete"
+}

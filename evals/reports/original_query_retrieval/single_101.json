@@ -1,0 +1,597 @@
+{
+  "query_identifier": "single_101",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_101 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "What is the text-to-text framework and what pre-training data and objective are used?",
+  "gold_chunk_ids": [
+    "1910.10683::s001::introduction::c000",
+    "1910.10683::s004::the-colossal-clean-crawled-corpus::c000",
+    "1910.10683::s008::baseline::c000",
+    "1910.10683::s012::unsupervised-objective::c000",
+    "1910.10683::s016::encoder-decoder::c000",
+    "1910.10683::s020::objectives::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "ebc559ff-d0a9-5e68-97c9-7b43c265d53f",
+        "score": 16.823767,
+        "chunk_id": "1910.10683::s001::introduction::c000",
+        "document_id": "1910.10683",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1764,
+        "overlap_prev_tokens": 0,
+        "text": "Training a machine learning model to perform natural language processing (NLP) tasks often requires that the model can process text in a way that is amenable to downstream learning.This can be loosely viewed as developing general-purpose knowledge that allows the model to \"understand\" text.This knowledge can range from low-level (e.g. the spelling or meaning of words) to high-level (e.g. that a tuba is too large to fit in most backpacks).In modern machine learning practice, providing this knowledge is rarely done explicitly; instead, it is often learned as part of an auxiliary task.For example, a historically common approach is to use word vectors (Mikolov et al., 2013b,a;Pennington et al., 2014) to map word identities to a continuous representation where, ideally, similar words map to similar vectors.These vectors are often learned through an objective that, for example, encourages co-occurring words to be positioned nearby in the continuous space (Mikolov et al., 2013b). Recently, it has become increasingly common to pre-train the entire model on a data-rich task.Ideally, this pre-training causes the model to develop general-purpose abilities and knowledge that can then be transferred to downstream tasks.In applications of transfer learning to computer vision (Oquab et al., 2014;Jia et al., 2014;Huh et al., 2016;Yosinski et al., 2014), pre-training is typically done via supervised learning on a large labeled data set like ImageNet (Russakovsky et al., 2015;Deng et al., 2009).In contrast, modern techniques for transfer learning in NLP often pre-train using unsupervised learning on unlabeled data.This approach has recently been used to obtain state-of-the-art results in many of the most common NLP benchmarks (Devlin et al., 2018;Yang et al., 2019;Dong et al., 2019;Liu et al., 2019c;Lan et al., 2019).Beyond its empirical strength, unsupervised pre-training for NLP is particularly attractive because unlabeled text data is available en masse thanks to the Internet-for example, the Common Crawl projectfoot_0 produces about 20TB of text data extracted from web pages each month.This is a natural fit for neural networks, which have been shown to exhibit remarkable scalability, i.e. it is often possible to achieve better performance simply by training a larger model on a larger data set (Hestness et al., 2017;Shazeer et al., 2017;Jozefowicz et al., 2016;Mahajan et al., 2018;Radford et al., 2019;Shazeer et al., 2018;Huang et al., 2018b;Keskar et al., 2019a). This synergy has resulted in a great deal of recent work developing transfer learning methodology for NLP, which has produced a wide landscape of pre-training objectives (Howard and Ruder, 2018;Devlin et al., 2018;Yang et al., 2019;Dong et al., 2019), unlabeled data sets (Yang et al., 2019;Liu et al., 2019c;Zellers et al., 2019), benchmarks (Wang et al., 2019b(Wang et al., , 2018;;Conneau and Kiela, 2018), fine-tuning methods (Howard and Ruder, 2018;Houlsby et al., 2019;Peters et al., 2019), and more.The rapid rate of progress and diversity of techniques in this burgeoning field can make it difficult to compare different algorithms, tease apart the effects of new contributions, and understand the space of existing methods for transfer learning.Motivated by a need for more rigorous understanding, we leverage a unified approach to transfer learning that allows us to systematically study different approaches and push the current limits of the field. The basic idea underlying our work is to treat every text processing problem as a \"text-to-text\" problem, i.e. taking text as input and producing new text as output.This approach is inspired by previous unifying frameworks for NLP tasks, including casting all text problems as question answering (McCann et al., 2018), language modeling (Radford et al., 2019), or span extraction Keskar et al. (2019b) tasks.Crucially, the text-to-text framework allows us to directly apply the same model, objective, training procedure, and decoding process to every task we consider.We leverage this flexibility by evaluating performance on a wide variety of English-based NLP problems, including question answering, document \"translate English to German: That is good.\"\"cola sentence: The course is jumping well.\" \"summarize: state authorities dispatched emergency crews tuesday to survey the damage after an onslaught of severe weather in mississippi…\" \"stsb sentence1: The rhino grazed on the grass.sentence2: A rhino is grazing in a field.\" T5 \"Das ist gut.\" \"not acceptable\" \"six people hospitalized after a storm in attala county.\" \"3.8\" Figure 1: A diagram of our text-to-text framework.Every task we consider-including translation, question answering, and classification-is cast as feeding our model text as input and training it to generate some target text.This allows us to use the same model, loss function, hyperparameters, etc. across our diverse set of tasks.It also provides a standard testbed for the methods included in our empirical survey.\"T5\" refers to our model, which we dub the \"Text-to-Text Transfer Transformer\". summarization, and sentiment classification, to name a few.With this unified approach, we can compare the effectiveness of different transfer learning objectives, unlabeled data sets, and other factors, while exploring the limits of transfer learning for NLP by scaling up models and data sets beyond what has previously been considered. We emphasize that our goal is not to propose new methods but instead to provide a comprehensive perspective on where the field stands.As such, our work primarily comprises a survey, exploration, and empirical comparison of existing techniques.We also explore the limits of current approaches by scaling up the insights from our systematic study (training models up to 11 billion parameters) to obtain state-of-the-art results in many of the tasks we consider.In order to perform experiments at this scale, we introduce the \"Colossal Clean Crawled Corpus\" (C4), a data set consisting of hundreds of gigabytes of clean English text scraped from the web.Recognizing that the main utility of transfer learning is the possibility of leveraging pre-trained models in data-scarce settings, we release our code, data sets, and pre-trained models. 1 The remainder of the paper is structured as follows: In the following section, we discuss our base model and its implementation, our procedure for formulating every text processing problem as a text-to-text task, and the suite of tasks we consider.In Section 3, we present a large set of experiments that explore the field of transfer learning for NLP.At the end of the section (Section 3.7), we combine insights from our systematic study to obtain state-of-the-art results on a wide variety of benchmarks.Finally, we provide a summary of our results and wrap up with a look towards the future in Section 4.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "196637fc-1a84-5c54-abce-822f95a8b0aa",
+        "score": 16.313484,
+        "chunk_id": "1910.10683::s023::disparate-high-level-approaches::c000",
+        "document_id": "1910.10683",
+        "section_title": "Disparate High-Level Approaches",
+        "section_index": 23,
+        "chunk_index": 0,
+        "token_count": 495,
+        "overlap_prev_tokens": 0,
+        "text": "To begin with, we compare three techniques that are inspired by commonly-used objectives but differ significantly in their approach.First, we include a basic \"prefix language modeling\" objective as was used in Section 3.2.3.This technique splits a span of text into two components, one to use as inputs to the encoder and the other to use as a target sequence to be predicted by the decoder.Second, we consider an objective inspired by the \"masked language modeling\" (MLM) objective used in BERT (Devlin et al., 2018).MLM takes a span of text and corrupts 15% of the tokens.90% of the corrupted tokens are replaced with a special mask token and 10% are replaced with a random token.Since BERT is an encoder-only model, its goal during pre-training is to reconstruct masked tokens at the output of the encoder.In the encoder-decoder case, we simply use the entire uncorrupted sequence as the target.Note that this differs from our baseline objective, which uses only the corrupted tokens as targets; we compare these two approaches in Section 3.3.2.Finally, we also consider a basic deshuffling objective as used e.g. in (Liu et al., 2019a) where it was applied to a denoising sequential autoencoder.This approach takes a sequence of tokens, shuffles it, and then uses the original deshuffled sequence as a target.We provide examples of the inputs and targets for these three methods in the first three rows of Table 3.The performance of these three objectives is shown in Table 4. Overall, we find that the BERT-style objective performs best, though the prefix language modeling objective attains similar performance on the translation tasks.Indeed, the motivation for the BERT objective was to outperform language model-based pre-training.The deshuffling objective performs considerably worse than both prefix language modeling and the BERT-style objective.Table 5: Comparison of variants of the BERT-style pre-training objective.In the first two variants, the model is trained to reconstruct the original uncorrupted text segment. In the latter two, the model only predicts the sequence of corrupted tokens.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "670cedd4-2923-5918-beec-605ed67e3732",
+        "score": 16.117647,
+        "chunk_id": "1910.10683::s028::pre-training-data-set::c000",
+        "document_id": "1910.10683",
+        "section_title": "Pre-training Data set",
+        "section_index": 28,
+        "chunk_index": 0,
+        "token_count": 398,
+        "overlap_prev_tokens": 0,
+        "text": "Like the unsupervised objective, the pre-training data set itself is a crucial component of the transfer learning pipeline.However, unlike objectives and benchmarks, new pre-training data sets are usually not treated as significant contributions on their own and are often not Figure 5: A flow chart of our exploration of unsupervised objectives.We first consider a few disparate approaches in Section 3.3.1 and find that a BERT-style denoising objective performs best.Then, we consider various methods for simplifying the BERT objective so that it produces shorter target sequences in Section 3.3.2. Given that replacing dropped-out spans with sentinel tokens performs well and results in short target sequences, in Section 3.3.3we experiment with different corruption rates.Finally, we evaluate an objective that intentionally corrupts contiguous spans of tokens in Section 3.3.4. released alongside pre-trained models and code.Instead, they are typically introduced in the course of presenting a new method or model.As a result, there has been relatively little comparison of different pre-training data sets as well as a lack of a \"standard\" data set used for pre-training.Some recent notable exceptions (Baevski et al., 2019;Liu et al., 2019c;Yang et al., 2019) have compared pre-training on a new large (often Common Crawl-sourced) data set to using a smaller preexisting data set (often Wikipedia).To probe more deeply into the impact of the pre-training data set on performance, in this section we compare variants of our C4 data set and other potential sources of pre-training data.We release all of the C4 data set variants we consider as part of TensorFlow Datasets.foot_2",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "8b483761-8862-5688-afc6-ea49b9b860c1",
+        "score": 16.063921,
+        "chunk_id": "2208.03299::s009::pretext-tasks::c000",
+        "document_id": "2208.03299",
+        "section_title": "Pretext tasks",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 356,
+        "overlap_prev_tokens": 0,
+        "text": "In this section, we describe pretext tasks that can be used to jointly pre-train the retriever and the language model using only unsupervised data. Prefix language modeling.First, we consider a standard language modeling task as potential pre-training objective.To cast language modeling in the text-to-text framework, we consider a chunk of N words, and split this chunk in two sub-sequences of equal length N/2.Then, the first sub-sequence is used as the query, and the second corresponds to the output.We thus retrieve relevant documents by using the first sub-sequence of N/2 tokens, to generate the output. Masked language modeling.Second, we consider masked language modeling, as formulated by Raffel et al. (2019).Again, starting from a chunk of N words, we sample k spans of average length 3 tokens, leading to a masking ratio of 15%.We then replace each span by a different special token.The model is then trained to generate the masked spans, each span beginning with the special sentinel mask token that was inserted in the input sequence.We retrieve documents using the masked query, but replace the special mask tokens with a mask token supported by the retriever vocabulary. Title to section generation.Finally, we consider a more abstractive generation task, generating sections from Wikipedia articles, given the article and section title.Here, the query corresponds to the title of the article, together with the title of the section, and the output corresponds to the text of the section.We exclude sections \"See also\", \"References\", \"Further reading\" and \"External links\".",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "1c2e8e47-4791-52c5-9212-44ef66f399a1",
+        "score": 15.846867,
+        "chunk_id": "1910.10683::s032::wikipedia::c000",
+        "document_id": "1910.10683",
+        "section_title": "Wikipedia",
+        "section_index": 32,
+        "chunk_index": 0,
+        "token_count": 582,
+        "overlap_prev_tokens": 0,
+        "text": "The website Wikipedia consists of millions of encyclopedia articles written collaboratively.The content on the site is subject to strict quality guidelines and therefore has been used as a reliable source of clean and natural text.We use the English Wikipedia text data from TensorFlow Datasets, 13 which omits any markup or reference sections from the articles. Wikipedia + Toronto Books Corpus A drawback of using pre-training data from Wikipedia is that it represents only one possible domain of natural text (encyclopedia articles). To mitigate this, BERT (Devlin et al., 2018) combined data from Wikipedia with the Toronto Books Corpus (TBC) (Zhu et al., 2015).TBC contains text extracted from eBooks, which represents a different domain of natural language.BERT's popularity has led to the Wikipedia + TBC combination being used in many subsequent works. The results achieved after pre-training on each of these data sets is shown in Table 8.A first obvious takeaway is that removing the heuristic filtering from C4 uniformly degrades performance and makes the unfiltered variant perform the worst in every task.Beyond this, we found that in some cases a pre-training data set with a more constrained domain outperformed the diverse C4 data set.For example, using the Wikipedia + TBC corpus The main lesson behind these findings is that pre-training on in-domain unlabeled data can improve performance on downstream tasks.This is unsurprising but also unsatisfying if our goal is to pre-train a model that can rapidly adapt to language tasks from arbitrary domains.Liu et al. (2019c) also observed that pre-training on a more diverse data set yielded improvements on downstream tasks.This observation also motivates the parallel line of research on domain adaptation for natural language processing; for surveys of this field see e.g.Ruder (2019); Li (2012). A drawback to only pre-training on a single domain is that the resulting data sets are often substantially smaller.Similarly, while the WebText-like variant performed as well or better than the C4 data set in our baseline setting, the Reddit-based filtering produced a data set that was about 40× smaller than C4 despite being based on 12× more data from Common Crawl.Note, however, that in our baseline setup we only pre-train on 2 35 ≈ 34B tokens, which is only about 8 times larger than the smallest pre-training data set we consider.We investigate at what point using a smaller pre-training data sets poses an issue in the following section.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "1910.10683::s043::takeaways::c000",
+        "score": 0.74048465,
+        "document_id": "1910.10683",
+        "section_title": "Takeaways"
+      },
+      {
+        "chunk_id": "1910.10683::s001::introduction::c000",
+        "score": 0.70404243,
+        "document_id": "1910.10683",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "1910.10683::s006::input-and-output-format::c000",
+        "score": 0.7016351,
+        "document_id": "1910.10683",
+        "section_title": "Input and Output Format"
+      },
+      {
+        "chunk_id": "1910.10683::s002::setup::c000",
+        "score": 0.692519,
+        "document_id": "1910.10683",
+        "section_title": "Setup"
+      },
+      {
+        "chunk_id": "1910.10683::s000::abstract::c000",
+        "score": 0.67914957,
+        "document_id": "1910.10683",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "1910.10683::s022::unsupervised-objectives::c000",
+        "score": 0.66346,
+        "document_id": "1910.10683",
+        "section_title": "Unsupervised Objectives"
+      },
+      {
+        "chunk_id": "2208.03299::s005::method::c000",
+        "score": 0.65532464,
+        "document_id": "2208.03299",
+        "section_title": "Method"
+      },
+      {
+        "chunk_id": "2208.03299::s009::pretext-tasks::c000",
+        "score": 0.63365597,
+        "document_id": "2208.03299",
+        "section_title": "Pretext tasks"
+      },
+      {
+        "chunk_id": "1910.10683::s020::objectives::c000",
+        "score": 0.6318454,
+        "document_id": "1910.10683",
+        "section_title": "Objectives"
+      },
+      {
+        "chunk_id": "1910.10683::s008::baseline::c000",
+        "score": 0.6296249,
+        "document_id": "1910.10683",
+        "section_title": "Baseline"
+      },
+      {
+        "chunk_id": "1910.10683::s012::unsupervised-objective::c000",
+        "score": 0.6263358,
+        "document_id": "1910.10683",
+        "section_title": "Unsupervised Objective"
+      },
+      {
+        "chunk_id": "1910.10683::s010::training::c000",
+        "score": 0.6165413,
+        "document_id": "1910.10683",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "1910.10683::s018::prefix-lm::c000",
+        "score": 0.61631334,
+        "document_id": "1910.10683",
+        "section_title": "Prefix LM"
+      },
+      {
+        "chunk_id": "1910.10683::s044::data-sets::c000",
+        "score": 0.60467416,
+        "document_id": "1910.10683",
+        "section_title": "Data sets"
+      },
+      {
+        "chunk_id": "1910.10683::s023::disparate-high-level-approaches::c000",
+        "score": 0.59957844,
+        "document_id": "1910.10683",
+        "section_title": "Disparate High-Level Approaches"
+      },
+      {
+        "chunk_id": "1910.10683::s024::simplifying-the-bert-objective::c000",
+        "score": 0.5987264,
+        "document_id": "1910.10683",
+        "section_title": "Simplifying the BERT Objective"
+      },
+      {
+        "chunk_id": "2002.08909::s003::approach::c000",
+        "score": 0.59843296,
+        "document_id": "2002.08909",
+        "section_title": "Approach"
+      },
+      {
+        "chunk_id": "2104.08691::s005::unlearning-span-corruption::c000",
+        "score": 0.5972279,
+        "document_id": "2104.08691",
+        "section_title": "Unlearning Span Corruption"
+      },
+      {
+        "chunk_id": "2208.03299::s020::pre-training::c000",
+        "score": 0.5947753,
+        "document_id": "2208.03299",
+        "section_title": "Pre-training."
+      },
+      {
+        "chunk_id": "2212.03533::s011::pre-training-and-fine-tuning-configurations::c000",
+        "score": 0.59347177,
+        "document_id": "2212.03533",
+        "section_title": "Pre-training and Fine-tuning Configurations"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "1910.10683::s001::introduction::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.16666666666666666,
+      "f1": 0.1818181818181818,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1910.10683::s001::introduction::c000",
+        "1910.10683::s008::baseline::c000",
+        "1910.10683::s012::unsupervised-objective::c000",
+        "1910.10683::s020::objectives::c000"
+      ],
+      "relevant_count": 4,
+      "retrieved_count": 20,
+      "precision": 0.2,
+      "recall": 0.6666666666666666,
+      "f1": 0.30769230769230765,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "1910.10683::s001::introduction::c000",
+      "1910.10683::s008::baseline::c000",
+      "1910.10683::s012::unsupervised-objective::c000",
+      "1910.10683::s020::objectives::c000"
+    ],
+    "golden_missed": [
+      "1910.10683::s004::the-colossal-clean-crawled-corpus::c000",
+      "1910.10683::s016::encoder-decoder::c000"
+    ],
+    "recall": 0.6666666666666666,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "ebc559ff-d0a9-5e68-97c9-7b43c265d53f",
+      "score": 16.823767,
+      "chunk_id": "1910.10683::s001::introduction::c000",
+      "document_id": "1910.10683",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1764,
+      "overlap_prev_tokens": 0,
+      "text": "Training a machine learning model to perform natural language processing (NLP) tasks often requires that the model can process text in a way that is amenable to downstream learning.This can be loosely viewed as developing general-purpose knowledge that allows the model to \"understand\" text.This knowledge can range from low-level (e.g. the spelling or meaning of words) to high-level (e.g. that a tuba is too large to fit in most backpacks).In modern machine learning practice, providing this knowledge is rarely done explicitly; instead, it is often learned as part of an auxiliary task.For example, a historically common approach is to use word vectors (Mikolov et al., 2013b,a;Pennington et al., 2014) to map word identities to a continuous representation where, ideally, similar words map to similar vectors.These vectors are often learned through an objective that, for example, encourages co-occurring words to be positioned nearby in the continuous space (Mikolov et al., 2013b). Recently, it has become increasingly common to pre-train the entire model on a data-rich task.Ideally, this pre-training causes the model to develop general-purpose abilities and knowledge that can then be transferred to downstream tasks.In applications of transfer learning to computer vision (Oquab et al., 2014;Jia et al., 2014;Huh et al., 2016;Yosinski et al., 2014), pre-training is typically done via supervised learning on a large labeled data set like ImageNet (Russakovsky et al., 2015;Deng et al., 2009).In contrast, modern techniques for transfer learning in NLP often pre-train using unsupervised learning on unlabeled data.This approach has recently been used to obtain state-of-the-art results in many of the most common NLP benchmarks (Devlin et al., 2018;Yang et al., 2019;Dong et al., 2019;Liu et al., 2019c;Lan et al., 2019).Beyond its empirical strength, unsupervised pre-training for NLP is particularly attractive because unlabeled text data is available en masse thanks to the Internet-for example, the Common Crawl projectfoot_0 produces about 20TB of text data extracted from web pages each month.This is a natural fit for neural networks, which have been shown to exhibit remarkable scalability, i.e. it is often possible to achieve better performance simply by training a larger model on a larger data set (Hestness et al., 2017;Shazeer et al., 2017;Jozefowicz et al., 2016;Mahajan et al., 2018;Radford et al., 2019;Shazeer et al., 2018;Huang et al., 2018b;Keskar et al., 2019a). This synergy has resulted in a great deal of recent work developing transfer learning methodology for NLP, which has produced a wide landscape of pre-training objectives (Howard and Ruder, 2018;Devlin et al., 2018;Yang et al., 2019;Dong et al., 2019), unlabeled data sets (Yang et al., 2019;Liu et al., 2019c;Zellers et al., 2019), benchmarks (Wang et al., 2019b(Wang et al., , 2018;;Conneau and Kiela, 2018), fine-tuning methods (Howard and Ruder, 2018;Houlsby et al., 2019;Peters et al., 2019), and more.The rapid rate of progress and diversity of techniques in this burgeoning field can make it difficult to compare different algorithms, tease apart the effects of new contributions, and understand the space of existing methods for transfer learning.Motivated by a need for more rigorous understanding, we leverage a unified approach to transfer learning that allows us to systematically study different approaches and push the current limits of the field. The basic idea underlying our work is to treat every text processing problem as a \"text-to-text\" problem, i.e. taking text as input and producing new text as output.This approach is inspired by previous unifying frameworks for NLP tasks, including casting all text problems as question answering (McCann et al., 2018), language modeling (Radford et al., 2019), or span extraction Keskar et al. (2019b) tasks.Crucially, the text-to-text framework allows us to directly apply the same model, objective, training procedure, and decoding process to every task we consider.We leverage this flexibility by evaluating performance on a wide variety of English-based NLP problems, including question answering, document \"translate English to German: That is good.\"\"cola sentence: The course is jumping well.\" \"summarize: state authorities dispatched emergency crews tuesday to survey the damage after an onslaught of severe weather in mississippi…\" \"stsb sentence1: The rhino grazed on the grass.sentence2: A rhino is grazing in a field.\" T5 \"Das ist gut.\" \"not acceptable\" \"six people hospitalized after a storm in attala county.\" \"3.8\" Figure 1: A diagram of our text-to-text framework.Every task we consider-including translation, question answering, and classification-is cast as feeding our model text as input and training it to generate some target text.This allows us to use the same model, loss function, hyperparameters, etc. across our diverse set of tasks.It also provides a standard testbed for the methods included in our empirical survey.\"T5\" refers to our model, which we dub the \"Text-to-Text Transfer Transformer\". summarization, and sentiment classification, to name a few.With this unified approach, we can compare the effectiveness of different transfer learning objectives, unlabeled data sets, and other factors, while exploring the limits of transfer learning for NLP by scaling up models and data sets beyond what has previously been considered. We emphasize that our goal is not to propose new methods but instead to provide a comprehensive perspective on where the field stands.As such, our work primarily comprises a survey, exploration, and empirical comparison of existing techniques.We also explore the limits of current approaches by scaling up the insights from our systematic study (training models up to 11 billion parameters) to obtain state-of-the-art results in many of the tasks we consider.In order to perform experiments at this scale, we introduce the \"Colossal Clean Crawled Corpus\" (C4), a data set consisting of hundreds of gigabytes of clean English text scraped from the web.Recognizing that the main utility of transfer learning is the possibility of leveraging pre-trained models in data-scarce settings, we release our code, data sets, and pre-trained models. 1 The remainder of the paper is structured as follows: In the following section, we discuss our base model and its implementation, our procedure for formulating every text processing problem as a text-to-text task, and the suite of tasks we consider.In Section 3, we present a large set of experiments that explore the field of transfer learning for NLP.At the end of the section (Section 3.7), we combine insights from our systematic study to obtain state-of-the-art results on a wide variety of benchmarks.Finally, we provide a summary of our results and wrap up with a look towards the future in Section 4.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "8b483761-8862-5688-afc6-ea49b9b860c1",
+      "score": 16.063921,
+      "chunk_id": "2208.03299::s009::pretext-tasks::c000",
+      "document_id": "2208.03299",
+      "section_title": "Pretext tasks",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 356,
+      "overlap_prev_tokens": 0,
+      "text": "In this section, we describe pretext tasks that can be used to jointly pre-train the retriever and the language model using only unsupervised data. Prefix language modeling.First, we consider a standard language modeling task as potential pre-training objective.To cast language modeling in the text-to-text framework, we consider a chunk of N words, and split this chunk in two sub-sequences of equal length N/2.Then, the first sub-sequence is used as the query, and the second corresponds to the output.We thus retrieve relevant documents by using the first sub-sequence of N/2 tokens, to generate the output. Masked language modeling.Second, we consider masked language modeling, as formulated by Raffel et al. (2019).Again, starting from a chunk of N words, we sample k spans of average length 3 tokens, leading to a masking ratio of 15%.We then replace each span by a different special token.The model is then trained to generate the masked spans, each span beginning with the special sentinel mask token that was inserted in the input sequence.We retrieve documents using the masked query, but replace the special mask tokens with a mask token supported by the retriever vocabulary. Title to section generation.Finally, we consider a more abstractive generation task, generating sections from Wikipedia articles, given the article and section title.Here, the query corresponds to the title of the article, together with the title of the section, and the output corresponds to the text of the section.We exclude sections \"See also\", \"References\", \"Further reading\" and \"External links\".",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09610983981693363,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "196637fc-1a84-5c54-abce-822f95a8b0aa",
+      "score": 16.313484,
+      "chunk_id": "1910.10683::s023::disparate-high-level-approaches::c000",
+      "document_id": "1910.10683",
+      "section_title": "Disparate High-Level Approaches",
+      "section_index": 23,
+      "chunk_index": 0,
+      "token_count": 495,
+      "overlap_prev_tokens": 0,
+      "text": "To begin with, we compare three techniques that are inspired by commonly-used objectives but differ significantly in their approach.First, we include a basic \"prefix language modeling\" objective as was used in Section 3.2.3.This technique splits a span of text into two components, one to use as inputs to the encoder and the other to use as a target sequence to be predicted by the decoder.Second, we consider an objective inspired by the \"masked language modeling\" (MLM) objective used in BERT (Devlin et al., 2018).MLM takes a span of text and corrupts 15% of the tokens.90% of the corrupted tokens are replaced with a special mask token and 10% are replaced with a random token.Since BERT is an encoder-only model, its goal during pre-training is to reconstruct masked tokens at the output of the encoder.In the encoder-decoder case, we simply use the entire uncorrupted sequence as the target.Note that this differs from our baseline objective, which uses only the corrupted tokens as targets; we compare these two approaches in Section 3.3.2.Finally, we also consider a basic deshuffling objective as used e.g. in (Liu et al., 2019a) where it was applied to a denoising sequential autoencoder.This approach takes a sequence of tokens, shuffles it, and then uses the original deshuffled sequence as a target.We provide examples of the inputs and targets for these three methods in the first three rows of Table 3.The performance of these three objectives is shown in Table 4. Overall, we find that the BERT-style objective performs best, though the prefix language modeling objective attains similar performance on the translation tasks.Indeed, the motivation for the BERT objective was to outperform language model-based pre-training.The deshuffling objective performs considerably worse than both prefix language modeling and the BERT-style objective.Table 5: Comparison of variants of the BERT-style pre-training objective.In the first two variants, the model is trained to reconstruct the original uncorrupted text segment. In the latter two, the model only predicts the sequence of corrupted tokens.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09215686274509804,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s043::takeaways::c000",
+      "score": 0.74048465,
+      "document_id": "1910.10683",
+      "section_title": "Takeaways",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "670cedd4-2923-5918-beec-605ed67e3732",
+      "score": 16.117647,
+      "chunk_id": "1910.10683::s028::pre-training-data-set::c000",
+      "document_id": "1910.10683",
+      "section_title": "Pre-training Data set",
+      "section_index": 28,
+      "chunk_index": 0,
+      "token_count": 398,
+      "overlap_prev_tokens": 0,
+      "text": "Like the unsupervised objective, the pre-training data set itself is a crucial component of the transfer learning pipeline.However, unlike objectives and benchmarks, new pre-training data sets are usually not treated as significant contributions on their own and are often not Figure 5: A flow chart of our exploration of unsupervised objectives.We first consider a few disparate approaches in Section 3.3.1 and find that a BERT-style denoising objective performs best.Then, we consider various methods for simplifying the BERT objective so that it produces shorter target sequences in Section 3.3.2. Given that replacing dropped-out spans with sentinel tokens performs well and results in short target sequences, in Section 3.3.3we experiment with different corruption rates.Finally, we evaluate an objective that intentionally corrupts contiguous spans of tokens in Section 3.3.4. released alongside pre-trained models and code.Instead, they are typically introduced in the course of presenting a new method or model.As a result, there has been relatively little comparison of different pre-training data sets as well as a lack of a \"standard\" data set used for pre-training.Some recent notable exceptions (Baevski et al., 2019;Liu et al., 2019c;Yang et al., 2019) have compared pre-training on a new large (often Common Crawl-sourced) data set to using a smaller preexisting data set (often Wikipedia).To probe more deeply into the impact of the pre-training data set on performance, in this section we compare variants of our C4 data set and other potential sources of pre-training data.We release all of the C4 data set variants we consider as part of TensorFlow Datasets.foot_2",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s006::input-and-output-format::c000",
+      "score": 0.7016351,
+      "document_id": "1910.10683",
+      "section_title": "Input and Output Format",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s002::setup::c000",
+      "score": 0.692519,
+      "document_id": "1910.10683",
+      "section_title": "Setup",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "id": "1c2e8e47-4791-52c5-9212-44ef66f399a1",
+      "score": 15.846867,
+      "chunk_id": "1910.10683::s032::wikipedia::c000",
+      "document_id": "1910.10683",
+      "section_title": "Wikipedia",
+      "section_index": 32,
+      "chunk_index": 0,
+      "token_count": 582,
+      "overlap_prev_tokens": 0,
+      "text": "The website Wikipedia consists of millions of encyclopedia articles written collaboratively.The content on the site is subject to strict quality guidelines and therefore has been used as a reliable source of clean and natural text.We use the English Wikipedia text data from TensorFlow Datasets, 13 which omits any markup or reference sections from the articles. Wikipedia + Toronto Books Corpus A drawback of using pre-training data from Wikipedia is that it represents only one possible domain of natural text (encyclopedia articles). To mitigate this, BERT (Devlin et al., 2018) combined data from Wikipedia with the Toronto Books Corpus (TBC) (Zhu et al., 2015).TBC contains text extracted from eBooks, which represents a different domain of natural language.BERT's popularity has led to the Wikipedia + TBC combination being used in many subsequent works. The results achieved after pre-training on each of these data sets is shown in Table 8.A first obvious takeaway is that removing the heuristic filtering from C4 uniformly degrades performance and makes the unfiltered variant perform the worst in every task.Beyond this, we found that in some cases a pre-training data set with a more constrained domain outperformed the diverse C4 data set.For example, using the Wikipedia + TBC corpus The main lesson behind these findings is that pre-training on in-domain unlabeled data can improve performance on downstream tasks.This is unsurprising but also unsatisfying if our goal is to pre-train a model that can rapidly adapt to language tasks from arbitrary domains.Liu et al. (2019c) also observed that pre-training on a more diverse data set yielded improvements on downstream tasks.This observation also motivates the parallel line of research on domain adaptation for natural language processing; for surveys of this field see e.g.Ruder (2019); Li (2012). A drawback to only pre-training on a single domain is that the resulting data sets are often substantially smaller.Similarly, while the WebText-like variant performed as well or better than the C4 data set in our baseline setting, the Reddit-based filtering produced a data set that was about 40× smaller than C4 despite being based on 12× more data from Common Crawl.Note, however, that in our baseline setup we only pre-train on 2 35 ≈ 34B tokens, which is only about 8 times larger than the smallest pre-training data set we consider.We investigate at what point using a smaller pre-training data sets poses an issue in the following section.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s000::abstract::c000",
+      "score": 0.67914957,
+      "document_id": "1910.10683",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s022::unsupervised-objectives::c000",
+      "score": 0.66346,
+      "document_id": "1910.10683",
+      "section_title": "Unsupervised Objectives",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s005::method::c000",
+      "score": 0.65532464,
+      "document_id": "2208.03299",
+      "section_title": "Method",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s020::objectives::c000",
+      "score": 0.6318454,
+      "document_id": "1910.10683",
+      "section_title": "Objectives",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 12,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1910.10683::s008::baseline::c000",
+      "score": 0.6296249,
+      "document_id": "1910.10683",
+      "section_title": "Baseline",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 13,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1910.10683::s012::unsupervised-objective::c000",
+      "score": 0.6263358,
+      "document_id": "1910.10683",
+      "section_title": "Unsupervised Objective",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 14,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1910.10683::s010::training::c000",
+      "score": 0.6165413,
+      "document_id": "1910.10683",
+      "section_title": "Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s018::prefix-lm::c000",
+      "score": 0.61631334,
+      "document_id": "1910.10683",
+      "section_title": "Prefix LM",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s044::data-sets::c000",
+      "score": 0.60467416,
+      "document_id": "1910.10683",
+      "section_title": "Data sets",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s024::simplifying-the-bert-objective::c000",
+      "score": 0.5987264,
+      "document_id": "1910.10683",
+      "section_title": "Simplifying the BERT Objective",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s003::approach::c000",
+      "score": 0.59843296,
+      "document_id": "2002.08909",
+      "section_title": "Approach",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08691::s005::unlearning-span-corruption::c000",
+      "score": 0.5972279,
+      "document_id": "2104.08691",
+      "section_title": "Unlearning Span Corruption",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s020::pre-training::c000",
+      "score": 0.5947753,
+      "document_id": "2208.03299",
+      "section_title": "Pre-training.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.03533::s011::pre-training-and-fine-tuning-configurations::c000",
+      "score": 0.59347177,
+      "document_id": "2212.03533",
+      "section_title": "Pre-training and Fine-tuning Configurations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1910.10683::s001::introduction::c000",
+      "1910.10683::s008::baseline::c000",
+      "1910.10683::s012::unsupervised-objective::c000",
+      "1910.10683::s020::objectives::c000"
+    ],
+    "relevant_count": 4,
+    "retrieved_count": 22,
+    "precision": 0.18181818181818182,
+    "recall": 0.6666666666666666,
+    "f1": 0.28571428571428575,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.7888457142743288
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.18181818181818182,
+    "chunk_recall_at_30": 0.6666666666666666,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.7888457142743288,
+    "chunk_f1_at_30": 0.28571428571428575
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "95187c7fedaf5b001c6a61fa6d747cbf45bcac5451e620d5db3575a440ea2d29",
+  "checkpoint_status": "complete"
+}

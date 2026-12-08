@@ -1,0 +1,602 @@
+{
+  "query_identifier": "cross_053",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_053 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Two ways to use many retrieved documents with an LM: independent encodings fused in the decoder, or separate passes ensembled at the output.",
+  "gold_chunk_ids": [
+    "2007.01282::s001::introduction::c000",
+    "2007.01282::s004::model::c000",
+    "2301.12652::s003::replug::c000",
+    "2301.12652::s005::input-reformulation::c000"
+  ],
+  "golden_chunk_count": 4,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "43668f56-0070-581a-ac71-7dd3488c3f43",
+        "score": 23.627764,
+        "chunk_id": "2301.12652::s020::analysis::c000",
+        "document_id": "2301.12652",
+        "section_title": "Analysis",
+        "section_index": 20,
+        "chunk_index": 0,
+        "token_count": 272,
+        "overlap_prev_tokens": 0,
+        "text": "7.1.REPLUG performance gain does not simply come from the ensembling effect The core of our method design is the use of an ensemble method that combines output probabilities of different passes, in which each retrieved document is prepended separately to the input and fed into a language model.To study whether the gains come solely from the ensemble method, we compare our method to ensembling random documents. For this, we randomly sample several documents, concatenated each random document with the input, and ensemble the outputs of different runs (referred to as \"random\").As shown in Figure 6, we evaluated the performance of GPT-3 Curie on Pile when augmented with random documents, documents retrieved by REPLUG, and documents retrieved by REPLUG LSR.We observed that ensembling random documents leads to worse performance, indicating that the performance gains of REPLUG do not solely come from the ensembling effect.Instead, ensembling the relevant documents is crucial for the success of REPLUG.Additionally, as more documents were ensembled, the performance of REPLUG and REPLUG LSR improved monotonically.However, a small number of documents (e.g., 10) was sufficient to achieve large performance gains.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c12ab2c3-c05f-519d-aa46-5b85df247d35",
+        "score": 22.1819,
+        "chunk_id": "1702.08734::s013::exact-search::c000",
+        "document_id": "1702.08734",
+        "section_title": "Exact search",
+        "section_index": 13,
+        "chunk_index": 0,
+        "token_count": 374,
+        "overlap_prev_tokens": 0,
+        "text": "We briefly come back to the exhaustive search method, often referred to as exact brute-force.It is interesting on its own for exact nearest neighbor search in small datasets.It is also a component of many indexes in the literature.In our case, we use it for the IVFADC coarse quantizer q1. As stated in Section 2, the distance computation boils down to a matrix multiplication.We use optimized GEMM routines in the cuBLAS library to calculate the -2 xj, yi term for L2 distance, resulting in a partial distance matrix D .To complete the distance calculation, we use a fused k-selection kernel that adds the yi 2 term to each entry of the distance matrix and immediately submits the value to k-selection in registers.The xj 2 term need not be taken into account before k-selection.Kernel fusion thus allows for only 2 passes (GEMM write, k-select read) over D , compared to other implementations that may require 3 or more.Row-wise k-selection is likely not fusable with a well-tuned GEMM kernel, or would result in lower overall efficiency. As D does not fit in GPU memory for realistic problem sizes, the problem is tiled over the batch of queries, with tq ≤ nq queries being run in a single tile.Each of the nq/tq tiles are independent problems, but we run two in parallel on different streams to better occupy the GPU, so the effective memory requirement of D is O(2ℓtq).The computation can similarly be tiled over ℓ.For very large input coming from the CPU, we support buffering with pinned memory to overlap CPU to GPU copy with GPU compute.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "1cf2b38f-83d2-5ebf-9eb9-d612001a997d",
+        "score": 21.508383,
+        "chunk_id": "1910.10683::s039::scaling::c000",
+        "document_id": "1910.10683",
+        "section_title": "Scaling",
+        "section_index": 39,
+        "chunk_index": 0,
+        "token_count": 1273,
+        "overlap_prev_tokens": 0,
+        "text": "The \"bitter lesson\" of machine learning research argues that general methods that can leverage additional computation ultimately win out against methods that rely on human expertise (Sutton, 2019;Hestness et al., 2017;Shazeer et al., 2017;Jozefowicz et al., 2016;Mahajan et al., 2018;Shazeer et al., 2018Shazeer et al., , 2017;;Huang et al., 2018b;Keskar et al., 2019a). Recent results suggest that this may hold true for transfer learning in NLP (Liu et al., 2019c;Radford et al., 2019;Yang et al., 2019;Lan et al., 2019), i.e. it has repeatedly been shown that scaling up produces improved performance compared to more carefully-engineered methods.However, there are a variety of possible ways to scale, including using a bigger model, training the model for more steps, and ensembling.In this section, we compare these different approaches by addressing the following premise: \"You were just given 4× more compute.How should you use it?\" We start with our baseline model, which has 220M parameters and is pre-trained and fine-tuned for 2 19 and 2 18 steps respectively.The encoder and decoder are both sized similarly to \"BERT BASE \".To experiment with increased model size, we follow the guidelines of \"BERT LARGE \" Devlin et al. (2018) and use d ff = 4096, d model = 1024, d kv = 64 and 16-head attention mechanisms.We then generate two variants with 16 and 32 layers each in the encoder and decoder, producing models with 2× and 4× as many parameters as our original model.These two variants also have a roughly 2× and 4× the computational cost.Using our baseline and these two larger models, we consider three ways of using 4× as much computation: Training for 4× as many steps, training for 2× as many steps with the 2× bigger model, and training the 4× bigger model for the \"baseline\" number of training steps.When we increase the training steps, we scale both the pre-train and fine-tune steps for simplicity.Note that when increasing the number of pre-training steps, we are effectively including more pre-training data as C4 is so large that we do not complete one pass over the data even when training for 2 23 steps. An alternative way for the model to see 4× as much data is to increase the batch size by a factor of 4. This can potentially result in faster training due to more efficient parallelization.However, training with a 4× larger batch size can yield a different outcome than training for 4× as many steps (Shallue et al., 2018).We include an additional experiment where we train our baseline model with a 4× larger batch size to compare these two cases. It is common practice on many of the benchmarks we consider to eke out additional performance by training and evaluating using an ensemble of models.This provides an orthogonal way of using additional computation.To compare other scaling methods to ensembling, we also measure the performance of an ensemble of 4 separately pre-trained and fine-tuned models.We average the logits across the ensemble before feeding them into the output softmax nonlinearity to obtain an aggregate prediction.Instead of pre-training 4 separate models, a cheaper alternative is to take a single pre-trained model and produce 4 separate fine-tuned versions.While this does not use our entire 4× computational budget, we also include this method to see if it produces competitive performance to the other scaling methods. The performance achieved after applying these various scaling methods is shown in Table 13.Unsurprisingly, increasing the training time and/or model size consistently improves the baseline.There was no clear winner between training for 4× as many steps or using a 4× larger batch size, though both were beneficial.In general, increasing the model size resulted in an additional bump in performance compared to solely increasing the training time or batch size.We did not observe a large difference between training a 2× bigger model for 2× as long and training a 4× bigger model on any of the tasks we studied.This suggests that increasing the training time and increasing the model size can be complementary means of improving performance.Our results also suggest that ensembling provides an orthogonal and effective means of improving performance through scale.In some tasks (CNN/DM, WMT English to German, and WMT English to Romanian), ensembling 4 completely separately trained models significantly outperformed every other scaling approach.Ensembling models that were pre-trained together but fine-tuned separately also gave a substantial performance increase over the baseline, which suggests a cheaper means of improving performance.The only exception was SuperGLUE, where neither ensembling approach significantly improved over the baseline. We note that different scaling methods have different trade-offs that are separate from their performance.For example, using a larger model can make downstream fine-tuning and inference more expensive.In contrast, the cost of pre-training a small model for longer is effectively amortized if it is applied to many downstream tasks.Separately, we note that ensembling N separate models has a similar cost to using a model that has an N × higher computational cost.As a result, some consideration for the eventual use of the model is important when choosing between scaling methods.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "1a4518ef-ac0f-5f28-a6d1-f8bc4f63c439",
+        "score": 21.199852,
+        "chunk_id": "2301.12652::s005::input-reformulation::c000",
+        "document_id": "2301.12652",
+        "section_title": "Input Reformulation",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 365,
+        "overlap_prev_tokens": 0,
+        "text": "The retrieved top-k documents provide rich information about the original input context x and can potentially help the LM to make a better prediction.One simple way to incorporate the retrieved documents as part of the input to the LM is to prepend x with all k documents.However, this simple scheme is fundamentally restricted by the number of documents (i.e., k) we can include, given the language model's context window size.To address this limitation, we adopt an ensemble strategy described as follows.Assume D ′ ⊂ D consists of k most relevant documents to x, according to the scoring function in Eq. ( 1).We prepend each document d ∈ D ′ to x, pass this concatenation to the LM separately, and then ensemble output probabilities from all k passes.Formally, given the input context x and its top-k relevant documents D ′ , the output probability of the next token y is computed as a weighted average ensemble: p(y | x, D ′ ) = d∈D ′ p(y | d • x) • λ(d, x), where • denotes the concatenation of two sequences and the weight λ(d, x) is based on the similarity score between the document d and the input context x: d,x) Although our ensemble method requires running the LM k times, the cross attention is performed between each retrieved document and the input context.Therefore, compared with the method of prepending all the retrieved docu-ments, our ensemble methods do not incur additional computational cost overhead. λ(d, x) = e s(d,x) d∈D ′ e s(",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "47ed6497-ec91-53c6-b2e0-fd477509b41c",
+        "score": 20.44511,
+        "chunk_id": "1706.03762::s011::positional-encoding::c000",
+        "document_id": "1706.03762",
+        "section_title": "Positional Encoding",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 352,
+        "overlap_prev_tokens": 0,
+        "text": "Since our model contains no recurrence and no convolution, in order for the model to make use of the order of the sequence, we must inject some information about the relative or absolute position of the tokens in the sequence.To this end, we add \"positional encodings\" to the input embeddings at the bottoms of the encoder and decoder stacks.The positional encodings have the same dimension d model as the embeddings, so that the two can be summed.There are many choices of positional encodings, learned and fixed [9]. In this work, we use sine and cosine functions of different frequencies: P E (pos,2i) = sin(pos/10000 2i/dmodel ) P E (pos,2i+1) = cos(pos/10000 2i/dmodel ) where pos is the position and i is the dimension.That is, each dimension of the positional encoding corresponds to a sinusoid.The wavelengths form a geometric progression from 2π to 10000 • 2π.We chose this function because we hypothesized it would allow the model to easily learn to attend by relative positions, since for any fixed offset k, P E pos+k can be represented as a linear function of P E pos . We also experimented with using learned positional embeddings [9] instead, and found that the two versions produced nearly identical results (see Table 3 row (E)).We chose the sinusoidal version because it may allow the model to extrapolate to sequence lengths longer than the ones encountered during training.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2301.12652::s005::input-reformulation::c000",
+        "score": 0.7133341,
+        "document_id": "2301.12652",
+        "section_title": "Input Reformulation"
+      },
+      {
+        "chunk_id": "2305.06983::s005::notations-and-definitions::c000",
+        "score": 0.6424756,
+        "document_id": "2305.06983",
+        "section_title": "Notations and Definitions"
+      },
+      {
+        "chunk_id": "2208.03299::s006::architecture::c000",
+        "score": 0.6369493,
+        "document_id": "2208.03299",
+        "section_title": "Architecture"
+      },
+      {
+        "chunk_id": "2305.06983::s006::single-time-retrieval-augmented-generation::c000",
+        "score": 0.6253803,
+        "document_id": "2305.06983",
+        "section_title": "Single-time Retrieval Augmented Generation"
+      },
+      {
+        "chunk_id": "2305.06983::s014::multi-time-retrieval-baselines::c000",
+        "score": 0.6114611,
+        "document_id": "2305.06983",
+        "section_title": "Multi-time Retrieval Baselines"
+      },
+      {
+        "chunk_id": "2212.09146::s010::retriever-augmented-language-models::c000",
+        "score": 0.60655075,
+        "document_id": "2212.09146",
+        "section_title": "Retriever-Augmented Language Models"
+      },
+      {
+        "chunk_id": "2305.06983::s011::confidence-based-active-retrieval::c000",
+        "score": 0.60503674,
+        "document_id": "2305.06983",
+        "section_title": "Confidence-based Active Retrieval"
+      },
+      {
+        "chunk_id": "2404.10981::s017::enhancing::c000",
+        "score": 0.6045755,
+        "document_id": "2404.10981",
+        "section_title": "Enhancing"
+      },
+      {
+        "chunk_id": "2007.01282::s004::model::c000",
+        "score": 0.5974933,
+        "document_id": "2007.01282",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "2301.12652::s008::computing-lm-likelihood::c000",
+        "score": 0.59641886,
+        "document_id": "2301.12652",
+        "section_title": "Computing LM likelihood"
+      },
+      {
+        "chunk_id": "2212.09146::s011::role-of-retriever::c000",
+        "score": 0.59087396,
+        "document_id": "2212.09146",
+        "section_title": "Role of Retriever"
+      },
+      {
+        "chunk_id": "2212.09146::s012::role-of-language-model-reader::c000",
+        "score": 0.58995587,
+        "document_id": "2212.09146",
+        "section_title": "Role of Language Model (Reader)"
+      },
+      {
+        "chunk_id": "2005.11401::s005::training::c000",
+        "score": 0.58850265,
+        "document_id": "2005.11401",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2305.06983::s013::implementation-details::c000",
+        "score": 0.587865,
+        "document_id": "2305.06983",
+        "section_title": "Implementation Details"
+      },
+      {
+        "chunk_id": "2112.04426::s027::b-1-4-optional-sharing-of-embedding-matrices::c000",
+        "score": 0.58402085,
+        "document_id": "2112.04426",
+        "section_title": "B.1.4. Optional sharing of embedding matrices"
+      },
+      {
+        "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+        "score": 0.582874,
+        "document_id": "2002.08909",
+        "section_title": "Knowledge Retriever"
+      },
+      {
+        "chunk_id": "2301.12652::s020::analysis::c000",
+        "score": 0.58254635,
+        "document_id": "2301.12652",
+        "section_title": "Analysis"
+      },
+      {
+        "chunk_id": "2301.12652::s003::replug::c000",
+        "score": 0.58007395,
+        "document_id": "2301.12652",
+        "section_title": "REPLUG"
+      },
+      {
+        "chunk_id": "2208.03299::s012::re-ranking::c000",
+        "score": 0.5779744,
+        "document_id": "2208.03299",
+        "section_title": "Re-ranking."
+      },
+      {
+        "chunk_id": "2002.08909::s004::realm-s-generative-process::c000",
+        "score": 0.5755453,
+        "document_id": "2002.08909",
+        "section_title": "REALM's generative process"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2301.12652::s005::input-reformulation::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.25,
+      "f1": 0.22222222222222224,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2007.01282::s004::model::c000",
+        "2301.12652::s003::replug::c000",
+        "2301.12652::s005::input-reformulation::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.75,
+      "f1": 0.24999999999999997,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [
+      "2007.01282::s004::model::c000",
+      "2301.12652::s003::replug::c000",
+      "2301.12652::s005::input-reformulation::c000"
+    ],
+    "golden_missed": [
+      "2007.01282::s001::introduction::c000"
+    ],
+    "recall": 0.75,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "1a4518ef-ac0f-5f28-a6d1-f8bc4f63c439",
+      "score": 21.199852,
+      "chunk_id": "2301.12652::s005::input-reformulation::c000",
+      "document_id": "2301.12652",
+      "section_title": "Input Reformulation",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 365,
+      "overlap_prev_tokens": 0,
+      "text": "The retrieved top-k documents provide rich information about the original input context x and can potentially help the LM to make a better prediction.One simple way to incorporate the retrieved documents as part of the input to the LM is to prepend x with all k documents.However, this simple scheme is fundamentally restricted by the number of documents (i.e., k) we can include, given the language model's context window size.To address this limitation, we adopt an ensemble strategy described as follows.Assume D ′ ⊂ D consists of k most relevant documents to x, according to the scoring function in Eq. ( 1).We prepend each document d ∈ D ′ to x, pass this concatenation to the LM separately, and then ensemble output probabilities from all k passes.Formally, given the input context x and its top-k relevant documents D ′ , the output probability of the next token y is computed as a weighted average ensemble: p(y | x, D ′ ) = d∈D ′ p(y | d • x) • λ(d, x), where • denotes the concatenation of two sequences and the weight λ(d, x) is based on the similarity score between the document d and the input context x: d,x) Although our ensemble method requires running the LM k times, the cross attention is performed between each retrieved document and the input context.Therefore, compared with the method of prepending all the retrieved docu-ments, our ensemble methods do not incur additional computational cost overhead. λ(d, x) = e s(d,x) d∈D ′ e s(",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11513157894736842,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "43668f56-0070-581a-ac71-7dd3488c3f43",
+      "score": 23.627764,
+      "chunk_id": "2301.12652::s020::analysis::c000",
+      "document_id": "2301.12652",
+      "section_title": "Analysis",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 272,
+      "overlap_prev_tokens": 0,
+      "text": "7.1.REPLUG performance gain does not simply come from the ensembling effect The core of our method design is the use of an ensemble method that combines output probabilities of different passes, in which each retrieved document is prepended separately to the input and fed into a language model.To study whether the gains come solely from the ensemble method, we compare our method to ensembling random documents. For this, we randomly sample several documents, concatenated each random document with the input, and ensemble the outputs of different runs (referred to as \"random\").As shown in Figure 6, we evaluated the performance of GPT-3 Curie on Pile when augmented with random documents, documents retrieved by REPLUG, and documents retrieved by REPLUG LSR.We observed that ensembling random documents leads to worse performance, indicating that the performance gains of REPLUG do not solely come from the ensembling effect.Instead, ensembling the relevant documents is crucial for the success of REPLUG.Additionally, as more documents were ensembled, the performance of REPLUG and REPLUG LSR improved monotonically.However, a small number of documents (e.g., 10) was sufficient to achieve large performance gains.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09375,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "c12ab2c3-c05f-519d-aa46-5b85df247d35",
+      "score": 22.1819,
+      "chunk_id": "1702.08734::s013::exact-search::c000",
+      "document_id": "1702.08734",
+      "section_title": "Exact search",
+      "section_index": 13,
+      "chunk_index": 0,
+      "token_count": 374,
+      "overlap_prev_tokens": 0,
+      "text": "We briefly come back to the exhaustive search method, often referred to as exact brute-force.It is interesting on its own for exact nearest neighbor search in small datasets.It is also a component of many indexes in the literature.In our case, we use it for the IVFADC coarse quantizer q1. As stated in Section 2, the distance computation boils down to a matrix multiplication.We use optimized GEMM routines in the cuBLAS library to calculate the -2 xj, yi term for L2 distance, resulting in a partial distance matrix D .To complete the distance calculation, we use a fused k-selection kernel that adds the yi 2 term to each entry of the distance matrix and immediately submits the value to k-selection in registers.The xj 2 term need not be taken into account before k-selection.Kernel fusion thus allows for only 2 passes (GEMM write, k-select read) over D , compared to other implementations that may require 3 or more.Row-wise k-selection is likely not fusable with a well-tuned GEMM kernel, or would result in lower overall efficiency. As D does not fit in GPU memory for realistic problem sizes, the problem is tiled over the batch of queries, with tq ≤ nq queries being run in a single tile.Each of the nq/tq tiles are independent problems, but we run two in parallel on different streams to better occupy the GPU, so the effective memory requirement of D is O(2ℓtq).The computation can similarly be tiled over ℓ.For very large input coming from the CPU, we support buffering with pinned memory to overlap CPU to GPU copy with GPU compute.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s005::notations-and-definitions::c000",
+      "score": 0.6424756,
+      "document_id": "2305.06983",
+      "section_title": "Notations and Definitions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "1cf2b38f-83d2-5ebf-9eb9-d612001a997d",
+      "score": 21.508383,
+      "chunk_id": "1910.10683::s039::scaling::c000",
+      "document_id": "1910.10683",
+      "section_title": "Scaling",
+      "section_index": 39,
+      "chunk_index": 0,
+      "token_count": 1273,
+      "overlap_prev_tokens": 0,
+      "text": "The \"bitter lesson\" of machine learning research argues that general methods that can leverage additional computation ultimately win out against methods that rely on human expertise (Sutton, 2019;Hestness et al., 2017;Shazeer et al., 2017;Jozefowicz et al., 2016;Mahajan et al., 2018;Shazeer et al., 2018Shazeer et al., , 2017;;Huang et al., 2018b;Keskar et al., 2019a). Recent results suggest that this may hold true for transfer learning in NLP (Liu et al., 2019c;Radford et al., 2019;Yang et al., 2019;Lan et al., 2019), i.e. it has repeatedly been shown that scaling up produces improved performance compared to more carefully-engineered methods.However, there are a variety of possible ways to scale, including using a bigger model, training the model for more steps, and ensembling.In this section, we compare these different approaches by addressing the following premise: \"You were just given 4× more compute.How should you use it?\" We start with our baseline model, which has 220M parameters and is pre-trained and fine-tuned for 2 19 and 2 18 steps respectively.The encoder and decoder are both sized similarly to \"BERT BASE \".To experiment with increased model size, we follow the guidelines of \"BERT LARGE \" Devlin et al. (2018) and use d ff = 4096, d model = 1024, d kv = 64 and 16-head attention mechanisms.We then generate two variants with 16 and 32 layers each in the encoder and decoder, producing models with 2× and 4× as many parameters as our original model.These two variants also have a roughly 2× and 4× the computational cost.Using our baseline and these two larger models, we consider three ways of using 4× as much computation: Training for 4× as many steps, training for 2× as many steps with the 2× bigger model, and training the 4× bigger model for the \"baseline\" number of training steps.When we increase the training steps, we scale both the pre-train and fine-tune steps for simplicity.Note that when increasing the number of pre-training steps, we are effectively including more pre-training data as C4 is so large that we do not complete one pass over the data even when training for 2 23 steps. An alternative way for the model to see 4× as much data is to increase the batch size by a factor of 4. This can potentially result in faster training due to more efficient parallelization.However, training with a 4× larger batch size can yield a different outcome than training for 4× as many steps (Shallue et al., 2018).We include an additional experiment where we train our baseline model with a 4× larger batch size to compare these two cases. It is common practice on many of the benchmarks we consider to eke out additional performance by training and evaluating using an ensemble of models.This provides an orthogonal way of using additional computation.To compare other scaling methods to ensembling, we also measure the performance of an ensemble of 4 separately pre-trained and fine-tuned models.We average the logits across the ensemble before feeding them into the output softmax nonlinearity to obtain an aggregate prediction.Instead of pre-training 4 separate models, a cheaper alternative is to take a single pre-trained model and produce 4 separate fine-tuned versions.While this does not use our entire 4× computational budget, we also include this method to see if it produces competitive performance to the other scaling methods. The performance achieved after applying these various scaling methods is shown in Table 13.Unsurprisingly, increasing the training time and/or model size consistently improves the baseline.There was no clear winner between training for 4× as many steps or using a 4× larger batch size, though both were beneficial.In general, increasing the model size resulted in an additional bump in performance compared to solely increasing the training time or batch size.We did not observe a large difference between training a 2× bigger model for 2× as long and training a 4× bigger model on any of the tasks we studied.This suggests that increasing the training time and increasing the model size can be complementary means of improving performance.Our results also suggest that ensembling provides an orthogonal and effective means of improving performance through scale.In some tasks (CNN/DM, WMT English to German, and WMT English to Romanian), ensembling 4 completely separately trained models significantly outperformed every other scaling approach.Ensembling models that were pre-trained together but fine-tuned separately also gave a substantial performance increase over the baseline, which suggests a cheaper means of improving performance.The only exception was SuperGLUE, where neither ensembling approach significantly improved over the baseline. We note that different scaling methods have different trade-offs that are separate from their performance.For example, using a larger model can make downstream fine-tuning and inference more expensive.In contrast, the cost of pre-training a small model for longer is effectively amortized if it is applied to many downstream tasks.Separately, we note that ensembling N separate models has a similar cost to using a model that has an N × higher computational cost.As a result, some consideration for the eventual use of the model is important when choosing between scaling methods.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "score": 0.6369493,
+      "document_id": "2208.03299",
+      "section_title": "Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s006::single-time-retrieval-augmented-generation::c000",
+      "score": 0.6253803,
+      "document_id": "2305.06983",
+      "section_title": "Single-time Retrieval Augmented Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "id": "47ed6497-ec91-53c6-b2e0-fd477509b41c",
+      "score": 20.44511,
+      "chunk_id": "1706.03762::s011::positional-encoding::c000",
+      "document_id": "1706.03762",
+      "section_title": "Positional Encoding",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 352,
+      "overlap_prev_tokens": 0,
+      "text": "Since our model contains no recurrence and no convolution, in order for the model to make use of the order of the sequence, we must inject some information about the relative or absolute position of the tokens in the sequence.To this end, we add \"positional encodings\" to the input embeddings at the bottoms of the encoder and decoder stacks.The positional encodings have the same dimension d model as the embeddings, so that the two can be summed.There are many choices of positional encodings, learned and fixed [9]. In this work, we use sine and cosine functions of different frequencies: P E (pos,2i) = sin(pos/10000 2i/dmodel ) P E (pos,2i+1) = cos(pos/10000 2i/dmodel ) where pos is the position and i is the dimension.That is, each dimension of the positional encoding corresponds to a sinusoid.The wavelengths form a geometric progression from 2π to 10000 • 2π.We chose this function because we hypothesized it would allow the model to easily learn to attend by relative positions, since for any fixed offset k, P E pos+k can be represented as a linear function of P E pos . We also experimented with using learned positional embeddings [9] instead, and found that the two versions produced nearly identical results (see Table 3 row (E)).We chose the sinusoidal version because it may allow the model to extrapolate to sequence lengths longer than the ones encountered during training.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s014::multi-time-retrieval-baselines::c000",
+      "score": 0.6114611,
+      "document_id": "2305.06983",
+      "section_title": "Multi-time Retrieval Baselines",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s010::retriever-augmented-language-models::c000",
+      "score": 0.60655075,
+      "document_id": "2212.09146",
+      "section_title": "Retriever-Augmented Language Models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s011::confidence-based-active-retrieval::c000",
+      "score": 0.60503674,
+      "document_id": "2305.06983",
+      "section_title": "Confidence-based Active Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s017::enhancing::c000",
+      "score": 0.6045755,
+      "document_id": "2404.10981",
+      "section_title": "Enhancing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.01282::s004::model::c000",
+      "score": 0.5974933,
+      "document_id": "2007.01282",
+      "section_title": "Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 13,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2301.12652::s008::computing-lm-likelihood::c000",
+      "score": 0.59641886,
+      "document_id": "2301.12652",
+      "section_title": "Computing LM likelihood",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s011::role-of-retriever::c000",
+      "score": 0.59087396,
+      "document_id": "2212.09146",
+      "section_title": "Role of Retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s012::role-of-language-model-reader::c000",
+      "score": 0.58995587,
+      "document_id": "2212.09146",
+      "section_title": "Role of Language Model (Reader)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2005.11401::s005::training::c000",
+      "score": 0.58850265,
+      "document_id": "2005.11401",
+      "section_title": "Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s013::implementation-details::c000",
+      "score": 0.587865,
+      "document_id": "2305.06983",
+      "section_title": "Implementation Details",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s027::b-1-4-optional-sharing-of-embedding-matrices::c000",
+      "score": 0.58402085,
+      "document_id": "2112.04426",
+      "section_title": "B.1.4. Optional sharing of embedding matrices",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+      "score": 0.582874,
+      "document_id": "2002.08909",
+      "section_title": "Knowledge Retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s003::replug::c000",
+      "score": 0.58007395,
+      "document_id": "2301.12652",
+      "section_title": "REPLUG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2208.03299::s012::re-ranking::c000",
+      "score": 0.5779744,
+      "document_id": "2208.03299",
+      "section_title": "Re-ranking.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s004::realm-s-generative-process::c000",
+      "score": 0.5755453,
+      "document_id": "2002.08909",
+      "section_title": "REALM's generative process",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2007.01282::s004::model::c000",
+      "2301.12652::s003::replug::c000",
+      "2301.12652::s005::input-reformulation::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 23,
+    "precision": 0.13043478260869565,
+    "recall": 0.75,
+    "f1": 0.22222222222222218,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.486893359254769
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.13043478260869565,
+    "chunk_recall_at_30": 0.75,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.486893359254769,
+    "chunk_f1_at_30": 0.22222222222222218
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "d3498162d63dcfdaab81ab7e7ffd14bae6554695543ce2474d38a3bcc06eb68c",
+  "checkpoint_status": "complete"
+}

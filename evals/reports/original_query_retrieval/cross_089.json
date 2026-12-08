@@ -1,0 +1,609 @@
+{
+  "query_identifier": "cross_089",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_089 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "For long documents in RAG, how do long-context embeddings relate to summarization trees?",
+  "gold_chunk_ids": [
+    "2401.18059::s001::introduction::c000",
+    "2401.18059::s003::methods::c000",
+    "2402.01613::s000::abstract::c000",
+    "2402.01613::s001::introduction::c000"
+  ],
+  "golden_chunk_count": 4,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "642e59e2-2cc8-56d9-a08f-b4b98bf19af9",
+        "score": 15.055521,
+        "chunk_id": "2309.15217::s004::evaluation-strategies::c000",
+        "document_id": "2309.15217",
+        "section_title": "Evaluation Strategies",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 926,
+        "overlap_prev_tokens": 0,
+        "text": "We consider a standard RAG setting, where given a question q, the system first retrieves some context c(q) and then uses the retrieved context to generate an answer a s (q).When building a RAG system, we usually do not have access to human-annotated datasets or reference answers.We therefore focus on metrics that are fully self-contained and reference-free.We focus in particular three quality aspects, which we argue are of central importance.First, Faithfulness refers to the idea that the answer should be grounded in the given context.This is important to avoid hallucinations, and to ensure that the retrieved context can act as a justification for the generated answer.Indeed, RAG systems are often used in applications where the factual consistency of the generated text w.r.t. the grounded sources is highly important, e.g. in domains such as law, where information is constantly evolving.Second, Answer Relevance refers to the idea that the generated answer should address the actual question that was provided.Finally, Context Relevance refers to the idea that the retrieved context should be focused, containing as little irrelevant information as possible.This is important given the cost associated with feeding long context passages to LLMs.Moreover, when context passages are too long, LLMs are often less effective in exploiting that context, especially for information that is provided in the middle of the context passage (Liu et al., 2023). We now explain how these three quality aspects can be measured in a fully automated way, by prompting an LLM.In our implementation and experiments, all prompts are evaluated using the gpt-3.5-turbo-16kmodel, which is available through the OpenAI APIfoot_1 . Faithfulness We say that the answer a s (q) is faithful to the context c(q) if the claims that are made in the answer can be inferred from the context.To estimate faithfulness, we first use an LLM to extract a set of statements, S(a s (q)).The aim of this step is to decompose longer sentences into shorter and more focused assertions.We use the following prompt for this stepfoot_2 : Given a question and answer, create one or more statements from each sentence in the given answer.question: [question] answer: [answer] where [question] and [answer] refer to the given question and answer.For each statement s i in S, the LLM determines if s i can be inferred from c(q) using a verification function v(s i , c(q)).This verification step is carried out using the following prompt: Consider the given context and following statements, then determine whether they are supported by the information present in the context.Provide a brief explanation for each statement before arriving at the verdict (Yes/No).Provide a final verdict for each statement in order at the end in the given format.Do not deviate from the specified format.statement: [statement 1] ... statement: [statement n] The final faithfulness score, F , is then computed as F = |V | |S| , where |V | is the number of statements that were supported according to the LLM and |S| is the total number of statements. Answer relevance We say that the answer a s (q) is relevant if it directly addresses the question in an appropriate way.In particular, our assessment of answer relevance does not take into account factuality, but penalises cases where the answer is incomplete or where it contains redundant information.To estimate answer relevance, for the given answer a s (q), we prompt the LLM to generate n potential questions q i based on a s (q), as follows: Generate a question for the given answer. answer: [answer] We then obtain embeddings for all questions using the text-embedding-ada-002 model, available from the OpenAI API.For each q i , we calculate the similarity sim(q, q i ) with the original question q, as the cosine between the corresponding embeddings.The answer relevance score, AR, for question q is then computed as: AR = 1 n n i=1 sim(q, q i ) (1) This metric evaluates how closely the generated answer aligns with the initial question or instruction.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "91c869e9-d963-55a7-a353-3a69c73a7e27",
+        "score": 14.712439,
+        "chunk_id": "2402.01613::s002::related-work::c000",
+        "document_id": "2402.01613",
+        "section_title": "Related Work",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 434,
+        "overlap_prev_tokens": 0,
+        "text": "Text embedding models have historically been trained with sequence lengths less than or equal to 512 tokens.Recently, Günther et al. (2024) trained a long context text embedding model, jina-embeddingsbase-v2, but underperforms closed source text embedding models like text-embedding-ada-002 on both the MTEB benchmark as well as the Jina Long Context Benchmark.Additionally, jina-embeddings-base-v2 underperforms other open-weight short-context text embedding models like E5 (Wang et al., 2022), GTE (Li et al., 2023), and BGE (Xiao et al., 2023). Further, there is a lack of transparency into the training pipeline for high performing open-weight text embedding models.Many of these released models omit key details such as data source, data curation techniques, and training code.Wang et al. (2022) outlined their data filtering procedure for E5 which includes first training a model over a large noisy dataset and then using the resulting model to filter low quality text pairs.However, they do not release details on the model used for consistency filtering, how it was trained, or what data was used.They additionally do not release any training code or data for the released embedding model.Similarly, Li et al. (2023) and Günther et al. (2024) did not detail the data sources for contrastive pretraining, omit details on how data filtering and mining was approached, and did not release training code. Additionally, few details have been released on how closed source text embedding models are trained like Voyage-lite-01-instruct (Voyage, 2023) and OpenAI's text-embedding-ada-002 and text-embedding-3 (Neelakantan et al., 2022).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "3f3cd0ef-0d19-5c15-bab1-893d7ca029a6",
+        "score": 14.589488,
+        "chunk_id": "2312.10997::s028::c-hybrid-approaches::c000",
+        "document_id": "2312.10997",
+        "section_title": "C. Hybrid Approaches",
+        "section_index": 28,
+        "chunk_index": 0,
+        "token_count": 404,
+        "overlap_prev_tokens": 0,
+        "text": "Combining RAG with fine-tuning is emerging as a leading strategy.Determining the optimal integration of RAG and fine-tuning whether sequential, alternating, or through end-toend joint training-and how to harness both parameterized TABLE IV SUMMARY OF EVALUATION FRAMEWORKS Evaluation Framework Evaluation Targets Evaluation Aspects Quantitative Metrics RGB † Retrieval Quality Generation Quality Noise Robustness Negative Rejection Information Integration Counterfactual Robustness Accuracy EM Accuracy Accuracy RECALL † Generation Quality Counterfactual Robustness R-Rate (Reappearance Rate) RAGAS ‡ Retrieval Quality Generation Quality Context Relevance Faithfulness Answer Relevance * * Cosine Similarity ARES ‡ Retrieval Quality Generation Quality Context Relevance Faithfulness Answer Relevance Accuracy Accuracy Accuracy TruLens ‡ Retrieval Quality Generation Quality Context Relevance Faithfulness Answer Relevance * * * CRUD † Retrieval Quality Generation Quality Creative Generation Knowledge-intensive QA Error Correction Summarization BLEU ROUGE-L BertScore RAGQuestEval † represents a benchmark, and ‡ represents a tool.* denotes customized quantitative metrics, which deviate from traditional metrics.Readers are encouraged to consult pertinent literature for the specific quantification formulas associated with these metrics, as required. and non-parameterized advantages are areas ripe for exploration [27].Another trend is to introduce SLMs with specific functionalities into RAG and fine-tuned by the results of RAG system.For example, CRAG [67] trains a lightweight retrieval evaluator to assess the overall quality of the retrieved documents for a query and triggers different knowledge retrieval actions based on confidence levels.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "a0374de9-8711-56e4-9068-17f9eb97dd47",
+        "score": 14.516245,
+        "chunk_id": "2404.16130::s005::rag-evaluation-criteria::c000",
+        "document_id": "2404.16130",
+        "section_title": "RAG evaluation criteria",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 158,
+        "overlap_prev_tokens": 0,
+        "text": "Our evaluation relies on the LLM to evaluate how well the RAG system answers the generated questions.Prior work has shown LLMs to be good evaluators of natural language generation, including work where LLMs evaluations were competitive with human evaluations (Wang et al., 2023a;Zheng et al., 2024).Some prior work proposes criteria for having LLMs quantify the quality of Source Documents Text Chunks text extraction and chunking Entities & Relationships domain-tailored summarization Knowledge Graph domain-tailored summarization Graph Communities community detection Community Summaries domain-tailored summarization Community Answers query-focused summarization Global Answer query-focused summarization",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "974901e6-9908-521a-b261-b249c5a85231",
+        "score": 14.275481,
+        "chunk_id": "2401.18059::s002::why-retrieval::c000",
+        "document_id": "2401.18059",
+        "section_title": "Why Retrieval?",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 1089,
+        "overlap_prev_tokens": 0,
+        "text": "Recent advances in hardware and algorithms have indeed expanded the context lengths that models can handle, leading to questions about the need for retrieval systems (Dai et al., 2019;Dao et al., 2022;Liu et al., 2023).However, as Liu et al. (2023) and Sun et al. (2021) have noted, models tend to underutilize long-range context and see diminishing performance as context length increases, especially when pertinent information is embedded within a lengthy context.Moreover, practically, use of long contexts is expensive and slow.This suggests that selecting the most relevant information for knowledge-intensive tasks is still crucial. Retrieval Methods Retrieval-augmented language models (RALMs) have seen improvements in various components: the retriever, the reader, and end-to-end system training.Retrieval methods have transitioned from traditional term-based techniques like TF-IDF (Spärck Jones, 1972) and BM25 (Robertson et al., 1995;Roberts et al., 2020) to deep learning-based strategies (Karpukhin et al., 2020;Khattab & Zaharia, 2020;Sachan et al., 2023).Some recent work proposes using large language models as retrievers due to their ability to memorize extensive knowledge (Yu et al., 2022;Sun et al., 2022).Research on the reader component includes Fusion-in-Decoder (FiD) (Izacard & Grave, 2022), which employs both DPR and BM25 for retrieval and processes passages independently in the encoder and RETRO (Borgeaud et al., 2022;Wang et al., 2023), which utilizes cross-chunked attention and chunkwise retrieval to generate text grounded on retrieved context.End-to-end system training work includes Atlas (Izacard et al., 2022), which fine-tunes an encoderdecoder model in conjunction with the retriever; REALM (Guu et al., 2020), a bidirectional, masked LM fine-tuned for open-domain question answering; and RAG (Retrieval-Augmented Generation) (Lewis et al., 2020), which integrates pre-trained sequence-to-sequence models with a neural retriever.Min et al. (2021) introduced Joint Passage Retrieval (JPR) model which uses a treedecoding algorithm to handle passage diversity and relevance in multi-answer retrieval.Dense Hierarchical Retrieval (DHR) and Hybrid Hierarchical Retrieval (HHR) represent advancements in retrieval accuracy by combining document and passage level retrievals and integrating sparse and dense retrieval methods, respectively (Liu et al., 2021;Arivazhagan et al., 2023).Despite a diversity in methods, the retrieving components of models predominantly rely on standard approaches, i.e., chunking corpora and encoding with BERT-based retrievers.Although this approach is widely adopted, Nair et al. (2023) highlights a potential shortcoming: contiguous segmentation might not capture the complete semantic depth of the text.Reading extracted snippets from technical or scientific documents may lack important context making them difficult to read or even misleading.(Cohan & Goharian, 2017;Newman et al., 2023;Zhang et al., 2023). Recursive summarization as Context Summarization techniques provide a condensed view of documents, enabling more focused engagement with the content (Angelidis & Lapata, 2018).The summarization/snippet model by Gao et al. (2023) uses summarizations and snippets of passages, which improves correctness on most datasets but can sometimes be a lossy means of compression.The recursive-abstractive summarization model by Wu et al. (2021) employs task decomposition to summarize smaller text chunks, which are later integrated to form summaries of larger sections.While this method is effective for capturing broader themes, it can miss granular details.LlamaIndex (Liu, 2022) mitigates this issue by similarly summarizing adjacent text chunks but also retaining intermediate nodes thus storing varying levels of detail, keeping granular details.However, both methods, due to their reliance on adjacency for grouping or summarizing adjacent nodes, may still overlook distant interdependencies within the text, which we can find and group with RAPTOR.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2401.18059::s000::abstract::c000",
+        "score": 0.67863846,
+        "document_id": "2401.18059",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2401.18059::s002::why-retrieval::c000",
+        "score": 0.6701857,
+        "document_id": "2401.18059",
+        "section_title": "Why Retrieval?"
+      },
+      {
+        "chunk_id": "2404.16130::s002::background-2-1-rag-approaches-and-systems::c000",
+        "score": 0.6688151,
+        "document_id": "2404.16130",
+        "section_title": "Background 2.1 RAG Approaches and Systems"
+      },
+      {
+        "chunk_id": "2312.10997::s026::a-rag-vs-long-context::c000",
+        "score": 0.6653958,
+        "document_id": "2312.10997",
+        "section_title": "A. RAG vs Long Context"
+      },
+      {
+        "chunk_id": "2312.10997::s014::a-context-curation::c000",
+        "score": 0.6608927,
+        "document_id": "2312.10997",
+        "section_title": "A. Context Curation"
+      },
+      {
+        "chunk_id": "2312.10997::s009::b-indexing-optimization::c000",
+        "score": 0.656399,
+        "document_id": "2312.10997",
+        "section_title": "B. Indexing Optimization"
+      },
+      {
+        "chunk_id": "2404.16130::s026::conclusion::c000",
+        "score": 0.6402714,
+        "document_id": "2404.16130",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2312.10997::s007::iii-retrieval::c000",
+        "score": 0.63427186,
+        "document_id": "2312.10997",
+        "section_title": "III. RETRIEVAL"
+      },
+      {
+        "chunk_id": "2402.01613::s001::introduction::c000",
+        "score": 0.6324496,
+        "document_id": "2402.01613",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2504.14891::s003::retrieval-augmented-generation-rag::c000",
+        "score": 0.6272414,
+        "document_id": "2504.14891",
+        "section_title": "Retrieval Augmented Generation (RAG)"
+      },
+      {
+        "chunk_id": "2404.16130::s001::introduction::c000",
+        "score": 0.62321424,
+        "document_id": "2404.16130",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2312.10997::s001::i-introduction::c000",
+        "score": 0.6224617,
+        "document_id": "2312.10997",
+        "section_title": "I. INTRODUCTION"
+      },
+      {
+        "chunk_id": "2401.18059::s001::introduction::c000",
+        "score": 0.6211524,
+        "document_id": "2401.18059",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "2312.10997::s011::d-embedding::c000",
+        "score": 0.6195663,
+        "document_id": "2312.10997",
+        "section_title": "D. Embedding"
+      },
+      {
+        "chunk_id": "2404.16130::s000::abstract::c000",
+        "score": 0.618814,
+        "document_id": "2404.16130",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2311.09476::s001::introduction::c000",
+        "score": 0.6165882,
+        "document_id": "2311.09476",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2312.10997::s021::a-downstream-task::c000",
+        "score": 0.61011696,
+        "document_id": "2312.10997",
+        "section_title": "A. Downstream Task"
+      },
+      {
+        "chunk_id": "2405.07437::s012::a-structure-of-rag-system::c000",
+        "score": 0.6096207,
+        "document_id": "2405.07437",
+        "section_title": "A Structure of RAG System"
+      },
+      {
+        "chunk_id": "2310.11511::s002::related-work::c000",
+        "score": 0.6088071,
+        "document_id": "2310.11511",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "2401.18059::s008::conclusion::c000",
+        "score": 0.60799485,
+        "document_id": "2401.18059",
+        "section_title": "CONCLUSION"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2401.18059::s001::introduction::c000",
+        "2402.01613::s001::introduction::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.5,
+      "f1": 0.16666666666666669,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 24,
+    "golden_found": [
+      "2401.18059::s001::introduction::c000",
+      "2402.01613::s001::introduction::c000"
+    ],
+    "golden_missed": [
+      "2401.18059::s003::methods::c000",
+      "2402.01613::s000::abstract::c000"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "974901e6-9908-521a-b261-b249c5a85231",
+      "score": 14.275481,
+      "chunk_id": "2401.18059::s002::why-retrieval::c000",
+      "document_id": "2401.18059",
+      "section_title": "Why Retrieval?",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 1089,
+      "overlap_prev_tokens": 0,
+      "text": "Recent advances in hardware and algorithms have indeed expanded the context lengths that models can handle, leading to questions about the need for retrieval systems (Dai et al., 2019;Dao et al., 2022;Liu et al., 2023).However, as Liu et al. (2023) and Sun et al. (2021) have noted, models tend to underutilize long-range context and see diminishing performance as context length increases, especially when pertinent information is embedded within a lengthy context.Moreover, practically, use of long contexts is expensive and slow.This suggests that selecting the most relevant information for knowledge-intensive tasks is still crucial. Retrieval Methods Retrieval-augmented language models (RALMs) have seen improvements in various components: the retriever, the reader, and end-to-end system training.Retrieval methods have transitioned from traditional term-based techniques like TF-IDF (Spärck Jones, 1972) and BM25 (Robertson et al., 1995;Roberts et al., 2020) to deep learning-based strategies (Karpukhin et al., 2020;Khattab & Zaharia, 2020;Sachan et al., 2023).Some recent work proposes using large language models as retrievers due to their ability to memorize extensive knowledge (Yu et al., 2022;Sun et al., 2022).Research on the reader component includes Fusion-in-Decoder (FiD) (Izacard & Grave, 2022), which employs both DPR and BM25 for retrieval and processes passages independently in the encoder and RETRO (Borgeaud et al., 2022;Wang et al., 2023), which utilizes cross-chunked attention and chunkwise retrieval to generate text grounded on retrieved context.End-to-end system training work includes Atlas (Izacard et al., 2022), which fine-tunes an encoderdecoder model in conjunction with the retriever; REALM (Guu et al., 2020), a bidirectional, masked LM fine-tuned for open-domain question answering; and RAG (Retrieval-Augmented Generation) (Lewis et al., 2020), which integrates pre-trained sequence-to-sequence models with a neural retriever.Min et al. (2021) introduced Joint Passage Retrieval (JPR) model which uses a treedecoding algorithm to handle passage diversity and relevance in multi-answer retrieval.Dense Hierarchical Retrieval (DHR) and Hybrid Hierarchical Retrieval (HHR) represent advancements in retrieval accuracy by combining document and passage level retrievals and integrating sparse and dense retrieval methods, respectively (Liu et al., 2021;Arivazhagan et al., 2023).Despite a diversity in methods, the retrieving components of models predominantly rely on standard approaches, i.e., chunking corpora and encoding with BERT-based retrievers.Although this approach is widely adopted, Nair et al. (2023) highlights a potential shortcoming: contiguous segmentation might not capture the complete semantic depth of the text.Reading extracted snippets from technical or scientific documents may lack important context making them difficult to read or even misleading.(Cohan & Goharian, 2017;Newman et al., 2023;Zhang et al., 2023). Recursive summarization as Context Summarization techniques provide a condensed view of documents, enabling more focused engagement with the content (Angelidis & Lapata, 2018).The summarization/snippet model by Gao et al. (2023) uses summarizations and snippets of passages, which improves correctness on most datasets but can sometimes be a lossy means of compression.The recursive-abstractive summarization model by Wu et al. (2021) employs task decomposition to summarize smaller text chunks, which are later integrated to form summaries of larger sections.While this method is effective for capturing broader themes, it can miss granular details.LlamaIndex (Liu, 2022) mitigates this issue by similarly summarizing adjacent text chunks but also retaining intermediate nodes thus storing varying levels of detail, keeping granular details.However, both methods, due to their reliance on adjacency for grouping or summarizing adjacent nodes, may still overlook distant interdependencies within the text, which we can find and group with RAPTOR.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10882352941176471,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "642e59e2-2cc8-56d9-a08f-b4b98bf19af9",
+      "score": 15.055521,
+      "chunk_id": "2309.15217::s004::evaluation-strategies::c000",
+      "document_id": "2309.15217",
+      "section_title": "Evaluation Strategies",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 926,
+      "overlap_prev_tokens": 0,
+      "text": "We consider a standard RAG setting, where given a question q, the system first retrieves some context c(q) and then uses the retrieved context to generate an answer a s (q).When building a RAG system, we usually do not have access to human-annotated datasets or reference answers.We therefore focus on metrics that are fully self-contained and reference-free.We focus in particular three quality aspects, which we argue are of central importance.First, Faithfulness refers to the idea that the answer should be grounded in the given context.This is important to avoid hallucinations, and to ensure that the retrieved context can act as a justification for the generated answer.Indeed, RAG systems are often used in applications where the factual consistency of the generated text w.r.t. the grounded sources is highly important, e.g. in domains such as law, where information is constantly evolving.Second, Answer Relevance refers to the idea that the generated answer should address the actual question that was provided.Finally, Context Relevance refers to the idea that the retrieved context should be focused, containing as little irrelevant information as possible.This is important given the cost associated with feeding long context passages to LLMs.Moreover, when context passages are too long, LLMs are often less effective in exploiting that context, especially for information that is provided in the middle of the context passage (Liu et al., 2023). We now explain how these three quality aspects can be measured in a fully automated way, by prompting an LLM.In our implementation and experiments, all prompts are evaluated using the gpt-3.5-turbo-16kmodel, which is available through the OpenAI APIfoot_1 . Faithfulness We say that the answer a s (q) is faithful to the context c(q) if the claims that are made in the answer can be inferred from the context.To estimate faithfulness, we first use an LLM to extract a set of statements, S(a s (q)).The aim of this step is to decompose longer sentences into shorter and more focused assertions.We use the following prompt for this stepfoot_2 : Given a question and answer, create one or more statements from each sentence in the given answer.question: [question] answer: [answer] where [question] and [answer] refer to the given question and answer.For each statement s i in S, the LLM determines if s i can be inferred from c(q) using a verification function v(s i , c(q)).This verification step is carried out using the following prompt: Consider the given context and following statements, then determine whether they are supported by the information present in the context.Provide a brief explanation for each statement before arriving at the verdict (Yes/No).Provide a final verdict for each statement in order at the end in the given format.Do not deviate from the specified format.statement: [statement 1] ... statement: [statement n] The final faithfulness score, F , is then computed as F = |V | |S| , where |V | is the number of statements that were supported according to the LLM and |S| is the total number of statements. Answer relevance We say that the answer a s (q) is relevant if it directly addresses the question in an appropriate way.In particular, our assessment of answer relevance does not take into account factuality, but penalises cases where the answer is incomplete or where it contains redundant information.To estimate answer relevance, for the given answer a s (q), we prompt the LLM to generate n potential questions q i based on a s (q), as follows: Generate a question for the given answer. answer: [answer] We then obtain embeddings for all questions using the text-embedding-ada-002 model, available from the OpenAI API.For each q i , we calculate the similarity sim(q, q i ) with the original question q, as the cosine between the corresponding embeddings.The answer relevance score, AR, for question q is then computed as: AR = 1 n n i=1 sim(q, q i ) (1) This metric evaluates how closely the generated answer aligns with the initial question or instruction.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.18059::s000::abstract::c000",
+      "score": 0.67863846,
+      "document_id": "2401.18059",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "91c869e9-d963-55a7-a353-3a69c73a7e27",
+      "score": 14.712439,
+      "chunk_id": "2402.01613::s002::related-work::c000",
+      "document_id": "2402.01613",
+      "section_title": "Related Work",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 434,
+      "overlap_prev_tokens": 0,
+      "text": "Text embedding models have historically been trained with sequence lengths less than or equal to 512 tokens.Recently, Günther et al. (2024) trained a long context text embedding model, jina-embeddingsbase-v2, but underperforms closed source text embedding models like text-embedding-ada-002 on both the MTEB benchmark as well as the Jina Long Context Benchmark.Additionally, jina-embeddings-base-v2 underperforms other open-weight short-context text embedding models like E5 (Wang et al., 2022), GTE (Li et al., 2023), and BGE (Xiao et al., 2023). Further, there is a lack of transparency into the training pipeline for high performing open-weight text embedding models.Many of these released models omit key details such as data source, data curation techniques, and training code.Wang et al. (2022) outlined their data filtering procedure for E5 which includes first training a model over a large noisy dataset and then using the resulting model to filter low quality text pairs.However, they do not release details on the model used for consistency filtering, how it was trained, or what data was used.They additionally do not release any training code or data for the released embedding model.Similarly, Li et al. (2023) and Günther et al. (2024) did not detail the data sources for contrastive pretraining, omit details on how data filtering and mining was approached, and did not release training code. Additionally, few details have been released on how closed source text embedding models are trained like Voyage-lite-01-instruct (Voyage, 2023) and OpenAI's text-embedding-ada-002 and text-embedding-3 (Neelakantan et al., 2022).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "3f3cd0ef-0d19-5c15-bab1-893d7ca029a6",
+      "score": 14.589488,
+      "chunk_id": "2312.10997::s028::c-hybrid-approaches::c000",
+      "document_id": "2312.10997",
+      "section_title": "C. Hybrid Approaches",
+      "section_index": 28,
+      "chunk_index": 0,
+      "token_count": 404,
+      "overlap_prev_tokens": 0,
+      "text": "Combining RAG with fine-tuning is emerging as a leading strategy.Determining the optimal integration of RAG and fine-tuning whether sequential, alternating, or through end-toend joint training-and how to harness both parameterized TABLE IV SUMMARY OF EVALUATION FRAMEWORKS Evaluation Framework Evaluation Targets Evaluation Aspects Quantitative Metrics RGB † Retrieval Quality Generation Quality Noise Robustness Negative Rejection Information Integration Counterfactual Robustness Accuracy EM Accuracy Accuracy RECALL † Generation Quality Counterfactual Robustness R-Rate (Reappearance Rate) RAGAS ‡ Retrieval Quality Generation Quality Context Relevance Faithfulness Answer Relevance * * Cosine Similarity ARES ‡ Retrieval Quality Generation Quality Context Relevance Faithfulness Answer Relevance Accuracy Accuracy Accuracy TruLens ‡ Retrieval Quality Generation Quality Context Relevance Faithfulness Answer Relevance * * * CRUD † Retrieval Quality Generation Quality Creative Generation Knowledge-intensive QA Error Correction Summarization BLEU ROUGE-L BertScore RAGQuestEval † represents a benchmark, and ‡ represents a tool.* denotes customized quantitative metrics, which deviate from traditional metrics.Readers are encouraged to consult pertinent literature for the specific quantification formulas associated with these metrics, as required. and non-parameterized advantages are areas ripe for exploration [27].Another trend is to introduce SLMs with specific functionalities into RAG and fine-tuned by the results of RAG system.For example, CRAG [67] trains a lightweight retrieval evaluator to assess the overall quality of the retrieved documents for a query and triggers different knowledge retrieval actions based on confidence levels.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s002::background-2-1-rag-approaches-and-systems::c000",
+      "score": 0.6688151,
+      "document_id": "2404.16130",
+      "section_title": "Background 2.1 RAG Approaches and Systems",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "a0374de9-8711-56e4-9068-17f9eb97dd47",
+      "score": 14.516245,
+      "chunk_id": "2404.16130::s005::rag-evaluation-criteria::c000",
+      "document_id": "2404.16130",
+      "section_title": "RAG evaluation criteria",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 158,
+      "overlap_prev_tokens": 0,
+      "text": "Our evaluation relies on the LLM to evaluate how well the RAG system answers the generated questions.Prior work has shown LLMs to be good evaluators of natural language generation, including work where LLMs evaluations were competitive with human evaluations (Wang et al., 2023a;Zheng et al., 2024).Some prior work proposes criteria for having LLMs quantify the quality of Source Documents Text Chunks text extraction and chunking Entities & Relationships domain-tailored summarization Knowledge Graph domain-tailored summarization Graph Communities community detection Community Summaries domain-tailored summarization Community Answers query-focused summarization Global Answer query-focused summarization",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s026::a-rag-vs-long-context::c000",
+      "score": 0.6653958,
+      "document_id": "2312.10997",
+      "section_title": "A. RAG vs Long Context",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s014::a-context-curation::c000",
+      "score": 0.6608927,
+      "document_id": "2312.10997",
+      "section_title": "A. Context Curation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s009::b-indexing-optimization::c000",
+      "score": 0.656399,
+      "document_id": "2312.10997",
+      "section_title": "B. Indexing Optimization",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s026::conclusion::c000",
+      "score": 0.6402714,
+      "document_id": "2404.16130",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s007::iii-retrieval::c000",
+      "score": 0.63427186,
+      "document_id": "2312.10997",
+      "section_title": "III. RETRIEVAL",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.01613::s001::introduction::c000",
+      "score": 0.6324496,
+      "document_id": "2402.01613",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 13,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2504.14891::s003::retrieval-augmented-generation-rag::c000",
+      "score": 0.6272414,
+      "document_id": "2504.14891",
+      "section_title": "Retrieval Augmented Generation (RAG)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s001::introduction::c000",
+      "score": 0.62321424,
+      "document_id": "2404.16130",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s001::i-introduction::c000",
+      "score": 0.6224617,
+      "document_id": "2312.10997",
+      "section_title": "I. INTRODUCTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.18059::s001::introduction::c000",
+      "score": 0.6211524,
+      "document_id": "2401.18059",
+      "section_title": "INTRODUCTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 17,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2312.10997::s011::d-embedding::c000",
+      "score": 0.6195663,
+      "document_id": "2312.10997",
+      "section_title": "D. Embedding",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s000::abstract::c000",
+      "score": 0.618814,
+      "document_id": "2404.16130",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2311.09476::s001::introduction::c000",
+      "score": 0.6165882,
+      "document_id": "2311.09476",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s021::a-downstream-task::c000",
+      "score": 0.61011696,
+      "document_id": "2312.10997",
+      "section_title": "A. Downstream Task",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.07437::s012::a-structure-of-rag-system::c000",
+      "score": 0.6096207,
+      "document_id": "2405.07437",
+      "section_title": "A Structure of RAG System",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s002::related-work::c000",
+      "score": 0.6088071,
+      "document_id": "2310.11511",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 23,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.18059::s008::conclusion::c000",
+      "score": 0.60799485,
+      "document_id": "2401.18059",
+      "section_title": "CONCLUSION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 24,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2401.18059::s001::introduction::c000",
+      "2402.01613::s001::introduction::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 24,
+    "precision": 0.08333333333333333,
+    "recall": 0.5,
+    "f1": 0.14285714285714285,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.07692307692307693,
+    "dcg": 0.5024620016053251
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.08333333333333333,
+    "chunk_recall_at_30": 0.5,
+    "mrr_at_30": 0.07692307692307693,
+    "dcg_at_30": 0.5024620016053251,
+    "chunk_f1_at_30": 0.14285714285714285
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "911627b56a5144016699e1d42d64179921869c8bbb8e9ed99319e5e39b680306",
+  "checkpoint_status": "complete"
+}

@@ -1,0 +1,572 @@
+{
+  "query_identifier": "cross_117",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_117 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Another approach to stale index embeddings during training: how does pre-training with a latent retriever handle it?",
+  "gold_chunk_ids": [
+    "2002.08909::s007::training::c000",
+    "2002.08909::s008::implementing-asynchronous-mips-refreshes::c000",
+    "2007.00808::s000::abstract::c000",
+    "2007.00808::s001::introduction::c000",
+    "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "76cdad68-52ee-55dc-ae2b-e1062a96af2e",
+        "score": 27.838608,
+        "chunk_id": "2002.08909::s017::analysis::c000",
+        "document_id": "2002.08909",
+        "section_title": "Analysis",
+        "section_index": 17,
+        "chunk_index": 0,
+        "token_count": 649,
+        "overlap_prev_tokens": 0,
+        "text": "In Table 2 we present results for NaturalQuestions-Open after ablating critical components of REALM.In addition to the end-to-end results, we also report how often the gold answer appears in the top-5 retrievals before applying any fine-tuning.The latter metric more significantly isolates the contribution of improving the retriever during pre-training.Table 3.An example where REALM utilizes retrieved documents to better predict masked tokens.It assigns much higher probability (0.129) to the correct term, \"Fermat\", compared to BERT.(Note that the blank corresponds to 3 BERT wordpieces.) x: An equilateral triangle is easily constructed using a straightedge and compass, because 3 is a prime.Encoder or Retriever We first aim to determine whether REALM pre-training improves the retriever or the encoder, or both.To do so, we can reset the parameters of either the retriever or the encoder to their baseline state before REALM pre-training, and feed that into fine-tuning.Resetting both the retriever and encoder reduces the system to our main baseline, ORQA.We find that both the encoder and retriever benefit from REALM training separately, but the best result requires both components acting in unison. Masking scheme We compare our salient span masking scheme (Section 3.4) with (1) random token masking introduced in BERT (Devlin et al., 2018) and ( 2) random span masking proposed by SpanBERT (Joshi et al., 2019).While such salient span masking has not been shown to be impactful in previous work with standard BERT training (Joshi et al., 2019), it is crucial for REALM.Intuitively, the latent variable learning relies heavily on the utility of retrieval and is therefore more sensitive to a consistent learning signal. MIPS index refresh rate During pre-training, we run a parallel process to re-embed corpus documents and rebuild the MIPS index.This results in one index refresh per approximately 500 training steps.To demonstrate the importance of frequent index refreshes, we compare against using a slower refresh rate.The results in Table 2 suggests that a stale index can hurt model training, and further reducing this staleness could offer better optimization. Examples of retrieved documents Table 3 shows an example of the REALM masked language model prediction.In this example, \"Fermat\" is the correct word, and REALM (row (c)) gives the word a much high probability compared to the BERT model (row (a)).Since REALM manages to retrieve some documents with a related fact (row (b)), the marginalized probability of the correct answer dramatically increases.This shows that REALM is able to retrieve document to fill in the masked word even though it is trained with unsupervised text only.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "cda11919-a7fc-5d9d-84cd-b228450f8e94",
+        "score": 27.282007,
+        "chunk_id": "2208.03299::s010::efficient-retriever-fine-tuning::c000",
+        "document_id": "2208.03299",
+        "section_title": "Efficient retriever fine-tuning",
+        "section_index": 10,
+        "chunk_index": 0,
+        "token_count": 205,
+        "overlap_prev_tokens": 0,
+        "text": "Retrieval is facilitated by using a document index, which is a pre-computed collection of the document embeddings for all the documents in the retrieval corpus.When jointly training the retriever and language model, the index needs to be updated regularly, otherwise, the embeddings of the documents stored in the index become stale relative to the updated retriever.This means that we need to recompute the embeddings for the full collection of documents regularly during training to keep the index fresh, which can be computationally expensive for large indices.This is particularly true at fine-tuning time, where the number of training examples could be small relative to the number of documents in the index.Training the retriever could thus add an important computational overhead compared to standard language model finetuning.In this section, we analyse strategies that might make this process more efficient, alleviating the need to re-compute the embeddings of all the documents too often.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "339886a7-9924-5a11-987d-c95e4704e140",
+        "score": 25.464539,
+        "chunk_id": "2002.08909::s008::implementing-asynchronous-mips-refreshes::c000",
+        "document_id": "2002.08909",
+        "section_title": "Implementing asynchronous MIPS refreshes",
+        "section_index": 8,
+        "chunk_index": 0,
+        "token_count": 538,
+        "overlap_prev_tokens": 0,
+        "text": "We asynchronously refresh the MIPS index by running two jobs in parallel: a primary trainer job, which performs gradient updates on the parameters, and a secondary index builder job, which embeds and indexes the documents.As shown below, the trainer sends the index builder a snapshot of its parameters, θ ′ .The trainer then continues to train while the index builder uses θ ′ to construct a new index in the background.As soon as the index builder is done, it sends the new index back to the trainer, and the process repeats. While asynchronous refreshes can be used for both pretraining and fine-tuning, in our experiments we only use it for pre-training.For fine-tuning, we just build the MIPS index once (using the pre-trained θ) for simplicity and do not update Embed doc .foot_2Note that we still fine-tune Embed input , so the retrieval function is still updated from the query side. What does the retriever learn?Since the knowledge retrieval of REALM is latent, it is not obvious how the training objective encourages meaningful retrievals.Here, we show how it rewards retrievals that improve prediction accuracy. For a given query x and document z, recall that f (x, z) is the \"relevance score\" that the knowledge retriever assigns to document z.We can see how a single step of gradient descent during REALM pre-training alters this score by analyzing the gradient with respect to the parameters of the knowledge retriever, θ: ∇ log p(y | x) = z∈Z r(z)∇f (x, z) r(z) = p(y | z, x) p(y | x) -1 p(z | x). For each document z, the gradient encourages the retriever to change the score f (x, z) by r(z) -increasing if r(z) is positive, and decreasing if negative.The multiplier r(z) is positive if and only if p(y | z, x) > p(y | x).The term p(y | z, x) is the probability of predicting the correct output y when using document z.The term p(y | x) is the expected value of p(y | x, z) when randomly sampling a document from p(z | x).Hence, document z receives a positive update whenever it performs better than expected.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "05520ee7-88fb-5bf6-8d4b-a71a57693300",
+        "score": 21.716713,
+        "chunk_id": "2002.08909::s007::training::c000",
+        "document_id": "2002.08909",
+        "section_title": "Training",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 526,
+        "overlap_prev_tokens": 0,
+        "text": "For both pre-training and fine-tuning, we train by maximizing the log-likelihood log p(y | x) of the correct output y.Since both the knowledge retriever and knowledgeaugmented encoder are differentiable neural networks, we can compute the gradient of log p(y | x) (defined in Equation 1) with respect to the model parameters θ and φ, and optimize using stochastic gradient descent. The key computational challenge is that the marginal probability p(y | x) = z∈Z p(y | x, z) p(z | x) involves a summation over all documents z in the knowledge corpus Z.We approximate this by instead summing over the top k documents with highest probability under p(z | x)-this is reasonable if most documents have near zero probability. Even with this approximation, we still need an efficient way to find the top k documents.Note that the ordering of documents under p(z | x) is the same as under the relevance score f (x, z) = Embed input (x) ⊤ Embed doc (z), which is an inner product.Thus, we can employ Maximum Inner Product Search (MIPS) algorithms to find the approximate top k documents, using running time and storage space that scale sub-linearly with the number of documents (Ram & Gray, 2012;Shrivastava & Li, 2014;Shen et al., 2015). To employ MIPS, we must pre-compute Embed doc (z) for every z ∈ Z and construct an efficient search index over these embeddings.However, this data structure will no longer be consistent with p(z | x) if the parameters θ of Embed doc are later updated.Hence, the search index goes \"stale\" after every gradient update on θ. Our solution is to \"refresh\" the index by asynchronously re-embedding and re-indexing all documents every several hundred training steps.The MIPS index is slightly stale between refreshes, but note that it is only used to select the top k documents.We recompute p(z | x) and its gradient, using the fresh θ, for these top k documents after retrieving them.In Section 4.5, we empirically demonstrate that this procedure results in stable optimization, provided that refreshes happen at a sufficiently frequent rate.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "1c4bca7f-d8de-51de-8589-2e6beeb2ceed",
+        "score": 21.605698,
+        "chunk_id": "2208.03299::s021::pre-training-loss-and-tasks::c000",
+        "document_id": "2208.03299",
+        "section_title": "Pre-training loss and tasks",
+        "section_index": 21,
+        "chunk_index": 0,
+        "token_count": 791,
+        "overlap_prev_tokens": 0,
+        "text": "We start our ablation study by comparing different pre-training tasks, and objective functions to jointly train the retriever and the language model.Our goal here is to answer the following research questions: (RQ 1) Does jointly pre-training the whole model lead to better few-shot performance? (RQ 2) What is the best objective function for the retriever, and the best pretext task? We start by comparing the training objectives of the retriever, introduced in Section 2.2, by pre-training models using the masked language modelling task.We evaluate these models on a subset of the 64-shot and 1024-shot KILT benchmark: NaturalQuestions, FEVER and Wizard of Wikipedia, along with two baselines: a 'closed-book\" (i.e.non-augmented T5) baseline, pre-trained on the same data, and initialized from Contriever and T5-lm-adapt.We report results in Table 1.First, we note the poor performance of the closed-book baseline, indicating the importance of augmentation.Next, we observe that pre-training our model with retrieval is important to obtain good performance on few-shot tasks.Indeed, all models that include retrieval during pre-training strongly outperform the baseline without joint pre-training.Next, we compare a model that was pre-trained with a fixed retriever, and models using the various retriever training objectives.On the MLM validation metric corresponding to the pre-training objective, we observe that jointly training the retriever leads to strong improvements.This effect tends to be less marked on 64-shot downstream tasks, and almost non-existent for 1024-shot.We believe that this is evidence that the biggest impact of pre-training is on the language model, which learns to use and aggregate information from the retrieved documents.Lastly, we do not observe significant systematic differences between the different retriever training objectives.We thus decide adopt use Perplexity Distillation for subsequent experiments, as it tends to be more stable than EMDR 2 or ADist, and more computationally efficient than LOOP. Next, we compare the different self-supervised pretext tasks introduced in Section 2.3 in Table 2.Here we observe similar results for all three tasks, with a small advantage for masked language modelling.Thus, in what follows, we adopt masked language modelling for pre-training. Finally, we consider different combinations of data sources-Wikipedia and common crawl-for the index and training data during pre-training.In all cases, we use the Wikipedia 2021 dump as the index when performing few-shot fine-tuning.We report results in Table 3. First, we observe that using a Wikipedia-based index leads to better downstream performance.There could be two explanations for this: first, as we use Wikipedia for the few-shot tasks, the model might be better adapted when trained using the same data.Another explanation might be that Wikipedia is a higher-quality and denser source of knowledge than common crawl.Second, when using a common crawl index, we observe that pre-training on Wikipedia data leads to lower performance than using common crawl data.We believe that the primary reason is that the distribution mismatch between the two domains leads to generally-less relevant retrieved documents.In turn, this probably means that the pre-training is less efficient, because the language model does not leverage as much information from the documents.In the following, we thus decide to combine the data from both domains for both the index and the pre-training data.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2208.03299::s010::efficient-retriever-fine-tuning::c000",
+        "score": 0.7071048,
+        "document_id": "2208.03299",
+        "section_title": "Efficient retriever fine-tuning"
+      },
+      {
+        "chunk_id": "2301.12652::s010::asynchronous-update-of-the-datastore-index::c000",
+        "score": 0.6780176,
+        "document_id": "2301.12652",
+        "section_title": "Asynchronous Update of the Datastore Index"
+      },
+      {
+        "chunk_id": "2002.08909::s017::analysis::c000",
+        "score": 0.64277816,
+        "document_id": "2002.08909",
+        "section_title": "Analysis"
+      },
+      {
+        "chunk_id": "2002.08909::s008::implementing-asynchronous-mips-refreshes::c000",
+        "score": 0.63082933,
+        "document_id": "2002.08909",
+        "section_title": "Implementing asynchronous MIPS refreshes"
+      },
+      {
+        "chunk_id": "2004.13969::s006::retrieval-with-clear::c000",
+        "score": 0.63064885,
+        "document_id": "2004.13969",
+        "section_title": "Retrieval with CLEAR"
+      },
+      {
+        "chunk_id": "2208.03299::s012::re-ranking::c000",
+        "score": 0.6279147,
+        "document_id": "2208.03299",
+        "section_title": "Re-ranking."
+      },
+      {
+        "chunk_id": "2312.10997::s011::d-embedding::c000",
+        "score": 0.6249088,
+        "document_id": "2312.10997",
+        "section_title": "D. Embedding"
+      },
+      {
+        "chunk_id": "2004.04906::s025::d-joint-training-of-retriever-and-reader::c000",
+        "score": 0.6187834,
+        "document_id": "2004.04906",
+        "section_title": "D Joint Training of Retriever and Reader"
+      },
+      {
+        "chunk_id": "2002.08909::s007::training::c000",
+        "score": 0.61875653,
+        "document_id": "2002.08909",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2208.03299::s020::pre-training::c000",
+        "score": 0.6055037,
+        "document_id": "2208.03299",
+        "section_title": "Pre-training."
+      },
+      {
+        "chunk_id": "2212.10496::s002::related-works::c000",
+        "score": 0.60501856,
+        "document_id": "2212.10496",
+        "section_title": "Related Works"
+      },
+      {
+        "chunk_id": "2004.13969::s010::ablation-studies::c000",
+        "score": 0.60298,
+        "document_id": "2004.13969",
+        "section_title": "Ablation Studies"
+      },
+      {
+        "chunk_id": "2201.10005::s011::text-search::c000",
+        "score": 0.60146296,
+        "document_id": "2201.10005",
+        "section_title": "Text Search"
+      },
+      {
+        "chunk_id": "2004.13969::s005::residual-based-learning::c000",
+        "score": 0.5989969,
+        "document_id": "2004.13969",
+        "section_title": "Residual-based Learning"
+      },
+      {
+        "chunk_id": "2112.09118::s010::results::c001",
+        "score": 0.5964035,
+        "document_id": "2112.09118",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+        "score": 0.5960755,
+        "document_id": "2007.00808",
+        "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION"
+      },
+      {
+        "chunk_id": "2005.11401::s005::training::c000",
+        "score": 0.5958363,
+        "document_id": "2005.11401",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2004.13969::s001::introduction::c000",
+        "score": 0.59417284,
+        "document_id": "2004.13969",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2404.10981::s006::2-2::c000",
+        "score": 0.5938537,
+        "document_id": "2404.10981",
+        "section_title": "2.2."
+      },
+      {
+        "chunk_id": "2208.03299::s021::pre-training-loss-and-tasks::c000",
+        "score": 0.59096277,
+        "document_id": "2208.03299",
+        "section_title": "Pre-training loss and tasks"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2002.08909::s007::training::c000",
+        "2002.08909::s008::implementing-asynchronous-mips-refreshes::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.4,
+      "f1": 0.4000000000000001,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2002.08909::s007::training::c000",
+        "2002.08909::s008::implementing-asynchronous-mips-refreshes::c000",
+        "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.6,
+      "f1": 0.24,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 20,
+    "golden_found": [
+      "2002.08909::s007::training::c000",
+      "2002.08909::s008::implementing-asynchronous-mips-refreshes::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+    ],
+    "golden_missed": [
+      "2007.00808::s000::abstract::c000",
+      "2007.00808::s001::introduction::c000"
+    ],
+    "recall": 0.6,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "cda11919-a7fc-5d9d-84cd-b228450f8e94",
+      "score": 27.282007,
+      "chunk_id": "2208.03299::s010::efficient-retriever-fine-tuning::c000",
+      "document_id": "2208.03299",
+      "section_title": "Efficient retriever fine-tuning",
+      "section_index": 10,
+      "chunk_index": 0,
+      "token_count": 205,
+      "overlap_prev_tokens": 0,
+      "text": "Retrieval is facilitated by using a document index, which is a pre-computed collection of the document embeddings for all the documents in the retrieval corpus.When jointly training the retriever and language model, the index needs to be updated regularly, otherwise, the embeddings of the documents stored in the index become stale relative to the updated retriever.This means that we need to recompute the embeddings for the full collection of documents regularly during training to keep the index fresh, which can be computationally expensive for large indices.This is particularly true at fine-tuning time, where the number of training examples could be small relative to the number of documents in the index.Training the retriever could thus add an important computational overhead compared to standard language model finetuning.In this section, we analyse strategies that might make this process more efficient, alleviating the need to re-compute the embeddings of all the documents too often.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "76cdad68-52ee-55dc-ae2b-e1062a96af2e",
+      "score": 27.838608,
+      "chunk_id": "2002.08909::s017::analysis::c000",
+      "document_id": "2002.08909",
+      "section_title": "Analysis",
+      "section_index": 17,
+      "chunk_index": 0,
+      "token_count": 649,
+      "overlap_prev_tokens": 0,
+      "text": "In Table 2 we present results for NaturalQuestions-Open after ablating critical components of REALM.In addition to the end-to-end results, we also report how often the gold answer appears in the top-5 retrievals before applying any fine-tuning.The latter metric more significantly isolates the contribution of improving the retriever during pre-training.Table 3.An example where REALM utilizes retrieved documents to better predict masked tokens.It assigns much higher probability (0.129) to the correct term, \"Fermat\", compared to BERT.(Note that the blank corresponds to 3 BERT wordpieces.) x: An equilateral triangle is easily constructed using a straightedge and compass, because 3 is a prime.Encoder or Retriever We first aim to determine whether REALM pre-training improves the retriever or the encoder, or both.To do so, we can reset the parameters of either the retriever or the encoder to their baseline state before REALM pre-training, and feed that into fine-tuning.Resetting both the retriever and encoder reduces the system to our main baseline, ORQA.We find that both the encoder and retriever benefit from REALM training separately, but the best result requires both components acting in unison. Masking scheme We compare our salient span masking scheme (Section 3.4) with (1) random token masking introduced in BERT (Devlin et al., 2018) and ( 2) random span masking proposed by SpanBERT (Joshi et al., 2019).While such salient span masking has not been shown to be impactful in previous work with standard BERT training (Joshi et al., 2019), it is crucial for REALM.Intuitively, the latent variable learning relies heavily on the utility of retrieval and is therefore more sensitive to a consistent learning signal. MIPS index refresh rate During pre-training, we run a parallel process to re-embed corpus documents and rebuild the MIPS index.This results in one index refresh per approximately 500 training steps.To demonstrate the importance of frequent index refreshes, we compare against using a slower refresh rate.The results in Table 2 suggests that a stale index can hurt model training, and further reducing this staleness could offer better optimization. Examples of retrieved documents Table 3 shows an example of the REALM masked language model prediction.In this example, \"Fermat\" is the correct word, and REALM (row (c)) gives the word a much high probability compared to the BERT model (row (a)).Since REALM manages to retrieve some documents with a related fact (row (b)), the marginalized probability of the correct answer dramatically increases.This shows that REALM is able to retrieve document to fill in the masked word even though it is trained with unsupervised text only.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11805555555555555,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "339886a7-9924-5a11-987d-c95e4704e140",
+      "score": 25.464539,
+      "chunk_id": "2002.08909::s008::implementing-asynchronous-mips-refreshes::c000",
+      "document_id": "2002.08909",
+      "section_title": "Implementing asynchronous MIPS refreshes",
+      "section_index": 8,
+      "chunk_index": 0,
+      "token_count": 538,
+      "overlap_prev_tokens": 0,
+      "text": "We asynchronously refresh the MIPS index by running two jobs in parallel: a primary trainer job, which performs gradient updates on the parameters, and a secondary index builder job, which embeds and indexes the documents.As shown below, the trainer sends the index builder a snapshot of its parameters, θ ′ .The trainer then continues to train while the index builder uses θ ′ to construct a new index in the background.As soon as the index builder is done, it sends the new index back to the trainer, and the process repeats. While asynchronous refreshes can be used for both pretraining and fine-tuning, in our experiments we only use it for pre-training.For fine-tuning, we just build the MIPS index once (using the pre-trained θ) for simplicity and do not update Embed doc .foot_2Note that we still fine-tune Embed input , so the retrieval function is still updated from the query side. What does the retriever learn?Since the knowledge retrieval of REALM is latent, it is not obvious how the training objective encourages meaningful retrievals.Here, we show how it rewards retrievals that improve prediction accuracy. For a given query x and document z, recall that f (x, z) is the \"relevance score\" that the knowledge retriever assigns to document z.We can see how a single step of gradient descent during REALM pre-training alters this score by analyzing the gradient with respect to the parameters of the knowledge retriever, θ: ∇ log p(y | x) = z∈Z r(z)∇f (x, z) r(z) = p(y | z, x) p(y | x) -1 p(z | x). For each document z, the gradient encourages the retriever to change the score f (x, z) by r(z) -increasing if r(z) is positive, and decreasing if negative.The multiplier r(z) is positive if and only if p(y | z, x) > p(y | x).The term p(y | z, x) is the probability of predicting the correct output y when using document z.The term p(y | x) is the expected value of p(y | x, z) when randomly sampling a document from p(z | x).Hence, document z receives a positive update whenever it performs better than expected.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10818713450292397,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "id": "05520ee7-88fb-5bf6-8d4b-a71a57693300",
+      "score": 21.716713,
+      "chunk_id": "2002.08909::s007::training::c000",
+      "document_id": "2002.08909",
+      "section_title": "Training",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 526,
+      "overlap_prev_tokens": 0,
+      "text": "For both pre-training and fine-tuning, we train by maximizing the log-likelihood log p(y | x) of the correct output y.Since both the knowledge retriever and knowledgeaugmented encoder are differentiable neural networks, we can compute the gradient of log p(y | x) (defined in Equation 1) with respect to the model parameters θ and φ, and optimize using stochastic gradient descent. The key computational challenge is that the marginal probability p(y | x) = z∈Z p(y | x, z) p(z | x) involves a summation over all documents z in the knowledge corpus Z.We approximate this by instead summing over the top k documents with highest probability under p(z | x)-this is reasonable if most documents have near zero probability. Even with this approximation, we still need an efficient way to find the top k documents.Note that the ordering of documents under p(z | x) is the same as under the relevance score f (x, z) = Embed input (x) ⊤ Embed doc (z), which is an inner product.Thus, we can employ Maximum Inner Product Search (MIPS) algorithms to find the approximate top k documents, using running time and storage space that scale sub-linearly with the number of documents (Ram & Gray, 2012;Shrivastava & Li, 2014;Shen et al., 2015). To employ MIPS, we must pre-compute Embed doc (z) for every z ∈ Z and construct an efficient search index over these embeddings.However, this data structure will no longer be consistent with p(z | x) if the parameters θ of Embed doc are later updated.Hence, the search index goes \"stale\" after every gradient update on θ. Our solution is to \"refresh\" the index by asynchronously re-embedding and re-indexing all documents every several hundred training steps.The MIPS index is slightly stale between refreshes, but note that it is only used to select the top k documents.We recompute p(z | x) and its gradient, using the fresh θ, for these top k documents after retrieving them.In Section 4.5, we empirically demonstrate that this procedure results in stable optimization, provided that refreshes happen at a sufficiently frequent rate.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09429824561403508,
+      "rank": 4,
+      "gold_match": true
+    },
+    {
+      "id": "1c4bca7f-d8de-51de-8589-2e6beeb2ceed",
+      "score": 21.605698,
+      "chunk_id": "2208.03299::s021::pre-training-loss-and-tasks::c000",
+      "document_id": "2208.03299",
+      "section_title": "Pre-training loss and tasks",
+      "section_index": 21,
+      "chunk_index": 0,
+      "token_count": 791,
+      "overlap_prev_tokens": 0,
+      "text": "We start our ablation study by comparing different pre-training tasks, and objective functions to jointly train the retriever and the language model.Our goal here is to answer the following research questions: (RQ 1) Does jointly pre-training the whole model lead to better few-shot performance? (RQ 2) What is the best objective function for the retriever, and the best pretext task? We start by comparing the training objectives of the retriever, introduced in Section 2.2, by pre-training models using the masked language modelling task.We evaluate these models on a subset of the 64-shot and 1024-shot KILT benchmark: NaturalQuestions, FEVER and Wizard of Wikipedia, along with two baselines: a 'closed-book\" (i.e.non-augmented T5) baseline, pre-trained on the same data, and initialized from Contriever and T5-lm-adapt.We report results in Table 1.First, we note the poor performance of the closed-book baseline, indicating the importance of augmentation.Next, we observe that pre-training our model with retrieval is important to obtain good performance on few-shot tasks.Indeed, all models that include retrieval during pre-training strongly outperform the baseline without joint pre-training.Next, we compare a model that was pre-trained with a fixed retriever, and models using the various retriever training objectives.On the MLM validation metric corresponding to the pre-training objective, we observe that jointly training the retriever leads to strong improvements.This effect tends to be less marked on 64-shot downstream tasks, and almost non-existent for 1024-shot.We believe that this is evidence that the biggest impact of pre-training is on the language model, which learns to use and aggregate information from the retrieved documents.Lastly, we do not observe significant systematic differences between the different retriever training objectives.We thus decide adopt use Perplexity Distillation for subsequent experiments, as it tends to be more stable than EMDR 2 or ADist, and more computationally efficient than LOOP. Next, we compare the different self-supervised pretext tasks introduced in Section 2.3 in Table 2.Here we observe similar results for all three tasks, with a small advantage for masked language modelling.Thus, in what follows, we adopt masked language modelling for pre-training. Finally, we consider different combinations of data sources-Wikipedia and common crawl-for the index and training data during pre-training.In all cases, we use the Wikipedia 2021 dump as the index when performing few-shot fine-tuning.We report results in Table 3. First, we observe that using a Wikipedia-based index leads to better downstream performance.There could be two explanations for this: first, as we use Wikipedia for the few-shot tasks, the model might be better adapted when trained using the same data.Another explanation might be that Wikipedia is a higher-quality and denser source of knowledge than common crawl.Second, when using a common crawl index, we observe that pre-training on Wikipedia data leads to lower performance than using common crawl data.We believe that the primary reason is that the distribution mismatch between the two domains leads to generally-less relevant retrieved documents.In turn, this probably means that the pre-training is less efficient, because the language model does not leverage as much information from the documents.In the following, we thus decide to combine the data from both domains for both the index and the pre-training data.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.07857142857142857,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s010::asynchronous-update-of-the-datastore-index::c000",
+      "score": 0.6780176,
+      "document_id": "2301.12652",
+      "section_title": "Asynchronous Update of the Datastore Index",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s006::retrieval-with-clear::c000",
+      "score": 0.63064885,
+      "document_id": "2004.13969",
+      "section_title": "Retrieval with CLEAR",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s012::re-ranking::c000",
+      "score": 0.6279147,
+      "document_id": "2208.03299",
+      "section_title": "Re-ranking.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s011::d-embedding::c000",
+      "score": 0.6249088,
+      "document_id": "2312.10997",
+      "section_title": "D. Embedding",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s025::d-joint-training-of-retriever-and-reader::c000",
+      "score": 0.6187834,
+      "document_id": "2004.04906",
+      "section_title": "D Joint Training of Retriever and Reader",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s020::pre-training::c000",
+      "score": 0.6055037,
+      "document_id": "2208.03299",
+      "section_title": "Pre-training.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10496::s002::related-works::c000",
+      "score": 0.60501856,
+      "document_id": "2212.10496",
+      "section_title": "Related Works",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s010::ablation-studies::c000",
+      "score": 0.60298,
+      "document_id": "2004.13969",
+      "section_title": "Ablation Studies",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s011::text-search::c000",
+      "score": 0.60146296,
+      "document_id": "2201.10005",
+      "section_title": "Text Search",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s005::residual-based-learning::c000",
+      "score": 0.5989969,
+      "document_id": "2004.13969",
+      "section_title": "Residual-based Learning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s010::results::c001",
+      "score": 0.5964035,
+      "document_id": "2112.09118",
+      "section_title": "Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+      "score": 0.5960755,
+      "document_id": "2007.00808",
+      "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2005.11401::s005::training::c000",
+      "score": 0.5958363,
+      "document_id": "2005.11401",
+      "section_title": "Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s001::introduction::c000",
+      "score": 0.59417284,
+      "document_id": "2004.13969",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s006::2-2::c000",
+      "score": 0.5938537,
+      "document_id": "2404.10981",
+      "section_title": "2.2.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2002.08909::s007::training::c000",
+      "2002.08909::s008::implementing-asynchronous-mips-refreshes::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 20,
+    "precision": 0.15,
+    "recall": 0.6,
+    "f1": 0.24,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.3333333333333333,
+    "dcg": 1.1704890246415245
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.15,
+    "chunk_recall_at_30": 0.6,
+    "mrr_at_30": 0.3333333333333333,
+    "dcg_at_30": 1.1704890246415245,
+    "chunk_f1_at_30": 0.24
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "deafbbf3d7839337a90d8361541d88dedeb46cb639dc6586dff0555f1897367c",
+  "checkpoint_status": "complete"
+}

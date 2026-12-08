@@ -1,0 +1,590 @@
+{
+  "query_identifier": "cross_024",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_024 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Which library and index handle search over the Wikipedia passage embeddings of a dual-encoder retriever?",
+  "gold_chunk_ids": [
+    "1702.08734::s000::abstract::c000",
+    "1702.08734::s001::introduction::c000",
+    "1702.08734::s014::ivfadc-indexing::c000",
+    "1702.08734::s015::gpu-implementation::c000",
+    "1702.08734::s025::conclusion::c000",
+    "2004.04906::s003::dense-passage-retriever-dpr::c000",
+    "2004.04906::s004::overview::c000",
+    "2004.04906::s007::wikipedia-data-pre-processing::c000",
+    "2004.04906::s017::run-time-efficiency::c000"
+  ],
+  "golden_chunk_count": 9,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "14e6f1c2-51b6-5faf-a649-d7677c6087d7",
+        "score": 24.488457,
+        "chunk_id": "2004.04906::s004::overview::c000",
+        "document_id": "2004.04906",
+        "section_title": "Overview",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 532,
+        "overlap_prev_tokens": 0,
+        "text": "Our dense passage retriever (DPR) uses a dense encoder E P (•) which maps any text passage to a ddimensional real-valued vectors and builds an index for all the M passages that we will use for retrieval. At run-time, DPR applies a different encoder E Q (•) that maps the input question to a d-dimensional vector, and retrieves k passages of which vectors are the closest to the question vector.We define the similarity between the question and the passage using the dot product of their vectors: sim(q, p) = E Q (q) E P (p). (1) Although more expressive model forms for measuring the similarity between a question and a passage do exist, such as networks consisting of multiple layers of cross attentions, the similarity function needs to be decomposable so that the representations of the collection of passages can be precomputed.Most decomposable similarity functions are some transformations of Euclidean distance (L2).For instance, cosine is equivalent to inner product for unit vectors and the Mahalanobis distance is equivalent to L2 distance in a transformed space.Inner product search has been widely used and studied, as well as its connection to cosine similarity and L2 distance (Mussmann and Ermon, 2016;Ram and Gray, 2012).As our ablation study finds other similarity functions perform comparably (Section 5.2; Appendix B), we thus choose the simpler inner product function and improve the dense passage retriever by learning better encoders. Encoders Although in principle the question and passage encoders can be implemented by any neural networks, in this work we use two independent BERT (Devlin et al., 2019) networks (base, uncased) and take the representation at the [CLS] token as the output, so d = 768. Inference During inference time, we apply the passage encoder E P to all the passages and index them using FAISS (Johnson et al., 2017) offline.FAISS is an extremely efficient, open-source library for similarity search and clustering of dense vectors, which can easily be applied to billions of vectors.Given a question q at run-time, we derive its embedding v q = E Q (q) and retrieve the top k passages with embeddings closest to v q .",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "33c70c08-f7f6-5e53-a83e-f67d254fbada",
+        "score": 21.290802,
+        "chunk_id": "2301.12652::s004::document-retrieval::c000",
+        "document_id": "2301.12652",
+        "section_title": "Document Retrieval",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 280,
+        "overlap_prev_tokens": 0,
+        "text": "Given an input context x, the retriever aims to retrieve a small set of documents from a corpus D = {d 1 ...d m } that are relevant to x.Following prior work (Qu et al., 2021;Izacard & Grave, 2021b;Ni et al., 2021), we use a dense retriever based on the dual encoder architecture, where an encoder is used to encode both the input context x and the document d.Specifically, the encoder maps each document d ∈ D to an embedding E(d) by taking the mean pooling of the last hidden representation over the tokens in d.At query time, the same encoder is applied to the input context x to obtain a query embedding E(x).The similarity between the query embedding and the document embedding is computed by their cosine similarity: s(d, x) = cos(E(d), E(x))(1) The top-k documents that have the highest similarity scores when compared with the input x are retrieved in this step. For efficient retrieval, we precompute the embedding of each document d ∈ D and construct FAISS index (Johnson et al., 2019) over these embeddings.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "63da6469-1cd5-5032-843d-41c9362bc42c",
+        "score": 20.398924,
+        "chunk_id": "2208.03299::s006::architecture::c000",
+        "document_id": "2208.03299",
+        "section_title": "Architecture",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 540,
+        "overlap_prev_tokens": 0,
+        "text": "Our model is based on two sub-models: the retriever and the language model.When performing a task, from question answering to generating Wikipedia articles, our model starts by retrieving the top-k relevant documents from a large corpus of text with the retriever.Then, these documents are fed to the language model, along with the query, which in turns generates the output.Both the retriever and the language model are based on pre-trained transformer networks, which we describe in more detail below. Retriever.Our retriever module is based on the Contriever (Izacard et al., 2022), an information retrieval technique based on continuous dense embeddings.The Contriever uses a dual-encoder architecture, where the query and documents are embedded independently by a transformer encoder (Huang et al., 2013;Karpukhin et al., 2020).Average pooling is applied over the outputs of the last layer to obtain one vector representation per query or document.A similarity score between the query and each document is then obtained by computing the dot product between their corresponding embeddings.The Contriever model is pre-trained using the MoCo contrastive loss (He et al., 2020), and uses unsupervised data only.As shown in the following section, an advantage of dense retrievers is that both query and document encoders can be trained without document annotation, using standard techniques such as gradient descent and distillation. Language model.For the language model, we rely on the T5 sequence-to-sequence architecture (Raffel et al., 2019).We rely on the Fusion-in-Decoder modification of sequence-to-sequence models, and process each document independently in the encoder (Izacard & Grave, 2020).We then concatenate the outputs of the encoder corresponding to the different documents, and perform cross-attention over this single sequence in the decoder.Following Izacard & Grave (2020), we concatenate the query to each document in the encoder.Another way to process the retrieved documents in the language model would be to concatenate the query and all the documents, and to use this long sequence as input of the model.Unfortunately, this approach does not scale with the number of documents, since the self-attention in the encoder results in a quadratic complexity with respect to the number of documents.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "13387189-1b71-51a1-ae45-999a691c44c0",
+        "score": 20.02517,
+        "chunk_id": "2112.01488::s010::indexing::c000",
+        "document_id": "2112.01488",
+        "section_title": "Indexing",
+        "section_index": 10,
+        "chunk_index": 0,
+        "token_count": 375,
+        "overlap_prev_tokens": 0,
+        "text": "Given a corpus of passages, the indexing stage precomputes all passage embeddings and organizes their representations to support fast nearestneighbor search.ColBERTv2 divides indexing into three stages, described below. Centroid Selection.In the first stage, Col-BERTv2 selects a set of cluster centroids C.These are embeddings that ColBERTv2 uses to support residual encoding ( §3.3) and also for nearestneighbor search ( §3.5).Standardly, we find that setting |C| proportionally to the square root of n embeddings in the corpus works well empirically. 3hattab and Zaharia (2020) only clustered the vectors after computing the representations of all passages, but doing so requires storing them uncompressed.To reduce memory consumption, we apply k-means clustering to the embeddings produced by invoking our BERT encoder over only a sample of all passages, proportional to the square root of the collection size, an approach we found to perform well in practice. Passage Encoding.Having selected the centroids, we encode every passage in the corpus.This entails invoking the BERT encoder and compressing the output embeddings as described in §3.3, assigning each embedding to the nearest centroid and computing a quantized residual.Once a chunk of passages is encoded, the compressed representations are saved to disk. Index Inversion.To support fast nearestneighbor search, we group the embedding IDs that correspond to each centroid together, and save this inverted list to disk.At search time, this allows us to quickly find token-level embeddings similar to those in a query.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "2b9e8670-1f8b-55f4-8b68-35e69e8b2125",
+        "score": 18.967827,
+        "chunk_id": "2104.08663::s009::experimental-setup::c000",
+        "document_id": "2104.08663",
+        "section_title": "Experimental Setup",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 1412,
+        "overlap_prev_tokens": 0,
+        "text": "We use BEIR to compare diverse, recent, state-of-the-art retrieval architectures with a focus on transformer-based neural approaches.We evaluate on publicly available pre-trained checkpoints, which we provide in Table 6.Due to the length limitations of transformer-based networks, we use only the first 512 word pieces within all documents in our experiments across all neural architectures. We group the models based on their architecture: (i) lexical, (ii) sparse, (iii) dense, (iv) late-interaction, and (v) re-ranking.Besides the included models, the BEIR benchmark is model agnostic and in future different model configurations can be easily incorporated within the benchmark. (i) Lexical Retrieval: (a) BM25 [55] is a commonly-used bag-of-words retrieval function based on token-matching between two high-dimensional sparse vectors with TF-IDF token weights.We use Anserini [36] with the default Lucene parameters (k=0.9 and b=0.4).We index the title (if available) and passage as separate fields for documents.In our leaderboard, we also tested Elasticsearch BM25 and Anserini + RM3 expansion, but found Anserini BM25 to perform the best. (ii) Sparse Retrieval: (a) DeepCT [11] uses a bert-base-uncased model trained on MS MARCO to learn the term weight frequencies (tf).It generates a pseudo-document with keywords multiplied with the learnt term-frequencies.We use the original setup of Dai and Callan [11] in combination with BM25 with default Anserini parameters which we empirically found to perform better over the tuned MS MARCO parameters.(b) SPARTA [79] computes similarity scores between the non-contextualized query embeddings from BERT with the contextualized document embeddings.These scores can be pre-computed for a given document, which results in a 30k dimensional sparse vector.As the original implementation is not publicly available, we re-implemented the approach.We fine-tune a DistilBERT [56] model on the MS MARCO dataset and use sparse-vectors with 2,000 non-zero entries.(c) DocT5query [47] is a popular document expansion technique using a T5 (base) [52] model trained on MS MARCO to generate synthetic queries and append them to the original document for lexical search.We replicate the setup of Nogueira and Lin [47] and generate 40 queries for each document and use BM25 with default Anserini parameters. (iii) Dense Retrieval: (a) DPR [31] is a two-tower bi-encoder trained with a single BM25 hard negative and in-batch negatives.We found the open-sourced Multi model to perform better over the single NQ model in our setting.The Multi-DPR model is a bert-base-uncased model trained on four QA datasets (including titles): NQ [34], TriviaQA [30], WebQuestions [4] and CuratedTREC [3].(b) ANCE [73] is a bi-encoder constructing hard negatives from an Approximate Nearest Neighbor (ANN) index of the corpus, which in parallel updates to select hard negative training instances during fine-tuning of the model.We use the publicly available RoBERTa [41] model trained on MS MARCO [45] for 600K steps for our experiments.(c) TAS-B [23] is a bi-encoder trained with Balanced Topic Aware Sampling using dual supervision from a cross-encoder and a ColBERT model.The model was trained with a combination of both a pairwise Margin-MSE [24] loss and an in-batch negative loss function.(d) GenQ: is an unsupervised domain-adaption approach for dense retrieval models by training on synthetically generated data.First, we fine-tune a T5 (base) [52] model on MS MARCO for 2 epochs.Then, for a target dataset we generate 5 queries for each document using a combination of top-k and nucleus-sampling (top-k: 25; top-p: 0.95).Due to resource constraints, we cap the maximum number of target documents in each dataset to 100K.For retrieval, we continue to fine-tune the TAS-B model using in-batch negatives on the synthetic queries and document pair data.Note, GenQ creates an independent model for each task. (iv) Late-Interaction: (a) ColBERT [32] encodes and represents the query and passage into a bag of multiple contextualized token embeddings.The late-interactions are aggregated with sum of the max-pooling query term and a dot-product across all passage terms.We use the ColBERT model as a dense-retriever (end-to-end retrieval as defined [32]): first top-k candidates are retrieved using ANN with faiss [29] (faiss depth = 100) and ColBERT re-ranks by computing the late aggregated interactions.We train a bert-base-uncased model, with maximum sequence length of 300 on the MS MARCO dataset for 300K steps. (v) Re-ranking model: (a) BM25 + CE [70] reranks the top-100 retrieved hits from a first-stage BM25 (Anserini) model.We evaluated 14 different cross-attentional re-ranking models that are publicly available on the HuggingFace model hub and found that a 6-layer, 384-h MiniLM [70] cross-encoder model offers the best performance on MS MARCO.The model was trained on MS MARCO using a knowledge distillation setup with an ensemble of three teacher models: BERT-base, BERT-large, and ALBERT-large models following the setup in Hofstätter et al. [24].",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2301.12652::s004::document-retrieval::c000",
+        "score": 0.738544,
+        "document_id": "2301.12652",
+        "section_title": "Document Retrieval"
+      },
+      {
+        "chunk_id": "2004.04906::s004::overview::c000",
+        "score": 0.71955043,
+        "document_id": "2004.04906",
+        "section_title": "Overview"
+      },
+      {
+        "chunk_id": "2208.03299::s006::architecture::c000",
+        "score": 0.67944217,
+        "document_id": "2208.03299",
+        "section_title": "Architecture"
+      },
+      {
+        "chunk_id": "2004.04906::s000::abstract::c000",
+        "score": 0.6787874,
+        "document_id": "2004.04906",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2005.11401::s003::retriever-dpr::c000",
+        "score": 0.6762879,
+        "document_id": "2005.11401",
+        "section_title": "Retriever: DPR"
+      },
+      {
+        "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+        "score": 0.6620858,
+        "document_id": "2004.04906",
+        "section_title": "Dense Passage Retriever (DPR)"
+      },
+      {
+        "chunk_id": "2112.01488::s010::indexing::c000",
+        "score": 0.6579562,
+        "document_id": "2112.01488",
+        "section_title": "Indexing"
+      },
+      {
+        "chunk_id": "2005.11401::s008::experiments::c000",
+        "score": 0.65760446,
+        "document_id": "2005.11401",
+        "section_title": "Experiments"
+      },
+      {
+        "chunk_id": "2212.09146::s011::role-of-retriever::c000",
+        "score": 0.644014,
+        "document_id": "2212.09146",
+        "section_title": "Role of Retriever"
+      },
+      {
+        "chunk_id": "2004.13969::s004::embedding-retrieval-model::c000",
+        "score": 0.64333,
+        "document_id": "2004.13969",
+        "section_title": "Embedding Retrieval Model"
+      },
+      {
+        "chunk_id": "2310.11511::s024::b-2-more-details-of-evaluations::c000",
+        "score": 0.642421,
+        "document_id": "2310.11511",
+        "section_title": "B.2 MORE DETAILS OF EVALUATIONS"
+      },
+      {
+        "chunk_id": "2004.04906::s001::introduction::c000",
+        "score": 0.6365999,
+        "document_id": "2004.04906",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+        "score": 0.63398516,
+        "document_id": "2208.03299",
+        "section_title": "Retrieval in natural language processing"
+      },
+      {
+        "chunk_id": "2405.07437::s012::a-structure-of-rag-system::c000",
+        "score": 0.6335324,
+        "document_id": "2405.07437",
+        "section_title": "A Structure of RAG System"
+      },
+      {
+        "chunk_id": "2112.09118::s001::introduction::c000",
+        "score": 0.63304067,
+        "document_id": "2112.09118",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2208.03299::s031::index-compression::c000",
+        "score": 0.6329927,
+        "document_id": "2208.03299",
+        "section_title": "Index Compression"
+      },
+      {
+        "chunk_id": "2212.03533::s007::applications-to-text-embedding-tasks::c000",
+        "score": 0.63084614,
+        "document_id": "2212.03533",
+        "section_title": "Applications to Text Embedding Tasks"
+      },
+      {
+        "chunk_id": "2405.14831::s005::detailed-methodology::c000",
+        "score": 0.63075143,
+        "document_id": "2405.14831",
+        "section_title": "Detailed Methodology"
+      },
+      {
+        "chunk_id": "2004.04906::s017::run-time-efficiency::c000",
+        "score": 0.6292652,
+        "document_id": "2004.04906",
+        "section_title": "Run-time Efficiency"
+      },
+      {
+        "chunk_id": "2301.12652::s010::asynchronous-update-of-the-datastore-index::c000",
+        "score": 0.62744766,
+        "document_id": "2301.12652",
+        "section_title": "Asynchronous Update of the Datastore Index"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2004.04906::s004::overview::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.1111111111111111,
+      "f1": 0.14285714285714285,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2004.04906::s003::dense-passage-retriever-dpr::c000",
+        "2004.04906::s004::overview::c000",
+        "2004.04906::s017::run-time-efficiency::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.3333333333333333,
+      "f1": 0.20689655172413793,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "2004.04906::s004::overview::c000",
+      "2004.04906::s017::run-time-efficiency::c000"
+    ],
+    "golden_missed": [
+      "1702.08734::s000::abstract::c000",
+      "1702.08734::s001::introduction::c000",
+      "1702.08734::s014::ivfadc-indexing::c000",
+      "1702.08734::s015::gpu-implementation::c000",
+      "1702.08734::s025::conclusion::c000",
+      "2004.04906::s007::wikipedia-data-pre-processing::c000"
+    ],
+    "recall": 0.3333333333333333,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "14e6f1c2-51b6-5faf-a649-d7677c6087d7",
+      "score": 24.488457,
+      "chunk_id": "2004.04906::s004::overview::c000",
+      "document_id": "2004.04906",
+      "section_title": "Overview",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 532,
+      "overlap_prev_tokens": 0,
+      "text": "Our dense passage retriever (DPR) uses a dense encoder E P (•) which maps any text passage to a ddimensional real-valued vectors and builds an index for all the M passages that we will use for retrieval. At run-time, DPR applies a different encoder E Q (•) that maps the input question to a d-dimensional vector, and retrieves k passages of which vectors are the closest to the question vector.We define the similarity between the question and the passage using the dot product of their vectors: sim(q, p) = E Q (q) E P (p). (1) Although more expressive model forms for measuring the similarity between a question and a passage do exist, such as networks consisting of multiple layers of cross attentions, the similarity function needs to be decomposable so that the representations of the collection of passages can be precomputed.Most decomposable similarity functions are some transformations of Euclidean distance (L2).For instance, cosine is equivalent to inner product for unit vectors and the Mahalanobis distance is equivalent to L2 distance in a transformed space.Inner product search has been widely used and studied, as well as its connection to cosine similarity and L2 distance (Mussmann and Ermon, 2016;Ram and Gray, 2012).As our ablation study finds other similarity functions perform comparably (Section 5.2; Appendix B), we thus choose the simpler inner product function and improve the dense passage retriever by learning better encoders. Encoders Although in principle the question and passage encoders can be implemented by any neural networks, in this work we use two independent BERT (Devlin et al., 2019) networks (base, uncased) and take the representation at the [CLS] token as the output, so d = 768. Inference During inference time, we apply the passage encoder E P to all the passages and index them using FAISS (Johnson et al., 2017) offline.FAISS is an extremely efficient, open-source library for similarity search and clustering of dense vectors, which can easily be applied to billions of vectors.Given a question q at run-time, we derive its embedding v q = E Q (q) and retrieve the top k passages with embeddings closest to v q .",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "33c70c08-f7f6-5e53-a83e-f67d254fbada",
+      "score": 21.290802,
+      "chunk_id": "2301.12652::s004::document-retrieval::c000",
+      "document_id": "2301.12652",
+      "section_title": "Document Retrieval",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 280,
+      "overlap_prev_tokens": 0,
+      "text": "Given an input context x, the retriever aims to retrieve a small set of documents from a corpus D = {d 1 ...d m } that are relevant to x.Following prior work (Qu et al., 2021;Izacard & Grave, 2021b;Ni et al., 2021), we use a dense retriever based on the dual encoder architecture, where an encoder is used to encode both the input context x and the document d.Specifically, the encoder maps each document d ∈ D to an embedding E(d) by taking the mean pooling of the last hidden representation over the tokens in d.At query time, the same encoder is applied to the input context x to obtain a query embedding E(x).The similarity between the query embedding and the document embedding is computed by their cosine similarity: s(d, x) = cos(E(d), E(x))(1) The top-k documents that have the highest similarity scores when compared with the input x are retrieved in this step. For efficient retrieval, we precompute the embedding of each document d ∈ D and construct FAISS index (Johnson et al., 2019) over these embeddings.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "63da6469-1cd5-5032-843d-41c9362bc42c",
+      "score": 20.398924,
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "document_id": "2208.03299",
+      "section_title": "Architecture",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 540,
+      "overlap_prev_tokens": 0,
+      "text": "Our model is based on two sub-models: the retriever and the language model.When performing a task, from question answering to generating Wikipedia articles, our model starts by retrieving the top-k relevant documents from a large corpus of text with the retriever.Then, these documents are fed to the language model, along with the query, which in turns generates the output.Both the retriever and the language model are based on pre-trained transformer networks, which we describe in more detail below. Retriever.Our retriever module is based on the Contriever (Izacard et al., 2022), an information retrieval technique based on continuous dense embeddings.The Contriever uses a dual-encoder architecture, where the query and documents are embedded independently by a transformer encoder (Huang et al., 2013;Karpukhin et al., 2020).Average pooling is applied over the outputs of the last layer to obtain one vector representation per query or document.A similarity score between the query and each document is then obtained by computing the dot product between their corresponding embeddings.The Contriever model is pre-trained using the MoCo contrastive loss (He et al., 2020), and uses unsupervised data only.As shown in the following section, an advantage of dense retrievers is that both query and document encoders can be trained without document annotation, using standard techniques such as gradient descent and distillation. Language model.For the language model, we rely on the T5 sequence-to-sequence architecture (Raffel et al., 2019).We rely on the Fusion-in-Decoder modification of sequence-to-sequence models, and process each document independently in the encoder (Izacard & Grave, 2020).We then concatenate the outputs of the encoder corresponding to the different documents, and perform cross-attention over this single sequence in the decoder.Following Izacard & Grave (2020), we concatenate the query to each document in the encoder.Another way to process the retrieved documents in the language model would be to concatenate the query and all the documents, and to use this long sequence as input of the model.Unfortunately, this approach does not scale with the number of documents, since the self-attention in the encoder results in a quadratic complexity with respect to the number of documents.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1111111111111111,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "13387189-1b71-51a1-ae45-999a691c44c0",
+      "score": 20.02517,
+      "chunk_id": "2112.01488::s010::indexing::c000",
+      "document_id": "2112.01488",
+      "section_title": "Indexing",
+      "section_index": 10,
+      "chunk_index": 0,
+      "token_count": 375,
+      "overlap_prev_tokens": 0,
+      "text": "Given a corpus of passages, the indexing stage precomputes all passage embeddings and organizes their representations to support fast nearestneighbor search.ColBERTv2 divides indexing into three stages, described below. Centroid Selection.In the first stage, Col-BERTv2 selects a set of cluster centroids C.These are embeddings that ColBERTv2 uses to support residual encoding ( §3.3) and also for nearestneighbor search ( §3.5).Standardly, we find that setting |C| proportionally to the square root of n embeddings in the corpus works well empirically. 3hattab and Zaharia (2020) only clustered the vectors after computing the representations of all passages, but doing so requires storing them uncompressed.To reduce memory consumption, we apply k-means clustering to the embeddings produced by invoking our BERT encoder over only a sample of all passages, proportional to the square root of the collection size, an approach we found to perform well in practice. Passage Encoding.Having selected the centroids, we encode every passage in the corpus.This entails invoking the BERT encoder and compressing the output embeddings as described in §3.3, assigning each embedding to the nearest centroid and computing a quantized residual.Once a chunk of passages is encoded, the compressed representations are saved to disk. Index Inversion.To support fast nearestneighbor search, we group the embedding IDs that correspond to each centroid together, and save this inverted list to disk.At search time, this allows us to quickly find token-level embeddings similar to those in a query.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09808612440191387,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s000::abstract::c000",
+      "score": 0.6787874,
+      "document_id": "2004.04906",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "2b9e8670-1f8b-55f4-8b68-35e69e8b2125",
+      "score": 18.967827,
+      "chunk_id": "2104.08663::s009::experimental-setup::c000",
+      "document_id": "2104.08663",
+      "section_title": "Experimental Setup",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 1412,
+      "overlap_prev_tokens": 0,
+      "text": "We use BEIR to compare diverse, recent, state-of-the-art retrieval architectures with a focus on transformer-based neural approaches.We evaluate on publicly available pre-trained checkpoints, which we provide in Table 6.Due to the length limitations of transformer-based networks, we use only the first 512 word pieces within all documents in our experiments across all neural architectures. We group the models based on their architecture: (i) lexical, (ii) sparse, (iii) dense, (iv) late-interaction, and (v) re-ranking.Besides the included models, the BEIR benchmark is model agnostic and in future different model configurations can be easily incorporated within the benchmark. (i) Lexical Retrieval: (a) BM25 [55] is a commonly-used bag-of-words retrieval function based on token-matching between two high-dimensional sparse vectors with TF-IDF token weights.We use Anserini [36] with the default Lucene parameters (k=0.9 and b=0.4).We index the title (if available) and passage as separate fields for documents.In our leaderboard, we also tested Elasticsearch BM25 and Anserini + RM3 expansion, but found Anserini BM25 to perform the best. (ii) Sparse Retrieval: (a) DeepCT [11] uses a bert-base-uncased model trained on MS MARCO to learn the term weight frequencies (tf).It generates a pseudo-document with keywords multiplied with the learnt term-frequencies.We use the original setup of Dai and Callan [11] in combination with BM25 with default Anserini parameters which we empirically found to perform better over the tuned MS MARCO parameters.(b) SPARTA [79] computes similarity scores between the non-contextualized query embeddings from BERT with the contextualized document embeddings.These scores can be pre-computed for a given document, which results in a 30k dimensional sparse vector.As the original implementation is not publicly available, we re-implemented the approach.We fine-tune a DistilBERT [56] model on the MS MARCO dataset and use sparse-vectors with 2,000 non-zero entries.(c) DocT5query [47] is a popular document expansion technique using a T5 (base) [52] model trained on MS MARCO to generate synthetic queries and append them to the original document for lexical search.We replicate the setup of Nogueira and Lin [47] and generate 40 queries for each document and use BM25 with default Anserini parameters. (iii) Dense Retrieval: (a) DPR [31] is a two-tower bi-encoder trained with a single BM25 hard negative and in-batch negatives.We found the open-sourced Multi model to perform better over the single NQ model in our setting.The Multi-DPR model is a bert-base-uncased model trained on four QA datasets (including titles): NQ [34], TriviaQA [30], WebQuestions [4] and CuratedTREC [3].(b) ANCE [73] is a bi-encoder constructing hard negatives from an Approximate Nearest Neighbor (ANN) index of the corpus, which in parallel updates to select hard negative training instances during fine-tuning of the model.We use the publicly available RoBERTa [41] model trained on MS MARCO [45] for 600K steps for our experiments.(c) TAS-B [23] is a bi-encoder trained with Balanced Topic Aware Sampling using dual supervision from a cross-encoder and a ColBERT model.The model was trained with a combination of both a pairwise Margin-MSE [24] loss and an in-batch negative loss function.(d) GenQ: is an unsupervised domain-adaption approach for dense retrieval models by training on synthetically generated data.First, we fine-tune a T5 (base) [52] model on MS MARCO for 2 epochs.Then, for a target dataset we generate 5 queries for each document using a combination of top-k and nucleus-sampling (top-k: 25; top-p: 0.95).Due to resource constraints, we cap the maximum number of target documents in each dataset to 100K.For retrieval, we continue to fine-tune the TAS-B model using in-batch negatives on the synthetic queries and document pair data.Note, GenQ creates an independent model for each task. (iv) Late-Interaction: (a) ColBERT [32] encodes and represents the query and passage into a bag of multiple contextualized token embeddings.The late-interactions are aggregated with sum of the max-pooling query term and a dot-product across all passage terms.We use the ColBERT model as a dense-retriever (end-to-end retrieval as defined [32]): first top-k candidates are retrieved using ANN with faiss [29] (faiss depth = 100) and ColBERT re-ranks by computing the late aggregated interactions.We train a bert-base-uncased model, with maximum sequence length of 300 on the MS MARCO dataset for 300K steps. (v) Re-ranking model: (a) BM25 + CE [70] reranks the top-100 retrieved hits from a first-stage BM25 (Anserini) model.We evaluated 14 different cross-attentional re-ranking models that are publicly available on the HuggingFace model hub and found that a 6-layer, 384-h MiniLM [70] cross-encoder model offers the best performance on MS MARCO.The model was trained on MS MARCO using a knowledge distillation setup with an ensemble of three teacher models: BERT-base, BERT-large, and ALBERT-large models following the setup in Hofstätter et al. [24].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2005.11401::s003::retriever-dpr::c000",
+      "score": 0.6762879,
+      "document_id": "2005.11401",
+      "section_title": "Retriever: DPR",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "score": 0.6620858,
+      "document_id": "2004.04906",
+      "section_title": "Dense Passage Retriever (DPR)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 8,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2005.11401::s008::experiments::c000",
+      "score": 0.65760446,
+      "document_id": "2005.11401",
+      "section_title": "Experiments",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s011::role-of-retriever::c000",
+      "score": 0.644014,
+      "document_id": "2212.09146",
+      "section_title": "Role of Retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.13969::s004::embedding-retrieval-model::c000",
+      "score": 0.64333,
+      "document_id": "2004.13969",
+      "section_title": "Embedding Retrieval Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s024::b-2-more-details-of-evaluations::c000",
+      "score": 0.642421,
+      "document_id": "2310.11511",
+      "section_title": "B.2 MORE DETAILS OF EVALUATIONS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s001::introduction::c000",
+      "score": 0.6365999,
+      "document_id": "2004.04906",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+      "score": 0.63398516,
+      "document_id": "2208.03299",
+      "section_title": "Retrieval in natural language processing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.07437::s012::a-structure-of-rag-system::c000",
+      "score": 0.6335324,
+      "document_id": "2405.07437",
+      "section_title": "A Structure of RAG System",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s001::introduction::c000",
+      "score": 0.63304067,
+      "document_id": "2112.09118",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s031::index-compression::c000",
+      "score": 0.6329927,
+      "document_id": "2208.03299",
+      "section_title": "Index Compression",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.03533::s007::applications-to-text-embedding-tasks::c000",
+      "score": 0.63084614,
+      "document_id": "2212.03533",
+      "section_title": "Applications to Text Embedding Tasks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s005::detailed-methodology::c000",
+      "score": 0.63075143,
+      "document_id": "2405.14831",
+      "section_title": "Detailed Methodology",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s017::run-time-efficiency::c000",
+      "score": 0.6292652,
+      "document_id": "2004.04906",
+      "section_title": "Run-time Efficiency",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2301.12652::s010::asynchronous-update-of-the-datastore-index::c000",
+      "score": 0.62744766,
+      "document_id": "2301.12652",
+      "section_title": "Asynchronous Update of the Datastore Index",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "2004.04906::s004::overview::c000",
+      "2004.04906::s017::run-time-efficiency::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 21,
+    "precision": 0.14285714285714285,
+    "recall": 0.3333333333333333,
+    "f1": 0.2,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.5431351254826817
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.14285714285714285,
+    "chunk_recall_at_30": 0.3333333333333333,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.5431351254826817,
+    "chunk_f1_at_30": 0.2
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "d980113788210f6f3d93ca149c14216ff17a632e824ec32f67c56829a6e1e71d",
+  "checkpoint_status": "complete"
+}

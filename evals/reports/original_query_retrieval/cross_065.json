@@ -1,0 +1,582 @@
+{
+  "query_identifier": "cross_065",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_065 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "A unified model supporting dense, sparse and multi-vector retrieval relies on which multi-vector formulation?",
+  "gold_chunk_ids": [
+    "2112.01488::s003::vector-compression-for-neural-ir::c000",
+    "2112.01488::s006::colbertv2::c000",
+    "2112.01488::s007::modeling::c000",
+    "2112.01488::s009::representation::c000",
+    "2402.03216::s003::m3-embedding::c000",
+    "2402.03216::s005::hybrid-retrieval::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "521821f4-4311-5d72-9f33-1f5a4a1f2a8a",
+        "score": 23.122688,
+        "chunk_id": "2402.03216::s009::multi-lingual-retrieval::c000",
+        "document_id": "2402.03216",
+        "section_title": "Multi-Lingual Retrieval",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 915,
+        "overlap_prev_tokens": 0,
+        "text": "We evaluate the multi-lingual retrieval performance with MIRACL (Zhang et al., 2023c), which consists of ad-hoc retrieval tasks in 18 languages.Each task is made up of query and passage presented in the same language.Following the official benchmark, we evaluate our method using Pyserini (Lin et al., 2021), and use nDCG@10 as the primary evaluation metric (Recall@100 is also measured and reported in Appendix C.1).Specifically, for the dense method (denoted as Dense), we first use it to generate the embeddings of the corpus and then build the dense index for searching top-1000 candidates with Faiss.For the sparse method (denoted as Sparse), we first use it to generate the weights of the corpus and then build the sparse index for searching top-1000 candidates with Lucene.For the multi-vector method (denoted as Multi-vec), considering its heavy cost, we use it as reranker to re-rank the top-200 candidates from dense method.For the hybrid retrieval of dense method and sparse method (denoted as Dense+Sparse), we set w 1 = 1, w 2 = 0.3 and w 3 = 0 in equation( 1) to re-rank the union set of top-1000 candidates from Dense and top-1000 candidate from Sparse.For the hybrid retrieval of all three methods (denoted as All), we set w 1 = 1, w 2 = 0.3 and w 3 = 1 in equation( 1) to re-rank the top-200 candidates from Dense.We incorporate the following baselines in our experiment: the lexical retrieval method: BM25 (Robertson and Zaragoza, 2009); the dense retrieval methods: mDPR 3 (Zhang et al., 2023b), mContriever 4 (Izacard et al., 2022), mE5 large (Wang et al., 2022) and E5 mistral-7b (Wang et al., 2023).To make the BM25 and M3 more comparable, in the experiment, we use the same tokenizer as M3 (i.e., the tokenizer of XLM-Roberta) for BM25.Using the same vocabulary from XLM-Roberta can also ensure that both approaches have the same retrieval latency.The results of BM25 with different tokenizers are shown in Appendix C.2.We also make a comparison with Text-Embedding-3-Large(abbreviated as OpenAI-3), which was recently released by OpenAI 5 . We can make the following observations according to the experiment result in Table 1.Firstly, M3-Embedding already achieves a superior retrieval performance with only its dense retrieval functionality (Dense).It not only outperforms other baseline methods in the average performance, but also maintains a consistent empirical advantage in most of individual languages.Even compared with E5 mistral-7b , which leverages a much larger Mistral-7B model as the text encoder and specifically trained with English data, our method is able to produce a similar result in English and notably higher results in the other languages.Besides, the sparse retrieval functionality (Sparse) is also effectively trained by M3-Embedding, as it outper- Table 2: Cross-lingual retrieval performance on MKQA (measured by Recall@100). forms the typical BM25 methods in all languages.We can also observe the additional improvement from multi-vector retrieval, which relies on finegrained interactions between query and passage's embeddings to compute the relevance score.Finally, the collaboration of dense and sparse method (Dense+Sparse) leads to a further improvement over each individual method, and the collaboration of all three methods (All) brings forth the best performance.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "8ea8e85b-d0a6-511b-8620-61345243071c",
+        "score": 21.369858,
+        "chunk_id": "2402.03216::s005::hybrid-retrieval::c000",
+        "document_id": "2402.03216",
+        "section_title": "Hybrid Retrieval",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 655,
+        "overlap_prev_tokens": 0,
+        "text": "M3-Embedding unifies the common retrieval functionalities of the embedding model, i.e. dense retrieval, lexical (sparse) retrieval, and multi-vector retrieval.The formulation is presented as follows.• Dense retrieval.The input query q is transformed into the hidden states H q based on a text encoder.We use the normalized hidden state of the special token \"[CLS]\" for the representation of the query: e q = norm(H q [0]).Similarly, we can get the embedding of passage p as e p = norm(H p [0]).Thus, the relevance score between query and passage is measured by the inner product between the two embeddings e q and e p : s dense ← ⟨e p , e q ⟩. • Lexical Retrieval.The output embeddings are also used to estimate the importance of each term to facilitate lexical retrieval.For each term t within the query (a term is corresponding to a token in our work), the term weight is computed as w qt ← Relu(W T lex H q [i])) , where W lex ∈ R d×1 is the matrix mapping the hidden state to a float number.If a term t appears multiple times in the query, we only retain its max weight.We use the same way to compute the weight of each term in the passage.Based on the estimation term weights, the relevance score between query and passage is computed by the joint importance of the co-existed terms (denoted as q ∩ p) within the query and passage: s lex ← t∈q∩p (w qt * w pt ). • Multi-Vector Retrieval.As an extension of dense retrieval, the multi-vector method utilizes the entire output embeddings for the representation of query and passage: E q = norm(W T mul H q ), E p = norm(W T mul H p ) , where W mul ∈ R d×d is the learnable projection matrix.Following Col-Bert (Khattab and Zaharia, 2020), we use lateinteraction to compute the fine-grained relevance score: s mul ← 1 N N i=1 max M j=1 E q [i] • E T p [j] ; N and M are the lengths of query and passage. Thanks to the multi-functionality of the embedding model, the retrieval process can be conducted in a hybrid process.First of all, the candidate re-sults can be individually retrieved by each of the methods (the multi-vector method can be exempted from this step due to its heavy cost).Then, the final retrieval result is re-ranked based on the integrated relevance score: s rank ← w 1 • s dense + w 2 • s lex + w 3 • s mul (1) where the values of w 1 , w 2 and w 3 depend on the downstream scenario.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "484b6afe-7a37-5c52-a2d0-50a9d385c6da",
+        "score": 18.8023,
+        "chunk_id": "2201.10005::s013::beir-search::c000",
+        "document_id": "2201.10005",
+        "section_title": "BEIR SEARCH",
+        "section_index": 13,
+        "chunk_index": 0,
+        "token_count": 487,
+        "overlap_prev_tokens": 0,
+        "text": "Next, we evaluate our models on 11 zero-shot search tasks in the BEIR evaluation suite (Thakur et al., 2021).First, we observe that our unsupervised model performs competitively even with some previous embedding methods that leverage supervised MSMARCO data (Xiong et al., 2020;Hofstätter et al., 2021).Keyword-based BM25 (Robertson, 2009) achieves the best results in the unsupervised setting while cpt-text achieves the best transfer learning results. In the transfer setting, our models achieve a 5.2% relative improvement over the previous best embedding method (Izacard et al., 2021).It also outperforms docT5query (Nogueira et al., 2019a) that relies on a fine-tuned T5 model (Raffel et al., 2019) for document expansion.cpt-text results are competitive even with methods that use substantially more compute at test time.BM25+CE (Wang et al., 2020) uses keyword search to select top 100 documents which are then re-ranked by a cross-attention neural network encoder.The ranking encoder network performs computationally expensive joint query and document attention and cannot exploit indexing and approximate nearest neighbor algorithms for fast and efficient search at query time.Several other existing work take this approach of leveraging more computation resources at query time to obtain better search performance.ColBERT v2 (Santhanam et al., 2021) is a multi-vector method that represents the query and the documents as a set of vectors, and employs a multi-step retrieval procedure to obtain relevant documents.Splade v2 (Formal et al., 2021) represents queries and documents as sparse vectors of size equivalent to the vocabulary of the BERT encoder (Devlin et al., 2019).Our cpt-text models compute only one dense embedding per document which are indexed offline and does not depend on any cross-attention re-ranker at query time.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "90a613e6-67f8-58a9-99f4-ed39a0f412d7",
+        "score": 18.600796,
+        "chunk_id": "2402.03216::s000::abstract::c000",
+        "document_id": "2402.03216",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 267,
+        "overlap_prev_tokens": 0,
+        "text": "In this paper, we introduce a new embedding model called M3-Embedding, which is distinguished for its versatility in Multi-Linguality, Multi-Functionality, and Multi-Granularity.It provides a uniform support for the semantic retrieval of more than 100 working languages.It can simultaneously accomplish the three common retrieval functionalities: dense retrieval, multi-vector retrieval, and sparse retrieval.Besides, it is also capable of processing inputs of different granularities, spanning from short sentences to long documents of up to 8,192 tokens.The effective training of M3-Embedding presents a series of technical contributions.Notably, we propose a novel self-knowledge distillation approach, where the relevance scores from different retrieval functionalities can be integrated as the teacher signal to enhance the training quality.We also optimize the batching strategy, which enables a large batch size and high training throughput to improve the discriminativeness of embeddings.M3-Embedding exhibits a superior performance in our experiment, leading to new state-of-the-art results on multilingual, cross-lingual, and longdocument retrieval benchmarks. 1",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c5c819a3-795f-51c5-8fae-ea677dc40915",
+        "score": 18.40691,
+        "chunk_id": "2107.05720::s007::conclusion::c000",
+        "document_id": "2107.05720",
+        "section_title": "CONCLUSION",
+        "section_index": 7,
+        "chunk_index": 0,
+        "token_count": 171,
+        "overlap_prev_tokens": 0,
+        "text": "Recently, dense retrieval based on BERT has demonstrated its superiority for first-stage retrieval, questioning the competitiveness of traditional sparse models.In this work, we have proposed SPLADE, a sparse model revisiting query/document expansion.Our approach relies on in-batch negatives, logarithmic activation and FLOPS regularization to learn effective and efficient sparse representations.SPLADE is an appealing candidate for initial retrieval: it rivals the latest state-of-the-art dense retrieval models, its training procedure is straightforward, its sparsity/FLOPS can be controlled explicitly through the regularization, and it can operate on inverted indexes.In reason of its simplicity, SPLADE is a solid basis for further improvements in this line of research.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2402.03216::s005::hybrid-retrieval::c000",
+        "score": 0.6823783,
+        "document_id": "2402.03216",
+        "section_title": "Hybrid Retrieval"
+      },
+      {
+        "chunk_id": "2112.01488::s006::colbertv2::c000",
+        "score": 0.6189763,
+        "document_id": "2112.01488",
+        "section_title": "ColBERTv2"
+      },
+      {
+        "chunk_id": "2112.01488::s002::token-decomposed-scoring-in-neural-ir::c000",
+        "score": 0.60525817,
+        "document_id": "2112.01488",
+        "section_title": "Token-Decomposed Scoring in Neural IR"
+      },
+      {
+        "chunk_id": "2107.05720::s007::conclusion::c000",
+        "score": 0.60336727,
+        "document_id": "2107.05720",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "2107.05720::s000::abstract::c000",
+        "score": 0.5927502,
+        "document_id": "2107.05720",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2112.01488::s017::conclusion::c000",
+        "score": 0.5909627,
+        "document_id": "2112.01488",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2405.07437::s012::a-structure-of-rag-system::c000",
+        "score": 0.5810576,
+        "document_id": "2405.07437",
+        "section_title": "A Structure of RAG System"
+      },
+      {
+        "chunk_id": "2402.03216::s009::multi-lingual-retrieval::c000",
+        "score": 0.57859683,
+        "document_id": "2402.03216",
+        "section_title": "Multi-Lingual Retrieval"
+      },
+      {
+        "chunk_id": "2107.05720::s002::related-works::c000",
+        "score": 0.57518476,
+        "document_id": "2107.05720",
+        "section_title": "RELATED WORKS"
+      },
+      {
+        "chunk_id": "2212.10496::s005::preliminaries::c000",
+        "score": 0.5734511,
+        "document_id": "2212.10496",
+        "section_title": "Preliminaries"
+      },
+      {
+        "chunk_id": "2004.04906::s021::conclusion::c000",
+        "score": 0.5694504,
+        "document_id": "2004.04906",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2112.09118::s000::abstract::c000",
+        "score": 0.5675761,
+        "document_id": "2112.09118",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000",
+        "score": 0.56748974,
+        "document_id": "2107.05720",
+        "section_title": "SPLADE: SParse Lexical AnD Expansion model"
+      },
+      {
+        "chunk_id": "2404.10981::s010::indexing::c000",
+        "score": 0.5661513,
+        "document_id": "2404.10981",
+        "section_title": "Indexing"
+      },
+      {
+        "chunk_id": "2104.08663::s003::neural-retrieval::c000",
+        "score": 0.5640321,
+        "document_id": "2104.08663",
+        "section_title": "Neural Retrieval"
+      },
+      {
+        "chunk_id": "2312.10997::s011::d-embedding::c000",
+        "score": 0.5599394,
+        "document_id": "2312.10997",
+        "section_title": "D. Embedding"
+      },
+      {
+        "chunk_id": "2107.05720::s001::introduction::c000",
+        "score": 0.5582683,
+        "document_id": "2107.05720",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "2402.03216::s000::abstract::c000",
+        "score": 0.5556211,
+        "document_id": "2402.03216",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2301.12652::s012::replug::c000",
+        "score": 0.55248034,
+        "document_id": "2301.12652",
+        "section_title": "REPLUG"
+      },
+      {
+        "chunk_id": "2112.09118::s011::multilingual-retrieval::c000",
+        "score": 0.55212903,
+        "document_id": "2112.09118",
+        "section_title": "Multilingual retrieval"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2402.03216::s005::hybrid-retrieval::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.16666666666666666,
+      "f1": 0.1818181818181818,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2112.01488::s006::colbertv2::c000",
+        "2402.03216::s005::hybrid-retrieval::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.3333333333333333,
+      "f1": 0.15384615384615383,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2112.01488::s006::colbertv2::c000",
+      "2402.03216::s005::hybrid-retrieval::c000"
+    ],
+    "golden_missed": [
+      "2112.01488::s003::vector-compression-for-neural-ir::c000",
+      "2112.01488::s007::modeling::c000",
+      "2112.01488::s009::representation::c000",
+      "2402.03216::s003::m3-embedding::c000"
+    ],
+    "recall": 0.3333333333333333,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "8ea8e85b-d0a6-511b-8620-61345243071c",
+      "score": 21.369858,
+      "chunk_id": "2402.03216::s005::hybrid-retrieval::c000",
+      "document_id": "2402.03216",
+      "section_title": "Hybrid Retrieval",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 655,
+      "overlap_prev_tokens": 0,
+      "text": "M3-Embedding unifies the common retrieval functionalities of the embedding model, i.e. dense retrieval, lexical (sparse) retrieval, and multi-vector retrieval.The formulation is presented as follows.• Dense retrieval.The input query q is transformed into the hidden states H q based on a text encoder.We use the normalized hidden state of the special token \"[CLS]\" for the representation of the query: e q = norm(H q [0]).Similarly, we can get the embedding of passage p as e p = norm(H p [0]).Thus, the relevance score between query and passage is measured by the inner product between the two embeddings e q and e p : s dense ← ⟨e p , e q ⟩. • Lexical Retrieval.The output embeddings are also used to estimate the importance of each term to facilitate lexical retrieval.For each term t within the query (a term is corresponding to a token in our work), the term weight is computed as w qt ← Relu(W T lex H q [i])) , where W lex ∈ R d×1 is the matrix mapping the hidden state to a float number.If a term t appears multiple times in the query, we only retain its max weight.We use the same way to compute the weight of each term in the passage.Based on the estimation term weights, the relevance score between query and passage is computed by the joint importance of the co-existed terms (denoted as q ∩ p) within the query and passage: s lex ← t∈q∩p (w qt * w pt ). • Multi-Vector Retrieval.As an extension of dense retrieval, the multi-vector method utilizes the entire output embeddings for the representation of query and passage: E q = norm(W T mul H q ), E p = norm(W T mul H p ) , where W mul ∈ R d×d is the learnable projection matrix.Following Col-Bert (Khattab and Zaharia, 2020), we use lateinteraction to compute the fine-grained relevance score: s mul ← 1 N N i=1 max M j=1 E q [i] • E T p [j] ; N and M are the lengths of query and passage. Thanks to the multi-functionality of the embedding model, the retrieval process can be conducted in a hybrid process.First of all, the candidate re-sults can be individually retrieved by each of the methods (the multi-vector method can be exempted from this step due to its heavy cost).Then, the final retrieval result is re-ranked based on the integrated relevance score: s rank ← w 1 • s dense + w 2 • s lex + w 3 • s mul (1) where the values of w 1 , w 2 and w 3 depend on the downstream scenario.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "521821f4-4311-5d72-9f33-1f5a4a1f2a8a",
+      "score": 23.122688,
+      "chunk_id": "2402.03216::s009::multi-lingual-retrieval::c000",
+      "document_id": "2402.03216",
+      "section_title": "Multi-Lingual Retrieval",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 915,
+      "overlap_prev_tokens": 0,
+      "text": "We evaluate the multi-lingual retrieval performance with MIRACL (Zhang et al., 2023c), which consists of ad-hoc retrieval tasks in 18 languages.Each task is made up of query and passage presented in the same language.Following the official benchmark, we evaluate our method using Pyserini (Lin et al., 2021), and use nDCG@10 as the primary evaluation metric (Recall@100 is also measured and reported in Appendix C.1).Specifically, for the dense method (denoted as Dense), we first use it to generate the embeddings of the corpus and then build the dense index for searching top-1000 candidates with Faiss.For the sparse method (denoted as Sparse), we first use it to generate the weights of the corpus and then build the sparse index for searching top-1000 candidates with Lucene.For the multi-vector method (denoted as Multi-vec), considering its heavy cost, we use it as reranker to re-rank the top-200 candidates from dense method.For the hybrid retrieval of dense method and sparse method (denoted as Dense+Sparse), we set w 1 = 1, w 2 = 0.3 and w 3 = 0 in equation( 1) to re-rank the union set of top-1000 candidates from Dense and top-1000 candidate from Sparse.For the hybrid retrieval of all three methods (denoted as All), we set w 1 = 1, w 2 = 0.3 and w 3 = 1 in equation( 1) to re-rank the top-200 candidates from Dense.We incorporate the following baselines in our experiment: the lexical retrieval method: BM25 (Robertson and Zaragoza, 2009); the dense retrieval methods: mDPR 3 (Zhang et al., 2023b), mContriever 4 (Izacard et al., 2022), mE5 large (Wang et al., 2022) and E5 mistral-7b (Wang et al., 2023).To make the BM25 and M3 more comparable, in the experiment, we use the same tokenizer as M3 (i.e., the tokenizer of XLM-Roberta) for BM25.Using the same vocabulary from XLM-Roberta can also ensure that both approaches have the same retrieval latency.The results of BM25 with different tokenizers are shown in Appendix C.2.We also make a comparison with Text-Embedding-3-Large(abbreviated as OpenAI-3), which was recently released by OpenAI 5 . We can make the following observations according to the experiment result in Table 1.Firstly, M3-Embedding already achieves a superior retrieval performance with only its dense retrieval functionality (Dense).It not only outperforms other baseline methods in the average performance, but also maintains a consistent empirical advantage in most of individual languages.Even compared with E5 mistral-7b , which leverages a much larger Mistral-7B model as the text encoder and specifically trained with English data, our method is able to produce a similar result in English and notably higher results in the other languages.Besides, the sparse retrieval functionality (Sparse) is also effectively trained by M3-Embedding, as it outper- Table 2: Cross-lingual retrieval performance on MKQA (measured by Recall@100). forms the typical BM25 methods in all languages.We can also observe the additional improvement from multi-vector retrieval, which relies on finegrained interactions between query and passage's embeddings to compute the relevance score.Finally, the collaboration of dense and sparse method (Dense+Sparse) leads to a further improvement over each individual method, and the collaboration of all three methods (All) brings forth the best performance.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10597826086956522,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "c5c819a3-795f-51c5-8fae-ea677dc40915",
+      "score": 18.40691,
+      "chunk_id": "2107.05720::s007::conclusion::c000",
+      "document_id": "2107.05720",
+      "section_title": "CONCLUSION",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 171,
+      "overlap_prev_tokens": 0,
+      "text": "Recently, dense retrieval based on BERT has demonstrated its superiority for first-stage retrieval, questioning the competitiveness of traditional sparse models.In this work, we have proposed SPLADE, a sparse model revisiting query/document expansion.Our approach relies on in-batch negatives, logarithmic activation and FLOPS regularization to learn effective and efficient sparse representations.SPLADE is an appealing candidate for initial retrieval: it rivals the latest state-of-the-art dense retrieval models, its training procedure is straightforward, its sparsity/FLOPS can be controlled explicitly through the regularization, and it can operate on inverted indexes.In reason of its simplicity, SPLADE is a solid basis for further improvements in this line of research.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10263157894736842,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "90a613e6-67f8-58a9-99f4-ed39a0f412d7",
+      "score": 18.600796,
+      "chunk_id": "2402.03216::s000::abstract::c000",
+      "document_id": "2402.03216",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 267,
+      "overlap_prev_tokens": 0,
+      "text": "In this paper, we introduce a new embedding model called M3-Embedding, which is distinguished for its versatility in Multi-Linguality, Multi-Functionality, and Multi-Granularity.It provides a uniform support for the semantic retrieval of more than 100 working languages.It can simultaneously accomplish the three common retrieval functionalities: dense retrieval, multi-vector retrieval, and sparse retrieval.Besides, it is also capable of processing inputs of different granularities, spanning from short sentences to long documents of up to 8,192 tokens.The effective training of M3-Embedding presents a series of technical contributions.Notably, we propose a novel self-knowledge distillation approach, where the relevance scores from different retrieval functionalities can be integrated as the teacher signal to enhance the training quality.We also optimize the batching strategy, which enables a large batch size and high training throughput to improve the discriminativeness of embeddings.M3-Embedding exhibits a superior performance in our experiment, leading to new state-of-the-art results on multilingual, cross-lingual, and longdocument retrieval benchmarks. 1",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08293460925039872,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.01488::s006::colbertv2::c000",
+      "score": 0.6189763,
+      "document_id": "2112.01488",
+      "section_title": "ColBERTv2",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": true
+    },
+    {
+      "id": "484b6afe-7a37-5c52-a2d0-50a9d385c6da",
+      "score": 18.8023,
+      "chunk_id": "2201.10005::s013::beir-search::c000",
+      "document_id": "2201.10005",
+      "section_title": "BEIR SEARCH",
+      "section_index": 13,
+      "chunk_index": 0,
+      "token_count": 487,
+      "overlap_prev_tokens": 0,
+      "text": "Next, we evaluate our models on 11 zero-shot search tasks in the BEIR evaluation suite (Thakur et al., 2021).First, we observe that our unsupervised model performs competitively even with some previous embedding methods that leverage supervised MSMARCO data (Xiong et al., 2020;Hofstätter et al., 2021).Keyword-based BM25 (Robertson, 2009) achieves the best results in the unsupervised setting while cpt-text achieves the best transfer learning results. In the transfer setting, our models achieve a 5.2% relative improvement over the previous best embedding method (Izacard et al., 2021).It also outperforms docT5query (Nogueira et al., 2019a) that relies on a fine-tuned T5 model (Raffel et al., 2019) for document expansion.cpt-text results are competitive even with methods that use substantially more compute at test time.BM25+CE (Wang et al., 2020) uses keyword search to select top 100 documents which are then re-ranked by a cross-attention neural network encoder.The ranking encoder network performs computationally expensive joint query and document attention and cannot exploit indexing and approximate nearest neighbor algorithms for fast and efficient search at query time.Several other existing work take this approach of leveraging more computation resources at query time to obtain better search performance.ColBERT v2 (Santhanam et al., 2021) is a multi-vector method that represents the query and the documents as a set of vectors, and employs a multi-step retrieval procedure to obtain relevant documents.Splade v2 (Formal et al., 2021) represents queries and documents as sparse vectors of size equivalent to the vocabulary of the BERT encoder (Devlin et al., 2019).Our cpt-text models compute only one dense embedding per document which are indexed offline and does not depend on any cross-attention re-ranker at query time.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.01488::s002::token-decomposed-scoring-in-neural-ir::c000",
+      "score": 0.60525817,
+      "document_id": "2112.01488",
+      "section_title": "Token-Decomposed Scoring in Neural IR",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s000::abstract::c000",
+      "score": 0.5927502,
+      "document_id": "2107.05720",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.01488::s017::conclusion::c000",
+      "score": 0.5909627,
+      "document_id": "2112.01488",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.07437::s012::a-structure-of-rag-system::c000",
+      "score": 0.5810576,
+      "document_id": "2405.07437",
+      "section_title": "A Structure of RAG System",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s002::related-works::c000",
+      "score": 0.57518476,
+      "document_id": "2107.05720",
+      "section_title": "RELATED WORKS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10496::s005::preliminaries::c000",
+      "score": 0.5734511,
+      "document_id": "2212.10496",
+      "section_title": "Preliminaries",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s021::conclusion::c000",
+      "score": 0.5694504,
+      "document_id": "2004.04906",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s000::abstract::c000",
+      "score": 0.5675761,
+      "document_id": "2112.09118",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s005::splade-sparse-lexical-and-expansion-model::c000",
+      "score": 0.56748974,
+      "document_id": "2107.05720",
+      "section_title": "SPLADE: SParse Lexical AnD Expansion model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s010::indexing::c000",
+      "score": 0.5661513,
+      "document_id": "2404.10981",
+      "section_title": "Indexing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08663::s003::neural-retrieval::c000",
+      "score": 0.5640321,
+      "document_id": "2104.08663",
+      "section_title": "Neural Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s011::d-embedding::c000",
+      "score": 0.5599394,
+      "document_id": "2312.10997",
+      "section_title": "D. Embedding",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s001::introduction::c000",
+      "score": 0.5582683,
+      "document_id": "2107.05720",
+      "section_title": "INTRODUCTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s012::replug::c000",
+      "score": 0.55248034,
+      "document_id": "2301.12652",
+      "section_title": "REPLUG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s011::multilingual-retrieval::c000",
+      "score": 0.55212903,
+      "document_id": "2112.09118",
+      "section_title": "Multilingual retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2112.01488::s006::colbertv2::c000",
+      "2402.03216::s005::hybrid-retrieval::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 21,
+    "precision": 0.09523809523809523,
+    "recall": 0.3333333333333333,
+    "f1": 0.14814814814814814,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 1.3868528072345416
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.09523809523809523,
+    "chunk_recall_at_30": 0.3333333333333333,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 1.3868528072345416,
+    "chunk_f1_at_30": 0.14814814814814814
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "9aba2b22e14595a2dd2d50cb3847a72e42be7eeb64ca41dbc93105023a2dac5f",
+  "checkpoint_status": "complete"
+}

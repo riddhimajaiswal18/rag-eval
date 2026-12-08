@@ -1,0 +1,579 @@
+{
+  "query_identifier": "cross_026",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_026 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Retrieval-based memory for LMs: how does retrieving from a frozen text database via chunked cross-attention differ from a cached key-value memory read by a side-network?",
+  "gold_chunk_ids": [
+    "2112.04426::s002::method::c000",
+    "2112.04426::s005::nearest-neighbour-retrieval::c000",
+    "2112.04426::s006::encoding-retrieval-neighbours::c000",
+    "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+    "2306.07174::s004::residual-sidenet::c000",
+    "2306.07174::s005::memory-retrieval-and-fusion::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "572c3833-224e-5b4e-9354-d8c4759eaa0e",
+        "score": 44.161133,
+        "chunk_id": "2306.07174::s001::introduction::c000",
+        "document_id": "2306.07174",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1474,
+        "overlap_prev_tokens": 0,
+        "text": "Large language models (LLMs) have revolutionized natural language processing with great successes in advancing the state-of-the-art on various understanding and generation tasks [DCLT19, RWC + 19, LOG + 19, YDY + 19, BMR + 20, RSR + 20].Most LLMs benefit from self-supervised training over large corpora via harvesting knowledge from fix-sized local context, showing emergent abilities, e.g., zero-shot prompting [RWC + 19], in-context learning [BMR + 20], and Chain-of-Thought (CoT) reasoning [WWS + 22].Nevertheless, the input length limit of existing LLMs prevents them from generalizing to real-world scenarios where the capability of processing long-form information beyond a fix-sized session is critical, e.g., long horizontal planning. To address the length limit issue, the most straightforward method is to simply scale up the input context length.For instance, GPT-3 [BMR + 20] increases the input length from 1k of GPT-2 [RWC + 19] to 2k tokens for capturing better long-range dependencies.However, this approach typically incurs computation-intensive training from scratch and the in-context dense attention is still heavily constrained by the quadratic computation complexity of Transformer self-attention [VSP + 17].Another recent line of work [BPC20, ZGD + 20] instead focuses on developing in-context sparse attention to avoid the quadratic cost of self-attention, which still largely requires training from scratch.In contrast, the prominent work, Memorizing Transformer (MemTRM) [WRHS22], approximates in-context Figure 1: Overview of the memory caching and retrieval flow of LONGMEM.The long text sequence is split into fix-length segments, then each segment is forwarded through large language models and the attention key and value vectors of m-th layer are cached into the long-term memory bank.For future inputs, via attention query-key based retrieval, the top-k attention key-value pairs of long-term memory are retrieved and fused into language modeling.sparse attention via dense attention over both in-context tokens and memorized tokens retrieved from a non-differentiable memory for Transformers.Thus, MemTRM scales up the resulting language model to handle up to 65k tokens and achieves substantial perplexity gains in modeling full-length books or long papers.However, MemTRM faces the memory staleness challenge during training due to its coupled memory design, which uses a single model for encoding memory and fusing memory for language modeling.In other words, as the model parameters are updated, cached older representations in memory may have distributional shifts from those from the latest model, thereby limiting the effectiveness of the memory augmentation. In this paper, we propose a framework for Language Models Augmented with Long-Term Memory (LONGMEM), which enables language models to cache long-form previous context or knowledge into the non-differentiable memory bank, and further take advantage of them via a decoupled memory module to address the memory staleness problem.To achieve decoupled memory, we design a novel residual side-network (SideNet).Paired attention keys and values of the previous context are extracted using a frozen backbone LLM into the memory bank.In the memory-augmented layer of the SideNet, the generated attention query of the current input is used to retrieve cached (keys, values) of previous contexts from the memory, and the corresponding memory augmentations are then fused into learned hidden states via a joint-attention mechanism.Furthermore, newly designed cross-network residual connections between the SideNet and the frozen backbone LLM enable better knowledge transfer from the pretrained backbone LLM.By continually training the residual SideNet to retrieve and fuse memory-augmented long-context, the pre-trained LLM can be adapted to leverage long-contextual memory for improved modeling.The detailed memory cache, retrieval and fusion process is illustrated in Figure 1. Our decoupled memory design leads to two main benefits.First, our proposed architecture decouples the process of encoding previous inputs into memory and the process of memory retrieval and fusion by decoupled frozen backbone LLM and SideNet.In this way, the backbone LLM only works as the long-context knowledge encoder, while the residual SideNet works as the memory retriever and reader, which effectively resolves the issue of memory staleness.Second, directly adapting the entire LLM with memory augmentations is computationally inefficient, and also suffers from catastrophic forgetting.As the backbone LLM is frozen during the efficient memory-augmented adaptation stage, LONGMEM can not only tap into the pretrained knowledge but also avoid catastrophic forgetting. LONGMEM is capable of taking various types of long-form text and knowledge into the memory bank based on downstream tasks.Here, we consider two representative cases, language modeling with full-length book contexts, and memory-augmented in-context learning with thousands of task-relevant demonstration examples.Specifically, we evaluate the effectiveness of the proposed LONGMEM on various long-text language modeling, and memory-augmented in-context learning for language understanding.Experimental results demonstrate that our model consistently outperforms the strong baselines in terms of long-text modeling and in-context learning abilities.Our method substantially LLM Decoder Layer SideNet Layer SideNet MemAug Layer Embedding Layer Memory Retrieval and Fusion Memory Fusion Language Model Head LLM Decoder Layer Cached Memory Bank with Key, Value Pairs Token-to-Chunk Retrieval e f g h f g h i Current Inputs Cached Memory Bank with Key, Value Pairs Frozen Layer Trainable Layer Residual Figure 2: Overview of LONGMEM architecture.\"MemAug\" represents Memory-Augmented Layer.improves LLM's long-context language modeling capabilities by -1.38∼-1.62perplexity over different length splits of Gutenberg-2022 corpus.Remarkably, our model achieves the state-of-the-art performance of 40.5% identification accuracy on ChapterBreak, a challenging long-context modeling benchmark, significantly surpassing existing strong x-former baselines.Lastly, with 2k demonstration examples in memory, LONGMEM shows pronounced in-context learning improvements on popular NLU tasks, compared with MemTRM and non-memory-augmented baselines.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "e2b13a34-2f52-5212-894d-3d7ebc5ad26b",
+        "score": 42.238743,
+        "chunk_id": "2112.04426::s002::method::c000",
+        "document_id": "2112.04426",
+        "section_title": "Method",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 350,
+        "overlap_prev_tokens": 0,
+        "text": "We design our retrieval-enhanced architecture to be capable of retrieving from a database with trillions of tokens.For this purpose, we retrieve at the level of contiguous token chunks instead of individual tokens which reduces storage and computation requirements by a large linear factor.Our method first constructs a key-value database, where values store raw chunks of text tokens and keys are frozen Bert embedddings (Devlin et al., 2019).We use a frozen model to avoid having to periodically re-compute embeddings over the entire database during training.Each training sequence is then split into chunks, which are augmented with their -nearest neighbour retrieved from the database.An encoder-decoder architecture integrates retrieval chunks into the model's predictions.We summarize the Retro architecture in Fig. 2, and detail it in this section.We end the section by introducing CCA FFW Transformer Encoder Retrieval dataset Frozen kNN Retriever K V RETRO block (x L) Neighbours Input tokens Chunked cross-attention (CCA) BERT BERT Condition Attending chunks Encoded neighbours CA CA ATTN Q EMB READ Attend Encoded neighbours C 1 C 2 C 3 H 1 H 2 H 3 H H 1 + H 2 + E 1 E 2 E 1 E 2 CA(H 1 + , E 1 ) CA(H 2 + , E 2 ) CCA(H, E) X a new methodology to evaluate language models when an evaluation set is partially present in the training set.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "567716f1-e1f6-5d1e-a332-c3e61c363c4c",
+        "score": 40.30416,
+        "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+        "document_id": "2306.07174",
+        "section_title": "Language Models Augmented with Long-Term Memory",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 1267,
+        "overlap_prev_tokens": 0,
+        "text": "Here, we focus on the high-level problem setup and defer more component details to later sections.Given its wide adoption for pretrained LLMs, our LONGMEM model is built on the Transformer architecture [VSP + 17].For LONGMEM, there are three key components: the frozen backbone LLM, SideNet, and Cache Memory Bank.As most existing pretrained LLMs can only take a fix-sized input, only the input segment of a long sequence (e.g., a book) that can fit in the length limit is denoted as the current input as done for most existing autoregressive language models.Those previous segments that can not fit are denoted as previous inputs, which are used for memory augmentations.To tap into the learned knowledge of the pretrained LLM, both previous and current inputs are encoded using the frozen backbone LLM but different representations are extracted.For previous inputs, the key-value pairs from the Transformer self-attention at m-th layer are stored in Cache Memory Bank, whereas the hidden states from each LLM decoder layer for the current inputs are retained and transferred to SideNet.For each current input token, top relevant key-value vector pairs are retrieved as memory augmentations for language modeling.The SideNet module can be viewed as an efficient adaption model that is trained to fuse the current input context and relevant cached previous contexts in the decoupled memory. Formally, for a fix-sized input text sequence {x i } |x| i=1 (the current input), LONGMEM first performs a forward pass using the backbone LLM (marked in Blue in Figure 2) without any gradient calculation.The embedding layer of the backbone LLM first encodes the input {x i } |x| i=1 into embedding space and outputs the initial hidden states, H 0 LLM ∈ R |x|×E , where E is the hidden dimension.Then each successive Transformer decoder layer of the frozen backbone LLM computes the new hidden states using the hidden states from the previous layer, H l ′ LLM = f θ l ′ LLM (H l ′ -1 LLM ), ∀l ′ ∈ [1, L ′ ] and L ′ is the total # layers for the backbone LLM.During the forward pass with the backbone LLM for all previous inputs, the key-value pairs used for self-attention at the m-th Transformer decoder layer are stored in Cached Memory Bank (marked in Orange in Upper-Left corner of Figure2), which are later recalled as memory augmentations for future inputs. Cached Memory Bank is a cached head-wise vector queue Z k , Z v ∈ R H×M ×d , which maintains attention key-value pairs of latest M previous inputs K, V ∈ R H×|x|×d , where H, d denotes the number of attention heads and per-head dimension respectively.After memory retrieval and fusion ( §2.3), the memory bank removes the key-value pairs of the oldest sequences and appends the current sequences to the cached vector bank.Thus such an update mechanism ensures the language modeling causality at the sequences level and enables the memory bank to always keep records of the nearest previous context for the current inputs. After the forward pass with the backbone LLM, the SideNet module then takes all current input hidden states from the backbone LLM {H l ′ LLM } L ′ l ′ =1 and the past key-value pairs in Cached Memory Bank for computing memory-augmented representations.Specifically, our SideNet of LONGMEM consists of (L -1) normal Transformer decoder layers and one special memory-augmented decoder layer.For efficient purposes, we mainly consider the case where #layers L of the SideNet is smaller than that of the backbone LLM, i.e., L < L ′ .Our SideNet encodes H 0 into memory-augmented contextual representation via (L -1) normal Transformer decoder layers and a special memory-augmented layer. The memory-augmented layer is an extension of the vanilla Transformer decoder layer that takes a memory-augmented input, including both top relevant key-value pairs in memory and the hidden states from the current input.Here, the cached key-value pairs are recalled using a token-based memory retrieval module ( §2.3).For each current input token, the memory retrieval module s rt (:) retrieves top-K relevant key-value pairs in the memory bank { k ij , v ij } K j=1 = s rt (x i ). Then SideNet computes the output using the memory-augmented input, H ms Side = f θMem (H ms-1 Side , {{ k ij , v ij } K j=1 } |x| i=1 ), where m s is the layer index where we inject the memory-augmentation layer. Finally, the token probability is computed using the last SideNet hidden states P ( x i |x 1 , • • • , x i-1 ) = softmax(W H L ) , where W is the frozen output embedding weight shared by both the backbone LLM and SideNet.We perform a memory-augmented adaptation training for LONGMEM to utilize the decoupled memory.Following the generative unsupervised pre-training [RNSS18], the training objective of LONGMEM is the standard left-to-right language modeling objective, which maximizes the likelihood of the next token based on the left context: max x∈D |x| i=1 log P (x i |x 1 , • • • , x i-1 ), where x is a randomly sampled sentence from the pre-training text corpus D.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "1425d4d2-0d39-5f76-892c-1ffed5fc225a",
+        "score": 37.19866,
+        "chunk_id": "2112.04426::s005::nearest-neighbour-retrieval::c000",
+        "document_id": "2112.04426",
+        "section_title": "Nearest neighbour retrieval",
+        "section_index": 5,
+        "chunk_index": 0,
+        "token_count": 546,
+        "overlap_prev_tokens": 0,
+        "text": "Retrieval neighbours.Our database consists of a key-value memory.Each value consists of two contiguous chunks of tokens which we denote [𝑁, 𝐹] where is the neighbour chunk which is used to compute the key, and is its continuation in the original document.The corresponding key is the Be rt embedding of , averaged over time, that we denote Be rt ().For each chunk , we retrieve its approximate -nearest neighbours from our key-value database using the 2 distance on BERT embeddings (, ) = ||Be rt () -Be rt ()|| 2 2 .The model receives the corresponding values Ret() ( [ 1 , 1 ], . . ., [ , ]).Both neighbour chunks and their continuations provide meaningful improvements, as illustrated in our ablation study (Appendix D).We use a length 64 for both and , thus Re t() has a shape of × with = 128.To avoid retrieving the chunk +1 in the retrieval set Re t( ), which would break causality during training, we filter out neighbours originating from the same document as the training sequence . For a database of elements, we can query the approximate nearest neighbours in O (log ) time.We use the SCaNN library (Guo et al., 2020) to achieve this.This means that we can query our 2 trillion token database in 10 ms whilst evaluating or sampling from the model; this expense is amortized over a chunk length.Performing retrieval on-the-fly is too slow to keep up with the training calculations-we leverage the frozen aspect of the embedding operator Be rt to precompute all approximate nearest neighbours and save the results as part of the data.In Fig. 9 in the Appendix, we show results where we only retrieve neighbours within Wikipedia.We find that neighbours tend to come from 2-3 links away from a given article whereas random articles are more than 5 links apart. Since Ffw, At t n and Cca are all autoregressive operators whose output at position only depends on (ℎ ) , any succession of Re t ro and l m layers, followed by a token classification head defines an autoregressive log-likelihood ( 1).An overview of the model architecture is given in Algorithm 1 and in Fig. 2. We next describe the retrieval encoder and the chunked cross-attention layer in more detail, and explain how to sample from Re t ro.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "8cd60bf8-9438-57d5-8313-ff8f562c93cc",
+        "score": 35.849533,
+        "chunk_id": "2306.07174::s010::ablation-studies::c000",
+        "document_id": "2306.07174",
+        "section_title": "Ablation Studies",
+        "section_index": 10,
+        "chunk_index": 0,
+        "token_count": 1093,
+        "overlap_prev_tokens": 0,
+        "text": "So far, we empirically verify the effectiveness and superiority of LONGMEM in utilizing cached memory for longcontext modeling, long-context understanding, and manyshot in-context learning.As the design of cached memory bank involves many hyperparameters like memory size msz and chunk-size csz, we perform a series of ablation studies to evaluate the effects of these hyperparameters on task performance. Effects of Chunk-Size.As analyzed before, the chunk-size csz controls the granularity of retrieval and thus it may make a difference to tasks with requirements of fine-grained retrieval like in-context learning.We perform an ablation study on the effects of various chunk-size csz ∈ {2, 4, 8} on in-context learning and the results are presented in Figure 4(a).The chunk size of 2 yields the best performance on in-context learning tasks on five NLU datasets, which is consistent with the property of NLU tasks with the requirement of fine-grained retrieval and fusion towards classification label tokens. Effects of Memory Size.The memory size (msz) controls the capacity of the memory bank.In general, the memory size should be compatible with the average length of documents or contexts, i.e., , a set of books with average 16k tokens should deploy the memory size of 16k tokens in cached memory.The training msz of 65 tokens is excessive for downstream tasks such as ChapterBreak as the whole prefix context length does not exceed 65k tokens.Thus, we perform an ablation study on the effects of memory size msz ∈ {8k, 16k, 32k, 65k} during the inference stage on the PG-22 language modeling datasets and the results are shown in Figure 4(b).To model the books with average 8k-50k length, the smaller memory size 16k which is consistent with the average length of target books yields the best perplexity. 4 Related Work Large Language Models.Large Language Models, i.e., GPT-2 [RWC + 19], GPT-3 [BMR + 20], OPT [ZRG + 22], and BLOOM [SFA + 22], significantly revolutionized NLP research and promoted the state-of-the-art of various language understanding, language generation [WZG + 22], and even vision-language tasks [WDC + 22].Additionally, via scaling the model parameters, LLMs exhibit \"emergent abilities\" [WTB + 22] like few-shot in-context learning [BMR + 20], multi-step reasoning [WWS + 22], code completion, etc. 72 72.5 59.8 34.4 71.8 78 78.6 65.6 36.5 74.6 77.8 75.6 61.1 34.8 72.7 x-formers.To enable transformers to attend on longer context, many variants of \"x-formers\" are proposed.Transformer-XL [DYY + 19] proposes to cache attention keys and values of past segment and reuse them in recurrent manner.Recent seminal works of x-formers, including LinFormer [WLK + 20], LongFormer [BPC20], Routing Transformer [RSVG21], proposed various sparse attention mechanisms for decreasing O(n 2 ) complexity to O(n log n) or even O(n).BigBird [ZGD + 20] achieves a 4k sequence length via attending on a subset of context tokens.Although these x-formers achieve substantial efficiency improvements, such efficiency gains are not remarkable when modeling sequences that spans book-level length.Moreover, the largest sequence length of these methods is still upper-bounded by 16k tokens, making them invalid in modeling long-sequences at the book or wikipedia-page level (i.e., average 70k tokens for full-length books in PG19 dataset [RPJL19]). Side-Tuning.The method of Side-Tuning [ZSZ + 20, SCB22] is a task-specific tuning method for pre-trained models via training a lightweight side-network that is fused with the fixed pre-trained network via summation.Our method inherits the idea of adopting a side-network but distinguishes the side-tuning method in terms of learning objective and cross-network fusion ways.LONGMEM proposes to augment LLMs with decoupled memory for memorizing long past inputs, which does not involve any task-specific tuning.The cross-network residual connections proposed by LONGMEM is novel and distincts from the vanilla summation of Side-Tuning.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2112.04426::s002::method::c000",
+        "score": 0.7029115,
+        "document_id": "2112.04426",
+        "section_title": "Method"
+      },
+      {
+        "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+        "score": 0.7005891,
+        "document_id": "2306.07174",
+        "section_title": "Memory Retrieval and Fusion"
+      },
+      {
+        "chunk_id": "2112.04426::s005::nearest-neighbour-retrieval::c000",
+        "score": 0.6946076,
+        "document_id": "2112.04426",
+        "section_title": "Nearest neighbour retrieval"
+      },
+      {
+        "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+        "score": 0.67398655,
+        "document_id": "2306.07174",
+        "section_title": "Language Models Augmented with Long-Term Memory"
+      },
+      {
+        "chunk_id": "2112.04426::s001::introduction::c000",
+        "score": 0.64682627,
+        "document_id": "2112.04426",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2112.04426::s006::encoding-retrieval-neighbours::c000",
+        "score": 0.64458096,
+        "document_id": "2112.04426",
+        "section_title": "Encoding retrieval neighbours."
+      },
+      {
+        "chunk_id": "2112.04426::s000::abstract::c000",
+        "score": 0.6390615,
+        "document_id": "2112.04426",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2112.04426::s004::retrieval-enhanced-autoregressive-token-models::c000",
+        "score": 0.6306052,
+        "document_id": "2112.04426",
+        "section_title": "Retrieval-enhanced autoregressive token models"
+      },
+      {
+        "chunk_id": "2306.07174::s010::ablation-studies::c000",
+        "score": 0.62803006,
+        "document_id": "2306.07174",
+        "section_title": "Ablation Studies"
+      },
+      {
+        "chunk_id": "2306.07174::s002::methods::c000",
+        "score": 0.6199869,
+        "document_id": "2306.07174",
+        "section_title": "Methods"
+      },
+      {
+        "chunk_id": "2306.07174::s007::training-setup::c000",
+        "score": 0.618889,
+        "document_id": "2306.07174",
+        "section_title": "Training Setup"
+      },
+      {
+        "chunk_id": "2112.04426::s011::retrieval-for-language-modelling::c000",
+        "score": 0.6175436,
+        "document_id": "2112.04426",
+        "section_title": "Retrieval for language modelling"
+      },
+      {
+        "chunk_id": "2306.07174::s001::introduction::c000",
+        "score": 0.61164904,
+        "document_id": "2306.07174",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2305.06983::s014::multi-time-retrieval-baselines::c000",
+        "score": 0.6042191,
+        "document_id": "2305.06983",
+        "section_title": "Multi-time Retrieval Baselines"
+      },
+      {
+        "chunk_id": "2002.08909::s019::scalable-grounded-neural-memory::c000",
+        "score": 0.6037605,
+        "document_id": "2002.08909",
+        "section_title": "Scalable grounded neural memory"
+      },
+      {
+        "chunk_id": "2112.04426::s014::language-modelling::c001",
+        "score": 0.60371035,
+        "document_id": "2112.04426",
+        "section_title": "Language modelling"
+      },
+      {
+        "chunk_id": "2112.04426::s015::retro-fitting-baseline-models::c000",
+        "score": 0.60094833,
+        "document_id": "2112.04426",
+        "section_title": "Retro-fitting baseline models"
+      },
+      {
+        "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+        "score": 0.59811157,
+        "document_id": "2208.03299",
+        "section_title": "Retrieval in natural language processing"
+      },
+      {
+        "chunk_id": "2005.11401::s018::related-work::c000",
+        "score": 0.59236634,
+        "document_id": "2005.11401",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2306.07174::s011::conclusion::c000",
+        "score": 0.5871631,
+        "document_id": "2306.07174",
+        "section_title": "Conclusion"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2112.04426::s002::method::c000",
+        "2112.04426::s005::nearest-neighbour-retrieval::c000",
+        "2306.07174::s003::language-models-augmented-with-long-term-memory::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 5,
+      "precision": 0.6,
+      "recall": 0.5,
+      "f1": 0.5454545454545454,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2112.04426::s002::method::c000",
+        "2112.04426::s005::nearest-neighbour-retrieval::c000",
+        "2112.04426::s006::encoding-retrieval-neighbours::c000",
+        "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+        "2306.07174::s005::memory-retrieval-and-fusion::c000"
+      ],
+      "relevant_count": 5,
+      "retrieved_count": 20,
+      "precision": 0.25,
+      "recall": 0.8333333333333334,
+      "f1": 0.3846153846153846,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 20,
+    "golden_found": [
+      "2112.04426::s002::method::c000",
+      "2112.04426::s005::nearest-neighbour-retrieval::c000",
+      "2112.04426::s006::encoding-retrieval-neighbours::c000",
+      "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "2306.07174::s005::memory-retrieval-and-fusion::c000"
+    ],
+    "golden_missed": [
+      "2306.07174::s004::residual-sidenet::c000"
+    ],
+    "recall": 0.8333333333333334,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "e2b13a34-2f52-5212-894d-3d7ebc5ad26b",
+      "score": 42.238743,
+      "chunk_id": "2112.04426::s002::method::c000",
+      "document_id": "2112.04426",
+      "section_title": "Method",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 350,
+      "overlap_prev_tokens": 0,
+      "text": "We design our retrieval-enhanced architecture to be capable of retrieving from a database with trillions of tokens.For this purpose, we retrieve at the level of contiguous token chunks instead of individual tokens which reduces storage and computation requirements by a large linear factor.Our method first constructs a key-value database, where values store raw chunks of text tokens and keys are frozen Bert embedddings (Devlin et al., 2019).We use a frozen model to avoid having to periodically re-compute embeddings over the entire database during training.Each training sequence is then split into chunks, which are augmented with their -nearest neighbour retrieved from the database.An encoder-decoder architecture integrates retrieval chunks into the model's predictions.We summarize the Retro architecture in Fig. 2, and detail it in this section.We end the section by introducing CCA FFW Transformer Encoder Retrieval dataset Frozen kNN Retriever K V RETRO block (x L) Neighbours Input tokens Chunked cross-attention (CCA) BERT BERT Condition Attending chunks Encoded neighbours CA CA ATTN Q EMB READ Attend Encoded neighbours C 1 C 2 C 3 H 1 H 2 H 3 H H 1 + H 2 + E 1 E 2 E 1 E 2 CA(H 1 + , E 1 ) CA(H 2 + , E 2 ) CCA(H, E) X a new methodology to evaluate language models when an evaluation set is partially present in the training set.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "567716f1-e1f6-5d1e-a332-c3e61c363c4c",
+      "score": 40.30416,
+      "chunk_id": "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "document_id": "2306.07174",
+      "section_title": "Language Models Augmented with Long-Term Memory",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 1267,
+      "overlap_prev_tokens": 0,
+      "text": "Here, we focus on the high-level problem setup and defer more component details to later sections.Given its wide adoption for pretrained LLMs, our LONGMEM model is built on the Transformer architecture [VSP + 17].For LONGMEM, there are three key components: the frozen backbone LLM, SideNet, and Cache Memory Bank.As most existing pretrained LLMs can only take a fix-sized input, only the input segment of a long sequence (e.g., a book) that can fit in the length limit is denoted as the current input as done for most existing autoregressive language models.Those previous segments that can not fit are denoted as previous inputs, which are used for memory augmentations.To tap into the learned knowledge of the pretrained LLM, both previous and current inputs are encoded using the frozen backbone LLM but different representations are extracted.For previous inputs, the key-value pairs from the Transformer self-attention at m-th layer are stored in Cache Memory Bank, whereas the hidden states from each LLM decoder layer for the current inputs are retained and transferred to SideNet.For each current input token, top relevant key-value vector pairs are retrieved as memory augmentations for language modeling.The SideNet module can be viewed as an efficient adaption model that is trained to fuse the current input context and relevant cached previous contexts in the decoupled memory. Formally, for a fix-sized input text sequence {x i } |x| i=1 (the current input), LONGMEM first performs a forward pass using the backbone LLM (marked in Blue in Figure 2) without any gradient calculation.The embedding layer of the backbone LLM first encodes the input {x i } |x| i=1 into embedding space and outputs the initial hidden states, H 0 LLM ∈ R |x|×E , where E is the hidden dimension.Then each successive Transformer decoder layer of the frozen backbone LLM computes the new hidden states using the hidden states from the previous layer, H l ′ LLM = f θ l ′ LLM (H l ′ -1 LLM ), ∀l ′ ∈ [1, L ′ ] and L ′ is the total # layers for the backbone LLM.During the forward pass with the backbone LLM for all previous inputs, the key-value pairs used for self-attention at the m-th Transformer decoder layer are stored in Cached Memory Bank (marked in Orange in Upper-Left corner of Figure2), which are later recalled as memory augmentations for future inputs. Cached Memory Bank is a cached head-wise vector queue Z k , Z v ∈ R H×M ×d , which maintains attention key-value pairs of latest M previous inputs K, V ∈ R H×|x|×d , where H, d denotes the number of attention heads and per-head dimension respectively.After memory retrieval and fusion ( §2.3), the memory bank removes the key-value pairs of the oldest sequences and appends the current sequences to the cached vector bank.Thus such an update mechanism ensures the language modeling causality at the sequences level and enables the memory bank to always keep records of the nearest previous context for the current inputs. After the forward pass with the backbone LLM, the SideNet module then takes all current input hidden states from the backbone LLM {H l ′ LLM } L ′ l ′ =1 and the past key-value pairs in Cached Memory Bank for computing memory-augmented representations.Specifically, our SideNet of LONGMEM consists of (L -1) normal Transformer decoder layers and one special memory-augmented decoder layer.For efficient purposes, we mainly consider the case where #layers L of the SideNet is smaller than that of the backbone LLM, i.e., L < L ′ .Our SideNet encodes H 0 into memory-augmented contextual representation via (L -1) normal Transformer decoder layers and a special memory-augmented layer. The memory-augmented layer is an extension of the vanilla Transformer decoder layer that takes a memory-augmented input, including both top relevant key-value pairs in memory and the hidden states from the current input.Here, the cached key-value pairs are recalled using a token-based memory retrieval module ( §2.3).For each current input token, the memory retrieval module s rt (:) retrieves top-K relevant key-value pairs in the memory bank { k ij , v ij } K j=1 = s rt (x i ). Then SideNet computes the output using the memory-augmented input, H ms Side = f θMem (H ms-1 Side , {{ k ij , v ij } K j=1 } |x| i=1 ), where m s is the layer index where we inject the memory-augmentation layer. Finally, the token probability is computed using the last SideNet hidden states P ( x i |x 1 , • • • , x i-1 ) = softmax(W H L ) , where W is the frozen output embedding weight shared by both the backbone LLM and SideNet.We perform a memory-augmented adaptation training for LONGMEM to utilize the decoupled memory.Following the generative unsupervised pre-training [RNSS18], the training objective of LONGMEM is the standard left-to-right language modeling objective, which maximizes the likelihood of the next token based on the left context: max x∈D |x| i=1 log P (x i |x 1 , • • • , x i-1 ), where x is a randomly sampled sentence from the pre-training text corpus D.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10818713450292397,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "1425d4d2-0d39-5f76-892c-1ffed5fc225a",
+      "score": 37.19866,
+      "chunk_id": "2112.04426::s005::nearest-neighbour-retrieval::c000",
+      "document_id": "2112.04426",
+      "section_title": "Nearest neighbour retrieval",
+      "section_index": 5,
+      "chunk_index": 0,
+      "token_count": 546,
+      "overlap_prev_tokens": 0,
+      "text": "Retrieval neighbours.Our database consists of a key-value memory.Each value consists of two contiguous chunks of tokens which we denote [𝑁, 𝐹] where is the neighbour chunk which is used to compute the key, and is its continuation in the original document.The corresponding key is the Be rt embedding of , averaged over time, that we denote Be rt ().For each chunk , we retrieve its approximate -nearest neighbours from our key-value database using the 2 distance on BERT embeddings (, ) = ||Be rt () -Be rt ()|| 2 2 .The model receives the corresponding values Ret() ( [ 1 , 1 ], . . ., [ , ]).Both neighbour chunks and their continuations provide meaningful improvements, as illustrated in our ablation study (Appendix D).We use a length 64 for both and , thus Re t() has a shape of × with = 128.To avoid retrieving the chunk +1 in the retrieval set Re t( ), which would break causality during training, we filter out neighbours originating from the same document as the training sequence . For a database of elements, we can query the approximate nearest neighbours in O (log ) time.We use the SCaNN library (Guo et al., 2020) to achieve this.This means that we can query our 2 trillion token database in 10 ms whilst evaluating or sampling from the model; this expense is amortized over a chunk length.Performing retrieval on-the-fly is too slow to keep up with the training calculations-we leverage the frozen aspect of the embedding operator Be rt to precompute all approximate nearest neighbours and save the results as part of the data.In Fig. 9 in the Appendix, we show results where we only retrieve neighbours within Wikipedia.We find that neighbours tend to come from 2-3 links away from a given article whereas random articles are more than 5 links apart. Since Ffw, At t n and Cca are all autoregressive operators whose output at position only depends on (ℎ ) , any succession of Re t ro and l m layers, followed by a token classification head defines an autoregressive log-likelihood ( 1).An overview of the model architecture is given in Algorithm 1 and in Fig. 2. We next describe the retrieval encoder and the chunked cross-attention layer in more detail, and explain how to sample from Re t ro.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10818713450292397,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "id": "572c3833-224e-5b4e-9354-d8c4759eaa0e",
+      "score": 44.161133,
+      "chunk_id": "2306.07174::s001::introduction::c000",
+      "document_id": "2306.07174",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1474,
+      "overlap_prev_tokens": 0,
+      "text": "Large language models (LLMs) have revolutionized natural language processing with great successes in advancing the state-of-the-art on various understanding and generation tasks [DCLT19, RWC + 19, LOG + 19, YDY + 19, BMR + 20, RSR + 20].Most LLMs benefit from self-supervised training over large corpora via harvesting knowledge from fix-sized local context, showing emergent abilities, e.g., zero-shot prompting [RWC + 19], in-context learning [BMR + 20], and Chain-of-Thought (CoT) reasoning [WWS + 22].Nevertheless, the input length limit of existing LLMs prevents them from generalizing to real-world scenarios where the capability of processing long-form information beyond a fix-sized session is critical, e.g., long horizontal planning. To address the length limit issue, the most straightforward method is to simply scale up the input context length.For instance, GPT-3 [BMR + 20] increases the input length from 1k of GPT-2 [RWC + 19] to 2k tokens for capturing better long-range dependencies.However, this approach typically incurs computation-intensive training from scratch and the in-context dense attention is still heavily constrained by the quadratic computation complexity of Transformer self-attention [VSP + 17].Another recent line of work [BPC20, ZGD + 20] instead focuses on developing in-context sparse attention to avoid the quadratic cost of self-attention, which still largely requires training from scratch.In contrast, the prominent work, Memorizing Transformer (MemTRM) [WRHS22], approximates in-context Figure 1: Overview of the memory caching and retrieval flow of LONGMEM.The long text sequence is split into fix-length segments, then each segment is forwarded through large language models and the attention key and value vectors of m-th layer are cached into the long-term memory bank.For future inputs, via attention query-key based retrieval, the top-k attention key-value pairs of long-term memory are retrieved and fused into language modeling.sparse attention via dense attention over both in-context tokens and memorized tokens retrieved from a non-differentiable memory for Transformers.Thus, MemTRM scales up the resulting language model to handle up to 65k tokens and achieves substantial perplexity gains in modeling full-length books or long papers.However, MemTRM faces the memory staleness challenge during training due to its coupled memory design, which uses a single model for encoding memory and fusing memory for language modeling.In other words, as the model parameters are updated, cached older representations in memory may have distributional shifts from those from the latest model, thereby limiting the effectiveness of the memory augmentation. In this paper, we propose a framework for Language Models Augmented with Long-Term Memory (LONGMEM), which enables language models to cache long-form previous context or knowledge into the non-differentiable memory bank, and further take advantage of them via a decoupled memory module to address the memory staleness problem.To achieve decoupled memory, we design a novel residual side-network (SideNet).Paired attention keys and values of the previous context are extracted using a frozen backbone LLM into the memory bank.In the memory-augmented layer of the SideNet, the generated attention query of the current input is used to retrieve cached (keys, values) of previous contexts from the memory, and the corresponding memory augmentations are then fused into learned hidden states via a joint-attention mechanism.Furthermore, newly designed cross-network residual connections between the SideNet and the frozen backbone LLM enable better knowledge transfer from the pretrained backbone LLM.By continually training the residual SideNet to retrieve and fuse memory-augmented long-context, the pre-trained LLM can be adapted to leverage long-contextual memory for improved modeling.The detailed memory cache, retrieval and fusion process is illustrated in Figure 1. Our decoupled memory design leads to two main benefits.First, our proposed architecture decouples the process of encoding previous inputs into memory and the process of memory retrieval and fusion by decoupled frozen backbone LLM and SideNet.In this way, the backbone LLM only works as the long-context knowledge encoder, while the residual SideNet works as the memory retriever and reader, which effectively resolves the issue of memory staleness.Second, directly adapting the entire LLM with memory augmentations is computationally inefficient, and also suffers from catastrophic forgetting.As the backbone LLM is frozen during the efficient memory-augmented adaptation stage, LONGMEM can not only tap into the pretrained knowledge but also avoid catastrophic forgetting. LONGMEM is capable of taking various types of long-form text and knowledge into the memory bank based on downstream tasks.Here, we consider two representative cases, language modeling with full-length book contexts, and memory-augmented in-context learning with thousands of task-relevant demonstration examples.Specifically, we evaluate the effectiveness of the proposed LONGMEM on various long-text language modeling, and memory-augmented in-context learning for language understanding.Experimental results demonstrate that our model consistently outperforms the strong baselines in terms of long-text modeling and in-context learning abilities.Our method substantially LLM Decoder Layer SideNet Layer SideNet MemAug Layer Embedding Layer Memory Retrieval and Fusion Memory Fusion Language Model Head LLM Decoder Layer Cached Memory Bank with Key, Value Pairs Token-to-Chunk Retrieval e f g h f g h i Current Inputs Cached Memory Bank with Key, Value Pairs Frozen Layer Trainable Layer Residual Figure 2: Overview of LONGMEM architecture.\"MemAug\" represents Memory-Augmented Layer.improves LLM's long-context language modeling capabilities by -1.38∼-1.62perplexity over different length splits of Gutenberg-2022 corpus.Remarkably, our model achieves the state-of-the-art performance of 40.5% identification accuracy on ChapterBreak, a challenging long-context modeling benchmark, significantly surpassing existing strong x-former baselines.Lastly, with 2k demonstration examples in memory, LONGMEM shows pronounced in-context learning improvements on popular NLU tasks, compared with MemTRM and non-memory-augmented baselines.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09821428571428571,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "8cd60bf8-9438-57d5-8313-ff8f562c93cc",
+      "score": 35.849533,
+      "chunk_id": "2306.07174::s010::ablation-studies::c000",
+      "document_id": "2306.07174",
+      "section_title": "Ablation Studies",
+      "section_index": 10,
+      "chunk_index": 0,
+      "token_count": 1093,
+      "overlap_prev_tokens": 0,
+      "text": "So far, we empirically verify the effectiveness and superiority of LONGMEM in utilizing cached memory for longcontext modeling, long-context understanding, and manyshot in-context learning.As the design of cached memory bank involves many hyperparameters like memory size msz and chunk-size csz, we perform a series of ablation studies to evaluate the effects of these hyperparameters on task performance. Effects of Chunk-Size.As analyzed before, the chunk-size csz controls the granularity of retrieval and thus it may make a difference to tasks with requirements of fine-grained retrieval like in-context learning.We perform an ablation study on the effects of various chunk-size csz ∈ {2, 4, 8} on in-context learning and the results are presented in Figure 4(a).The chunk size of 2 yields the best performance on in-context learning tasks on five NLU datasets, which is consistent with the property of NLU tasks with the requirement of fine-grained retrieval and fusion towards classification label tokens. Effects of Memory Size.The memory size (msz) controls the capacity of the memory bank.In general, the memory size should be compatible with the average length of documents or contexts, i.e., , a set of books with average 16k tokens should deploy the memory size of 16k tokens in cached memory.The training msz of 65 tokens is excessive for downstream tasks such as ChapterBreak as the whole prefix context length does not exceed 65k tokens.Thus, we perform an ablation study on the effects of memory size msz ∈ {8k, 16k, 32k, 65k} during the inference stage on the PG-22 language modeling datasets and the results are shown in Figure 4(b).To model the books with average 8k-50k length, the smaller memory size 16k which is consistent with the average length of target books yields the best perplexity. 4 Related Work Large Language Models.Large Language Models, i.e., GPT-2 [RWC + 19], GPT-3 [BMR + 20], OPT [ZRG + 22], and BLOOM [SFA + 22], significantly revolutionized NLP research and promoted the state-of-the-art of various language understanding, language generation [WZG + 22], and even vision-language tasks [WDC + 22].Additionally, via scaling the model parameters, LLMs exhibit \"emergent abilities\" [WTB + 22] like few-shot in-context learning [BMR + 20], multi-step reasoning [WWS + 22], code completion, etc. 72 72.5 59.8 34.4 71.8 78 78.6 65.6 36.5 74.6 77.8 75.6 61.1 34.8 72.7 x-formers.To enable transformers to attend on longer context, many variants of \"x-formers\" are proposed.Transformer-XL [DYY + 19] proposes to cache attention keys and values of past segment and reuse them in recurrent manner.Recent seminal works of x-formers, including LinFormer [WLK + 20], LongFormer [BPC20], Routing Transformer [RSVG21], proposed various sparse attention mechanisms for decreasing O(n 2 ) complexity to O(n log n) or even O(n).BigBird [ZGD + 20] achieves a 4k sequence length via attending on a subset of context tokens.Although these x-formers achieve substantial efficiency improvements, such efficiency gains are not remarkable when modeling sequences that spans book-level length.Moreover, the largest sequence length of these methods is still upper-bounded by 16k tokens, making them invalid in modeling long-sequences at the book or wikipedia-page level (i.e., average 70k tokens for full-length books in PG19 dataset [RPJL19]). Side-Tuning.The method of Side-Tuning [ZSZ + 20, SCB22] is a task-specific tuning method for pre-trained models via training a lightweight side-network that is fused with the fixed pre-trained network via summation.Our method inherits the idea of adopting a side-network but distinguishes the side-tuning method in terms of learning objective and cross-network fusion ways.LONGMEM proposes to augment LLMs with decoupled memory for memorizing long past inputs, which does not involve any task-specific tuning.The cross-network residual connections proposed by LONGMEM is novel and distincts from the vanilla summation of Side-Tuning.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09166666666666667,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s005::memory-retrieval-and-fusion::c000",
+      "score": 0.7005891,
+      "document_id": "2306.07174",
+      "section_title": "Memory Retrieval and Fusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2112.04426::s001::introduction::c000",
+      "score": 0.64682627,
+      "document_id": "2112.04426",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s006::encoding-retrieval-neighbours::c000",
+      "score": 0.64458096,
+      "document_id": "2112.04426",
+      "section_title": "Encoding retrieval neighbours.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 8,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2112.04426::s000::abstract::c000",
+      "score": 0.6390615,
+      "document_id": "2112.04426",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s004::retrieval-enhanced-autoregressive-token-models::c000",
+      "score": 0.6306052,
+      "document_id": "2112.04426",
+      "section_title": "Retrieval-enhanced autoregressive token models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s002::methods::c000",
+      "score": 0.6199869,
+      "document_id": "2306.07174",
+      "section_title": "Methods",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s007::training-setup::c000",
+      "score": 0.618889,
+      "document_id": "2306.07174",
+      "section_title": "Training Setup",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s011::retrieval-for-language-modelling::c000",
+      "score": 0.6175436,
+      "document_id": "2112.04426",
+      "section_title": "Retrieval for language modelling",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s014::multi-time-retrieval-baselines::c000",
+      "score": 0.6042191,
+      "document_id": "2305.06983",
+      "section_title": "Multi-time Retrieval Baselines",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s019::scalable-grounded-neural-memory::c000",
+      "score": 0.6037605,
+      "document_id": "2002.08909",
+      "section_title": "Scalable grounded neural memory",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s014::language-modelling::c001",
+      "score": 0.60371035,
+      "document_id": "2112.04426",
+      "section_title": "Language modelling",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s015::retro-fitting-baseline-models::c000",
+      "score": 0.60094833,
+      "document_id": "2112.04426",
+      "section_title": "Retro-fitting baseline models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+      "score": 0.59811157,
+      "document_id": "2208.03299",
+      "section_title": "Retrieval in natural language processing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2005.11401::s018::related-work::c000",
+      "score": 0.59236634,
+      "document_id": "2005.11401",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2306.07174::s011::conclusion::c000",
+      "score": 0.5871631,
+      "document_id": "2306.07174",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 20,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2112.04426::s002::method::c000",
+      "2112.04426::s005::nearest-neighbour-retrieval::c000",
+      "2112.04426::s006::encoding-retrieval-neighbours::c000",
+      "2306.07174::s003::language-models-augmented-with-long-term-memory::c000",
+      "2306.07174::s005::memory-retrieval-and-fusion::c000"
+    ],
+    "relevant_count": 5,
+    "retrieved_count": 20,
+    "precision": 0.25,
+    "recall": 0.8333333333333334,
+    "f1": 0.3846153846153846,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.8026018174652085
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.25,
+    "chunk_recall_at_30": 0.8333333333333334,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.8026018174652085,
+    "chunk_f1_at_30": 0.3846153846153846
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "875e7b5704525b4a1d7cc9137337e8dc51000faf191347921150e5c824583ffe",
+  "checkpoint_status": "complete"
+}

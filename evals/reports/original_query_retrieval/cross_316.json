@@ -1,0 +1,617 @@
+{
+  "query_identifier": "cross_316",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_316 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Which late-interaction retriever served as a strong baseline for multi-hop retrieval?",
+  "gold_chunk_ids": [
+    "2112.01488::s000::abstract::c000",
+    "2112.01488::s001::introduction::c000",
+    "2112.01488::s006::colbertv2::c000",
+    "2405.14831::s007::baselines::c000",
+    "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "922c7175-265a-53fc-a226-c35ecfd78148",
+        "score": 22.601286,
+        "chunk_id": "2112.01488::s001::introduction::c000",
+        "document_id": "2112.01488",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1224,
+        "overlap_prev_tokens": 0,
+        "text": "Neural information retrieval (IR) has quickly dominated the search landscape over the past 2-3 years, dramatically advancing not only passage and document search (Nogueira and Cho, 2019) but also many knowledge-intensive NLP tasks like opendomain question answering (Guu et al., 2020), multi-hop claim verification (Khattab et al., 2021a), and open-ended generation (Paranjape et al., 2022). Many neural IR methods follow a single-vector similarity paradigm: a pretrained language model is used to encode each query and each document into a single high-dimensional vector, and relevance is modeled as a simple dot product between both vectors.An alternative is late interaction, introduced in ColBERT (Khattab and Zaharia, 2020), where queries and documents are encoded at a finergranularity into multi-vector representations, and * Equal contribution. relevance is estimated using rich yet scalable interactions between these two sets of vectors.Col-BERT produces an embedding for every token in the query (and document) and models relevance as the sum of maximum similarities between each query vector and all vectors in the document. By decomposing relevance modeling into tokenlevel computations, late interaction aims to reduce the burden on the encoder: whereas single-vector models must capture complex query-document relationships within one dot product, late interaction encodes meaning at the level of tokens and delegates query-document matching to the interaction mechanism.This added expressivity comes at a cost: existing late interaction systems impose an order-of-magnitude larger space footprint than single-vector models, as they must store billions of small vectors for Web-scale collections.Considering this challenge, it might seem more fruitful to focus instead on addressing the fragility of single-vector models (Menon et al., 2022) by introducing new supervision paradigms for negative mining (Xiong et al., 2020), pretraining (Gao and Callan, 2021), and distillation (Qu et al., 2021).Indeed, recent single-vector models with highlytuned supervision strategies (Ren et al., 2021b;Formal et al., 2021a) sometimes perform on-par or even better than \"vanilla\" late interaction models, and it is not necessarily clear whether late interaction architectures-with their fixed token-level inductive biases-admit similarly large gains from improved supervision. In this work, we show that late interaction retrievers naturally produce lightweight token representations that are amenable to efficient storage off-the-shelf and that they can benefit drastically from denoised supervision.We couple those in ColBERTv2, 1 a new late-interaction retriever that employs a simple combination of distillation from a cross-encoder and hard-negative mining ( §3.2) to boost quality beyond any existing method, and then uses a residual compression mechanism ( §3.3) to reduce the space footprint of late interaction by 6-10× while preserving quality.As a result, Col-BERTv2 establishes state-of-the-art retrieval quality both within and outside its training domain with a competitive space footprint with typical singlevector models. When trained on MS MARCO Passage Ranking, ColBERTv2 achieves the highest MRR@10 of any standalone retriever.In addition to in-domain quality, we seek a retriever that generalizes \"zeroshot\" to domain-specific corpora and long-tail topics, ones that are often under-represented in large public training sets.To this end, we evaluate Col-BERTv2 on a wide array of out-of-domain benchmarks.These include three Wikipedia Open-QA retrieval tests and 13 diverse retrieval and semanticsimilarity tasks from BEIR (Thakur et al., 2021).In addition, we introduce a new benchmark, dubbed LoTTE, for Long-Tail Topic-stratified Evaluation for IR that features 12 domain-specific search tests, spanning StackExchange communities and using queries from GooAQ (Khashabi et al., 2021).LoTTE focuses on relatively long-tail topics in its passages, unlike the Open-QA tests and many of the BEIR tasks, and evaluates models on their capacity to answer natural search queries with a practical intent, unlike many of BEIR's semanticsimilarity tasks.On 22 of 28 out-of-domain tests, ColBERTv2 achieves the highest quality, outperforming the next best retriever by up to 8% relative gain, while using its compressed representations. This work makes the following contributions: 1. We propose ColBERTv2, a retriever that combines denoised supervision and residual compression, leveraging the token-level decomposition of late interaction to achieve high robustness with a reduced space footprint. 2. We introduce LoTTE, a new resource for outof-domain evaluation of retrievers.LoTTE focuses on natural information-seeking queries over long-tail topics, an important yet understudied application space. 3. We evaluate ColBERTv2 across a wide range of settings, establishing state-of-the-art quality within and outside the training domain. 2 Background & Related Work",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "3f7226c6-645d-5ca2-9c0d-d049491e3d85",
+        "score": 20.548033,
+        "chunk_id": "2112.01488::s000::abstract::c000",
+        "document_id": "2112.01488",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 190,
+        "overlap_prev_tokens": 0,
+        "text": "Neural information retrieval (IR) has greatly advanced search and other knowledgeintensive language tasks.While many neural IR methods encode queries and documents into single-vector representations, late interaction models produce multi-vector representations at the granularity of each token and decompose relevance modeling into scalable token-level computations.This decomposition has been shown to make late interaction more effective, but it inflates the space footprint of these models by an order of magnitude.In this work, we introduce ColBERTv2, a retriever that couples an aggressive residual compression mechanism with a denoised supervision strategy to simultaneously improve the quality and space footprint of late interaction.We evaluate ColBERTv2 across a wide range of benchmarks, establishing state-of-the-art quality within and outside the training domain while reducing the space footprint of late interaction models by 6-10×.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "f9ae0cad-c33e-539c-a7f5-7c350c26c04c",
+        "score": 17.60756,
+        "chunk_id": "2104.08663::s000::abstract::c000",
+        "document_id": "2104.08663",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 294,
+        "overlap_prev_tokens": 0,
+        "text": "Existing neural information retrieval (IR) models have often been studied in homogeneous and narrow settings, which has considerably limited insights into their out-of-distribution (OOD) generalization capabilities.To address this, and to facilitate researchers to broadly evaluate the effectiveness of their models, we introduce Benchmarking-IR (BEIR), a robust and heterogeneous evaluation benchmark for information retrieval.We leverage a careful selection of 18 publicly available datasets from diverse text retrieval tasks and domains and evaluate 10 state-of-theart retrieval systems including lexical, sparse, dense, late-interaction and re-ranking architectures on the BEIR benchmark.Our results show BM25 is a robust baseline and re-ranking and late-interaction based models on average achieve the best zeroshot performances, however, at high computational costs.In contrast, dense and sparse-retrieval models are computationally more efficient but often underperform other approaches, highlighting the considerable room for improvement in their generalization capabilities.We hope this framework allows us to better evaluate and understand existing retrieval systems, and contributes to accelerating progress towards better robust and generalizable systems in the future.BEIR is publicly available at https://github.com/UKPLab/beir. * Contributions made prior to joining Amazon. Preprint.Under review.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "7d79f474-d34a-5e7b-b747-ce58b0f7e675",
+        "score": 17.428516,
+        "chunk_id": "2112.01488::s008::supervision::c000",
+        "document_id": "2112.01488",
+        "section_title": "Supervision",
+        "section_index": 8,
+        "chunk_index": 0,
+        "token_count": 575,
+        "overlap_prev_tokens": 0,
+        "text": "Training a neural retriever typically requires positive and negative passages for each query in the training set.Khattab and Zaharia (2020) train ColBERT using the official q, d + , d -triples of MS MARCO.For each query, a positive d + is human-annotated, and each negative d -is sampled from unannotated BM25-retrieved passages. Subsequent work has identified several weaknesses in this standard supervision approach (see §2.3).Our goal is to adopt a simple, uniform supervision scheme that selects challenging negatives and avoids rewarding false positives or penalizing false negatives.To this end, we start with a ColBERT model trained with triples as in Khattab et al. (2021b), using this to index the training passages with ColBERTv2 compression. For each training query, we retrieve the top-k passages.We feed each of those query-passage pairs into a cross-encoder reranker.We use a 22M-parameter MiniLM (Wang et al., 2020) crossencoder trained with distillation by Thakur et al. (2021).foot_1This small model has been shown to exhibit very strong performance while being relatively efficient for inference, making it suitable for distillation. We then collect w-way tuples consisting of a query, a highly-ranked passage (or labeled positive), and one or more lower-ranked passages.In this work, we use w = 64 passages per example.Like RocketQAv2 (Ren et al., 2021b), we use a KL-Divergence loss to distill the cross-encoder's scores into the ColBERT architecture.We use KL-Divergence as ColBERT produces scores (i.e., the sum of cosine similarities) with a restricted scale, which may not align directly with the output scores of the cross-encoder.We also employ in-batch negatives per GPU, where a cross-entropy loss is applied to the positive score of each query against all passages corresponding to other queries in the same batch.We repeat this procedure once to refresh the index and thus the sampled negatives. Denoised training with hard negatives has been positioned in recent work as ways to bridge the gap between single-vector and interaction-based models, including late interaction architectures like ColBERT.Our results in §5 reveal that such supervision can improve multi-vector models dramatically, resulting in state-of-the-art retrieval quality.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5c3d0f07-3923-51fa-8d4a-9cfac50e6069",
+        "score": 16.795937,
+        "chunk_id": "2104.08663::s003::neural-retrieval::c000",
+        "document_id": "2104.08663",
+        "section_title": "Neural Retrieval",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 536,
+        "overlap_prev_tokens": 0,
+        "text": "Information retrieval is the process of searching and returning relevant documents for a query from a collection.In our paper, we focus on text retrieval and use document as a cover term for text of any length in the given collection and query for the user input, which can be of any length as well.Traditionally, lexical approaches like TF-IDF and BM25 [55] have dominated textual information retrieval.Recently, there is a strong interest in using neural networks to improve or replace these lexical approaches.In this section, we highlight a few neural-based approaches and we refer the reader to Lin et al. [37] for a recent survey in neural retrieval. Retriever-based Lexical approaches suffer from the lexical gap [5].To overcome this, earlier techniques proposed to improve lexical retrieval systems with neural networks.Sparse methods such as docT5query [48] identified document expansion terms using a sequence-to-sequence model that generated possible queries for which the given document would be relevant.DeepCT [11] on the other hand used a BERT [13] model to learn relevant term weights in a document and generated a pseudo-document representation.Both methods still rely on BM25 for the remaining parts.Similarly, SPARTA [79] learned token-level contextualized representations with BERT and converted the document into an efficient inverse index.More recently, dense retrieval approaches were proposed.They are capable of capturing semantic matches and try to overcome the (potential) lexical gap.Dense retrievers map queries and documents in a shared, dense vector space [18].This allowed the document representation to be pre-computed and indexed.A bi-encoder neural architecture based on pre-trained Transformers has shown strong performance for various open-domain question-answering tasks [19,31,35,43].This dense approach was recently extended by hybrid lexical-dense approaches which aims to combine the strengths of both approaches [17,57,42].Another parallel line of work proposed an unsupervised domain-adaption approach [35,43] for training dense retrievers by generating synthetic queries on a target domain.Lastly, ColBERT [32] (Contextualized late interaction over BERT) computes multiple contextualized embeddings on a token level for queries and documents and uses an maximum-similarity function for retrieving relevant documents.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000",
+        "score": 0.65779144,
+        "document_id": "2405.14831",
+        "section_title": "HippoRAG's Advantage: Single-Step Multi-Hop Retrieval"
+      },
+      {
+        "chunk_id": "2405.14831::s006::datasets::c000",
+        "score": 0.6534617,
+        "document_id": "2405.14831",
+        "section_title": "Datasets"
+      },
+      {
+        "chunk_id": "2212.09146::s013::multihop-retrieve-and-read::c000",
+        "score": 0.6482415,
+        "document_id": "2212.09146",
+        "section_title": "Multihop Retrieve-and-Read"
+      },
+      {
+        "chunk_id": "2405.14831::s007::baselines::c000",
+        "score": 0.64120597,
+        "document_id": "2405.14831",
+        "section_title": "Baselines"
+      },
+      {
+        "chunk_id": "2405.14831::s019::hipporag-s-potential-path-finding-multi-hop-retrieval::c000",
+        "score": 0.63741064,
+        "document_id": "2405.14831",
+        "section_title": "HippoRAG's Potential: Path-Finding Multi-Hop Retrieval"
+      },
+      {
+        "chunk_id": "2405.14831::s014::multi::c000",
+        "score": 0.63112676,
+        "document_id": "2405.14831",
+        "section_title": "Multi-"
+      },
+      {
+        "chunk_id": "2405.14831::s008::metrics::c000",
+        "score": 0.63065165,
+        "document_id": "2405.14831",
+        "section_title": "Metrics"
+      },
+      {
+        "chunk_id": "2305.06983::s018::comparison-with-baselines::c000",
+        "score": 0.6266762,
+        "document_id": "2305.06983",
+        "section_title": "Comparison with Baselines"
+      },
+      {
+        "chunk_id": "2405.14831::s009::musique-2wiki::c000",
+        "score": 0.6195251,
+        "document_id": "2405.14831",
+        "section_title": "MuSiQue 2Wiki"
+      },
+      {
+        "chunk_id": "2212.09146::s023::impact-of-multihop-retrieve-and-read::c000",
+        "score": 0.61623156,
+        "document_id": "2212.09146",
+        "section_title": "Impact of Multihop Retrieve-and-Read"
+      },
+      {
+        "chunk_id": "1809.09600::s003::processing-and-benchmark-settings::c000",
+        "score": 0.6125967,
+        "document_id": "1809.09600",
+        "section_title": "Processing and Benchmark Settings"
+      },
+      {
+        "chunk_id": "2112.01488::s001::introduction::c000",
+        "score": 0.61243165,
+        "document_id": "2112.01488",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2405.14831::s018::musique-2wiki::c000",
+        "score": 0.61240065,
+        "document_id": "2405.14831",
+        "section_title": "MuSiQue 2Wiki"
+      },
+      {
+        "chunk_id": "2212.10496::s008::compared::c000",
+        "score": 0.6114504,
+        "document_id": "2212.10496",
+        "section_title": "Compared"
+      },
+      {
+        "chunk_id": "2403.14403::s002::related-work::c000",
+        "score": 0.60772455,
+        "document_id": "2403.14403",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2405.14831::s027::auc-precision-recall-f1::c000",
+        "score": 0.60553694,
+        "document_id": "2405.14831",
+        "section_title": "AUC Precision Recall F1"
+      },
+      {
+        "chunk_id": "2403.14403::s007::flan-t5-xl-3b::c000",
+        "score": 0.6054724,
+        "document_id": "2403.14403",
+        "section_title": "FLAN-T5-XL (3B)"
+      },
+      {
+        "chunk_id": "1809.09600::s002::data-collection::c000",
+        "score": 0.6047075,
+        "document_id": "1809.09600",
+        "section_title": "Data Collection"
+      },
+      {
+        "chunk_id": "2112.09118::s009::baselines::c000",
+        "score": 0.6044516,
+        "document_id": "2112.09118",
+        "section_title": "Baselines"
+      },
+      {
+        "chunk_id": "2212.09146::s024::conclusion::c000",
+        "score": 0.6014954,
+        "document_id": "2212.09146",
+        "section_title": "Conclusion"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2112.01488::s000::abstract::c000",
+        "2112.01488::s001::introduction::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 0.4,
+      "f1": 0.4000000000000001,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2112.01488::s001::introduction::c000",
+        "2405.14831::s007::baselines::c000",
+        "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.6,
+      "f1": 0.24,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 24,
+    "golden_found": [
+      "2112.01488::s000::abstract::c000",
+      "2112.01488::s001::introduction::c000",
+      "2405.14831::s007::baselines::c000",
+      "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+    ],
+    "golden_missed": [
+      "2112.01488::s006::colbertv2::c000"
+    ],
+    "recall": 0.8,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "922c7175-265a-53fc-a226-c35ecfd78148",
+      "score": 22.601286,
+      "chunk_id": "2112.01488::s001::introduction::c000",
+      "document_id": "2112.01488",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1224,
+      "overlap_prev_tokens": 0,
+      "text": "Neural information retrieval (IR) has quickly dominated the search landscape over the past 2-3 years, dramatically advancing not only passage and document search (Nogueira and Cho, 2019) but also many knowledge-intensive NLP tasks like opendomain question answering (Guu et al., 2020), multi-hop claim verification (Khattab et al., 2021a), and open-ended generation (Paranjape et al., 2022). Many neural IR methods follow a single-vector similarity paradigm: a pretrained language model is used to encode each query and each document into a single high-dimensional vector, and relevance is modeled as a simple dot product between both vectors.An alternative is late interaction, introduced in ColBERT (Khattab and Zaharia, 2020), where queries and documents are encoded at a finergranularity into multi-vector representations, and * Equal contribution. relevance is estimated using rich yet scalable interactions between these two sets of vectors.Col-BERT produces an embedding for every token in the query (and document) and models relevance as the sum of maximum similarities between each query vector and all vectors in the document. By decomposing relevance modeling into tokenlevel computations, late interaction aims to reduce the burden on the encoder: whereas single-vector models must capture complex query-document relationships within one dot product, late interaction encodes meaning at the level of tokens and delegates query-document matching to the interaction mechanism.This added expressivity comes at a cost: existing late interaction systems impose an order-of-magnitude larger space footprint than single-vector models, as they must store billions of small vectors for Web-scale collections.Considering this challenge, it might seem more fruitful to focus instead on addressing the fragility of single-vector models (Menon et al., 2022) by introducing new supervision paradigms for negative mining (Xiong et al., 2020), pretraining (Gao and Callan, 2021), and distillation (Qu et al., 2021).Indeed, recent single-vector models with highlytuned supervision strategies (Ren et al., 2021b;Formal et al., 2021a) sometimes perform on-par or even better than \"vanilla\" late interaction models, and it is not necessarily clear whether late interaction architectures-with their fixed token-level inductive biases-admit similarly large gains from improved supervision. In this work, we show that late interaction retrievers naturally produce lightweight token representations that are amenable to efficient storage off-the-shelf and that they can benefit drastically from denoised supervision.We couple those in ColBERTv2, 1 a new late-interaction retriever that employs a simple combination of distillation from a cross-encoder and hard-negative mining ( §3.2) to boost quality beyond any existing method, and then uses a residual compression mechanism ( §3.3) to reduce the space footprint of late interaction by 6-10× while preserving quality.As a result, Col-BERTv2 establishes state-of-the-art retrieval quality both within and outside its training domain with a competitive space footprint with typical singlevector models. When trained on MS MARCO Passage Ranking, ColBERTv2 achieves the highest MRR@10 of any standalone retriever.In addition to in-domain quality, we seek a retriever that generalizes \"zeroshot\" to domain-specific corpora and long-tail topics, ones that are often under-represented in large public training sets.To this end, we evaluate Col-BERTv2 on a wide array of out-of-domain benchmarks.These include three Wikipedia Open-QA retrieval tests and 13 diverse retrieval and semanticsimilarity tasks from BEIR (Thakur et al., 2021).In addition, we introduce a new benchmark, dubbed LoTTE, for Long-Tail Topic-stratified Evaluation for IR that features 12 domain-specific search tests, spanning StackExchange communities and using queries from GooAQ (Khashabi et al., 2021).LoTTE focuses on relatively long-tail topics in its passages, unlike the Open-QA tests and many of the BEIR tasks, and evaluates models on their capacity to answer natural search queries with a practical intent, unlike many of BEIR's semanticsimilarity tasks.On 22 of 28 out-of-domain tests, ColBERTv2 achieves the highest quality, outperforming the next best retriever by up to 8% relative gain, while using its compressed representations. This work makes the following contributions: 1. We propose ColBERTv2, a retriever that combines denoised supervision and residual compression, leveraging the token-level decomposition of late interaction to achieve high robustness with a reduced space footprint. 2. We introduce LoTTE, a new resource for outof-domain evaluation of retrievers.LoTTE focuses on natural information-seeking queries over long-tail topics, an important yet understudied application space. 3. We evaluate ColBERTv2 across a wide range of settings, establishing state-of-the-art quality within and outside the training domain. 2 Background & Related Work",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09953703703703703,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000",
+      "score": 0.65779144,
+      "document_id": "2405.14831",
+      "section_title": "HippoRAG's Advantage: Single-Step Multi-Hop Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "3f7226c6-645d-5ca2-9c0d-d049491e3d85",
+      "score": 20.548033,
+      "chunk_id": "2112.01488::s000::abstract::c000",
+      "document_id": "2112.01488",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 190,
+      "overlap_prev_tokens": 0,
+      "text": "Neural information retrieval (IR) has greatly advanced search and other knowledgeintensive language tasks.While many neural IR methods encode queries and documents into single-vector representations, late interaction models produce multi-vector representations at the granularity of each token and decompose relevance modeling into scalable token-level computations.This decomposition has been shown to make late interaction more effective, but it inflates the space footprint of these models by an order of magnitude.In this work, we introduce ColBERTv2, a retriever that couples an aggressive residual compression mechanism with a denoised supervision strategy to simultaneously improve the quality and space footprint of late interaction.We evaluate ColBERTv2 across a wide range of benchmarks, establishing state-of-the-art quality within and outside the training domain while reducing the space footprint of late interaction models by 6-10×.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2405.14831::s006::datasets::c000",
+      "score": 0.6534617,
+      "document_id": "2405.14831",
+      "section_title": "Datasets",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "f9ae0cad-c33e-539c-a7f5-7c350c26c04c",
+      "score": 17.60756,
+      "chunk_id": "2104.08663::s000::abstract::c000",
+      "document_id": "2104.08663",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 294,
+      "overlap_prev_tokens": 0,
+      "text": "Existing neural information retrieval (IR) models have often been studied in homogeneous and narrow settings, which has considerably limited insights into their out-of-distribution (OOD) generalization capabilities.To address this, and to facilitate researchers to broadly evaluate the effectiveness of their models, we introduce Benchmarking-IR (BEIR), a robust and heterogeneous evaluation benchmark for information retrieval.We leverage a careful selection of 18 publicly available datasets from diverse text retrieval tasks and domains and evaluate 10 state-of-theart retrieval systems including lexical, sparse, dense, late-interaction and re-ranking architectures on the BEIR benchmark.Our results show BM25 is a robust baseline and re-ranking and late-interaction based models on average achieve the best zeroshot performances, however, at high computational costs.In contrast, dense and sparse-retrieval models are computationally more efficient but often underperform other approaches, highlighting the considerable room for improvement in their generalization capabilities.We hope this framework allows us to better evaluate and understand existing retrieval systems, and contributes to accelerating progress towards better robust and generalizable systems in the future.BEIR is publicly available at https://github.com/UKPLab/beir. * Contributions made prior to joining Amazon. Preprint.Under review.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s013::multihop-retrieve-and-read::c000",
+      "score": 0.6482415,
+      "document_id": "2212.09146",
+      "section_title": "Multihop Retrieve-and-Read",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "7d79f474-d34a-5e7b-b747-ce58b0f7e675",
+      "score": 17.428516,
+      "chunk_id": "2112.01488::s008::supervision::c000",
+      "document_id": "2112.01488",
+      "section_title": "Supervision",
+      "section_index": 8,
+      "chunk_index": 0,
+      "token_count": 575,
+      "overlap_prev_tokens": 0,
+      "text": "Training a neural retriever typically requires positive and negative passages for each query in the training set.Khattab and Zaharia (2020) train ColBERT using the official q, d + , d -triples of MS MARCO.For each query, a positive d + is human-annotated, and each negative d -is sampled from unannotated BM25-retrieved passages. Subsequent work has identified several weaknesses in this standard supervision approach (see §2.3).Our goal is to adopt a simple, uniform supervision scheme that selects challenging negatives and avoids rewarding false positives or penalizing false negatives.To this end, we start with a ColBERT model trained with triples as in Khattab et al. (2021b), using this to index the training passages with ColBERTv2 compression. For each training query, we retrieve the top-k passages.We feed each of those query-passage pairs into a cross-encoder reranker.We use a 22M-parameter MiniLM (Wang et al., 2020) crossencoder trained with distillation by Thakur et al. (2021).foot_1This small model has been shown to exhibit very strong performance while being relatively efficient for inference, making it suitable for distillation. We then collect w-way tuples consisting of a query, a highly-ranked passage (or labeled positive), and one or more lower-ranked passages.In this work, we use w = 64 passages per example.Like RocketQAv2 (Ren et al., 2021b), we use a KL-Divergence loss to distill the cross-encoder's scores into the ColBERT architecture.We use KL-Divergence as ColBERT produces scores (i.e., the sum of cosine similarities) with a restricted scale, which may not align directly with the output scores of the cross-encoder.We also employ in-batch negatives per GPU, where a cross-entropy loss is applied to the positive score of each query against all passages corresponding to other queries in the same batch.We repeat this procedure once to refresh the index and thus the sampled negatives. Denoised training with hard negatives has been positioned in recent work as ways to bridge the gap between single-vector and interaction-based models, including late interaction architectures like ColBERT.Our results in §5 reveal that such supervision can improve multi-vector models dramatically, resulting in state-of-the-art retrieval quality.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s007::baselines::c000",
+      "score": 0.64120597,
+      "document_id": "2405.14831",
+      "section_title": "Baselines",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": true
+    },
+    {
+      "id": "5c3d0f07-3923-51fa-8d4a-9cfac50e6069",
+      "score": 16.795937,
+      "chunk_id": "2104.08663::s003::neural-retrieval::c000",
+      "document_id": "2104.08663",
+      "section_title": "Neural Retrieval",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 536,
+      "overlap_prev_tokens": 0,
+      "text": "Information retrieval is the process of searching and returning relevant documents for a query from a collection.In our paper, we focus on text retrieval and use document as a cover term for text of any length in the given collection and query for the user input, which can be of any length as well.Traditionally, lexical approaches like TF-IDF and BM25 [55] have dominated textual information retrieval.Recently, there is a strong interest in using neural networks to improve or replace these lexical approaches.In this section, we highlight a few neural-based approaches and we refer the reader to Lin et al. [37] for a recent survey in neural retrieval. Retriever-based Lexical approaches suffer from the lexical gap [5].To overcome this, earlier techniques proposed to improve lexical retrieval systems with neural networks.Sparse methods such as docT5query [48] identified document expansion terms using a sequence-to-sequence model that generated possible queries for which the given document would be relevant.DeepCT [11] on the other hand used a BERT [13] model to learn relevant term weights in a document and generated a pseudo-document representation.Both methods still rely on BM25 for the remaining parts.Similarly, SPARTA [79] learned token-level contextualized representations with BERT and converted the document into an efficient inverse index.More recently, dense retrieval approaches were proposed.They are capable of capturing semantic matches and try to overcome the (potential) lexical gap.Dense retrievers map queries and documents in a shared, dense vector space [18].This allowed the document representation to be pre-computed and indexed.A bi-encoder neural architecture based on pre-trained Transformers has shown strong performance for various open-domain question-answering tasks [19,31,35,43].This dense approach was recently extended by hybrid lexical-dense approaches which aims to combine the strengths of both approaches [17,57,42].Another parallel line of work proposed an unsupervised domain-adaption approach [35,43] for training dense retrievers by generating synthetic queries on a target domain.Lastly, ColBERT [32] (Contextualized late interaction over BERT) computes multiple contextualized embeddings on a token level for queries and documents and uses an maximum-similarity function for retrieving relevant documents.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s019::hipporag-s-potential-path-finding-multi-hop-retrieval::c000",
+      "score": 0.63741064,
+      "document_id": "2405.14831",
+      "section_title": "HippoRAG's Potential: Path-Finding Multi-Hop Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s014::multi::c000",
+      "score": 0.63112676,
+      "document_id": "2405.14831",
+      "section_title": "Multi-",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s008::metrics::c000",
+      "score": 0.63065165,
+      "document_id": "2405.14831",
+      "section_title": "Metrics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s018::comparison-with-baselines::c000",
+      "score": 0.6266762,
+      "document_id": "2305.06983",
+      "section_title": "Comparison with Baselines",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s009::musique-2wiki::c000",
+      "score": 0.6195251,
+      "document_id": "2405.14831",
+      "section_title": "MuSiQue 2Wiki",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s023::impact-of-multihop-retrieve-and-read::c000",
+      "score": 0.61623156,
+      "document_id": "2212.09146",
+      "section_title": "Impact of Multihop Retrieve-and-Read",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1809.09600::s003::processing-and-benchmark-settings::c000",
+      "score": 0.6125967,
+      "document_id": "1809.09600",
+      "section_title": "Processing and Benchmark Settings",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s018::musique-2wiki::c000",
+      "score": 0.61240065,
+      "document_id": "2405.14831",
+      "section_title": "MuSiQue 2Wiki",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10496::s008::compared::c000",
+      "score": 0.6114504,
+      "document_id": "2212.10496",
+      "section_title": "Compared",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2403.14403::s002::related-work::c000",
+      "score": 0.60772455,
+      "document_id": "2403.14403",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s027::auc-precision-recall-f1::c000",
+      "score": 0.60553694,
+      "document_id": "2405.14831",
+      "section_title": "AUC Precision Recall F1",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2403.14403::s007::flan-t5-xl-3b::c000",
+      "score": 0.6054724,
+      "document_id": "2403.14403",
+      "section_title": "FLAN-T5-XL (3B)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1809.09600::s002::data-collection::c000",
+      "score": 0.6047075,
+      "document_id": "1809.09600",
+      "section_title": "Data Collection",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.09118::s009::baselines::c000",
+      "score": 0.6044516,
+      "document_id": "2112.09118",
+      "section_title": "Baselines",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 23,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s024::conclusion::c000",
+      "score": 0.6014954,
+      "document_id": "2212.09146",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 24,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2112.01488::s000::abstract::c000",
+      "2112.01488::s001::introduction::c000",
+      "2405.14831::s007::baselines::c000",
+      "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+    ],
+    "relevant_count": 4,
+    "retrieved_count": 24,
+    "precision": 0.16666666666666666,
+    "recall": 0.8,
+    "f1": 0.27586206896551724,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.446394630357186
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.16666666666666666,
+    "chunk_recall_at_30": 0.8,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.446394630357186,
+    "chunk_f1_at_30": 0.27586206896551724
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "f533cbf2e4bde9474b276e675bb6569786e6fd751f507d142d23a05eed7685af",
+  "checkpoint_status": "complete"
+}

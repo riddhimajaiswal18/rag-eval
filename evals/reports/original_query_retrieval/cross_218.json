@@ -1,0 +1,585 @@
+{
+  "query_identifier": "cross_218",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_218 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Dataset design: real search queries versus crowd-sourced multi-hop questions.",
+  "gold_chunk_ids": [
+    "1611.09268::s000::abstract::c000",
+    "1611.09268::s001::introduction::c000",
+    "1611.09268::s006::field-description::c000",
+    "1809.09600::s000::abstract::c000",
+    "1809.09600::s001::introduction::c000",
+    "1809.09600::s002::data-collection::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "fbb819ec-edea-5f98-9045-30db842c96bd",
+        "score": 28.20212,
+        "chunk_id": "2403.14403::s018::a-additional-experimental-setups::c000",
+        "document_id": "2403.14403",
+        "section_title": "A Additional Experimental Setups",
+        "section_index": 18,
+        "chunk_index": 0,
+        "token_count": 284,
+        "overlap_prev_tokens": 0,
+        "text": "A.1 Datasets We use publicly open datasets for both singlehop and multi-hop QA datasets, referring to as Karpukhin et al. (2020) andTrivedi et al. (2023), respectively.We describe the characteristics of each dataset: 1) SQuAD v1.1 (Rajpurkar et al., 2016) is created through a process where annotators write questions based on the documents they read. 2) Natural Questions (Kwiatkowski et al., 2019) is constructed by real user queries on Google Search. 3) TriviaQA (Joshi et al., 2017) comprises trivia questions sourced from various quiz websites.4) MuSiQue (Trivedi et al., 2022a) is collected by compositing multiple single-hop queries, to form queries spanning 2-4 hops.5) HotpotQA (Yang et al., 2018) is constructed by having annotators create questions that link multiple Wikipedia articles.6) 2WikiMultiHopQA (Ho et al., 2020) is derived from Wikipedia and its associated knowledge graph path, needing 2-hops.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "65209f00-5611-5d7a-8daa-82b5e2f5612c",
+        "score": 21.01358,
+        "chunk_id": "1809.09600::s002::data-collection::c000",
+        "document_id": "1809.09600",
+        "section_title": "Data Collection",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 1372,
+        "overlap_prev_tokens": 0,
+        "text": "The main goal of our work is to collect a diverse and explainable question answering dataset that requires multi-hop reasoning.One way to do so is to define reasoning chains based on a knowledge base (Welbl et al., 2018;Talmor and Berant, 2018).However, the resulting datasets are limited by the incompleteness of entity relations and the lack of diversity in the question types.Instead, in this work, we focus on text-based question answering in order to diversify the questions and answers.The overall setting is that given some context paragraphs (e.g., a few paragraphs, or the entire Web) and a question, a QA system answers the question by extracting a span of text from the context, similar to Rajpurkar et al. (2016).We additionally ensure that it is necessary to perform multi-hop reasoning to correctly answer the question. It is non-trivial to collect text-based multi-hop questions.In our pilot studies, we found that simply giving an arbitrary set of paragraphs to crowd workers is counterproductive, because for most paragraph sets, it is difficult to ask a meaningful multi-hop question.To address this challenge, we carefully design a pipeline to collect text-based multi-hop questions.Below, we will highlight the key design choices in our pipeline. Building a Wikipedia Hyperlink Graph.We use the entire English Wikipedia dump as our corpus. 2In this corpus, we make two observations: (1) hyper-links in the Wikipedia articles often naturally entail a relation between two (already disambiguated) entities in the context, which could potentially be used to facilitate multi-hop reasoning; (2) the first paragraph of each article often contains much information that could be queried in a meaningful way.Based on these observations, we extract all the hyperlinks from the first paragraphs of all Wikipedia articles.With these hyperlinks, we build a directed graph G, where each edge (a, b) indicates there is a hyperlink from the first paragraph of article a to article b. Generating Candidate Paragraph Pairs.To generate meaningful pairs of paragraphs for multihop question answering with G, we start by considering an example question \"when was the singer and songwriter of Radiohead born?\"To answer this question, one would need to first reason that the \"singer and songwriter of Radiohead\" is \"Thom Yorke\", and then figure out his birthday in the text.We call \"Thom Yorke\" a bridge entity in this example.Given an edge (a, b) in the hyperlink graph G, the entity of b can usually be viewed as a bridge entity that connects a and b.As we observe articles b usually determine the theme of the shared context between a and b, but not all articles b are suitable for collecting multihop questions.For example, entities like countries are frequently referred to in Wikipedia, but don't necessarily have much in common with all incoming links.It is also difficult, for instance, for the crowd workers to ask meaningful multihop questions about highly technical entities like the IPv4 protocol.To alleviate this issue, we constrain the bridge entities to a set of manually curated pages in Wikipedia (see Appendix A).After curating a set of pages B, we create candidate paragraph pairs by sampling edges (a, b) from the hyperlink graph such that b ∈ B. Comparison Questions.In addition to questions collected using bridge entities, we also collect another type of multi-hop questionscomparison questions.The main idea is that comparing two entities from the same category usually results in interesting multi-hop questions, e.g., \"Who has played for more NBA teams, Michael Jordan or Kobe Bryant?\"To facilitate collecting this type of question, we manually curate 42 lists of similar entities (denoted as L) from Wikipedia. 3 To generate candidate paragraph pairs, we randomly sample two paragraphs from the same list and present them to the crowd worker. To increase the diversity of multi-hop questions, we also introduce a subset of yes/no questions in comparison questions.This complements the original scope of comparison questions by offering new ways to require systems to reason over both paragraphs.For example, consider the entities Iron Maiden (from the UK) and AC/DC (from Australia).Questions like \"Is Iron Maiden or AC/DC from the UK?\" are not ideal, because one would deduce the answer is \"Iron Maiden\" even if one only had access to that article.With yes/no questions, one may ask \"Are Iron Maiden and AC/DC from the same country?\",which re-3 This is achieved by manually curating lists from the Wikipedia \"List of lists of lists\" (https://wiki.sh/ y8qv).One example is \"Highest Mountains on Earth\". Algorithm 1 Overall data collection procedure Input: question type ratio r1 = 0.75, yes/no ratio r2 = 0.5 while not finished do if random() < r1 then Uniformly sample an entity b ∈ B Uniformly sample an edge (a, b) Workers ask a question about paragraphs a and b else Sample a list from L, with probabilities weighted by list sizes Uniformly sample two entities (a, b) from the list if random() < r2 then Workers ask a yes/no question to compare a and b else Workers ask a question with a span answer to compare a and b end if end if Workers provide the supporting facts end while quires reasoning over both paragraphs. To the best of our knowledge, text-based comparison questions are a novel type of questions that have not been considered by previous datasets.More importantly, answering these questions usually requires arithmetic comparison, such as comparing ages given birth dates, which presents a new challenge for future model development. Collecting Supporting Facts.To enhance the explainability of question answering systems, we want them to output a set of supporting facts necessary to arrive at the answer, when the answer is generated.To this end, we also collect the sentences that determine the answers from crowd workers.These supporting facts can serve as strong supervision for what sentences to pay attention to.Moreover, we can now test the explainability of a model by comparing the predicted supporting facts to the ground truth ones. The overall procedure of data collection is illustrated in Algorithm 1.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "0d50933c-8ae7-5aaa-ad2a-1f263423207a",
+        "score": 20.035841,
+        "chunk_id": "1809.09600::s012::a-2-further-data-collection-details::c000",
+        "document_id": "1809.09600",
+        "section_title": "A.2 Further Data Collection Details",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 216,
+        "overlap_prev_tokens": 0,
+        "text": "Details on Curating Wikipedia Pages.To make sure the sampled candidate paragraph pairs are intuitive for crowd workers to ask high-quality multi-hop questions about, we manually curate 591 categories from the lists of popular pages by WikiProject. 9For each category, we sample (a, b) pairs from the graph G where b is in the considered category, and manually check whether a multi-hop question can be asked given the pair (a, b).Those categories with a high probability of permitting multi-hop questions are selected. Bonus Structures.To incentivize crowd workers to produce higher-quality data more efficiently, we follow Yang et al. (2018), and employ bonus structures.We mix two settings in our data collection process.In the first setting, we reward the top (in terms of numbers of examples) workers every 200 examples.In the second setting, the workers get bonuses based on their productivity (measured as the number of examples per hour).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "68a61aa9-7203-5605-80c2-8816cce71738",
+        "score": 19.173332,
+        "chunk_id": "1611.09268::s001::introduction::c000",
+        "document_id": "1611.09268",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1271,
+        "overlap_prev_tokens": 0,
+        "text": "Building intelligent agents with machine reading comprehension (MRC) or open-domain question answering (QA) capabilities using real world data is an important goal of artificial intelligence.Progress in developing these capabilities can be of significant consumer value if employed in automated assistants-e.g., Cortana [Cortana], Siri [Siri], Alexa [Amazon Alexa], or Google Assistant [Google Assistant]-on mobile devices and smart speakers, such as Amazon Echo [Amazon Echo].Many of these devices rely heavily on recent advances in speech recognition technology powered by neural models with deep architectures [Hinton et al., 2012, Dahl et al., 2012].The rising popularity of spoken interfaces makes it more attractive for users to use natural language dialog for questionanswering and information retrieval from the web as opposed to viewing traditional search result pages on a web browser [Gao et al., 2018].Chatbots and other messenger based intelligent agents are also becoming popular in automating business processes-e.g., answering customer service requests.All of these scenarios can benefit from fundamental improvements in MRC models.However, MRC in the wild is extremely challenging.Successful MRC systems should be able to learn good representations from raw text, infer and reason over learned representations, and finally generate a summarized response that is correct in both form and content. The public availability of large datasets has been instrumental in many AI research breakthroughs [Wissner-Gross, 2016].For example, ImageNet's [Deng et al., 2009] release of 1.5 million labeled 30th Conference on Neural Information Processing Systems (NIPS 2016), Barcelona, Spain.arXiv:1611.09268v3[cs.CL] 31 Oct 2018 examples with 1000 object categories led to the development of object classification models that perform better than humans on the ImageNet task [He et al., 2015].Similarly, the large speech database collected over 20 years by DARPA enabled new breakthroughs in speech recognition performance from deep learning models Deng and Huang [2004].Several MRC and QA datasets have also recently emerged.However, many of these existing datasets are not sufficiently large to train deep neural models with large number of parameters.Large scale existing MRC datasets, when available, are often synthetic.Furthermore, a common characteristic, shared by many of these datasets, is that the questions are usually generated by crowd workers based on provided text spans or documents.In MS MARCO, in contrast, the questions correspond to actual search queries that users submitted to Bing, and therefore may be more representative of a \"natural\" distribution of information need that users may want to satisfy using, say, an intelligent assistant. Real-world text is messy: they may include typos or abbreviations-and transcription errors in case of spoken interfaces.The text from different documents may also often contain conflicting information.Most existing datasets, in contrast, often contain high-quality stories or text spans from sources such as Wikipedia.Real-world MRC systems should be benchmarked on realistic datasets where they need to be robust to noisy and problematic inputs. Finally, another potential limitation of existing MRC tasks is that they often require the model to operate on a single entity or a text span.Under many real-world application settings, the information necessary to answer a question may be spread across different parts of the same document, or even across multiple documents.It is, therefore, important to test an MRC model on its ability to extract information and support for the final answer from multiple passages and documents. In this paper, we introduce Microsoft MAchine Reading Comprehension (MS MARCO)-a large scale real-world reading comprehension dataset-with the goal of addressing many of the above mentioned shortcomings of existing MRC and QA datasets.The dataset comprises of anonymized search queries issued through Bing or Cortana.We annotate each question with segment information as we describe in Section 3. Corresponding to each question, we provide a set of extracted passages from documents retrieved by Bing in response to the question.The passages and the documents may or may not actually contain the necessary information to answer the question.For each question, we ask crowd-sourced editors to generate answers based on the information contained in the retrieved passages.In addition to generating the answer, the editors are also instructed to mark the passages containing the supporting information-although we do not enforce these annotations to be exhaustive.The editors are allowed to mark a question as unanswerable based on the passages provided.We include these unanswerable questions in our dataset because we believe that the ability to recognize insufficient (or conflicting) information that makes a question unanswerable is important to develop for an MRC model.The editors are strongly encouraged to form answers in complete sentences.In total, the MS MARCO dataset contains 1,010,916 questions, 8,841,823 companion passages extracted from 3,563,535 web documents, and 182,669 editorially generated answers.Using this dataset, we propose three different tasks with varying levels of difficulty: (i) Predict if a question is answerable given a set of context passages, and extract relevant information and synthesize the answer. (ii) Generate a well-formed answer (if possible) based on the context passages that can be understood with the question and passage context. (iii) Rank a set of retrieved passages given a question. We describe the dataset and the proposed tasks in more details in the rest of this paper and present some preliminary benchmarking results on these tasks.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "fd14960e-a07a-5894-bf15-8d7737307d3c",
+        "score": 17.54016,
+        "chunk_id": "1809.09600::s001::introduction::c000",
+        "document_id": "1809.09600",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1180,
+        "overlap_prev_tokens": 0,
+        "text": "The ability to perform reasoning and inference over natural language is an important aspect of intelligence.The task of question answering (QA) provides a quantifiable and objective way to test the reasoning ability of intelligent systems.To this end, a few large-scale QA datasets have been proposed, which sparked significant progress in this direction.However, existing datasets have limitations that hinder further advancements of machine reasoning over natural language, especially in testing QA systems' ability to perform multi-hop reasoning, where the system has to reason with information taken from more than one document to arrive at the answer. Paragraph A, Return to Olympus: [1] Return to Olympus is the only album by the alternative rock band Malfunkshun.[2] It was released after the band had broken up and after lead singer Andrew Wood (later of Mother Love Bone) had died of a drug overdose in 1990. [3] Stone Gossard, of Pearl Jam, had compiled the songs and released the album on his label, Loosegroove Records.Paragraph B, Mother Love Bone: [4] Mother Love Bone was an American rock band that formed in Seattle, Washington in 1987. [5] The band was active from 1987 to 1990. [6] Frontman Andrew Wood's personality and compositions helped to catapult the group to the top of the burgeoning late 1980s/early 1990s Seattle music scene.[7] Wood died only days before the scheduled release of the band's debut album, \"Apple\", thus ending the group's hopes of success.[8] The album was finally released a few months later.Q: What was the former band of the member of Mother Love Bone who died just before the release of \"Apple\"?A: Malfunkshun Supporting facts: 1, 2, 4, 6, 7 Figure 1: An example of the multi-hop questions in HOTPOTQA.We also highlight the supporting facts in blue italics, which are also part of the dataset. First, some datasets mainly focus on testing the ability of reasoning within a single paragraph or document, or single-hop reasoning.For example, in SQuAD (Rajpurkar et al., 2016) questions are designed to be answered given a single paragraph as the context, and most of the questions can in fact be answered by matching the question with a single sentence in that paragraph.As a result, it has fallen short at testing systems' ability to reason over a larger context.TriviaQA (Joshi et al., 2017) and SearchQA (Dunn et al., 2017) create a more challenging setting by using information retrieval to collect multiple documents to form the context given existing question-answer pairs.Nevertheless, most of the questions can be answered by matching the question with a few nearby sentences in one single paragraph, which is limited as it does not require more complex reasoning (e.g., over multiple paragraphs). Second, existing datasets that target multi-hop reasoning, such as QAngaroo (Welbl et al., 2018) and COMPLEXWEBQUESTIONS (Talmor and Berant, 2018), are constructed using existing knowledge bases (KBs).As a result, these datasets are constrained by the schema of the KBs they use, and therefore the diversity of questions and answers is inherently limited. Third, all of the above datasets only provide distant supervision; i.e., the systems only know what the answer is, but do not know what supporting facts lead to it.This makes it difficult for models to learn about the underlying reasoning process, as well as to make explainable predictions. To address the above challenges, we aim at creating a QA dataset that requires reasoning over multiple documents, and does so in natural language, without constraining itself to an existing knowledge base or knowledge schema.We also want it to provide the system with strong supervision about what text the answer is actually derived from, to help guide systems to perform meaningful and explainable reasoning. We present HOTPOTQA 1 , a large-scale dataset that satisfies these desiderata.HOTPOTQA is collected by crowdsourcing based on Wikipedia articles, where crowd workers are shown multiple supporting context documents and asked explicitly to come up with questions requiring reasoning about all of the documents.This ensures it covers multi-hop questions that are more natural, and are not designed with any pre-existing knowledge base schema in mind.Moreover, we also ask the crowd workers to provide the supporting facts they use to answer the question, which we also provide as part of the dataset (see Figure 1 for an example).We have carefully designed a data collection pipeline for HOTPOTQA, since the collection of high-quality multi-hop questions is nontrivial.We hope that this pipeline also sheds light on future work in this direction.Finally, we also collected a novel type of questions-comparison questions-as part of HOTPOTQA, in which we require systems to compare two entities on some shared properties to test their understanding of both language and common concepts such as numerical magnitude.We make HOTPOTQA publicly available at https://HotpotQA.github.io. 1 The name comes from the first three authors' arriving at the main idea during a discussion at a hot pot restaurant.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "1809.09600::s002::data-collection::c000",
+        "score": 0.694466,
+        "document_id": "1809.09600",
+        "section_title": "Data Collection"
+      },
+      {
+        "chunk_id": "2403.14403::s018::a-additional-experimental-setups::c000",
+        "score": 0.6703565,
+        "document_id": "2403.14403",
+        "section_title": "A Additional Experimental Setups"
+      },
+      {
+        "chunk_id": "1809.09600::s003::processing-and-benchmark-settings::c000",
+        "score": 0.6692392,
+        "document_id": "1809.09600",
+        "section_title": "Processing and Benchmark Settings"
+      },
+      {
+        "chunk_id": "2405.14831::s006::datasets::c000",
+        "score": 0.66324776,
+        "document_id": "2405.14831",
+        "section_title": "Datasets"
+      },
+      {
+        "chunk_id": "2004.04906::s008::question-answering-datasets::c000",
+        "score": 0.6630715,
+        "document_id": "2004.04906",
+        "section_title": "Question Answering Datasets"
+      },
+      {
+        "chunk_id": "2405.14831::s028::e-1-path-finding-multi-hop-question-construction-process::c000",
+        "score": 0.66135705,
+        "document_id": "2405.14831",
+        "section_title": "E.1 Path-Finding Multi-Hop Question Construction Process"
+      },
+      {
+        "chunk_id": "1809.09600::s009::related-work::c000",
+        "score": 0.65917397,
+        "document_id": "1809.09600",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "1809.09600::s012::a-2-further-data-collection-details::c000",
+        "score": 0.6541365,
+        "document_id": "1809.09600",
+        "section_title": "A.2 Further Data Collection Details"
+      },
+      {
+        "chunk_id": "1809.09600::s010::conclusions::c000",
+        "score": 0.65216446,
+        "document_id": "1809.09600",
+        "section_title": "Conclusions"
+      },
+      {
+        "chunk_id": "2002.08909::s012::webquestions::c000",
+        "score": 0.6493057,
+        "document_id": "2002.08909",
+        "section_title": "WebQuestions"
+      },
+      {
+        "chunk_id": "2403.14403::s006::datasets::c000",
+        "score": 0.63480234,
+        "document_id": "2403.14403",
+        "section_title": "Datasets"
+      },
+      {
+        "chunk_id": "2212.10509::s013::a-constructing-retrieval-corpora::c000",
+        "score": 0.6239394,
+        "document_id": "2212.10509",
+        "section_title": "A Constructing Retrieval Corpora"
+      },
+      {
+        "chunk_id": "2002.08909::s011::open-qa-benchmarks::c000",
+        "score": 0.6211304,
+        "document_id": "2002.08909",
+        "section_title": "Open-QA Benchmarks"
+      },
+      {
+        "chunk_id": "2009.02252::s007::open-domain-question-answering::c000",
+        "score": 0.6205762,
+        "document_id": "2009.02252",
+        "section_title": "Open Domain Question Answering"
+      },
+      {
+        "chunk_id": "1809.09600::s004::dataset-analysis::c000",
+        "score": 0.6200706,
+        "document_id": "1809.09600",
+        "section_title": "Dataset Analysis"
+      },
+      {
+        "chunk_id": "1809.09600::s001::introduction::c000",
+        "score": 0.6157318,
+        "document_id": "1809.09600",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "1611.09268::s002::related-work::c000",
+        "score": 0.61541766,
+        "document_id": "1611.09268",
+        "section_title": "Related work"
+      },
+      {
+        "chunk_id": "2212.09146::s013::multihop-retrieve-and-read::c000",
+        "score": 0.61381185,
+        "document_id": "2212.09146",
+        "section_title": "Multihop Retrieve-and-Read"
+      },
+      {
+        "chunk_id": "2104.08663::s014::d-2-open-domain-question-answering-qa::c000",
+        "score": 0.6117279,
+        "document_id": "2104.08663",
+        "section_title": "D.2 Open-domain Question Answering (QA)"
+      },
+      {
+        "chunk_id": "2212.10509::s005::experimental-setup::c000",
+        "score": 0.6087023,
+        "document_id": "2212.10509",
+        "section_title": "Experimental Setup"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "1611.09268::s001::introduction::c000",
+        "1809.09600::s001::introduction::c000",
+        "1809.09600::s002::data-collection::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 5,
+      "precision": 0.6,
+      "recall": 0.5,
+      "f1": 0.5454545454545454,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1809.09600::s001::introduction::c000",
+        "1809.09600::s002::data-collection::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.3333333333333333,
+      "f1": 0.15384615384615383,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "1611.09268::s001::introduction::c000",
+      "1809.09600::s001::introduction::c000",
+      "1809.09600::s002::data-collection::c000"
+    ],
+    "golden_missed": [
+      "1611.09268::s000::abstract::c000",
+      "1611.09268::s006::field-description::c000",
+      "1809.09600::s000::abstract::c000"
+    ],
+    "recall": 0.5,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "fbb819ec-edea-5f98-9045-30db842c96bd",
+      "score": 28.20212,
+      "chunk_id": "2403.14403::s018::a-additional-experimental-setups::c000",
+      "document_id": "2403.14403",
+      "section_title": "A Additional Experimental Setups",
+      "section_index": 18,
+      "chunk_index": 0,
+      "token_count": 284,
+      "overlap_prev_tokens": 0,
+      "text": "A.1 Datasets We use publicly open datasets for both singlehop and multi-hop QA datasets, referring to as Karpukhin et al. (2020) andTrivedi et al. (2023), respectively.We describe the characteristics of each dataset: 1) SQuAD v1.1 (Rajpurkar et al., 2016) is created through a process where annotators write questions based on the documents they read. 2) Natural Questions (Kwiatkowski et al., 2019) is constructed by real user queries on Google Search. 3) TriviaQA (Joshi et al., 2017) comprises trivia questions sourced from various quiz websites.4) MuSiQue (Trivedi et al., 2022a) is collected by compositing multiple single-hop queries, to form queries spanning 2-4 hops.5) HotpotQA (Yang et al., 2018) is constructed by having annotators create questions that link multiple Wikipedia articles.6) 2WikiMultiHopQA (Ho et al., 2020) is derived from Wikipedia and its associated knowledge graph path, needing 2-hops.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "65209f00-5611-5d7a-8daa-82b5e2f5612c",
+      "score": 21.01358,
+      "chunk_id": "1809.09600::s002::data-collection::c000",
+      "document_id": "1809.09600",
+      "section_title": "Data Collection",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 1372,
+      "overlap_prev_tokens": 0,
+      "text": "The main goal of our work is to collect a diverse and explainable question answering dataset that requires multi-hop reasoning.One way to do so is to define reasoning chains based on a knowledge base (Welbl et al., 2018;Talmor and Berant, 2018).However, the resulting datasets are limited by the incompleteness of entity relations and the lack of diversity in the question types.Instead, in this work, we focus on text-based question answering in order to diversify the questions and answers.The overall setting is that given some context paragraphs (e.g., a few paragraphs, or the entire Web) and a question, a QA system answers the question by extracting a span of text from the context, similar to Rajpurkar et al. (2016).We additionally ensure that it is necessary to perform multi-hop reasoning to correctly answer the question. It is non-trivial to collect text-based multi-hop questions.In our pilot studies, we found that simply giving an arbitrary set of paragraphs to crowd workers is counterproductive, because for most paragraph sets, it is difficult to ask a meaningful multi-hop question.To address this challenge, we carefully design a pipeline to collect text-based multi-hop questions.Below, we will highlight the key design choices in our pipeline. Building a Wikipedia Hyperlink Graph.We use the entire English Wikipedia dump as our corpus. 2In this corpus, we make two observations: (1) hyper-links in the Wikipedia articles often naturally entail a relation between two (already disambiguated) entities in the context, which could potentially be used to facilitate multi-hop reasoning; (2) the first paragraph of each article often contains much information that could be queried in a meaningful way.Based on these observations, we extract all the hyperlinks from the first paragraphs of all Wikipedia articles.With these hyperlinks, we build a directed graph G, where each edge (a, b) indicates there is a hyperlink from the first paragraph of article a to article b. Generating Candidate Paragraph Pairs.To generate meaningful pairs of paragraphs for multihop question answering with G, we start by considering an example question \"when was the singer and songwriter of Radiohead born?\"To answer this question, one would need to first reason that the \"singer and songwriter of Radiohead\" is \"Thom Yorke\", and then figure out his birthday in the text.We call \"Thom Yorke\" a bridge entity in this example.Given an edge (a, b) in the hyperlink graph G, the entity of b can usually be viewed as a bridge entity that connects a and b.As we observe articles b usually determine the theme of the shared context between a and b, but not all articles b are suitable for collecting multihop questions.For example, entities like countries are frequently referred to in Wikipedia, but don't necessarily have much in common with all incoming links.It is also difficult, for instance, for the crowd workers to ask meaningful multihop questions about highly technical entities like the IPv4 protocol.To alleviate this issue, we constrain the bridge entities to a set of manually curated pages in Wikipedia (see Appendix A).After curating a set of pages B, we create candidate paragraph pairs by sampling edges (a, b) from the hyperlink graph such that b ∈ B. Comparison Questions.In addition to questions collected using bridge entities, we also collect another type of multi-hop questionscomparison questions.The main idea is that comparing two entities from the same category usually results in interesting multi-hop questions, e.g., \"Who has played for more NBA teams, Michael Jordan or Kobe Bryant?\"To facilitate collecting this type of question, we manually curate 42 lists of similar entities (denoted as L) from Wikipedia. 3 To generate candidate paragraph pairs, we randomly sample two paragraphs from the same list and present them to the crowd worker. To increase the diversity of multi-hop questions, we also introduce a subset of yes/no questions in comparison questions.This complements the original scope of comparison questions by offering new ways to require systems to reason over both paragraphs.For example, consider the entities Iron Maiden (from the UK) and AC/DC (from Australia).Questions like \"Is Iron Maiden or AC/DC from the UK?\" are not ideal, because one would deduce the answer is \"Iron Maiden\" even if one only had access to that article.With yes/no questions, one may ask \"Are Iron Maiden and AC/DC from the same country?\",which re-3 This is achieved by manually curating lists from the Wikipedia \"List of lists of lists\" (https://wiki.sh/ y8qv).One example is \"Highest Mountains on Earth\". Algorithm 1 Overall data collection procedure Input: question type ratio r1 = 0.75, yes/no ratio r2 = 0.5 while not finished do if random() < r1 then Uniformly sample an entity b ∈ B Uniformly sample an edge (a, b) Workers ask a question about paragraphs a and b else Sample a list from L, with probabilities weighted by list sizes Uniformly sample two entities (a, b) from the list if random() < r2 then Workers ask a yes/no question to compare a and b else Workers ask a question with a span answer to compare a and b end if end if Workers provide the supporting facts end while quires reasoning over both paragraphs. To the best of our knowledge, text-based comparison questions are a novel type of questions that have not been considered by previous datasets.More importantly, answering these questions usually requires arithmetic comparison, such as comparing ages given birth dates, which presents a new challenge for future model development. Collecting Supporting Facts.To enhance the explainability of question answering systems, we want them to output a set of supporting facts necessary to arrive at the answer, when the answer is generated.To this end, we also collect the sentences that determine the answers from crowd workers.These supporting facts can serve as strong supervision for what sentences to pay attention to.Moreover, we can now test the explainability of a model by comparing the predicted supporting facts to the ground truth ones. The overall procedure of data collection is illustrated in Algorithm 1.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1213235294117647,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "0d50933c-8ae7-5aaa-ad2a-1f263423207a",
+      "score": 20.035841,
+      "chunk_id": "1809.09600::s012::a-2-further-data-collection-details::c000",
+      "document_id": "1809.09600",
+      "section_title": "A.2 Further Data Collection Details",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 216,
+      "overlap_prev_tokens": 0,
+      "text": "Details on Curating Wikipedia Pages.To make sure the sampled candidate paragraph pairs are intuitive for crowd workers to ask high-quality multi-hop questions about, we manually curate 591 categories from the lists of popular pages by WikiProject. 9For each category, we sample (a, b) pairs from the graph G where b is in the considered category, and manually check whether a multi-hop question can be asked given the pair (a, b).Those categories with a high probability of permitting multi-hop questions are selected. Bonus Structures.To incentivize crowd workers to produce higher-quality data more efficiently, we follow Yang et al. (2018), and employ bonus structures.We mix two settings in our data collection process.In the first setting, we reward the top (in terms of numbers of examples) workers every 200 examples.In the second setting, the workers get bonuses based on their productivity (measured as the number of examples per hour).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09903381642512077,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "fd14960e-a07a-5894-bf15-8d7737307d3c",
+      "score": 17.54016,
+      "chunk_id": "1809.09600::s001::introduction::c000",
+      "document_id": "1809.09600",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1180,
+      "overlap_prev_tokens": 0,
+      "text": "The ability to perform reasoning and inference over natural language is an important aspect of intelligence.The task of question answering (QA) provides a quantifiable and objective way to test the reasoning ability of intelligent systems.To this end, a few large-scale QA datasets have been proposed, which sparked significant progress in this direction.However, existing datasets have limitations that hinder further advancements of machine reasoning over natural language, especially in testing QA systems' ability to perform multi-hop reasoning, where the system has to reason with information taken from more than one document to arrive at the answer. Paragraph A, Return to Olympus: [1] Return to Olympus is the only album by the alternative rock band Malfunkshun.[2] It was released after the band had broken up and after lead singer Andrew Wood (later of Mother Love Bone) had died of a drug overdose in 1990. [3] Stone Gossard, of Pearl Jam, had compiled the songs and released the album on his label, Loosegroove Records.Paragraph B, Mother Love Bone: [4] Mother Love Bone was an American rock band that formed in Seattle, Washington in 1987. [5] The band was active from 1987 to 1990. [6] Frontman Andrew Wood's personality and compositions helped to catapult the group to the top of the burgeoning late 1980s/early 1990s Seattle music scene.[7] Wood died only days before the scheduled release of the band's debut album, \"Apple\", thus ending the group's hopes of success.[8] The album was finally released a few months later.Q: What was the former band of the member of Mother Love Bone who died just before the release of \"Apple\"?A: Malfunkshun Supporting facts: 1, 2, 4, 6, 7 Figure 1: An example of the multi-hop questions in HOTPOTQA.We also highlight the supporting facts in blue italics, which are also part of the dataset. First, some datasets mainly focus on testing the ability of reasoning within a single paragraph or document, or single-hop reasoning.For example, in SQuAD (Rajpurkar et al., 2016) questions are designed to be answered given a single paragraph as the context, and most of the questions can in fact be answered by matching the question with a single sentence in that paragraph.As a result, it has fallen short at testing systems' ability to reason over a larger context.TriviaQA (Joshi et al., 2017) and SearchQA (Dunn et al., 2017) create a more challenging setting by using information retrieval to collect multiple documents to form the context given existing question-answer pairs.Nevertheless, most of the questions can be answered by matching the question with a few nearby sentences in one single paragraph, which is limited as it does not require more complex reasoning (e.g., over multiple paragraphs). Second, existing datasets that target multi-hop reasoning, such as QAngaroo (Welbl et al., 2018) and COMPLEXWEBQUESTIONS (Talmor and Berant, 2018), are constructed using existing knowledge bases (KBs).As a result, these datasets are constrained by the schema of the KBs they use, and therefore the diversity of questions and answers is inherently limited. Third, all of the above datasets only provide distant supervision; i.e., the systems only know what the answer is, but do not know what supporting facts lead to it.This makes it difficult for models to learn about the underlying reasoning process, as well as to make explainable predictions. To address the above challenges, we aim at creating a QA dataset that requires reasoning over multiple documents, and does so in natural language, without constraining itself to an existing knowledge base or knowledge schema.We also want it to provide the system with strong supervision about what text the answer is actually derived from, to help guide systems to perform meaningful and explainable reasoning. We present HOTPOTQA 1 , a large-scale dataset that satisfies these desiderata.HOTPOTQA is collected by crowdsourcing based on Wikipedia articles, where crowd workers are shown multiple supporting context documents and asked explicitly to come up with questions requiring reasoning about all of the documents.This ensures it covers multi-hop questions that are more natural, and are not designed with any pre-existing knowledge base schema in mind.Moreover, we also ask the crowd workers to provide the supporting facts they use to answer the question, which we also provide as part of the dataset (see Figure 1 for an example).We have carefully designed a data collection pipeline for HOTPOTQA, since the collection of high-quality multi-hop questions is nontrivial.We hope that this pipeline also sheds light on future work in this direction.Finally, we also collected a novel type of questions-comparison questions-as part of HOTPOTQA, in which we require systems to compare two entities on some shared properties to test their understanding of both language and common concepts such as numerical magnitude.We make HOTPOTQA publicly available at https://HotpotQA.github.io. 1 The name comes from the first three authors' arriving at the main idea during a discussion at a hot pot restaurant.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08225806451612903,
+      "rank": 4,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1809.09600::s003::processing-and-benchmark-settings::c000",
+      "score": 0.6692392,
+      "document_id": "1809.09600",
+      "section_title": "Processing and Benchmark Settings",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "68a61aa9-7203-5605-80c2-8816cce71738",
+      "score": 19.173332,
+      "chunk_id": "1611.09268::s001::introduction::c000",
+      "document_id": "1611.09268",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1271,
+      "overlap_prev_tokens": 0,
+      "text": "Building intelligent agents with machine reading comprehension (MRC) or open-domain question answering (QA) capabilities using real world data is an important goal of artificial intelligence.Progress in developing these capabilities can be of significant consumer value if employed in automated assistants-e.g., Cortana [Cortana], Siri [Siri], Alexa [Amazon Alexa], or Google Assistant [Google Assistant]-on mobile devices and smart speakers, such as Amazon Echo [Amazon Echo].Many of these devices rely heavily on recent advances in speech recognition technology powered by neural models with deep architectures [Hinton et al., 2012, Dahl et al., 2012].The rising popularity of spoken interfaces makes it more attractive for users to use natural language dialog for questionanswering and information retrieval from the web as opposed to viewing traditional search result pages on a web browser [Gao et al., 2018].Chatbots and other messenger based intelligent agents are also becoming popular in automating business processes-e.g., answering customer service requests.All of these scenarios can benefit from fundamental improvements in MRC models.However, MRC in the wild is extremely challenging.Successful MRC systems should be able to learn good representations from raw text, infer and reason over learned representations, and finally generate a summarized response that is correct in both form and content. The public availability of large datasets has been instrumental in many AI research breakthroughs [Wissner-Gross, 2016].For example, ImageNet's [Deng et al., 2009] release of 1.5 million labeled 30th Conference on Neural Information Processing Systems (NIPS 2016), Barcelona, Spain.arXiv:1611.09268v3[cs.CL] 31 Oct 2018 examples with 1000 object categories led to the development of object classification models that perform better than humans on the ImageNet task [He et al., 2015].Similarly, the large speech database collected over 20 years by DARPA enabled new breakthroughs in speech recognition performance from deep learning models Deng and Huang [2004].Several MRC and QA datasets have also recently emerged.However, many of these existing datasets are not sufficiently large to train deep neural models with large number of parameters.Large scale existing MRC datasets, when available, are often synthetic.Furthermore, a common characteristic, shared by many of these datasets, is that the questions are usually generated by crowd workers based on provided text spans or documents.In MS MARCO, in contrast, the questions correspond to actual search queries that users submitted to Bing, and therefore may be more representative of a \"natural\" distribution of information need that users may want to satisfy using, say, an intelligent assistant. Real-world text is messy: they may include typos or abbreviations-and transcription errors in case of spoken interfaces.The text from different documents may also often contain conflicting information.Most existing datasets, in contrast, often contain high-quality stories or text spans from sources such as Wikipedia.Real-world MRC systems should be benchmarked on realistic datasets where they need to be robust to noisy and problematic inputs. Finally, another potential limitation of existing MRC tasks is that they often require the model to operate on a single entity or a text span.Under many real-world application settings, the information necessary to answer a question may be spread across different parts of the same document, or even across multiple documents.It is, therefore, important to test an MRC model on its ability to extract information and support for the final answer from multiple passages and documents. In this paper, we introduce Microsoft MAchine Reading Comprehension (MS MARCO)-a large scale real-world reading comprehension dataset-with the goal of addressing many of the above mentioned shortcomings of existing MRC and QA datasets.The dataset comprises of anonymized search queries issued through Bing or Cortana.We annotate each question with segment information as we describe in Section 3. Corresponding to each question, we provide a set of extracted passages from documents retrieved by Bing in response to the question.The passages and the documents may or may not actually contain the necessary information to answer the question.For each question, we ask crowd-sourced editors to generate answers based on the information contained in the retrieved passages.In addition to generating the answer, the editors are also instructed to mark the passages containing the supporting information-although we do not enforce these annotations to be exhaustive.The editors are allowed to mark a question as unanswerable based on the passages provided.We include these unanswerable questions in our dataset because we believe that the ability to recognize insufficient (or conflicting) information that makes a question unanswerable is important to develop for an MRC model.The editors are strongly encouraged to form answers in complete sentences.In total, the MS MARCO dataset contains 1,010,916 questions, 8,841,823 companion passages extracted from 3,563,535 web documents, and 182,669 editorially generated answers.Using this dataset, we propose three different tasks with varying levels of difficulty: (i) Predict if a question is answerable given a set of context passages, and extract relevant information and synthesize the answer. (ii) Generate a well-formed answer (if possible) based on the context passages that can be understood with the question and passage context. (iii) Rank a set of retrieved passages given a question. We describe the dataset and the proposed tasks in more details in the rest of this paper and present some preliminary benchmarking results on these tasks.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2405.14831::s006::datasets::c000",
+      "score": 0.66324776,
+      "document_id": "2405.14831",
+      "section_title": "Datasets",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s008::question-answering-datasets::c000",
+      "score": 0.6630715,
+      "document_id": "2004.04906",
+      "section_title": "Question Answering Datasets",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s028::e-1-path-finding-multi-hop-question-construction-process::c000",
+      "score": 0.66135705,
+      "document_id": "2405.14831",
+      "section_title": "E.1 Path-Finding Multi-Hop Question Construction Process",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1809.09600::s009::related-work::c000",
+      "score": 0.65917397,
+      "document_id": "1809.09600",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1809.09600::s010::conclusions::c000",
+      "score": 0.65216446,
+      "document_id": "1809.09600",
+      "section_title": "Conclusions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s012::webquestions::c000",
+      "score": 0.6493057,
+      "document_id": "2002.08909",
+      "section_title": "WebQuestions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2403.14403::s006::datasets::c000",
+      "score": 0.63480234,
+      "document_id": "2403.14403",
+      "section_title": "Datasets",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10509::s013::a-constructing-retrieval-corpora::c000",
+      "score": 0.6239394,
+      "document_id": "2212.10509",
+      "section_title": "A Constructing Retrieval Corpora",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s011::open-qa-benchmarks::c000",
+      "score": 0.6211304,
+      "document_id": "2002.08909",
+      "section_title": "Open-QA Benchmarks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2009.02252::s007::open-domain-question-answering::c000",
+      "score": 0.6205762,
+      "document_id": "2009.02252",
+      "section_title": "Open Domain Question Answering",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1809.09600::s004::dataset-analysis::c000",
+      "score": 0.6200706,
+      "document_id": "1809.09600",
+      "section_title": "Dataset Analysis",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1611.09268::s002::related-work::c000",
+      "score": 0.61541766,
+      "document_id": "1611.09268",
+      "section_title": "Related work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s013::multihop-retrieve-and-read::c000",
+      "score": 0.61381185,
+      "document_id": "2212.09146",
+      "section_title": "Multihop Retrieve-and-Read",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2104.08663::s014::d-2-open-domain-question-answering-qa::c000",
+      "score": 0.6117279,
+      "document_id": "2104.08663",
+      "section_title": "D.2 Open-domain Question Answering (QA)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10509::s005::experimental-setup::c000",
+      "score": 0.6087023,
+      "document_id": "2212.10509",
+      "section_title": "Experimental Setup",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1611.09268::s001::introduction::c000",
+      "1809.09600::s001::introduction::c000",
+      "1809.09600::s002::data-collection::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 21,
+    "precision": 0.14285714285714285,
+    "recall": 0.5,
+    "f1": 0.22222222222222224,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.5,
+    "dcg": 1.4178134987528728
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.14285714285714285,
+    "chunk_recall_at_30": 0.5,
+    "mrr_at_30": 0.5,
+    "dcg_at_30": 1.4178134987528728,
+    "chunk_f1_at_30": 0.22222222222222224
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "2f07eaa86c420b7c41b0bee5a0002b8b7fa63b750e8f1098a2296d32595ba5ce",
+  "checkpoint_status": "complete"
+}

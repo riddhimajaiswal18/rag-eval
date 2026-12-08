@@ -1,0 +1,593 @@
+{
+  "query_identifier": "single_004",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_004 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "What problem with retrieving a fixed number of passages for every input motivates retrieving on demand and critiquing the output?",
+  "gold_chunk_ids": [
+    "2310.11511::s000::abstract::c000",
+    "2310.11511::s001::introduction::c000"
+  ],
+  "golden_chunk_count": 2,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "d9c41504-c30f-5345-bc77-7758443753d6",
+        "score": 20.595995,
+        "chunk_id": "2310.11511::s000::abstract::c000",
+        "document_id": "2310.11511",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 358,
+        "overlap_prev_tokens": 0,
+        "text": "Despite their remarkable capabilities, large language models (LLMs) often produce responses containing factual inaccuracies due to their sole reliance on the parametric knowledge they encapsulate.Retrieval-Augmented Generation (RAG), an ad hoc approach that augments LMs with retrieval of relevant knowledge, decreases such issues.However, indiscriminately retrieving and incorporating a fixed number of retrieved passages, regardless of whether retrieval is necessary, or passages are relevant, diminishes LM versatility or can lead to unhelpful response generation.We introduce a new framework called Self-Reflective Retrieval-Augmented Generation (SELF-RAG) that enhances an LM's quality and factuality through retrieval and self-reflection.Our framework trains a single arbitrary LM that adaptively retrieves passages on-demand, and generates and reflects on retrieved passages and its own generations using special tokens, called reflection tokens.Generating reflection tokens makes the LM controllable during the inference phase, enabling it to tailor its behavior to diverse task requirements.Experiments show that SELF-RAG (7B and 13B parameters) significantly outperforms state-of-the-art LLMs and retrieval-augmented models on a diverse set of tasks.Specifically, SELF-RAG outperforms ChatGPT and retrieval-augmented Llama2-chat on Open-domain QA, reasoning and fact verification tasks, and it shows significant gains in improving factuality and citation accuracy for long-form generations relative to these models. 1",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "ecb06923-e64a-5c77-b0b0-7d6e927f5fc1",
+        "score": 20.04505,
+        "chunk_id": "2310.11511::s002::related-work::c000",
+        "document_id": "2310.11511",
+        "section_title": "RELATED WORK",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 362,
+        "overlap_prev_tokens": 0,
+        "text": "Retrieval-Augmented Generation.Retrieval-Augmented Generation (RAG) augments the input space of LMs with retrieved text passages (Guu et al., 2020;Lewis et al., 2020), leading to large improvements in knowledge-intensive tasks after fine-tuning or used with off-the-shelf LMs (Ram et al., 2023).A more recent work (Luo et al., 2023) instruction-tunes an LM with a fixed number of retrieved passages prepended to input, or pre-train a retriever and LM jointly, followed by fewshot fine-tuning on task datasets (Izacard et al., 2022b).While prior work often retrieves only once at the beginning, Jiang et al. (2023) propose to adaptively retrieve passages for generation on top of a proprietary LLM or Schick et al. (2023) train an LM to generate API calls for named entities.Yet, the improved task performance of such approaches often comes at the expense of runtime efficiency (Mallen et al., 2023), robustness to irrelevant context (Shi et al., 2023), and lack of attributions (Liu et al., 2023a;Gao et al., 2023).We introduce a method to train an arbitrary LM to learn to use retrieval on-demand for diverse instruction-following queries and introduce controlled generation guided by reflections tokens to further improve generation quality and attributions.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "ec19debc-1bc9-5c49-b9c6-bf42883170a9",
+        "score": 19.51213,
+        "chunk_id": "2310.11511::s001::introduction::c000",
+        "document_id": "2310.11511",
+        "section_title": "INTRODUCTION",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1103,
+        "overlap_prev_tokens": 0,
+        "text": "State-of-the-art LLMs continue to struggle with factual errors (Mallen et al., 2023;Min et al., 2023) despite their increased model and data scale (Ouyang et al., 2022).Retrieval-Augmented Generation (RAG) methods (Figure 1 left; Lewis et al. 2020;Guu et al. 2020) augment the input of LLMs with relevant retrieved passages, reducing factual errors in knowledge-intensive tasks (Ram et al., 2023;Asai et al., 2023a).However, these methods may hinder the versatility of LLMs or introduce unnecessary or off-topic passages that lead to low-quality generations (Shi et al., 2023) since they retrieve passages indiscriminately regardless of whether the factual grounding is helpful.Moreover, the output is not guaranteed to be consistent with retrieved relevant passages (Gao et al., 2023) since the models are not explicitly trained to leverage and follow facts from provided passages.This work introduces Self-Reflective Retrieval-augmented Generation (SELF-RAG) to improve an LLM's generation quality, including its factual accuracy without hurting its versatility, via on-demand retrieval and self-reflection.We train an arbitrary LM in an end-to-end manner to learn to reflect on its own generation process given a task input by generating both task output and intermittent special tokens (i.e., reflection tokens).Reflection tokens are categorized into retrieval and critique tokens to indicate the need for retrieval and its generation quality respectively (Figure 1 right).In particular, given an input prompt and preceding generations, SELF-RAG first determines if augmenting the continued generation with retrieved passages would be helpful.If so, it outputs a retrieval token that calls a retriever model on demand (Step 1).Subsequently, SELF-RAG concurrently processes multiple retrieved passages, evaluating their relevance and then generating corresponding task outputs (Step 2).It then generates critique tokens to criticize its own output and choose best one (Step 3) in terms of factuality and overall quality.This process differs from conventional RAG (Figure 1 left), which consistently retrieves a fixed number of documents for generation regardless of the retrieval necessity (e.g., the bottom figure example does not require factual knowledge) and never second visits the generation quality.Moreover, SELF-RAG provides citations for each segment with its self-assessment of whether the output is supported by the passage, leading to easier fact verification.SELF-RAG trains an arbitrary LM to generate text with reflection tokens by unifying them as the next token prediction from the expanded model vocabulary.We train our generator LM on a diverse collection of text interleaved with reflection tokens and retrieved passages.Reflection tokens, inspired by reward models used in reinforcement learning (Ziegler et al., 2019;Ouyang et al., 2022), are inserted offline into the original corpus by a trained critic model.This eliminates the need to host a critic model during training, reducing overhead.The critic model, in part, is supervised on a dataset of input, output, and corresponding reflection tokens collected by prompting a propriety LM (i.e., GPT-4;OpenAI 2023).While we draw inspiration from studies that use control tokens to start and guide text generation (Lu et al., 2022;Keskar et al., 2019), our trained LM uses critique tokens to assess its own predictions after each generated segment as an integral part of the generation output.SELF-RAG further enables a customizable decoding algorithm to satisfy hard or soft constraints, which are defined by reflection token predictions.In particular, our inference-time algorithm enables us to (1) flexibly adjust retrieval frequency for different downstream applications and (2) customize models' behaviors to user preferences by leveraging reflection tokens through segment-level beam search using the weighted linear sum of the reflection token probabilities as segment score. Empirical results on six tasks, including reasoning and long-form generation, demonstrate that SELF-RAG significantly outperforms pre-trained and instruction-tuned LLMs that have more parameters and widely adopted RAG approaches with higher citation accuracy.In particular, SELF-RAG outperforms retrieval-augmented ChatGPT on four tasks, Llama2-chat (Touvron et al., 2023) and Alpaca (Dubois et al., 2023) on all tasks.Our analysis demonstrates the effectiveness of training and inference with reflection tokens for overall performance improvements as well as test-time model customizations (e.g., balancing the trade-off between citation previsions and completeness).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "973b5529-ac57-5d1e-ba5a-38f639270ab2",
+        "score": 16.521343,
+        "chunk_id": "2208.03299::s020::pre-training::c000",
+        "document_id": "2208.03299",
+        "section_title": "Pre-training.",
+        "section_index": 20,
+        "chunk_index": 0,
+        "token_count": 757,
+        "overlap_prev_tokens": 0,
+        "text": "For the pre-training, we initialize the retriever module using the unsupervised Contriever model, which uses the BERT-base architecture.We initialize the language model with the T5 pre-trained weight.As the original T5 pre-trained model included supervised data in the training set, we use the version 1.1 models which were trained on unlabeled text only.Specifically, we initialize from the T5-lm-adapt variants due to their improved stability. For the ablation studies performed in Section 4.3 and Section 4.4, we use T5-XL which contains 3B weights.We pre-train all our models for 10,000 iterations, using AdamW with a batch size of 64 and a learning rate of 10 -4 for the reader and 10 -5 for the retriever with linear decay and 1,000 warmup steps.We refresh the index every 1,000 steps.This means that the index is recomputed 10 times during the pre-training, leading to an overhead of around 30%, compared to training with a fixed retriever.We set the number of retrieved documents to 20.We detail the hyperparameters used for the training of our final model at the beginning of Section 4.5.Fine-tuning.When performing a downstream task, either in a few-shot setting or with a large training set, we employ fine-tuning to adapt our models to these tasks.For the few-shot KILT ablation experiments, we perform a fixed number of fine-tuning iterations, instead of using early-stopping.More precisely, we decided to use 50 iterations for the 64-shot setting and 200 iterations in the 1024-shot setting.In both cases, we use a batch size of 32 examples, a learning rate of 4 × 10 -5 with linear decay and 5 warmup steps for both the reader and the retriever. Unlabeled datasets.Finally, we discuss the unlabeled text datasets that we use to train our models, which form the retrieval index.First, we consider the Dec. 20, 2021 Wikipedia dump, for which we keep the lists and infoboxes, which are linearized by adding a semi-colon separator between the entries.We split articles by section, and split long sections into passages of equal sizes and containing less than 200 words.This leads to a total of 37M passages, containing 78 words in average.We also use documents from the 2020-10 common crawl dump, preprocessed with the CCNet pipeline (Wenzek et al., 2020).We perform additional document filtering, in a similar fashion to Gopher (Rae et al., 2021).More precisely, we filter documents based on document length, average word length, ratio of alphanumeric characters and number of repeated tokens.This leads to a total of 350M passages.The same passages are used for the index and model pre-training.During pre-training, we ensure the passage we are training on is filtered out from the retrieved documents, to prevent the model from simply retrieving the passage it is de-nosing/generating, and trivially using it to solve the pre-training task.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "364b4529-63a4-532a-8db9-1f68d5ec0e11",
+        "score": 16.399326,
+        "chunk_id": "2305.06983::s014::multi-time-retrieval-baselines::c000",
+        "document_id": "2305.06983",
+        "section_title": "Multi-time Retrieval Baselines",
+        "section_index": 14,
+        "chunk_index": 0,
+        "token_count": 491,
+        "overlap_prev_tokens": 0,
+        "text": "Existing passive multi-time retrieval augmented LMs can also be formulated using our framework (subsection 2.3).In this section, we formally introduce three baseline categories based on when and what to retrieve.These baselines are not exact reproductions of the corresponding paper because many design choices differ which makes direct comparisons impossible.We implemented them using the same settings, with the only variation being when and what to retrieve. Previous-window approaches trigger retrieval every l tokens, where l represents the window size.Generated tokens from the previous window are used as the query: q t = y t-1 (t ≥ 2), y t = [w (t-1)l+1 , ..., w tl ]. Some existing methods in this category are RETRO (Borgeaud et al., 2022), IC-RALM (Ram et al., 2023), which retrieve every few tokens, and KNN-LM (Khandelwal et al., 2020), which retrieves every token. 4We follow Ram et al. (2023) to use a window size of l = 16. Previous-sentence approaches trigger retrieval every sentence and use the previous sentence as the query, and IRCoT (Trivedi et al., 2022) belongs to this category: q t = y t-1 (t ≥ 2), y t = s t . Question decomposition approaches manually annotated task-specific exemplars to guide LMs to generate decomposed sub-questions while producing outputs.For example, self-ask (Press et al., 2022), a method in this category, manually inserts sub-questions in exemplars using Prompt D.2.For the test case, retrieval is triggered dynamically whenever the model generates a sub-question. The aforementioned approaches can retrieve additional information while generating.However, they have notable drawbacks: (1) Using previously generated tokens as queries might not reflect what LMs intend to generate in the future.(2) Retrieving information at a fixed interval can be inefficient because it might occur at inappropriate points.(3) Question decomposition approaches require taskspecific prompt engineering, which restricts their generalizability in new tasks.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2310.11511::s020::details-of-m-data-creation::c000",
+        "score": 0.6301253,
+        "document_id": "2310.11511",
+        "section_title": "Details of M data creation."
+      },
+      {
+        "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+        "score": 0.61336493,
+        "document_id": "2312.10997",
+        "section_title": "V. AUGMENTATION PROCESS IN RAG"
+      },
+      {
+        "chunk_id": "2312.10997::s013::iv-generation::c000",
+        "score": 0.6125982,
+        "document_id": "2312.10997",
+        "section_title": "IV. GENERATION"
+      },
+      {
+        "chunk_id": "2305.06983::s006::single-time-retrieval-augmented-generation::c000",
+        "score": 0.6087426,
+        "document_id": "2305.06983",
+        "section_title": "Single-time Retrieval Augmented Generation"
+      },
+      {
+        "chunk_id": "2305.06983::s014::multi-time-retrieval-baselines::c000",
+        "score": 0.59592724,
+        "document_id": "2305.06983",
+        "section_title": "Multi-time Retrieval Baselines"
+      },
+      {
+        "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+        "score": 0.5907692,
+        "document_id": "2004.04906",
+        "section_title": "Dense Passage Retriever (DPR)"
+      },
+      {
+        "chunk_id": "2004.04906::s017::run-time-efficiency::c000",
+        "score": 0.58353317,
+        "document_id": "2004.04906",
+        "section_title": "Run-time Efficiency"
+      },
+      {
+        "chunk_id": "2312.10997::s007::iii-retrieval::c000",
+        "score": 0.5830548,
+        "document_id": "2312.10997",
+        "section_title": "III. RETRIEVAL"
+      },
+      {
+        "chunk_id": "2305.06983::s011::confidence-based-active-retrieval::c000",
+        "score": 0.5822313,
+        "document_id": "2305.06983",
+        "section_title": "Confidence-based Active Retrieval"
+      },
+      {
+        "chunk_id": "2404.10981::s014::retrieval-strategy::c001",
+        "score": 0.5790349,
+        "document_id": "2404.10981",
+        "section_title": "Retrieval Strategy"
+      },
+      {
+        "chunk_id": "2305.06983::s019::ablation-study::c000",
+        "score": 0.57597184,
+        "document_id": "2305.06983",
+        "section_title": "Ablation Study"
+      },
+      {
+        "chunk_id": "2305.06983::s010::direct-flare::c000",
+        "score": 0.5690422,
+        "document_id": "2305.06983",
+        "section_title": "Direct FLARE"
+      },
+      {
+        "chunk_id": "2301.12652::s005::input-reformulation::c000",
+        "score": 0.5662907,
+        "document_id": "2301.12652",
+        "section_title": "Input Reformulation"
+      },
+      {
+        "chunk_id": "2004.04906::s013::sample-efficiency::c000",
+        "score": 0.5633889,
+        "document_id": "2004.04906",
+        "section_title": "Sample efficiency"
+      },
+      {
+        "chunk_id": "2305.06983::s023::limitations::c000",
+        "score": 0.5611186,
+        "document_id": "2305.06983",
+        "section_title": "Limitations"
+      },
+      {
+        "chunk_id": "2310.11511::s021::4::c000",
+        "score": 0.56104463,
+        "document_id": "2310.11511",
+        "section_title": "4:"
+      },
+      {
+        "chunk_id": "2401.15884::s005::task-formulation::c000",
+        "score": 0.55870473,
+        "document_id": "2401.15884",
+        "section_title": "Task Formulation"
+      },
+      {
+        "chunk_id": "2212.10509::s014::b-special-handling-of-models-for-iirc::c000",
+        "score": 0.55542326,
+        "document_id": "2212.10509",
+        "section_title": "B Special Handling of Models for IIRC"
+      },
+      {
+        "chunk_id": "2301.12652::s007::computing-retrieval-likelihood::c000",
+        "score": 0.5544291,
+        "document_id": "2301.12652",
+        "section_title": "Computing Retrieval Likelihood"
+      },
+      {
+        "chunk_id": "2310.11511::s002::related-work::c000",
+        "score": 0.5536388,
+        "document_id": "2310.11511",
+        "section_title": "RELATED WORK"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2310.11511::s000::abstract::c000",
+        "2310.11511::s001::introduction::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 5,
+      "precision": 0.4,
+      "recall": 1.0,
+      "f1": 0.5714285714285715,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 20,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [
+      "2310.11511::s000::abstract::c000",
+      "2310.11511::s001::introduction::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "364b4529-63a4-532a-8db9-1f68d5ec0e11",
+      "score": 16.399326,
+      "chunk_id": "2305.06983::s014::multi-time-retrieval-baselines::c000",
+      "document_id": "2305.06983",
+      "section_title": "Multi-time Retrieval Baselines",
+      "section_index": 14,
+      "chunk_index": 0,
+      "token_count": 491,
+      "overlap_prev_tokens": 0,
+      "text": "Existing passive multi-time retrieval augmented LMs can also be formulated using our framework (subsection 2.3).In this section, we formally introduce three baseline categories based on when and what to retrieve.These baselines are not exact reproductions of the corresponding paper because many design choices differ which makes direct comparisons impossible.We implemented them using the same settings, with the only variation being when and what to retrieve. Previous-window approaches trigger retrieval every l tokens, where l represents the window size.Generated tokens from the previous window are used as the query: q t = y t-1 (t ≥ 2), y t = [w (t-1)l+1 , ..., w tl ]. Some existing methods in this category are RETRO (Borgeaud et al., 2022), IC-RALM (Ram et al., 2023), which retrieve every few tokens, and KNN-LM (Khandelwal et al., 2020), which retrieves every token. 4We follow Ram et al. (2023) to use a window size of l = 16. Previous-sentence approaches trigger retrieval every sentence and use the previous sentence as the query, and IRCoT (Trivedi et al., 2022) belongs to this category: q t = y t-1 (t ≥ 2), y t = s t . Question decomposition approaches manually annotated task-specific exemplars to guide LMs to generate decomposed sub-questions while producing outputs.For example, self-ask (Press et al., 2022), a method in this category, manually inserts sub-questions in exemplars using Prompt D.2.For the test case, retrieval is triggered dynamically whenever the model generates a sub-question. The aforementioned approaches can retrieve additional information while generating.However, they have notable drawbacks: (1) Using previously generated tokens as queries might not reflect what LMs intend to generate in the future.(2) Retrieving information at a fixed interval can be inefficient because it might occur at inappropriate points.(3) Question decomposition approaches require taskspecific prompt engineering, which restricts their generalizability in new tasks.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "ecb06923-e64a-5c77-b0b0-7d6e927f5fc1",
+      "score": 20.04505,
+      "chunk_id": "2310.11511::s002::related-work::c000",
+      "document_id": "2310.11511",
+      "section_title": "RELATED WORK",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 362,
+      "overlap_prev_tokens": 0,
+      "text": "Retrieval-Augmented Generation.Retrieval-Augmented Generation (RAG) augments the input space of LMs with retrieved text passages (Guu et al., 2020;Lewis et al., 2020), leading to large improvements in knowledge-intensive tasks after fine-tuning or used with off-the-shelf LMs (Ram et al., 2023).A more recent work (Luo et al., 2023) instruction-tunes an LM with a fixed number of retrieved passages prepended to input, or pre-train a retriever and LM jointly, followed by fewshot fine-tuning on task datasets (Izacard et al., 2022b).While prior work often retrieves only once at the beginning, Jiang et al. (2023) propose to adaptively retrieve passages for generation on top of a proprietary LLM or Schick et al. (2023) train an LM to generate API calls for named entities.Yet, the improved task performance of such approaches often comes at the expense of runtime efficiency (Mallen et al., 2023), robustness to irrelevant context (Shi et al., 2023), and lack of attributions (Liu et al., 2023a;Gao et al., 2023).We introduce a method to train an arbitrary LM to learn to use retrieval on-demand for diverse instruction-following queries and introduce controlled generation guided by reflections tokens to further improve generation quality and attributions.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08739495798319327,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "d9c41504-c30f-5345-bc77-7758443753d6",
+      "score": 20.595995,
+      "chunk_id": "2310.11511::s000::abstract::c000",
+      "document_id": "2310.11511",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 358,
+      "overlap_prev_tokens": 0,
+      "text": "Despite their remarkable capabilities, large language models (LLMs) often produce responses containing factual inaccuracies due to their sole reliance on the parametric knowledge they encapsulate.Retrieval-Augmented Generation (RAG), an ad hoc approach that augments LMs with retrieval of relevant knowledge, decreases such issues.However, indiscriminately retrieving and incorporating a fixed number of retrieved passages, regardless of whether retrieval is necessary, or passages are relevant, diminishes LM versatility or can lead to unhelpful response generation.We introduce a new framework called Self-Reflective Retrieval-Augmented Generation (SELF-RAG) that enhances an LM's quality and factuality through retrieval and self-reflection.Our framework trains a single arbitrary LM that adaptively retrieves passages on-demand, and generates and reflects on retrieved passages and its own generations using special tokens, called reflection tokens.Generating reflection tokens makes the LM controllable during the inference phase, enabling it to tailor its behavior to diverse task requirements.Experiments show that SELF-RAG (7B and 13B parameters) significantly outperforms state-of-the-art LLMs and retrieval-augmented models on a diverse set of tasks.Specifically, SELF-RAG outperforms ChatGPT and retrieval-augmented Llama2-chat on Open-domain QA, reasoning and fact verification tasks, and it shows significant gains in improving factuality and citation accuracy for long-form generations relative to these models. 1",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2310.11511::s020::details-of-m-data-creation::c000",
+      "score": 0.6301253,
+      "document_id": "2310.11511",
+      "section_title": "Details of M data creation.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s016::v-augmentation-process-in-rag::c000",
+      "score": 0.61336493,
+      "document_id": "2312.10997",
+      "section_title": "V. AUGMENTATION PROCESS IN RAG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "ec19debc-1bc9-5c49-b9c6-bf42883170a9",
+      "score": 19.51213,
+      "chunk_id": "2310.11511::s001::introduction::c000",
+      "document_id": "2310.11511",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1103,
+      "overlap_prev_tokens": 0,
+      "text": "State-of-the-art LLMs continue to struggle with factual errors (Mallen et al., 2023;Min et al., 2023) despite their increased model and data scale (Ouyang et al., 2022).Retrieval-Augmented Generation (RAG) methods (Figure 1 left; Lewis et al. 2020;Guu et al. 2020) augment the input of LLMs with relevant retrieved passages, reducing factual errors in knowledge-intensive tasks (Ram et al., 2023;Asai et al., 2023a).However, these methods may hinder the versatility of LLMs or introduce unnecessary or off-topic passages that lead to low-quality generations (Shi et al., 2023) since they retrieve passages indiscriminately regardless of whether the factual grounding is helpful.Moreover, the output is not guaranteed to be consistent with retrieved relevant passages (Gao et al., 2023) since the models are not explicitly trained to leverage and follow facts from provided passages.This work introduces Self-Reflective Retrieval-augmented Generation (SELF-RAG) to improve an LLM's generation quality, including its factual accuracy without hurting its versatility, via on-demand retrieval and self-reflection.We train an arbitrary LM in an end-to-end manner to learn to reflect on its own generation process given a task input by generating both task output and intermittent special tokens (i.e., reflection tokens).Reflection tokens are categorized into retrieval and critique tokens to indicate the need for retrieval and its generation quality respectively (Figure 1 right).In particular, given an input prompt and preceding generations, SELF-RAG first determines if augmenting the continued generation with retrieved passages would be helpful.If so, it outputs a retrieval token that calls a retriever model on demand (Step 1).Subsequently, SELF-RAG concurrently processes multiple retrieved passages, evaluating their relevance and then generating corresponding task outputs (Step 2).It then generates critique tokens to criticize its own output and choose best one (Step 3) in terms of factuality and overall quality.This process differs from conventional RAG (Figure 1 left), which consistently retrieves a fixed number of documents for generation regardless of the retrieval necessity (e.g., the bottom figure example does not require factual knowledge) and never second visits the generation quality.Moreover, SELF-RAG provides citations for each segment with its self-assessment of whether the output is supported by the passage, leading to easier fact verification.SELF-RAG trains an arbitrary LM to generate text with reflection tokens by unifying them as the next token prediction from the expanded model vocabulary.We train our generator LM on a diverse collection of text interleaved with reflection tokens and retrieved passages.Reflection tokens, inspired by reward models used in reinforcement learning (Ziegler et al., 2019;Ouyang et al., 2022), are inserted offline into the original corpus by a trained critic model.This eliminates the need to host a critic model during training, reducing overhead.The critic model, in part, is supervised on a dataset of input, output, and corresponding reflection tokens collected by prompting a propriety LM (i.e., GPT-4;OpenAI 2023).While we draw inspiration from studies that use control tokens to start and guide text generation (Lu et al., 2022;Keskar et al., 2019), our trained LM uses critique tokens to assess its own predictions after each generated segment as an integral part of the generation output.SELF-RAG further enables a customizable decoding algorithm to satisfy hard or soft constraints, which are defined by reflection token predictions.In particular, our inference-time algorithm enables us to (1) flexibly adjust retrieval frequency for different downstream applications and (2) customize models' behaviors to user preferences by leveraging reflection tokens through segment-level beam search using the weighted linear sum of the reflection token probabilities as segment score. Empirical results on six tasks, including reasoning and long-form generation, demonstrate that SELF-RAG significantly outperforms pre-trained and instruction-tuned LLMs that have more parameters and widely adopted RAG approaches with higher citation accuracy.In particular, SELF-RAG outperforms retrieval-augmented ChatGPT on four tasks, Llama2-chat (Touvron et al., 2023) and Alpaca (Dubois et al., 2023) on all tasks.Our analysis demonstrates the effectiveness of training and inference with reflection tokens for overall performance improvements as well as test-time model customizations (e.g., balancing the trade-off between citation previsions and completeness).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2312.10997::s013::iv-generation::c000",
+      "score": 0.6125982,
+      "document_id": "2312.10997",
+      "section_title": "IV. GENERATION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "id": "973b5529-ac57-5d1e-ba5a-38f639270ab2",
+      "score": 16.521343,
+      "chunk_id": "2208.03299::s020::pre-training::c000",
+      "document_id": "2208.03299",
+      "section_title": "Pre-training.",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 757,
+      "overlap_prev_tokens": 0,
+      "text": "For the pre-training, we initialize the retriever module using the unsupervised Contriever model, which uses the BERT-base architecture.We initialize the language model with the T5 pre-trained weight.As the original T5 pre-trained model included supervised data in the training set, we use the version 1.1 models which were trained on unlabeled text only.Specifically, we initialize from the T5-lm-adapt variants due to their improved stability. For the ablation studies performed in Section 4.3 and Section 4.4, we use T5-XL which contains 3B weights.We pre-train all our models for 10,000 iterations, using AdamW with a batch size of 64 and a learning rate of 10 -4 for the reader and 10 -5 for the retriever with linear decay and 1,000 warmup steps.We refresh the index every 1,000 steps.This means that the index is recomputed 10 times during the pre-training, leading to an overhead of around 30%, compared to training with a fixed retriever.We set the number of retrieved documents to 20.We detail the hyperparameters used for the training of our final model at the beginning of Section 4.5.Fine-tuning.When performing a downstream task, either in a few-shot setting or with a large training set, we employ fine-tuning to adapt our models to these tasks.For the few-shot KILT ablation experiments, we perform a fixed number of fine-tuning iterations, instead of using early-stopping.More precisely, we decided to use 50 iterations for the 64-shot setting and 200 iterations in the 1024-shot setting.In both cases, we use a batch size of 32 examples, a learning rate of 4 × 10 -5 with linear decay and 5 warmup steps for both the reader and the retriever. Unlabeled datasets.Finally, we discuss the unlabeled text datasets that we use to train our models, which form the retrieval index.First, we consider the Dec. 20, 2021 Wikipedia dump, for which we keep the lists and infoboxes, which are linearized by adding a semi-colon separator between the entries.We split articles by section, and split long sections into passages of equal sizes and containing less than 200 words.This leads to a total of 37M passages, containing 78 words in average.We also use documents from the 2020-10 common crawl dump, preprocessed with the CCNet pipeline (Wenzek et al., 2020).We perform additional document filtering, in a similar fashion to Gopher (Rae et al., 2021).More precisely, we filter documents based on document length, average word length, ratio of alphanumeric characters and number of repeated tokens.This leads to a total of 350M passages.The same passages are used for the index and model pre-training.During pre-training, we ensure the passage we are training on is filtered out from the retrieved documents, to prevent the model from simply retrieving the passage it is de-nosing/generating, and trivially using it to solve the pre-training task.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s006::single-time-retrieval-augmented-generation::c000",
+      "score": 0.6087426,
+      "document_id": "2305.06983",
+      "section_title": "Single-time Retrieval Augmented Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "score": 0.5907692,
+      "document_id": "2004.04906",
+      "section_title": "Dense Passage Retriever (DPR)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s017::run-time-efficiency::c000",
+      "score": 0.58353317,
+      "document_id": "2004.04906",
+      "section_title": "Run-time Efficiency",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2312.10997::s007::iii-retrieval::c000",
+      "score": 0.5830548,
+      "document_id": "2312.10997",
+      "section_title": "III. RETRIEVAL",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s011::confidence-based-active-retrieval::c000",
+      "score": 0.5822313,
+      "document_id": "2305.06983",
+      "section_title": "Confidence-based Active Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s014::retrieval-strategy::c001",
+      "score": 0.5790349,
+      "document_id": "2404.10981",
+      "section_title": "Retrieval Strategy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s019::ablation-study::c000",
+      "score": 0.57597184,
+      "document_id": "2305.06983",
+      "section_title": "Ablation Study",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s010::direct-flare::c000",
+      "score": 0.5690422,
+      "document_id": "2305.06983",
+      "section_title": "Direct FLARE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s005::input-reformulation::c000",
+      "score": 0.5662907,
+      "document_id": "2301.12652",
+      "section_title": "Input Reformulation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s013::sample-efficiency::c000",
+      "score": 0.5633889,
+      "document_id": "2004.04906",
+      "section_title": "Sample efficiency",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s023::limitations::c000",
+      "score": 0.5611186,
+      "document_id": "2305.06983",
+      "section_title": "Limitations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s021::4::c000",
+      "score": 0.56104463,
+      "document_id": "2310.11511",
+      "section_title": "4:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.15884::s005::task-formulation::c000",
+      "score": 0.55870473,
+      "document_id": "2401.15884",
+      "section_title": "Task Formulation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10509::s014::b-special-handling-of-models-for-iirc::c000",
+      "score": 0.55542326,
+      "document_id": "2212.10509",
+      "section_title": "B Special Handling of Models for IIRC",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s007::computing-retrieval-likelihood::c000",
+      "score": 0.5544291,
+      "document_id": "2301.12652",
+      "section_title": "Computing Retrieval Likelihood",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2310.11511::s000::abstract::c000",
+      "2310.11511::s001::introduction::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 23,
+    "precision": 0.08695652173913043,
+    "recall": 1.0,
+    "f1": 0.16,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.3333333333333333,
+    "dcg": 0.8562071871080221
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.08695652173913043,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 0.3333333333333333,
+    "dcg_at_30": 0.8562071871080221,
+    "chunk_f1_at_30": 0.16
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "68973c0b94b2f2c9bc5c36923214261cef54a32b6f020a44b1e4b224e73ee436",
+  "checkpoint_status": "complete"
+}

@@ -1,0 +1,563 @@
+{
+  "query_identifier": "single_132",
+  "dataset_filename": "golden_single_paper_v3.jsonl",
+  "label_source": "golden_single_paper_v3.jsonl exact query_id=single_132 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "FlashAttention also reduces attention IO through tiling; in the original Transformer paper, what is the per-layer complexity of full self-attention?",
+  "gold_chunk_ids": [
+    "1706.03762::s012::why-self-attention::c000"
+  ],
+  "golden_chunk_count": 1,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "238e5597-e35d-5731-b640-2664cfd76b91",
+        "score": 35.163654,
+        "chunk_id": "2205.14135::s001::introduction::c000",
+        "document_id": "2205.14135",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1158,
+        "overlap_prev_tokens": 0,
+        "text": "Transformer models [82] have emerged as the most widely used architecture in applications such as natural language processing and image classification.Transformers have grown larger [5] and deeper [83], but equipping them with longer context remains difficult [80], since the self-attention module at their heart has time and memory complexity quadratic in sequence length.An important question is whether making attention faster and more memory-efficient can help Transformer models address their runtime and memory challenges for long sequences. Many approximate attention methods have aimed to reduce the compute and memory requirements of attention.These methods range from sparse-approximation [51,74] to low-rank approximation [12,50,84], and their combinations [3,9,92].Although these methods reduce the compute requirements to linear or near-linear in sequence length, many of them do not display wall-clock speedup against standard attention and have not gained wide adoption.One main reason is that they focus on FLOP reduction (which may not correlate with wall-clock speed) and tend to ignore overheads from memory access (IO). In this paper, we argue that a missing principle is making attention algorithms IO-aware [1]-that is, carefully accounting for reads and writes to different levels of fast and slow memory (e.g., between fast GPU on-chip SRAM and relatively slow GPU high bandwidth memory, or HBM [45], Figure 1 left).On modern Figure 1: Left: FlashAttention uses tiling to prevent materialization of the large × attention matrix (dotted box) on (relatively) slow GPU HBM.In the outer loop (red arrows), FlashAttention loops through blocks of the K and V matrices and loads them to fast on-chip SRAM.In each block, FlashAttention loops over blocks of Q matrix (blue arrows), loading them to SRAM, and writing the output of the attention computation back to HBM.Right: Speedup over the PyTorch implementation of attention on GPT-2.FlashAttention does not read and write the large × attention matrix to HBM, resulting in an 7.6× speedup on the attention computation. GPUs, compute speed has out-paced memory speed [61,62,63], and most operations in Transformers are bottlenecked by memory accesses [43].IO-aware algorithms have been critical for similar memory-bound operations, when reading and writing data can account for a large portion of the runtime-such as database joins [71], image processing [70], numerical linear algebra [4], and more [40,85].However, common Python interfaces to deep learning such as PyTorch and Tensorflow do not allow fine-grained control of memory access. We propose FlashAttention, a new attention algorithm that computes exact attention with far fewer memory accesses.Our main goal is to avoid reading and writing the attention matrix to and from HBM.This requires (i) computing the softmax reduction without access to the whole input (ii) not storing the large intermediate attention matrix for the backward pass.We apply two well-established techniques to address these challenges.(i) We restructure the attention computation to split the input into blocks and make several passes over input blocks, thus incrementally performing the softmax reduction (also known as tiling).(ii) We store the softmax normalization factor from the forward pass to quickly recompute attention on-chip in the backward pass, which is faster than the standard approach of reading the intermediate attention matrix from HBM.We implement FlashAttention in CUDA to achieve fine-grained control over memory access and fuse all the attention operations into one GPU kernel.Even with the increased FLOPs due to recomputation, our algorithm both runs faster (up to 7.6x on GPT-2 [67], Figure 1 right) and uses less memory-linear in sequence length-than standard attention, thanks to the massively reduced amount of HBM access. We analyze the IO complexity [1] of FlashAttention, proving that it requires ( 2 2 -1 ) HBM accesses where is the head dimension and is the size of SRAM, as compared to Ω( + 2 ) of standard attention.For typical values of and , FlashAttention requires many times fewer HBM accesses compared to standard attention (up to 9× fewer, as shown in Fig. 2).Moreover, we provide a lower bound, showing that no exact attention algorithm can asymptotically improve on the number of HBM accesses over all SRAM sizes. We also show that FlashAttention can serve as a useful primitive for realizing the potential of approximate attention algorithms by overcoming their issues with memory access overhead.As a proof of concept, we implement block-sparse FlashAttention, a sparse attention algorithm that is 2-4× faster than even FlashAttention, scaling up to sequence length of 64k.We prove that block-sparse FlashAttention has better IO complexity than FlashAttention by a factor proportional to the sparsity ratio.We discuss further extensions to other operations (attention on multi-GPU, kernel regression, block-sparse matrix However, in the context of model training, the intermediate values still need to be written to HBM to save for the backward pass, reducing the effectiveness of naive kernel fusion.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "be136e77-a7f0-53eb-a0c5-938926831f8a",
+        "score": 33.721027,
+        "chunk_id": "2205.14135::s000::abstract::c000",
+        "document_id": "2205.14135",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 414,
+        "overlap_prev_tokens": 0,
+        "text": "Transformers are slow and memory-hungry on long sequences, since the time and memory complexity of self-attention are quadratic in sequence length.Approximate attention methods have attempted to address this problem by trading off model quality to reduce the compute complexity, but often do not achieve wall-clock speedup.We argue that a missing principle is making attention algorithms IOaware-accounting for reads and writes between levels of GPU memory.We propose FlashAttention, an IO-aware exact attention algorithm that uses tiling to reduce the number of memory reads/writes between GPU high bandwidth memory (HBM) and GPU on-chip SRAM.We analyze the IO complexity of FlashAttention, showing that it requires fewer HBM accesses than standard attention, and is optimal for a range of SRAM sizes.We also extend FlashAttention to block-sparse attention, yielding an approximate attention algorithm that is faster than any existing approximate attention method.FlashAttention trains Transformers faster than existing baselines: 15% end-to-end wall-clock speedup on BERT-large (seq.length 512) compared to the MLPerf 1.1 training speed record, 3× speedup on GPT-2 (seq.length 1K), and 2.4× speedup on long-range arena (seq.length 1K-4K).FlashAttention and block-sparse FlashAttention enable longer context in Transformers, yielding higher quality models (0.7 better perplexity on GPT-2 and 6.4 points of lift on long-document classification) and entirely new capabilities: the first Transformers to achieve better-than-chance performance on the Path-X challenge (seq.length 16K, 61.4% accuracy) and Path-256 (seq.length 64K, 63.1% accuracy).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "d1b5b9e9-1d6d-5de2-a6ff-ee34e38378df",
+        "score": 26.036419,
+        "chunk_id": "2205.14135::s012::extension-block-sparse-flashattention::c000",
+        "document_id": "2205.14135",
+        "section_title": "Extension: Block-Sparse FlashAttention",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 535,
+        "overlap_prev_tokens": 0,
+        "text": "We extend FlashAttention to approximate attention: we propose block-sparse FlashAttention, whose IO complexity is smaller than FlashAttention by a factor proportional to the sparsity. Given inputs Q, K, V ∈ R × and a mask matrix M ∈ {0, 1} × , we want to compute: S = QK ∈ R 𝑁 ×𝑁 , P = softmax(S 𝟙 M) ∈ R 𝑁 ×𝑁 , O = PV ∈ R 𝑁 ×𝑑 , where (S M) = S if M = 1 and -∞ if M = 0. We require M to have block form: for some block sizes , , for all , , M, = M with = / , = / for some M ∈ {0, 1} / × / . Given a predefined block sparsity mask M ∈ {0, 1} / × / we can easily adapt Algorithm 1 to only compute the nonzero blocks of the attention matrix.The algorithm is identical to Algorithm 1, except we skip zero blocks.We reproduce the algorithm description in Algorithm 5 in Appendix B. We also analyze the IO complexity of block-sparse FlashAttention. Proposition 4. Let be the sequence length, be the head dimension, and be size of SRAM with ≤ ≤ .Block-sparse FlashAttention (Algorithm 5) requires Θ( + 2 2 -1 ) HBM accesses where is the fraction of nonzero blocks in the block-sparsity mask. We see that applying block-sparsity yields a direct improvement by the sparsity to the larger term in the IO complexity.For large sequence lengths , is often set to -1/2 [11] or -1 log [3,17,92], resulting in Θ( √ ) or Θ( log ) IO complexity.For downstream experiments, we use the fixed butterfly sparsity pattern [17], which has been shown to be able to approximate arbitrary sparsity [16]. In Fig. 2 (right), we validate that as the sparsity increases, the runtime of block-sparse FlashAttention improves proportionally.On the LRA benchmark, block-sparse FlashAttention achieves 2.8× speedup, while performing on par with standard attention (Section 4).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "ccf995d7-f52f-5218-ac29-8e37a8f19d19",
+        "score": 26.009235,
+        "chunk_id": "1910.10683::s003::model::c000",
+        "document_id": "1910.10683",
+        "section_title": "Model",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 1483,
+        "overlap_prev_tokens": 0,
+        "text": "Early results on transfer learning for NLP leveraged recurrent neural networks (Peters et al., 2018;Howard and Ruder, 2018), but it has recently become more common to use models based on the \"Transformer\" architecture (Vaswani et al., 2017).The Transformer was initially shown to be effective for machine translation, but it has subsequently been used in a wide variety of NLP settings (Radford et al., 2018;Devlin et al., 2018;McCann et al., 2018;Yu et al., 2018).Due to its increasing ubiquity, all of the models we study are based on the Transformer architecture.Apart from the details mentioned below and the variants we explore in Section 3.2, we do not deviate significantly from this architecture as originally proposed.Instead of providing a comprehensive definition of this model, we refer the interested reader to the original paper (Vaswani et al., 2017) or follow-up tutorials 3,4 for a more detailed introduction. The primary building block of the Transformer is self-attention (Cheng et al., 2016).Self-attention is a variant of attention (Graves, 2013;Bahdanau et al., 2015) that processes a sequence by replacing each element by a weighted average of the rest of the sequence.The original Transformer consisted of an encoder-decoder architecture and was intended for sequence-to-sequence (Sutskever et al., 2014;Kalchbrenner et al., 2014) tasks.It has recently also become common to use models consisting of a single Transformer layer stack, with varying forms of self-attention used to produce architectures appropriate for language modeling (Radford et al., 2018;Al-Rfou et al., 2019) or classification and span prediction tasks (Devlin et al., 2018;Yang et al., 2019).We empirically explore these architectural variants in Section 3.2. Overall, our encoder-decoder Transformer implementation closely follows its originallyproposed form (Vaswani et al., 2017).First, an input sequence of tokens is mapped to a sequence of embeddings, which is then passed into the encoder.The encoder consists of a stack of \"blocks\", each of which comprises two subcomponents: a self-attention layer followed by a small feed-forward network.Layer normalization (Ba et al., 2016) is applied to the input of each subcomponent.We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied.After layer normalization, a residual skip connection (He et al., 2016) adds each subcomponent's input to its output.Dropout (Srivastava et al., 2014) is applied within the feed-forward network, on the skip connection, on the attention weights, and at the input and output of the entire stack.The decoder is similar in structure to the encoder except that it includes a standard attention 3. http://nlp.seas.harvard.edu/2018/04/03/attention.html 4. http://jalammar.github.io/illustrated-transformer/mechanism after each self-attention layer that attends to the output of the encoder.The self-attention mechanism in the decoder also uses a form of autoregressive or causal selfattention, which only allows the model to attend to past outputs.The output of the final decoder block is fed into a dense layer with a softmax output, whose weights are shared with the input embedding matrix.All attention mechanisms in the Transformer are split up into independent \"heads\" whose outputs are concatenated before being further processed. Since self-attention is order-independent (i.e. it is an operation on sets), it is common to provide an explicit position signal to the Transformer.While the original Transformer used a sinusoidal position signal or learned position embeddings, it has recently become more common to use relative position embeddings (Shaw et al., 2018;Huang et al., 2018a).Instead of using a fixed embedding for each position, relative position embeddings produce a different learned embedding according to the offset between the \"key\" and \"query\" being compared in the self-attention mechanism.We use a simplified form of position embeddings where each \"embedding\" is simply a scalar that is added to the corresponding logit used for computing the attention weights.For efficiency, we also share the position embedding parameters across all layers in our model, though within a given layer each attention head uses a different learned position embedding.Typically, a fixed number of embeddings are learned, each corresponding to a range of possible key-query offsets.In this work, we use 32 embeddings for all of our models with ranges that increase in size logarithmically up to an offset of 128 beyond which we assign all relative positions to the same embedding.Note that a given layer is insensitive to relative position beyond 128 tokens, but subsequent layers can build a sensitivity to larger offsets by combining local information from previous layers.To summarize, our model is roughly equivalent to the original Transformer proposed by Vaswani et al. (2017) with the exception of removing the Layer Norm bias, placing the layer normalization outside the residual path, and using a different position embedding scheme.Since these architectural changes are orthogonal to the experimental factors we consider in our empirical survey of transfer learning, we leave the ablation of their impact for future work. As part of our study, we experiment with the scalability of these models, i.e. how their performance changes as they are made to have more parameters or layers.Training large models can be non-trivial since they might not fit on a single machine and require a great deal of computation.As a result, we use a combination of model and data parallelism and train models on \"slices\" of Cloud TPU Pods. 5 TPU pods are are multi-rack ML supercomputers that contain 1,024 TPU v3 chips connected via a high-speed 2D mesh interconnect with supporting CPU host machines.We leverage the Mesh TensorFlow library (Shazeer et al., 2018) for ease of implementation of both model parallelism and data parallelism (Krizhevsky, 2014).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "0724963f-322a-515f-a525-ee28595b2671",
+        "score": 24.228182,
+        "chunk_id": "2205.14135::s020::a-related-work::c000",
+        "document_id": "2205.14135",
+        "section_title": "A Related Work",
+        "section_index": 20,
+        "chunk_index": 0,
+        "token_count": 1020,
+        "overlap_prev_tokens": 0,
+        "text": "IO-Aware Runtime Optimization.The broad concept of optimizing for reading and writing to fast/slow memory has a long history in computer science and has been known by many names.We draw the most direct connection to the literature of analyzing I/O complexity in this work [1], but concepts of memory hierarchies are fundamental and has appeared in many forms, from the working set model [21], to data locality [86], to the Roofline model of arithmetic intensity [85], to analyses of scalability [59], to standard textbook treatments of computer architecture [40].We hope that this work encourages the community to adopt these ideas in more parts of the deep learning stack. Efficient ML Models with Structured Matrices.Matrix multiply is the core computational bottleneck of most machine learning models.To reduce the computational complexity, there have been numerous approaches to learn over a more efficient set of matrices.These matrices are called structured matrices, which have subquadratic (( 2 ) for dimension × ) number of parameters and runtime.Most common examples of structured matrices are sparse and low-rank matrices, along with fast transforms commonly encountered in signal processing (Fourier, Chebyshev, sine/cosine, orthogonal polynomials).There have been several more general classes of structured matrices proposed in machine learning: Toeplitz-like [78], low-displacement rank [49], quasi-separable [25]).The butterfly pattern we use for our block-sparse attention is motivated by the fact that butterfly matrices [15,64] and their products have been shown to be able to express any structured matrices with almost optimal runtime and number of parameters [16,20].However, even though structured matrices are efficient in theory, they have not seen wide adoption since it is hard to translate their efficiency to wall-clock speedup since dense unconstrained matrix multiply has very optimize implementation, a phenomenon known as the hardware lottery [41].Extensions of butterfly matrices [17,18] aimed to make butterfly matrices more hardware-friendly. Sparse Training.Our block-sparse FlashAttention can be seen as a step towards making sparse model training more efficient.Sparse models have seen success in compressing models for inference (pruning) by sparsifying the weight matrices [23,38,39,55,76].For model training, the lottery tickets hypothesis [28,29,30] suggests that there are a set of small sub-networks derived from a larger dense network that performs as well as the original dense network.Out block-sparse FlashAttention can also be seen as a fixed lottery ticket in the context of attention: we fix the sparsity pattern to be the butterfly pattern through training, and observe that it performs almost as well as the (dense) FlashAttention on the Long-range Arena tasks. Efficient Transformer.Transformer-based models have become the most widely-used architecture in natural language processing [22] and computer vision [24,91].However, one of their computational bottlenecks is that their time and memory scales quadratic in the sequence length.There are numerous approaches to overcome this bottleneck, including approximation with hashing (i.e., sparse) such as Reformer [51] and Smyrf [19] and with low-rank approximation such as Performer [12,54].One can even combine sparse and low-rank approximation for better accuracy (e.g., Longformer [3], BigBird [92], Scatterbrain [9], Long-short transformer [94], Combiner [73]).Other approaches include compressing along the sequence dimension to attend to multiple tokens at once [52,57,79,89].One can also attend over the states from previous sequences to help lengthen the context (e.g., Transformer-XL [14] and Compressive Transformer [69]).We recommend the survey [81] for more details. There are several lines of work on developing other modules instead of attention to model longer context.HiPPO [35] and its extensions, most notably S4 [31,36,37] projects the history on a polynomial basis, allowing accurate reconstruction of the history through state-space models.They combine the strengths of CNNs (efficient training), RNNs (efficient inference), and continuous models (robust to change in sampling rates).LambdaNetworks [2], AFT [93] and FLASH [42] are other attempts at replacing attention in the context of image classification and language modeling.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2205.14135::s001::introduction::c000",
+        "score": 0.75414157,
+        "document_id": "2205.14135",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2205.14135::s000::abstract::c000",
+        "score": 0.7364361,
+        "document_id": "2205.14135",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2205.14135::s003::algorithm-0-standard-attention-implementation::c000",
+        "score": 0.68760836,
+        "document_id": "2205.14135",
+        "section_title": "Algorithm 0 Standard Attention Implementation"
+      },
+      {
+        "chunk_id": "2205.14135::s011::analysis-io-complexity-of-flashattention::c000",
+        "score": 0.6854155,
+        "document_id": "2205.14135",
+        "section_title": "Analysis: IO Complexity of FlashAttention"
+      },
+      {
+        "chunk_id": "2205.14135::s012::extension-block-sparse-flashattention::c000",
+        "score": 0.6836652,
+        "document_id": "2205.14135",
+        "section_title": "Extension: Block-Sparse FlashAttention"
+      },
+      {
+        "chunk_id": "2205.14135::s033::c-proofs::c001",
+        "score": 0.6716949,
+        "document_id": "2205.14135",
+        "section_title": "C Proofs"
+      },
+      {
+        "chunk_id": "2205.14135::s002::standard-attention-implementation::c000",
+        "score": 0.6657358,
+        "document_id": "2205.14135",
+        "section_title": "Standard Attention Implementation"
+      },
+      {
+        "chunk_id": "2205.14135::s021::b-algorithm-details::c000",
+        "score": 0.6650209,
+        "document_id": "2205.14135",
+        "section_title": "B Algorithm Details"
+      },
+      {
+        "chunk_id": "2205.14135::s032::b-5-comparison-with-rabe-and-staats-66::c000",
+        "score": 0.6648762,
+        "document_id": "2205.14135",
+        "section_title": "B.5 Comparison with Rabe and Staats [66]"
+      },
+      {
+        "chunk_id": "2205.14135::s024::b-3-flashattention-forward-pass::c000",
+        "score": 0.6563372,
+        "document_id": "2205.14135",
+        "section_title": "B.3 FlashAttention: Forward Pass"
+      },
+      {
+        "chunk_id": "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+        "score": 0.64717627,
+        "document_id": "2205.14135",
+        "section_title": "An Efficient Attention Algorithm With Tiling and Recomputation"
+      },
+      {
+        "chunk_id": "2205.14135::s010::14::c000",
+        "score": 0.6450989,
+        "document_id": "2205.14135",
+        "section_title": "14:"
+      },
+      {
+        "chunk_id": "2205.14135::s042::e-4-comparison-with-apex-fmha::c000",
+        "score": 0.6367316,
+        "document_id": "2205.14135",
+        "section_title": "E.4 Comparison with Apex FMHA"
+      },
+      {
+        "chunk_id": "2205.14135::s013::experiments::c000",
+        "score": 0.6355865,
+        "document_id": "2205.14135",
+        "section_title": "Experiments"
+      },
+      {
+        "chunk_id": "2205.14135::s018::benchmarking-attention::c000",
+        "score": 0.6335939,
+        "document_id": "2205.14135",
+        "section_title": "Benchmarking Attention"
+      },
+      {
+        "chunk_id": "2205.14135::s031::the-full::c000",
+        "score": 0.62813455,
+        "document_id": "2205.14135",
+        "section_title": "The full"
+      },
+      {
+        "chunk_id": "2205.14135::s020::a-related-work::c000",
+        "score": 0.6274033,
+        "document_id": "2205.14135",
+        "section_title": "A Related Work"
+      },
+      {
+        "chunk_id": "2205.14135::s037::d-1-block-sparse-flashattention::c000",
+        "score": 0.62232184,
+        "document_id": "2205.14135",
+        "section_title": "D.1 Block-sparse FlashAttention"
+      },
+      {
+        "chunk_id": "2205.14135::s038::d-2-potential-extensions::c000",
+        "score": 0.6088636,
+        "document_id": "2205.14135",
+        "section_title": "D.2 Potential Extensions"
+      },
+      {
+        "chunk_id": "2205.14135::s015::bert-implementation::c000",
+        "score": 0.60744023,
+        "document_id": "2205.14135",
+        "section_title": "BERT Implementation"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 20,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [],
+    "golden_missed": [
+      "1706.03762::s012::why-self-attention::c000"
+    ],
+    "recall": 0.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "238e5597-e35d-5731-b640-2664cfd76b91",
+      "score": 35.163654,
+      "chunk_id": "2205.14135::s001::introduction::c000",
+      "document_id": "2205.14135",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1158,
+      "overlap_prev_tokens": 0,
+      "text": "Transformer models [82] have emerged as the most widely used architecture in applications such as natural language processing and image classification.Transformers have grown larger [5] and deeper [83], but equipping them with longer context remains difficult [80], since the self-attention module at their heart has time and memory complexity quadratic in sequence length.An important question is whether making attention faster and more memory-efficient can help Transformer models address their runtime and memory challenges for long sequences. Many approximate attention methods have aimed to reduce the compute and memory requirements of attention.These methods range from sparse-approximation [51,74] to low-rank approximation [12,50,84], and their combinations [3,9,92].Although these methods reduce the compute requirements to linear or near-linear in sequence length, many of them do not display wall-clock speedup against standard attention and have not gained wide adoption.One main reason is that they focus on FLOP reduction (which may not correlate with wall-clock speed) and tend to ignore overheads from memory access (IO). In this paper, we argue that a missing principle is making attention algorithms IO-aware [1]-that is, carefully accounting for reads and writes to different levels of fast and slow memory (e.g., between fast GPU on-chip SRAM and relatively slow GPU high bandwidth memory, or HBM [45], Figure 1 left).On modern Figure 1: Left: FlashAttention uses tiling to prevent materialization of the large × attention matrix (dotted box) on (relatively) slow GPU HBM.In the outer loop (red arrows), FlashAttention loops through blocks of the K and V matrices and loads them to fast on-chip SRAM.In each block, FlashAttention loops over blocks of Q matrix (blue arrows), loading them to SRAM, and writing the output of the attention computation back to HBM.Right: Speedup over the PyTorch implementation of attention on GPT-2.FlashAttention does not read and write the large × attention matrix to HBM, resulting in an 7.6× speedup on the attention computation. GPUs, compute speed has out-paced memory speed [61,62,63], and most operations in Transformers are bottlenecked by memory accesses [43].IO-aware algorithms have been critical for similar memory-bound operations, when reading and writing data can account for a large portion of the runtime-such as database joins [71], image processing [70], numerical linear algebra [4], and more [40,85].However, common Python interfaces to deep learning such as PyTorch and Tensorflow do not allow fine-grained control of memory access. We propose FlashAttention, a new attention algorithm that computes exact attention with far fewer memory accesses.Our main goal is to avoid reading and writing the attention matrix to and from HBM.This requires (i) computing the softmax reduction without access to the whole input (ii) not storing the large intermediate attention matrix for the backward pass.We apply two well-established techniques to address these challenges.(i) We restructure the attention computation to split the input into blocks and make several passes over input blocks, thus incrementally performing the softmax reduction (also known as tiling).(ii) We store the softmax normalization factor from the forward pass to quickly recompute attention on-chip in the backward pass, which is faster than the standard approach of reading the intermediate attention matrix from HBM.We implement FlashAttention in CUDA to achieve fine-grained control over memory access and fuse all the attention operations into one GPU kernel.Even with the increased FLOPs due to recomputation, our algorithm both runs faster (up to 7.6x on GPT-2 [67], Figure 1 right) and uses less memory-linear in sequence length-than standard attention, thanks to the massively reduced amount of HBM access. We analyze the IO complexity [1] of FlashAttention, proving that it requires ( 2 2 -1 ) HBM accesses where is the head dimension and is the size of SRAM, as compared to Ω( + 2 ) of standard attention.For typical values of and , FlashAttention requires many times fewer HBM accesses compared to standard attention (up to 9× fewer, as shown in Fig. 2).Moreover, we provide a lower bound, showing that no exact attention algorithm can asymptotically improve on the number of HBM accesses over all SRAM sizes. We also show that FlashAttention can serve as a useful primitive for realizing the potential of approximate attention algorithms by overcoming their issues with memory access overhead.As a proof of concept, we implement block-sparse FlashAttention, a sparse attention algorithm that is 2-4× faster than even FlashAttention, scaling up to sequence length of 64k.We prove that block-sparse FlashAttention has better IO complexity than FlashAttention by a factor proportional to the sparsity ratio.We discuss further extensions to other operations (attention on multi-GPU, kernel regression, block-sparse matrix However, in the context of model training, the intermediate values still need to be written to HBM to save for the backward pass, reducing the effectiveness of naive kernel fusion.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "be136e77-a7f0-53eb-a0c5-938926831f8a",
+      "score": 33.721027,
+      "chunk_id": "2205.14135::s000::abstract::c000",
+      "document_id": "2205.14135",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 414,
+      "overlap_prev_tokens": 0,
+      "text": "Transformers are slow and memory-hungry on long sequences, since the time and memory complexity of self-attention are quadratic in sequence length.Approximate attention methods have attempted to address this problem by trading off model quality to reduce the compute complexity, but often do not achieve wall-clock speedup.We argue that a missing principle is making attention algorithms IOaware-accounting for reads and writes between levels of GPU memory.We propose FlashAttention, an IO-aware exact attention algorithm that uses tiling to reduce the number of memory reads/writes between GPU high bandwidth memory (HBM) and GPU on-chip SRAM.We analyze the IO complexity of FlashAttention, showing that it requires fewer HBM accesses than standard attention, and is optimal for a range of SRAM sizes.We also extend FlashAttention to block-sparse attention, yielding an approximate attention algorithm that is faster than any existing approximate attention method.FlashAttention trains Transformers faster than existing baselines: 15% end-to-end wall-clock speedup on BERT-large (seq.length 512) compared to the MLPerf 1.1 training speed record, 3× speedup on GPT-2 (seq.length 1K), and 2.4× speedup on long-range arena (seq.length 1K-4K).FlashAttention and block-sparse FlashAttention enable longer context in Transformers, yielding higher quality models (0.7 better perplexity on GPT-2 and 6.4 points of lift on long-document classification) and entirely new capabilities: the first Transformers to achieve better-than-chance performance on the Path-X challenge (seq.length 16K, 61.4% accuracy) and Path-256 (seq.length 64K, 63.1% accuracy).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11764705882352941,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "d1b5b9e9-1d6d-5de2-a6ff-ee34e38378df",
+      "score": 26.036419,
+      "chunk_id": "2205.14135::s012::extension-block-sparse-flashattention::c000",
+      "document_id": "2205.14135",
+      "section_title": "Extension: Block-Sparse FlashAttention",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 535,
+      "overlap_prev_tokens": 0,
+      "text": "We extend FlashAttention to approximate attention: we propose block-sparse FlashAttention, whose IO complexity is smaller than FlashAttention by a factor proportional to the sparsity. Given inputs Q, K, V ∈ R × and a mask matrix M ∈ {0, 1} × , we want to compute: S = QK ∈ R 𝑁 ×𝑁 , P = softmax(S 𝟙 M) ∈ R 𝑁 ×𝑁 , O = PV ∈ R 𝑁 ×𝑑 , where (S M) = S if M = 1 and -∞ if M = 0. We require M to have block form: for some block sizes , , for all , , M, = M with = / , = / for some M ∈ {0, 1} / × / . Given a predefined block sparsity mask M ∈ {0, 1} / × / we can easily adapt Algorithm 1 to only compute the nonzero blocks of the attention matrix.The algorithm is identical to Algorithm 1, except we skip zero blocks.We reproduce the algorithm description in Algorithm 5 in Appendix B. We also analyze the IO complexity of block-sparse FlashAttention. Proposition 4. Let be the sequence length, be the head dimension, and be size of SRAM with ≤ ≤ .Block-sparse FlashAttention (Algorithm 5) requires Θ( + 2 2 -1 ) HBM accesses where is the fraction of nonzero blocks in the block-sparsity mask. We see that applying block-sparsity yields a direct improvement by the sparsity to the larger term in the IO complexity.For large sequence lengths , is often set to -1/2 [11] or -1 log [3,17,92], resulting in Θ( √ ) or Θ( log ) IO complexity.For downstream experiments, we use the fixed butterfly sparsity pattern [17], which has been shown to be able to approximate arbitrary sparsity [16]. In Fig. 2 (right), we validate that as the sparsity increases, the runtime of block-sparse FlashAttention improves proportionally.On the LRA benchmark, block-sparse FlashAttention achieves 2.8× speedup, while performing on par with standard attention (Section 4).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10555555555555556,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "0724963f-322a-515f-a525-ee28595b2671",
+      "score": 24.228182,
+      "chunk_id": "2205.14135::s020::a-related-work::c000",
+      "document_id": "2205.14135",
+      "section_title": "A Related Work",
+      "section_index": 20,
+      "chunk_index": 0,
+      "token_count": 1020,
+      "overlap_prev_tokens": 0,
+      "text": "IO-Aware Runtime Optimization.The broad concept of optimizing for reading and writing to fast/slow memory has a long history in computer science and has been known by many names.We draw the most direct connection to the literature of analyzing I/O complexity in this work [1], but concepts of memory hierarchies are fundamental and has appeared in many forms, from the working set model [21], to data locality [86], to the Roofline model of arithmetic intensity [85], to analyses of scalability [59], to standard textbook treatments of computer architecture [40].We hope that this work encourages the community to adopt these ideas in more parts of the deep learning stack. Efficient ML Models with Structured Matrices.Matrix multiply is the core computational bottleneck of most machine learning models.To reduce the computational complexity, there have been numerous approaches to learn over a more efficient set of matrices.These matrices are called structured matrices, which have subquadratic (( 2 ) for dimension × ) number of parameters and runtime.Most common examples of structured matrices are sparse and low-rank matrices, along with fast transforms commonly encountered in signal processing (Fourier, Chebyshev, sine/cosine, orthogonal polynomials).There have been several more general classes of structured matrices proposed in machine learning: Toeplitz-like [78], low-displacement rank [49], quasi-separable [25]).The butterfly pattern we use for our block-sparse attention is motivated by the fact that butterfly matrices [15,64] and their products have been shown to be able to express any structured matrices with almost optimal runtime and number of parameters [16,20].However, even though structured matrices are efficient in theory, they have not seen wide adoption since it is hard to translate their efficiency to wall-clock speedup since dense unconstrained matrix multiply has very optimize implementation, a phenomenon known as the hardware lottery [41].Extensions of butterfly matrices [17,18] aimed to make butterfly matrices more hardware-friendly. Sparse Training.Our block-sparse FlashAttention can be seen as a step towards making sparse model training more efficient.Sparse models have seen success in compressing models for inference (pruning) by sparsifying the weight matrices [23,38,39,55,76].For model training, the lottery tickets hypothesis [28,29,30] suggests that there are a set of small sub-networks derived from a larger dense network that performs as well as the original dense network.Out block-sparse FlashAttention can also be seen as a fixed lottery ticket in the context of attention: we fix the sparsity pattern to be the butterfly pattern through training, and observe that it performs almost as well as the (dense) FlashAttention on the Long-range Arena tasks. Efficient Transformer.Transformer-based models have become the most widely-used architecture in natural language processing [22] and computer vision [24,91].However, one of their computational bottlenecks is that their time and memory scales quadratic in the sequence length.There are numerous approaches to overcome this bottleneck, including approximation with hashing (i.e., sparse) such as Reformer [51] and Smyrf [19] and with low-rank approximation such as Performer [12,54].One can even combine sparse and low-rank approximation for better accuracy (e.g., Longformer [3], BigBird [92], Scatterbrain [9], Long-short transformer [94], Combiner [73]).Other approaches include compressing along the sequence dimension to attend to multiple tokens at once [52,57,79,89].One can also attend over the states from previous sequences to help lengthen the context (e.g., Transformer-XL [14] and Compressive Transformer [69]).We recommend the survey [81] for more details. There are several lines of work on developing other modules instead of attention to model longer context.HiPPO [35] and its extensions, most notably S4 [31,36,37] projects the history on a polynomial basis, allowing accurate reconstruction of the history through state-space models.They combine the strengths of CNNs (efficient training), RNNs (efficient inference), and continuous models (robust to change in sampling rates).LambdaNetworks [2], AFT [93] and FLASH [42] are other attempts at replacing attention in the context of image classification and language modeling.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08125,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s003::algorithm-0-standard-attention-implementation::c000",
+      "score": 0.68760836,
+      "document_id": "2205.14135",
+      "section_title": "Algorithm 0 Standard Attention Implementation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "id": "ccf995d7-f52f-5218-ac29-8e37a8f19d19",
+      "score": 26.009235,
+      "chunk_id": "1910.10683::s003::model::c000",
+      "document_id": "1910.10683",
+      "section_title": "Model",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 1483,
+      "overlap_prev_tokens": 0,
+      "text": "Early results on transfer learning for NLP leveraged recurrent neural networks (Peters et al., 2018;Howard and Ruder, 2018), but it has recently become more common to use models based on the \"Transformer\" architecture (Vaswani et al., 2017).The Transformer was initially shown to be effective for machine translation, but it has subsequently been used in a wide variety of NLP settings (Radford et al., 2018;Devlin et al., 2018;McCann et al., 2018;Yu et al., 2018).Due to its increasing ubiquity, all of the models we study are based on the Transformer architecture.Apart from the details mentioned below and the variants we explore in Section 3.2, we do not deviate significantly from this architecture as originally proposed.Instead of providing a comprehensive definition of this model, we refer the interested reader to the original paper (Vaswani et al., 2017) or follow-up tutorials 3,4 for a more detailed introduction. The primary building block of the Transformer is self-attention (Cheng et al., 2016).Self-attention is a variant of attention (Graves, 2013;Bahdanau et al., 2015) that processes a sequence by replacing each element by a weighted average of the rest of the sequence.The original Transformer consisted of an encoder-decoder architecture and was intended for sequence-to-sequence (Sutskever et al., 2014;Kalchbrenner et al., 2014) tasks.It has recently also become common to use models consisting of a single Transformer layer stack, with varying forms of self-attention used to produce architectures appropriate for language modeling (Radford et al., 2018;Al-Rfou et al., 2019) or classification and span prediction tasks (Devlin et al., 2018;Yang et al., 2019).We empirically explore these architectural variants in Section 3.2. Overall, our encoder-decoder Transformer implementation closely follows its originallyproposed form (Vaswani et al., 2017).First, an input sequence of tokens is mapped to a sequence of embeddings, which is then passed into the encoder.The encoder consists of a stack of \"blocks\", each of which comprises two subcomponents: a self-attention layer followed by a small feed-forward network.Layer normalization (Ba et al., 2016) is applied to the input of each subcomponent.We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied.After layer normalization, a residual skip connection (He et al., 2016) adds each subcomponent's input to its output.Dropout (Srivastava et al., 2014) is applied within the feed-forward network, on the skip connection, on the attention weights, and at the input and output of the entire stack.The decoder is similar in structure to the encoder except that it includes a standard attention 3. http://nlp.seas.harvard.edu/2018/04/03/attention.html 4. http://jalammar.github.io/illustrated-transformer/mechanism after each self-attention layer that attends to the output of the encoder.The self-attention mechanism in the decoder also uses a form of autoregressive or causal selfattention, which only allows the model to attend to past outputs.The output of the final decoder block is fed into a dense layer with a softmax output, whose weights are shared with the input embedding matrix.All attention mechanisms in the Transformer are split up into independent \"heads\" whose outputs are concatenated before being further processed. Since self-attention is order-independent (i.e. it is an operation on sets), it is common to provide an explicit position signal to the Transformer.While the original Transformer used a sinusoidal position signal or learned position embeddings, it has recently become more common to use relative position embeddings (Shaw et al., 2018;Huang et al., 2018a).Instead of using a fixed embedding for each position, relative position embeddings produce a different learned embedding according to the offset between the \"key\" and \"query\" being compared in the self-attention mechanism.We use a simplified form of position embeddings where each \"embedding\" is simply a scalar that is added to the corresponding logit used for computing the attention weights.For efficiency, we also share the position embedding parameters across all layers in our model, though within a given layer each attention head uses a different learned position embedding.Typically, a fixed number of embeddings are learned, each corresponding to a range of possible key-query offsets.In this work, we use 32 embeddings for all of our models with ranges that increase in size logarithmically up to an offset of 128 beyond which we assign all relative positions to the same embedding.Note that a given layer is insensitive to relative position beyond 128 tokens, but subsequent layers can build a sensitivity to larger offsets by combining local information from previous layers.To summarize, our model is roughly equivalent to the original Transformer proposed by Vaswani et al. (2017) with the exception of removing the Layer Norm bias, placing the layer normalization outside the residual path, and using a different position embedding scheme.Since these architectural changes are orthogonal to the experimental factors we consider in our empirical survey of transfer learning, we leave the ablation of their impact for future work. As part of our study, we experiment with the scalability of these models, i.e. how their performance changes as they are made to have more parameters or layers.Training large models can be non-trivial since they might not fit on a single machine and require a great deal of computation.As a result, we use a combination of model and data parallelism and train models on \"slices\" of Cloud TPU Pods. 5 TPU pods are are multi-rack ML supercomputers that contain 1,024 TPU v3 chips connected via a high-speed 2D mesh interconnect with supporting CPU host machines.We leverage the Mesh TensorFlow library (Shazeer et al., 2018) for ease of implementation of both model parallelism and data parallelism (Krizhevsky, 2014).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s011::analysis-io-complexity-of-flashattention::c000",
+      "score": 0.6854155,
+      "document_id": "2205.14135",
+      "section_title": "Analysis: IO Complexity of FlashAttention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s033::c-proofs::c001",
+      "score": 0.6716949,
+      "document_id": "2205.14135",
+      "section_title": "C Proofs",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s002::standard-attention-implementation::c000",
+      "score": 0.6657358,
+      "document_id": "2205.14135",
+      "section_title": "Standard Attention Implementation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s021::b-algorithm-details::c000",
+      "score": 0.6650209,
+      "document_id": "2205.14135",
+      "section_title": "B Algorithm Details",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s032::b-5-comparison-with-rabe-and-staats-66::c000",
+      "score": 0.6648762,
+      "document_id": "2205.14135",
+      "section_title": "B.5 Comparison with Rabe and Staats [66]",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s024::b-3-flashattention-forward-pass::c000",
+      "score": 0.6563372,
+      "document_id": "2205.14135",
+      "section_title": "B.3 FlashAttention: Forward Pass",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s004::an-efficient-attention-algorithm-with-tiling-and-recomputation::c000",
+      "score": 0.64717627,
+      "document_id": "2205.14135",
+      "section_title": "An Efficient Attention Algorithm With Tiling and Recomputation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s010::14::c000",
+      "score": 0.6450989,
+      "document_id": "2205.14135",
+      "section_title": "14:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s042::e-4-comparison-with-apex-fmha::c000",
+      "score": 0.6367316,
+      "document_id": "2205.14135",
+      "section_title": "E.4 Comparison with Apex FMHA",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s013::experiments::c000",
+      "score": 0.6355865,
+      "document_id": "2205.14135",
+      "section_title": "Experiments",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s018::benchmarking-attention::c000",
+      "score": 0.6335939,
+      "document_id": "2205.14135",
+      "section_title": "Benchmarking Attention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s031::the-full::c000",
+      "score": 0.62813455,
+      "document_id": "2205.14135",
+      "section_title": "The full",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s037::d-1-block-sparse-flashattention::c000",
+      "score": 0.62232184,
+      "document_id": "2205.14135",
+      "section_title": "D.1 Block-sparse FlashAttention",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s038::d-2-potential-extensions::c000",
+      "score": 0.6088636,
+      "document_id": "2205.14135",
+      "section_title": "D.2 Potential Extensions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2205.14135::s015::bert-implementation::c000",
+      "score": 0.60744023,
+      "document_id": "2205.14135",
+      "section_title": "BERT Implementation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [],
+    "relevant_count": 0,
+    "retrieved_count": 21,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.0,
+    "dcg": 0
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.0,
+    "chunk_recall_at_30": 0.0,
+    "mrr_at_30": 0.0,
+    "dcg_at_30": 0,
+    "chunk_f1_at_30": 0.0
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "b0a5cdf6c9c4ac18871b793e6fc41123333c19823c185472db44f5e53b636eb3",
+  "checkpoint_status": "complete"
+}

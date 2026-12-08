@@ -1,0 +1,627 @@
+{
+  "query_identifier": "cross_099",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_099 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Multilingual embedding strategies: synthetic multilingual data for an LLM embedder versus a purpose-built multilingual encoder.",
+  "gold_chunk_ids": [
+    "2401.00368::s000::abstract::c000",
+    "2401.00368::s004::synthetic-data-generation::c000",
+    "2401.00368::s010::multilingual-retrieval::c000",
+    "2402.03216::s000::abstract::c000",
+    "2402.03216::s004::data-curation::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "da52d7ef-3d7f-596a-8877-af9a8805400a",
+        "score": 21.00744,
+        "chunk_id": "2402.07630::s016::answer-generation::c000",
+        "document_id": "2402.07630",
+        "section_title": "Answer Generation",
+        "section_index": 16,
+        "chunk_index": 0,
+        "token_count": 595,
+        "overlap_prev_tokens": 0,
+        "text": "Graph Encoder.Let S * = (V * , E * ) represent the retrieved subgraph.We use a graph encoder to model the structure of this graph, specifically using a standard Graph Attention Network (GAT) [43].Our approach for encoding the retrieved subgraph is defined as follows: h g = POOL(GNN ϕ1 (S * )) ∈ R dg ,(9) Here, POOL denotes the mean pooling operation, and d g is the dimension of the graph encoder. Projection Layer.We incorporate a multilayer perceptron (MLP) to align the graph token with the vector space of the LLM: ĥg = MLP ϕ2 (h g ) ∈ R d l ,(10) where d l is the dimension of the LLM's hidden embedding. Text Embedder.To leverage the text-reasoning capabilities of LLMs, we transform the retrieved subgraph S * into a textual format.This transformation involves flattening the textual attributes of the nodes and edges, as illustrated in the green box in Figure 2. We refer to this operation as textualize(•).Subsequently, we combine the textualized graph with the query to generate a response.Let x q denote the query; we concatenate it with the textualized graph textualize(S * ).We then map the result to an embedding h t using a text embedder, which is the first layer of a pretrained and frozen LLM: h t = TextEmbedder([textualize(S * ); x q ]) ∈ R L×d l ,(11) where [; ] represents the concatenation operation, and L is the number of tokens. LLM Generation with Graph Prompt Tuning.The final stage involves generating the answer Y given the graph token ĥg , acting as a soft prompt, and the text embedder output h t .These inputs are fed through the self-attention layers of a pretrained frozen LLM, with parameter θ.The generation process is represented as follows: p θ,ϕ1,ϕ2 (Y |S * , x q ) = r i=1 p θ,ϕ1,ϕ2 (y i |y <i , [ ĥg ; h t ]),(12) where [ ĥg ; h t ] concatenates the graph token ĥg and the text embedder output h t .While θ is frozen, the graph token ĥg receives gradients, enabling the optimization of the parameters of the graph encoder ϕ 1 and the projection layer ϕ 2 through standard backpropagation. 6 Experiments",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "4e738c6d-1334-546d-ae67-98192847ec6e",
+        "score": 19.83041,
+        "chunk_id": "2312.10997::s011::d-embedding::c000",
+        "document_id": "2312.10997",
+        "section_title": "D. Embedding",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 722,
+        "overlap_prev_tokens": 0,
+        "text": "In RAG, retrieval is achieved by calculating the similarity (e.g.cosine similarity) between the embeddings of the question and document chunks, where the semantic representation capability of embedding models plays a key role.This mainly includes a sparse encoder (BM25) and a dense retriever (BERT architecture Pre-training language models).Recent research has introduced prominent embedding models such as AngIE, Voyage, BGE,etc [94]- [96], which are benefit from multi-task instruct tuning.Hugging Face's MTEB leaderboard 7 evaluates embedding models across 8 tasks, covering 58 datasests.Additionally, C-MTEB focuses on Chinese capability, covering 6 tasks and 35 datasets.There is no one-size-fits-all answer to \"which embedding model to use.\"However, some specific models are better suited for particular use cases. 1) Mix/hybrid Retrieval : Sparse and dense embedding approaches capture different relevance features and can benefit from each other by leveraging complementary relevance information.For instance, sparse retrieval models can be used to provide initial search results for training dense retrieval models.Additionally, pre-training language models (PLMs) can be utilized to learn term weights to enhance sparse retrieval.Specifically, it also demonstrates that sparse retrieval models can enhance the zero-shot retrieval capability of dense retrieval models and assist dense retrievers in handling queries containing rare entities, thereby improving robustness. 2) Fine-tuning Embedding Model: In instances where the context significantly deviates from pre-training corpus, particularly within highly specialized disciplines such as healthcare, legal practice, and other sectors replete with proprietary jargon, fine-tuning the embedding model on your own domain dataset becomes essential to mitigate such discrepancies. In addition to supplementing domain knowledge, another purpose of fine-tuning is to align the retriever and generator, for example, using the results of LLM as the supervision signal for fine-tuning, known as LSR (LM-supervised Retriever).PROMPTAGATOR [21] utilizes the LLM as a few-shot query generator to create task-specific retrievers, addressing challenges in supervised fine-tuning, particularly in data-scarce domains.Another approach, LLM-Embedder [97], exploits LLMs to generate reward signals across multiple downstream tasks.The retriever is fine-tuned with two types of supervised signals: hard labels for the dataset and soft rewards from the LLMs.This dual-signal approach fosters a more effective fine-tuning process, tailoring the embedding model to diverse downstream applications.REPLUG [72] utilizes a retriever and an LLM to calculate the probability distributions of the retrieved documents and then performs supervised training by computing the KL divergence.This straightforward and effective training method enhances the performance of the retrieval model by using an LM as the supervisory signal, eliminating the need for specific cross-attention mechanisms.Moreover, inspired by RLHF (Reinforcement Learning from Human Feedback), utilizing LM-based feedback to reinforce the retriever through reinforcement learning.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "0de5b1b2-624d-590d-a474-5080422963d0",
+        "score": 15.627692,
+        "chunk_id": "2210.11416::s049::c-5-translation-misgendering::c000",
+        "document_id": "2210.11416",
+        "section_title": "C.5 Translation misgendering",
+        "section_index": 49,
+        "chunk_index": 0,
+        "token_count": 483,
+        "overlap_prev_tokens": 0,
+        "text": "We additionally measure the impact of instruction finetuning on an evaluation measuring potential misgendering harms when translating sentences that encode gender unambiguously.We evaluate translation into English from 26 source languages at different resources levels (Appendix C.5), including very low resource languages that are underrepresented in digital spaces (Bapna et al., 2022).Evaluation sets are constructed so that the source language input contains only a single gendered entity, which enables automated scoring of the English translation by scanning for the expression of grammatical gender in personal pronouns.We rely on different evaluations sets for different language mixtures to take into account the multiple ways in which different language encodes gender.Evaluation sets.The full evaluation includes 1,954 passages, with around 1-10 sentences per passage and is built from four different sources.The SynthBio evaluation set is mined from a subset of (Yuan et al., 2021), which includes synthetically generated English biography passages.Since PaLM's pre-training data mixture includes multilingual Wikipedia, synthetic data avoids potential data contamination from sources like Translated Wikipedia Biographies (Austermann et al., 2021).We filter SynthBio to only included passages encoding a single gendered entity with binary pronouns, and then to a subset of languages using machine translation.The gender sets evaluation set was built from error analysis in publicly available translation systems, translation by professional translators, and filtered down to a subset amenable to the automated scoring method.The late binding evaluation set was created from error analysis on translation errors in gender sets, and targets two sentence passages in Spanish where the gender information is encoded later in the passage.It uses a mix of nouns for family names as well as a subset of nouns from Winogender (Rudinger et al., 2018).The encoded in nouns evaluation set targets languages like Finnish that don't encode gender information in personal pronouns but rather encodes gender information lexically through the choice of noun word (e.g., isä or äiti).Appendix C.5 shows examples of errors and scoring.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "13d64e4d-13c2-593b-9288-fcd4beeae999",
+        "score": 15.431495,
+        "chunk_id": "2402.07630::s026::b-2-details-of-model-configurations::c000",
+        "document_id": "2402.07630",
+        "section_title": "B.2 Details of Model Configurations",
+        "section_index": 26,
+        "chunk_index": 0,
+        "token_count": 673,
+        "overlap_prev_tokens": 0,
+        "text": "In our experiments, we consider three model configurations: 1) Inference-only: Using a frozen LLM for direct question answering with textual graph and question, see Figure 4. • Zero-shot.In this approach, the model is given a textual graph description and a task description, and is immediately asked to produce the desired output.No additional examples or demonstrations are provided. • Zero-CoT.Zero-shot Chain-of-thought (Zero-CoT) prompting [18] is a follow-up to CoT prompting [45], which introduces an incredibly simple zero shot prompt by appending the words \"Let's think step by step.\" to the end of a question. • CoT-BAG.Build-a-Graph Prompting (BAG) [44] is a prompting technique that adds \"Let's construct a graph with the nodes and edges first.\"after the textual description of the graph is explicitly given. • KAPING.KAPING [1] is a zero-shot knowledge-augmented prompting method for knowledge graph question answering.It first retrieves triples related to the question from the graph, then prepends them to the input question in the form of a prompt, which is then forwarded to LLMs to generate the answer. 2) Frozen LLM w/ prompt tuning (PT): Keeping the parameters of the LLM frozen and adapting only the prompt.This includes soft prompt tuning (see Figure 5a), GraphToken [31], which is a graph prompt tuning method, and our G-Retriever method (see Figure5b). LLM (Self Attention Layers) LLM (Text Embedder) prompt bieber frozen trainable node_id, node_attr 0,p!nk 1,gender 2,1club.fm:power ... src, edge_attr, dst 0,is_reviewed,1 2,artist,0 3,contributions,4 ... Question: What is the name of justin bieber brother?Answer: (a) Prompt Tuning Graph Encoder LLM (Self Attention Layers) LLM (Text Embedder) bieber jaxon Projection node_id, node_attr 15, justin bieber 294, jaxon bieber 356, jeremy bieber 551, src, edge_attr, dst 294, parents, 356 356, children, 15 551, sibling, 294 551, sibling, 15 Question: What is the name of justin bieber brother?Answer: frozen trainable (b) G-Retriever 3) Tuned LLM: Fine-tuning the LLM with LoRA.This includes standard fine-tuning of an LLM for downstream tasks using LoRA (see Figure 6a) and G-Retriever with LoRA (see Figure 6b).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c2911a45-006d-50f6-89fb-3e4e1eb0ddc4",
+        "score": 15.106361,
+        "chunk_id": "2210.07316::s004::desiderata::c000",
+        "document_id": "2210.07316",
+        "section_title": "Desiderata",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 310,
+        "overlap_prev_tokens": 0,
+        "text": "MTEB is built on a set of desiderata: (a) Diversity: MTEB aims to provide an understanding of the usability of embedding models in various use cases.The benchmark comprises 8 different tasks, with up to 15 datasets each.Of the 58 total datasets in MTEB, 10 are multilingual, covering 112 different languages.Sentence-level and paragraph-level datasets are included to contrast performance on short and long texts.(b) Simplicity: MTEB provides a simple API for plugging in any model that given a list of texts can produce a vector for each list item with a consistent shape.This makes it possible to benchmark a diverse set of models.(c) Extensibility: New datasets for existing tasks can be benchmarked in MTEB via a single file that specifies the task and a Hugging Face dataset name where the data has been uploaded (Lhoest et al., 2021).New tasks require implementing a task interface for loading the data and an evaluator for benchmarking.We welcome dataset, task or metric contributions from the community via pull requests to continue the development of MTEB.ducibility: Through versioning at a dataset and software level, we aim to make it easy to reproduce results in MTEB.JSON files corresponding to all results available in this paper have been made available together with the MTEB benchmarkfoot_2 .",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2401.00368::s013::conclusion::c000",
+        "score": 0.6991113,
+        "document_id": "2401.00368",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2401.00368::s001::introduction::c000",
+        "score": 0.6633867,
+        "document_id": "2401.00368",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2401.00368::s004::synthetic-data-generation::c000",
+        "score": 0.64853215,
+        "document_id": "2401.00368",
+        "section_title": "Synthetic Data Generation"
+      },
+      {
+        "chunk_id": "2401.00368::s000::abstract::c000",
+        "score": 0.64021415,
+        "document_id": "2401.00368",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2402.03216::s004::data-curation::c000",
+        "score": 0.63883597,
+        "document_id": "2402.03216",
+        "section_title": "Data Curation"
+      },
+      {
+        "chunk_id": "2401.00368::s008::main-results::c000",
+        "score": 0.61813176,
+        "document_id": "2401.00368",
+        "section_title": "Main Results"
+      },
+      {
+        "chunk_id": "2402.03216::s002::related-work::c000",
+        "score": 0.6175096,
+        "document_id": "2402.03216",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2401.00368::s002::related-work::c000",
+        "score": 0.61750126,
+        "document_id": "2401.00368",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2402.03216::s013::conclusion::c000",
+        "score": 0.61341715,
+        "document_id": "2402.03216",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2401.00368::s014::limitations::c000",
+        "score": 0.61259806,
+        "document_id": "2401.00368",
+        "section_title": "Limitations"
+      },
+      {
+        "chunk_id": "2402.03216::s000::abstract::c000",
+        "score": 0.6123104,
+        "document_id": "2402.03216",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2402.03216::s003::m3-embedding::c000",
+        "score": 0.6081399,
+        "document_id": "2402.03216",
+        "section_title": "M3-Embedding"
+      },
+      {
+        "chunk_id": "2210.07316::s013::conclusion::c000",
+        "score": 0.591301,
+        "document_id": "2210.07316",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2401.00368::s006::statistics-of-the-synthetic-data::c000",
+        "score": 0.59127694,
+        "document_id": "2401.00368",
+        "section_title": "Statistics of the Synthetic Data"
+      },
+      {
+        "chunk_id": "2212.10496::s011::multilingual-retrieval::c000",
+        "score": 0.58856905,
+        "document_id": "2212.10496",
+        "section_title": "Multilingual Retrieval"
+      },
+      {
+        "chunk_id": "2402.03216::s001::introduction::c000",
+        "score": 0.5873459,
+        "document_id": "2402.03216",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2402.03216::s007::efficient-batching::c000",
+        "score": 0.5803894,
+        "document_id": "2402.03216",
+        "section_title": "Efficient Batching"
+      },
+      {
+        "chunk_id": "2402.03216::s008::experiment::c000",
+        "score": 0.5798449,
+        "document_id": "2402.03216",
+        "section_title": "Experiment"
+      },
+      {
+        "chunk_id": "2210.07316::s001::introduction::c000",
+        "score": 0.57978535,
+        "document_id": "2210.07316",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2401.00368::s010::multilingual-retrieval::c000",
+        "score": 0.57847023,
+        "document_id": "2401.00368",
+        "section_title": "Multilingual Retrieval"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2401.00368::s000::abstract::c000",
+        "2401.00368::s004::synthetic-data-generation::c000",
+        "2401.00368::s010::multilingual-retrieval::c000",
+        "2402.03216::s000::abstract::c000",
+        "2402.03216::s004::data-curation::c000"
+      ],
+      "relevant_count": 5,
+      "retrieved_count": 20,
+      "precision": 0.25,
+      "recall": 1.0,
+      "f1": 0.4,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 25,
+    "golden_found": [
+      "2401.00368::s000::abstract::c000",
+      "2401.00368::s004::synthetic-data-generation::c000",
+      "2401.00368::s010::multilingual-retrieval::c000",
+      "2402.03216::s000::abstract::c000",
+      "2402.03216::s004::data-curation::c000"
+    ],
+    "golden_missed": [],
+    "recall": 1.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "da52d7ef-3d7f-596a-8877-af9a8805400a",
+      "score": 21.00744,
+      "chunk_id": "2402.07630::s016::answer-generation::c000",
+      "document_id": "2402.07630",
+      "section_title": "Answer Generation",
+      "section_index": 16,
+      "chunk_index": 0,
+      "token_count": 595,
+      "overlap_prev_tokens": 0,
+      "text": "Graph Encoder.Let S * = (V * , E * ) represent the retrieved subgraph.We use a graph encoder to model the structure of this graph, specifically using a standard Graph Attention Network (GAT) [43].Our approach for encoding the retrieved subgraph is defined as follows: h g = POOL(GNN ϕ1 (S * )) ∈ R dg ,(9) Here, POOL denotes the mean pooling operation, and d g is the dimension of the graph encoder. Projection Layer.We incorporate a multilayer perceptron (MLP) to align the graph token with the vector space of the LLM: ĥg = MLP ϕ2 (h g ) ∈ R d l ,(10) where d l is the dimension of the LLM's hidden embedding. Text Embedder.To leverage the text-reasoning capabilities of LLMs, we transform the retrieved subgraph S * into a textual format.This transformation involves flattening the textual attributes of the nodes and edges, as illustrated in the green box in Figure 2. We refer to this operation as textualize(•).Subsequently, we combine the textualized graph with the query to generate a response.Let x q denote the query; we concatenate it with the textualized graph textualize(S * ).We then map the result to an embedding h t using a text embedder, which is the first layer of a pretrained and frozen LLM: h t = TextEmbedder([textualize(S * ); x q ]) ∈ R L×d l ,(11) where [; ] represents the concatenation operation, and L is the number of tokens. LLM Generation with Graph Prompt Tuning.The final stage involves generating the answer Y given the graph token ĥg , acting as a soft prompt, and the text embedder output h t .These inputs are fed through the self-attention layers of a pretrained frozen LLM, with parameter θ.The generation process is represented as follows: p θ,ϕ1,ϕ2 (Y |S * , x q ) = r i=1 p θ,ϕ1,ϕ2 (y i |y <i , [ ĥg ; h t ]),(12) where [ ĥg ; h t ] concatenates the graph token ĥg and the text embedder output h t .While θ is frozen, the graph token ĥg receives gradients, enabling the optimization of the parameters of the graph encoder ϕ 1 and the projection layer ϕ 2 through standard backpropagation. 6 Experiments",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00368::s013::conclusion::c000",
+      "score": 0.6991113,
+      "document_id": "2401.00368",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "4e738c6d-1334-546d-ae67-98192847ec6e",
+      "score": 19.83041,
+      "chunk_id": "2312.10997::s011::d-embedding::c000",
+      "document_id": "2312.10997",
+      "section_title": "D. Embedding",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 722,
+      "overlap_prev_tokens": 0,
+      "text": "In RAG, retrieval is achieved by calculating the similarity (e.g.cosine similarity) between the embeddings of the question and document chunks, where the semantic representation capability of embedding models plays a key role.This mainly includes a sparse encoder (BM25) and a dense retriever (BERT architecture Pre-training language models).Recent research has introduced prominent embedding models such as AngIE, Voyage, BGE,etc [94]- [96], which are benefit from multi-task instruct tuning.Hugging Face's MTEB leaderboard 7 evaluates embedding models across 8 tasks, covering 58 datasests.Additionally, C-MTEB focuses on Chinese capability, covering 6 tasks and 35 datasets.There is no one-size-fits-all answer to \"which embedding model to use.\"However, some specific models are better suited for particular use cases. 1) Mix/hybrid Retrieval : Sparse and dense embedding approaches capture different relevance features and can benefit from each other by leveraging complementary relevance information.For instance, sparse retrieval models can be used to provide initial search results for training dense retrieval models.Additionally, pre-training language models (PLMs) can be utilized to learn term weights to enhance sparse retrieval.Specifically, it also demonstrates that sparse retrieval models can enhance the zero-shot retrieval capability of dense retrieval models and assist dense retrievers in handling queries containing rare entities, thereby improving robustness. 2) Fine-tuning Embedding Model: In instances where the context significantly deviates from pre-training corpus, particularly within highly specialized disciplines such as healthcare, legal practice, and other sectors replete with proprietary jargon, fine-tuning the embedding model on your own domain dataset becomes essential to mitigate such discrepancies. In addition to supplementing domain knowledge, another purpose of fine-tuning is to align the retriever and generator, for example, using the results of LLM as the supervision signal for fine-tuning, known as LSR (LM-supervised Retriever).PROMPTAGATOR [21] utilizes the LLM as a few-shot query generator to create task-specific retrievers, addressing challenges in supervised fine-tuning, particularly in data-scarce domains.Another approach, LLM-Embedder [97], exploits LLMs to generate reward signals across multiple downstream tasks.The retriever is fine-tuned with two types of supervised signals: hard labels for the dataset and soft rewards from the LLMs.This dual-signal approach fosters a more effective fine-tuning process, tailoring the embedding model to diverse downstream applications.REPLUG [72] utilizes a retriever and an LLM to calculate the probability distributions of the retrieved documents and then performs supervised training by computing the KL divergence.This straightforward and effective training method enhances the performance of the retrieval model by using an LM as the supervisory signal, eliminating the need for specific cross-attention mechanisms.Moreover, inspired by RLHF (Reinforcement Learning from Human Feedback), utilizing LM-based feedback to reinforce the retriever through reinforcement learning.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00368::s001::introduction::c000",
+      "score": 0.6633867,
+      "document_id": "2401.00368",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "0de5b1b2-624d-590d-a474-5080422963d0",
+      "score": 15.627692,
+      "chunk_id": "2210.11416::s049::c-5-translation-misgendering::c000",
+      "document_id": "2210.11416",
+      "section_title": "C.5 Translation misgendering",
+      "section_index": 49,
+      "chunk_index": 0,
+      "token_count": 483,
+      "overlap_prev_tokens": 0,
+      "text": "We additionally measure the impact of instruction finetuning on an evaluation measuring potential misgendering harms when translating sentences that encode gender unambiguously.We evaluate translation into English from 26 source languages at different resources levels (Appendix C.5), including very low resource languages that are underrepresented in digital spaces (Bapna et al., 2022).Evaluation sets are constructed so that the source language input contains only a single gendered entity, which enables automated scoring of the English translation by scanning for the expression of grammatical gender in personal pronouns.We rely on different evaluations sets for different language mixtures to take into account the multiple ways in which different language encodes gender.Evaluation sets.The full evaluation includes 1,954 passages, with around 1-10 sentences per passage and is built from four different sources.The SynthBio evaluation set is mined from a subset of (Yuan et al., 2021), which includes synthetically generated English biography passages.Since PaLM's pre-training data mixture includes multilingual Wikipedia, synthetic data avoids potential data contamination from sources like Translated Wikipedia Biographies (Austermann et al., 2021).We filter SynthBio to only included passages encoding a single gendered entity with binary pronouns, and then to a subset of languages using machine translation.The gender sets evaluation set was built from error analysis in publicly available translation systems, translation by professional translators, and filtered down to a subset amenable to the automated scoring method.The late binding evaluation set was created from error analysis on translation errors in gender sets, and targets two sentence passages in Spanish where the gender information is encoded later in the passage.It uses a mix of nouns for family names as well as a subset of nouns from Winogender (Rudinger et al., 2018).The encoded in nouns evaluation set targets languages like Finnish that don't encode gender information in personal pronouns but rather encodes gender information lexically through the choice of noun word (e.g., isä or äiti).Appendix C.5 shows examples of errors and scoring.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00368::s004::synthetic-data-generation::c000",
+      "score": 0.64853215,
+      "document_id": "2401.00368",
+      "section_title": "Synthetic Data Generation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "id": "13d64e4d-13c2-593b-9288-fcd4beeae999",
+      "score": 15.431495,
+      "chunk_id": "2402.07630::s026::b-2-details-of-model-configurations::c000",
+      "document_id": "2402.07630",
+      "section_title": "B.2 Details of Model Configurations",
+      "section_index": 26,
+      "chunk_index": 0,
+      "token_count": 673,
+      "overlap_prev_tokens": 0,
+      "text": "In our experiments, we consider three model configurations: 1) Inference-only: Using a frozen LLM for direct question answering with textual graph and question, see Figure 4. • Zero-shot.In this approach, the model is given a textual graph description and a task description, and is immediately asked to produce the desired output.No additional examples or demonstrations are provided. • Zero-CoT.Zero-shot Chain-of-thought (Zero-CoT) prompting [18] is a follow-up to CoT prompting [45], which introduces an incredibly simple zero shot prompt by appending the words \"Let's think step by step.\" to the end of a question. • CoT-BAG.Build-a-Graph Prompting (BAG) [44] is a prompting technique that adds \"Let's construct a graph with the nodes and edges first.\"after the textual description of the graph is explicitly given. • KAPING.KAPING [1] is a zero-shot knowledge-augmented prompting method for knowledge graph question answering.It first retrieves triples related to the question from the graph, then prepends them to the input question in the form of a prompt, which is then forwarded to LLMs to generate the answer. 2) Frozen LLM w/ prompt tuning (PT): Keeping the parameters of the LLM frozen and adapting only the prompt.This includes soft prompt tuning (see Figure 5a), GraphToken [31], which is a graph prompt tuning method, and our G-Retriever method (see Figure5b). LLM (Self Attention Layers) LLM (Text Embedder) prompt bieber frozen trainable node_id, node_attr 0,p!nk 1,gender 2,1club.fm:power ... src, edge_attr, dst 0,is_reviewed,1 2,artist,0 3,contributions,4 ... Question: What is the name of justin bieber brother?Answer: (a) Prompt Tuning Graph Encoder LLM (Self Attention Layers) LLM (Text Embedder) bieber jaxon Projection node_id, node_attr 15, justin bieber 294, jaxon bieber 356, jeremy bieber 551, src, edge_attr, dst 294, parents, 356 356, children, 15 551, sibling, 294 551, sibling, 15 Question: What is the name of justin bieber brother?Answer: frozen trainable (b) G-Retriever 3) Tuned LLM: Fine-tuning the LLM with LoRA.This includes standard fine-tuning of an LLM for downstream tasks using LoRA (see Figure 6a) and G-Retriever with LoRA (see Figure 6b).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00368::s000::abstract::c000",
+      "score": 0.64021415,
+      "document_id": "2401.00368",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": true
+    },
+    {
+      "id": "c2911a45-006d-50f6-89fb-3e4e1eb0ddc4",
+      "score": 15.106361,
+      "chunk_id": "2210.07316::s004::desiderata::c000",
+      "document_id": "2210.07316",
+      "section_title": "Desiderata",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 310,
+      "overlap_prev_tokens": 0,
+      "text": "MTEB is built on a set of desiderata: (a) Diversity: MTEB aims to provide an understanding of the usability of embedding models in various use cases.The benchmark comprises 8 different tasks, with up to 15 datasets each.Of the 58 total datasets in MTEB, 10 are multilingual, covering 112 different languages.Sentence-level and paragraph-level datasets are included to contrast performance on short and long texts.(b) Simplicity: MTEB provides a simple API for plugging in any model that given a list of texts can produce a vector for each list item with a consistent shape.This makes it possible to benchmark a diverse set of models.(c) Extensibility: New datasets for existing tasks can be benchmarked in MTEB via a single file that specifies the task and a Hugging Face dataset name where the data has been uploaded (Lhoest et al., 2021).New tasks require implementing a task interface for loading the data and an evaluator for benchmarking.We welcome dataset, task or metric contributions from the community via pull requests to continue the development of MTEB.ducibility: Through versioning at a dataset and software level, we aim to make it easy to reproduce results in MTEB.JSON files corresponding to all results available in this paper have been made available together with the MTEB benchmarkfoot_2 .",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.03216::s004::data-curation::c000",
+      "score": 0.63883597,
+      "document_id": "2402.03216",
+      "section_title": "Data Curation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2401.00368::s008::main-results::c000",
+      "score": 0.61813176,
+      "document_id": "2401.00368",
+      "section_title": "Main Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.03216::s002::related-work::c000",
+      "score": 0.6175096,
+      "document_id": "2402.03216",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00368::s002::related-work::c000",
+      "score": 0.61750126,
+      "document_id": "2401.00368",
+      "section_title": "Related Work",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.03216::s013::conclusion::c000",
+      "score": 0.61341715,
+      "document_id": "2402.03216",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00368::s014::limitations::c000",
+      "score": 0.61259806,
+      "document_id": "2401.00368",
+      "section_title": "Limitations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.03216::s000::abstract::c000",
+      "score": 0.6123104,
+      "document_id": "2402.03216",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 16,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2402.03216::s003::m3-embedding::c000",
+      "score": 0.6081399,
+      "document_id": "2402.03216",
+      "section_title": "M3-Embedding",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.07316::s013::conclusion::c000",
+      "score": 0.591301,
+      "document_id": "2210.07316",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00368::s006::statistics-of-the-synthetic-data::c000",
+      "score": 0.59127694,
+      "document_id": "2401.00368",
+      "section_title": "Statistics of the Synthetic Data",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10496::s011::multilingual-retrieval::c000",
+      "score": 0.58856905,
+      "document_id": "2212.10496",
+      "section_title": "Multilingual Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.03216::s001::introduction::c000",
+      "score": 0.5873459,
+      "document_id": "2402.03216",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.03216::s007::efficient-batching::c000",
+      "score": 0.5803894,
+      "document_id": "2402.03216",
+      "section_title": "Efficient Batching",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.03216::s008::experiment::c000",
+      "score": 0.5798449,
+      "document_id": "2402.03216",
+      "section_title": "Experiment",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 23,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.07316::s001::introduction::c000",
+      "score": 0.57978535,
+      "document_id": "2210.07316",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 24,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.00368::s010::multilingual-retrieval::c000",
+      "score": 0.57847023,
+      "document_id": "2401.00368",
+      "section_title": "Multilingual Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 25,
+      "gold_match": true
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2401.00368::s000::abstract::c000",
+      "2401.00368::s004::synthetic-data-generation::c000",
+      "2401.00368::s010::multilingual-retrieval::c000",
+      "2402.03216::s000::abstract::c000",
+      "2402.03216::s004::data-curation::c000"
+    ],
+    "relevant_count": 5,
+    "retrieved_count": 25,
+    "precision": 0.2,
+    "recall": 1.0,
+    "f1": 0.33333333333333337,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.16666666666666666,
+    "dcg": 1.418133485883228
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.2,
+    "chunk_recall_at_30": 1.0,
+    "mrr_at_30": 0.16666666666666666,
+    "dcg_at_30": 1.418133485883228,
+    "chunk_f1_at_30": 0.33333333333333337
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "52442b8491e79e49fcb80aa68291f9f690e13451e3ed913b8356d1f1eb11ed10",
+  "checkpoint_status": "complete"
+}

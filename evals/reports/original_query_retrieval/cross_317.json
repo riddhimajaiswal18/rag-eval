@@ -1,0 +1,578 @@
+{
+  "query_identifier": "cross_317",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_317 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How does HippoRAG use graph retrieval for multi-hop questions, and which unsupervised dense retriever does it compare against?",
+  "gold_chunk_ids": [
+    "2112.09118::s000::abstract::c000",
+    "2112.09118::s007::experiments::c000",
+    "2112.09118::s009::baselines::c000",
+    "2405.14831::s007::baselines::c000",
+    "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "3aae3c55-13c3-5378-8125-522c5967ff44",
+        "score": 28.53306,
+        "chunk_id": "2405.14831::s021::multi-hop-qa-graphs::c000",
+        "document_id": "2405.14831",
+        "section_title": "Multi-Hop QA & Graphs",
+        "section_index": 21,
+        "chunk_index": 0,
+        "token_count": 310,
+        "overlap_prev_tokens": 0,
+        "text": "Many previous works have also tackled multi-hop QA using graph structures.These efforts can be broadly divided in two major categories: 1) graph-augmented reading comprehension, where a graph is extracted from retrieved documents and used to improve a model's reasoning process and 2) graph-augmented retrieval, where models find relevant documents by traversing a graph structure. Graph-Augmented Reading Comprehension.Earlier works in this category are mainly supervised methods which mix signal from a hyperlink or co-occurrence graph with a language model through a graph neural network (GNN) [20,67,65].More recent works use LLMs and introduce knowledge graph triples directly into the LLM prompt [57,43,47].Although these works share HippoRAG's use of graphs for multi-hop QA, their generation-based improvements are fully complementary to HippoRAG's, which are solely based on improved retrieval. Graph-Augmented Retrieval.In this second category, previous work trains a re-ranking module which can traverse a graph made using Wikipedia hyperlinks [16,100,54,14,4,44].HippoRAG, in contrast, builds a KG from scratch using LLMs and performs multi-hop retrieval without any supervision, making it much more adaptable.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "eded9156-8de1-50a0-9bd3-a7b23db18062",
+        "score": 24.551876,
+        "chunk_id": "2405.14831::s001::introduction::c000",
+        "document_id": "2405.14831",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1078,
+        "overlap_prev_tokens": 0,
+        "text": "Millions of years of evolution have led mammalian brains to develop the crucial ability to store large amounts of world knowledge and continuously integrate new experiences without losing previous ones.This exceptional long-term memory system eventually allows us humans to keep vast stores of continuously updating knowledge that forms the basis of our reasoning and decision making [19]. Despite the progress of large language models (LLMs) in recent years, such a continuously updating long-term memory is still conspicuously absent from current AI systems.Due in part to its ease of use and the limitations of other techniques such as model editing [46], retrieval-augmented generation (RAG) has become the de facto solution for long-term memory in LLMs, allowing users to present new knowledge to a static model [36,42,66,87]. However, current RAG methods are still unable to help LLMs perform tasks that require integrating new knowledge across passage boundaries since each new passage is encoded in isolation.Many important real-world tasks, such as scientific literature review, legal case briefing, and medical diagnosis, require knowledge integration across passages or documents.Although less complex, Figure 1: Knowledge Integration & RAG.Tasks that require knowledge integration are particularly challenging for current RAG systems.In the above example, we want to find a Stanford professor that does Alzheimer's research from a pool of passages describing potentially thousands Stanford professors and Alzheimer's researchers.Since current methods encode passages in isolation, they would struggle to identify Prof. Thomas unless a passage mentions both characteristics at once.In contrast, most people familiar with this professor would remember him quickly due to our brain's associative memory capabilities, thought to be driven by the index structure depicted in the C-shaped hippocampus above (in blue).Inspired by this mechanism, HippoRAG allows LLMs to build and leverage a similar graph of associations to tackle knowledge integration tasks.standard multi-hop question answering (QA) also requires integrating information between passages in a retrieval corpus.In order to solve such tasks, current RAG systems resort to using multiple retrieval and LLM generation steps iteratively to join disparate passages [64,78].Nevertheless, even perfectly executed multi-step RAG is still oftentimes insufficient to accomplish many scenarios of knowledge integration, as we illustrate in what we call path-finding multi-hop questions in Figure 1. In contrast, our brains are capable of solving challenging knowledge integration tasks like these with relative ease.The hippocampal memory indexing theory [75], a well-established theory of human long-term memory, offers one plausible explanation for this remarkable ability.Teyler and Discenna [75] propose that our powerful context-based, continually updating memory relies on interactions between the neocortex, which processes and stores actual memory representations, and the C-shaped hippocampus, which holds the hippocampal index, a set of interconnected indices which point to memory units on the neocortex and stores associations between them [19,76]. In this work, we propose HippoRAG, a RAG framework that serves as a long-term memory for LLMs by mimicking this model of human memory.Our novel design first models the neocortex's ability to process perceptual input by using an LLM to transform a corpus into a schemaless knowledge graph (KG) as our artificial hippocampal index.Given a new query, HippoRAG identifies the key concepts in the query and runs the Personalized PageRank (PPR) algorithm [30] on the KG, using the query concepts as the seeds, to integrate information across passages for retrieval.PPR enables HippoRAG to explore KG paths and identify relevant subgraphs, essentially performing multi-hop reasoning in a single retrieval step. This capacity for single-step multi-hop retrieval yields strong performance improvements of around 3 and 20 points over current RAG methods [10,35,53,70,71] on two popular multi-hop QA benchmarks, MuSiQue [77] and 2WikiMultiHopQA [33].Additionally, HippoRAG's online retrieval process is 10 to 30 times cheaper and 6 to 13 times faster than current iterative retrieval methods like IRCoT [78], while still achieving comparable performance.Furthermore, our approach can be combined with IRCoT to provide complementary gains of up to 4% and 20% on the same datasets and even obtain improvements on HotpotQA, a less challenging multi-hop QA dataset.Finally, we provide a case study illustrating the limitations of current methods as well as our method's potential on the previously discussed path-finding multi-hop QA setting.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c0230f92-473f-54fe-8517-75da1efc91a0",
+        "score": 23.547176,
+        "chunk_id": "2212.10496::s015::conclusion::c000",
+        "document_id": "2212.10496",
+        "section_title": "Conclusion",
+        "section_index": 15,
+        "chunk_index": 0,
+        "token_count": 429,
+        "overlap_prev_tokens": 0,
+        "text": "At the end of the paper, we encourage the readers to take a moment and reflect on the HyDE model.Compare it to some of the other recently seen retrievers or re-ranker.These other models probably differ in their architecture, training method, and/or task, but probably all of them involve modeling relevance scores between a pair of query and docu-ment.Dense retrievers consider vector similarities while self-attentive re-rankers regression scores.In comparison, the concept of relevance in HyDE is captured by an NLG model and the language generation process.We demonstrate in many cases, HyDE can be as effective as dense retrievers that learn to model numerical relevance scores.So, is numerical relevance just a statistical artifact of language understanding?Will a weak retriever theoretically suffice as the NLU & NLG models rapidly become stronger?Rushing to conclusions is not smart; more works need to be done to get answers.With this paper, we just want to raise these questions. Concretely in this paper, we introduce a new paradigm of interactions between LLM and dense encoder/retriever.We demonstrate (part of) relevance modeling and instruction understanding can be delegated to the more powerful and flexible LLM.As a consequence, the need for relevance labels is removed.We are excited to see how this can be generalized further to more sophisticated tasks like multi-hop retrieval/QA and conversational search. We argue HyDE is also of practical use though not necessarily over the entire lifespan of a search system.At the very beginning of the life of the search system, serving queries using HyDE offers performance comparable to a fine-tuned model, which no other relevance-free model can offer.As the search log grows, a supervised dense retriever can be gradually rolled out.As the dense retriever grows stronger, more queries will be routed to it, with only less common and emerging ones going to HyDE backend.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "e3e186a2-e55c-549a-9fc5-71712515cbcc",
+        "score": 22.569538,
+        "chunk_id": "2405.14831::s019::hipporag-s-potential-path-finding-multi-hop-retrieval::c000",
+        "document_id": "2405.14831",
+        "section_title": "HippoRAG's Potential: Path-Finding Multi-Hop Retrieval",
+        "section_index": 19,
+        "chunk_index": 0,
+        "token_count": 315,
+        "overlap_prev_tokens": 0,
+        "text": "The second example in Table 7, also present in Figure 1, shows a type of questions that is trivial for informed humans but out of reach for current retrievers without further training.This type of questions, which we call path-finding multi-hop questions, requires identifying one path between a set of entities when many paths exist to explore instead of following a specific path, as in standard multi-hop questions. 5ore specifically, a simple iterative process can retrieve the appropriate passages for the first question by following the one path set by Alhandra's one place of birth, as seen by IRCoT's perfect performance.However, an iterative process would struggle to answer the second question given the many possible paths to explore-either through professors at Stanford University or professors working on the neuroscience of Alzheimer's.It is only by associating disparate information about Thomas Südhof that someone who knows about this professor would be able to answer this question easily.As seen in Table 7, both ColBERTv2 and IRCoT fail to extract the necessary passages since they cannot access these associations.On the other hand, HippoRAG leverages its web of associations in its hippocampal index and graph search algorithm to determine that Professor Thomas is relevant to this query and retrieves his passages appropriately.More examples of these path-finding multi-hop questions can be found in our case study in Appendix E. 6 Related Work",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "012293e5-e2ac-5c10-a82e-12c03a8902c5",
+        "score": 22.325117,
+        "chunk_id": "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000",
+        "document_id": "2405.14831",
+        "section_title": "HippoRAG's Advantage: Single-Step Multi-Hop Retrieval",
+        "section_index": 17,
+        "chunk_index": 0,
+        "token_count": 208,
+        "overlap_prev_tokens": 0,
+        "text": "A major advantage of HippoRAG over conventional RAG methods in multi-hop QA is its ability to perform multi-hop retrieval in a single step.We demonstrate this by measuring the percentage of queries where all the supporting passages are retrieved successfully, a feat that can only be accomplished through successful multi-hop reasoning.Table 6 below shows that the gap between our method and ColBERTv2, using the top-5 passages, increases even more from 3% to 6% on MuSiQue and from 20% to 38% on 2WikiMultiHopQA, suggesting that large improvements come from obtaining all supporting documents rather than achieving partially retrieval on more questions. Table 6: All-Recall metric.We measure the percentage of queries for which all supporting passages are successfully retrieved (all-recall, denoted as AR@2 or AR@5) and find even larger performance improvements for HippoRAG.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2405.14831::s021::multi-hop-qa-graphs::c000",
+        "score": 0.80534863,
+        "document_id": "2405.14831",
+        "section_title": "Multi-Hop QA & Graphs"
+      },
+      {
+        "chunk_id": "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000",
+        "score": 0.79097605,
+        "document_id": "2405.14831",
+        "section_title": "HippoRAG's Advantage: Single-Step Multi-Hop Retrieval"
+      },
+      {
+        "chunk_id": "2405.14831::s018::musique-2wiki::c000",
+        "score": 0.7618509,
+        "document_id": "2405.14831",
+        "section_title": "MuSiQue 2Wiki"
+      },
+      {
+        "chunk_id": "2405.14831::s013::single-step-retrieval-results::c000",
+        "score": 0.72645575,
+        "document_id": "2405.14831",
+        "section_title": "Single-Step Retrieval Results"
+      },
+      {
+        "chunk_id": "2405.14831::s019::hipporag-s-potential-path-finding-multi-hop-retrieval::c000",
+        "score": 0.7165763,
+        "document_id": "2405.14831",
+        "section_title": "HippoRAG's Potential: Path-Finding Multi-Hop Retrieval"
+      },
+      {
+        "chunk_id": "2405.14831::s009::musique-2wiki::c000",
+        "score": 0.71395177,
+        "document_id": "2405.14831",
+        "section_title": "MuSiQue 2Wiki"
+      },
+      {
+        "chunk_id": "2405.14831::s014::multi::c000",
+        "score": 0.7072903,
+        "document_id": "2405.14831",
+        "section_title": "Multi-"
+      },
+      {
+        "chunk_id": "2405.14831::s008::metrics::c000",
+        "score": 0.6818456,
+        "document_id": "2405.14831",
+        "section_title": "Metrics"
+      },
+      {
+        "chunk_id": "2405.14831::s000::abstract::c000",
+        "score": 0.67913574,
+        "document_id": "2405.14831",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2405.14831::s004::overview::c000",
+        "score": 0.6776345,
+        "document_id": "2405.14831",
+        "section_title": "Overview"
+      },
+      {
+        "chunk_id": "2402.07630::s011::storage::c000",
+        "score": 0.6751574,
+        "document_id": "2402.07630",
+        "section_title": "Storage"
+      },
+      {
+        "chunk_id": "2405.14831::s001::introduction::c000",
+        "score": 0.6680246,
+        "document_id": "2405.14831",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2405.14831::s023::conclusions-limitations::c000",
+        "score": 0.6458709,
+        "document_id": "2405.14831",
+        "section_title": "Conclusions & Limitations"
+      },
+      {
+        "chunk_id": "2405.14831::s011::implementation-details::c000",
+        "score": 0.6429307,
+        "document_id": "2405.14831",
+        "section_title": "Implementation Details"
+      },
+      {
+        "chunk_id": "2404.10981::s014::retrieval-strategy::c000",
+        "score": 0.63868475,
+        "document_id": "2404.10981",
+        "section_title": "Retrieval Strategy"
+      },
+      {
+        "chunk_id": "2402.07630::s012::g-retriever::c000",
+        "score": 0.63708854,
+        "document_id": "2402.07630",
+        "section_title": "G-Retriever"
+      },
+      {
+        "chunk_id": "2403.14403::s007::flan-t5-xl-3b::c000",
+        "score": 0.6351049,
+        "document_id": "2403.14403",
+        "section_title": "FLAN-T5-XL (3B)"
+      },
+      {
+        "chunk_id": "2402.07630::s033::d-graph-retrieval-augmented-generation-graphrag-d-1-comparison-with-existing-gra::c000",
+        "score": 0.6298413,
+        "document_id": "2402.07630",
+        "section_title": "D Graph Retrieval-Augmented Generation (GraphRAG) D.1 Comparison with Existing GraphRAG Methods"
+      },
+      {
+        "chunk_id": "2404.16130::s000::abstract::c000",
+        "score": 0.6292676,
+        "document_id": "2404.16130",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2405.14831::s029::e-2-qualitative-analysis::c000",
+        "score": 0.6260387,
+        "document_id": "2405.14831",
+        "section_title": "E.2 Qualitative Analysis"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.2,
+      "f1": 0.20000000000000004,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 20,
+      "precision": 0.05,
+      "recall": 0.2,
+      "f1": 0.08000000000000002,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+    ],
+    "golden_missed": [
+      "2112.09118::s000::abstract::c000",
+      "2112.09118::s007::experiments::c000",
+      "2112.09118::s009::baselines::c000",
+      "2405.14831::s007::baselines::c000"
+    ],
+    "recall": 0.2,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "3aae3c55-13c3-5378-8125-522c5967ff44",
+      "score": 28.53306,
+      "chunk_id": "2405.14831::s021::multi-hop-qa-graphs::c000",
+      "document_id": "2405.14831",
+      "section_title": "Multi-Hop QA & Graphs",
+      "section_index": 21,
+      "chunk_index": 0,
+      "token_count": 310,
+      "overlap_prev_tokens": 0,
+      "text": "Many previous works have also tackled multi-hop QA using graph structures.These efforts can be broadly divided in two major categories: 1) graph-augmented reading comprehension, where a graph is extracted from retrieved documents and used to improve a model's reasoning process and 2) graph-augmented retrieval, where models find relevant documents by traversing a graph structure. Graph-Augmented Reading Comprehension.Earlier works in this category are mainly supervised methods which mix signal from a hyperlink or co-occurrence graph with a language model through a graph neural network (GNN) [20,67,65].More recent works use LLMs and introduce knowledge graph triples directly into the LLM prompt [57,43,47].Although these works share HippoRAG's use of graphs for multi-hop QA, their generation-based improvements are fully complementary to HippoRAG's, which are solely based on improved retrieval. Graph-Augmented Retrieval.In this second category, previous work trains a re-ranking module which can traverse a graph made using Wikipedia hyperlinks [16,100,54,14,4,44].HippoRAG, in contrast, builds a KG from scratch using LLMs and performs multi-hop retrieval without any supervision, making it much more adaptable.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.125,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "012293e5-e2ac-5c10-a82e-12c03a8902c5",
+      "score": 22.325117,
+      "chunk_id": "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000",
+      "document_id": "2405.14831",
+      "section_title": "HippoRAG's Advantage: Single-Step Multi-Hop Retrieval",
+      "section_index": 17,
+      "chunk_index": 0,
+      "token_count": 208,
+      "overlap_prev_tokens": 0,
+      "text": "A major advantage of HippoRAG over conventional RAG methods in multi-hop QA is its ability to perform multi-hop retrieval in a single step.We demonstrate this by measuring the percentage of queries where all the supporting passages are retrieved successfully, a feat that can only be accomplished through successful multi-hop reasoning.Table 6 below shows that the gap between our method and ColBERTv2, using the top-5 passages, increases even more from 3% to 6% on MuSiQue and from 20% to 38% on 2WikiMultiHopQA, suggesting that large improvements come from obtaining all supporting documents rather than achieving partially retrieval on more questions. Table 6: All-Recall metric.We measure the percentage of queries for which all supporting passages are successfully retrieved (all-recall, denoted as AR@2 or AR@5) and find even larger performance improvements for HippoRAG.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10882352941176471,
+      "rank": 2,
+      "gold_match": true
+    },
+    {
+      "id": "e3e186a2-e55c-549a-9fc5-71712515cbcc",
+      "score": 22.569538,
+      "chunk_id": "2405.14831::s019::hipporag-s-potential-path-finding-multi-hop-retrieval::c000",
+      "document_id": "2405.14831",
+      "section_title": "HippoRAG's Potential: Path-Finding Multi-Hop Retrieval",
+      "section_index": 19,
+      "chunk_index": 0,
+      "token_count": 315,
+      "overlap_prev_tokens": 0,
+      "text": "The second example in Table 7, also present in Figure 1, shows a type of questions that is trivial for informed humans but out of reach for current retrievers without further training.This type of questions, which we call path-finding multi-hop questions, requires identifying one path between a set of entities when many paths exist to explore instead of following a specific path, as in standard multi-hop questions. 5ore specifically, a simple iterative process can retrieve the appropriate passages for the first question by following the one path set by Alhandra's one place of birth, as seen by IRCoT's perfect performance.However, an iterative process would struggle to answer the second question given the many possible paths to explore-either through professors at Stanford University or professors working on the neuroscience of Alzheimer's.It is only by associating disparate information about Thomas Südhof that someone who knows about this professor would be able to answer this question easily.As seen in Table 7, both ColBERTv2 and IRCoT fail to extract the necessary passages since they cannot access these associations.On the other hand, HippoRAG leverages its web of associations in its hippocampal index and graph search algorithm to determine that Professor Thomas is relevant to this query and retrieves his passages appropriately.More examples of these path-finding multi-hop questions can be found in our case study in Appendix E. 6 Related Work",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10263157894736842,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "eded9156-8de1-50a0-9bd3-a7b23db18062",
+      "score": 24.551876,
+      "chunk_id": "2405.14831::s001::introduction::c000",
+      "document_id": "2405.14831",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1078,
+      "overlap_prev_tokens": 0,
+      "text": "Millions of years of evolution have led mammalian brains to develop the crucial ability to store large amounts of world knowledge and continuously integrate new experiences without losing previous ones.This exceptional long-term memory system eventually allows us humans to keep vast stores of continuously updating knowledge that forms the basis of our reasoning and decision making [19]. Despite the progress of large language models (LLMs) in recent years, such a continuously updating long-term memory is still conspicuously absent from current AI systems.Due in part to its ease of use and the limitations of other techniques such as model editing [46], retrieval-augmented generation (RAG) has become the de facto solution for long-term memory in LLMs, allowing users to present new knowledge to a static model [36,42,66,87]. However, current RAG methods are still unable to help LLMs perform tasks that require integrating new knowledge across passage boundaries since each new passage is encoded in isolation.Many important real-world tasks, such as scientific literature review, legal case briefing, and medical diagnosis, require knowledge integration across passages or documents.Although less complex, Figure 1: Knowledge Integration & RAG.Tasks that require knowledge integration are particularly challenging for current RAG systems.In the above example, we want to find a Stanford professor that does Alzheimer's research from a pool of passages describing potentially thousands Stanford professors and Alzheimer's researchers.Since current methods encode passages in isolation, they would struggle to identify Prof. Thomas unless a passage mentions both characteristics at once.In contrast, most people familiar with this professor would remember him quickly due to our brain's associative memory capabilities, thought to be driven by the index structure depicted in the C-shaped hippocampus above (in blue).Inspired by this mechanism, HippoRAG allows LLMs to build and leverage a similar graph of associations to tackle knowledge integration tasks.standard multi-hop question answering (QA) also requires integrating information between passages in a retrieval corpus.In order to solve such tasks, current RAG systems resort to using multiple retrieval and LLM generation steps iteratively to join disparate passages [64,78].Nevertheless, even perfectly executed multi-step RAG is still oftentimes insufficient to accomplish many scenarios of knowledge integration, as we illustrate in what we call path-finding multi-hop questions in Figure 1. In contrast, our brains are capable of solving challenging knowledge integration tasks like these with relative ease.The hippocampal memory indexing theory [75], a well-established theory of human long-term memory, offers one plausible explanation for this remarkable ability.Teyler and Discenna [75] propose that our powerful context-based, continually updating memory relies on interactions between the neocortex, which processes and stores actual memory representations, and the C-shaped hippocampus, which holds the hippocampal index, a set of interconnected indices which point to memory units on the neocortex and stores associations between them [19,76]. In this work, we propose HippoRAG, a RAG framework that serves as a long-term memory for LLMs by mimicking this model of human memory.Our novel design first models the neocortex's ability to process perceptual input by using an LLM to transform a corpus into a schemaless knowledge graph (KG) as our artificial hippocampal index.Given a new query, HippoRAG identifies the key concepts in the query and runs the Personalized PageRank (PPR) algorithm [30] on the KG, using the query concepts as the seeds, to integrate information across passages for retrieval.PPR enables HippoRAG to explore KG paths and identify relevant subgraphs, essentially performing multi-hop reasoning in a single retrieval step. This capacity for single-step multi-hop retrieval yields strong performance improvements of around 3 and 20 points over current RAG methods [10,35,53,70,71] on two popular multi-hop QA benchmarks, MuSiQue [77] and 2WikiMultiHopQA [33].Additionally, HippoRAG's online retrieval process is 10 to 30 times cheaper and 6 to 13 times faster than current iterative retrieval methods like IRCoT [78], while still achieving comparable performance.Furthermore, our approach can be combined with IRCoT to provide complementary gains of up to 4% and 20% on the same datasets and even obtain improvements on HotpotQA, a less challenging multi-hop QA dataset.Finally, we provide a case study illustrating the limitations of current methods as well as our method's potential on the previously discussed path-finding multi-hop QA setting.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09586056644880174,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "c0230f92-473f-54fe-8517-75da1efc91a0",
+      "score": 23.547176,
+      "chunk_id": "2212.10496::s015::conclusion::c000",
+      "document_id": "2212.10496",
+      "section_title": "Conclusion",
+      "section_index": 15,
+      "chunk_index": 0,
+      "token_count": 429,
+      "overlap_prev_tokens": 0,
+      "text": "At the end of the paper, we encourage the readers to take a moment and reflect on the HyDE model.Compare it to some of the other recently seen retrievers or re-ranker.These other models probably differ in their architecture, training method, and/or task, but probably all of them involve modeling relevance scores between a pair of query and docu-ment.Dense retrievers consider vector similarities while self-attentive re-rankers regression scores.In comparison, the concept of relevance in HyDE is captured by an NLG model and the language generation process.We demonstrate in many cases, HyDE can be as effective as dense retrievers that learn to model numerical relevance scores.So, is numerical relevance just a statistical artifact of language understanding?Will a weak retriever theoretically suffice as the NLU & NLG models rapidly become stronger?Rushing to conclusions is not smart; more works need to be done to get answers.With this paper, we just want to raise these questions. Concretely in this paper, we introduce a new paradigm of interactions between LLM and dense encoder/retriever.We demonstrate (part of) relevance modeling and instruction understanding can be delegated to the more powerful and flexible LLM.As a consequence, the need for relevance labels is removed.We are excited to see how this can be generalized further to more sophisticated tasks like multi-hop retrieval/QA and conversational search. We argue HyDE is also of practical use though not necessarily over the entire lifespan of a search system.At the very beginning of the life of the search system, serving queries using HyDE offers performance comparable to a fine-tuned model, which no other relevance-free model can offer.As the search log grows, a supervised dense retriever can be gradually rolled out.As the dense retriever grows stronger, more queries will be routed to it, with only less common and emerging ones going to HyDE backend.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s018::musique-2wiki::c000",
+      "score": 0.7618509,
+      "document_id": "2405.14831",
+      "section_title": "MuSiQue 2Wiki",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s013::single-step-retrieval-results::c000",
+      "score": 0.72645575,
+      "document_id": "2405.14831",
+      "section_title": "Single-Step Retrieval Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s009::musique-2wiki::c000",
+      "score": 0.71395177,
+      "document_id": "2405.14831",
+      "section_title": "MuSiQue 2Wiki",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s014::multi::c000",
+      "score": 0.7072903,
+      "document_id": "2405.14831",
+      "section_title": "Multi-",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s008::metrics::c000",
+      "score": 0.6818456,
+      "document_id": "2405.14831",
+      "section_title": "Metrics",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s000::abstract::c000",
+      "score": 0.67913574,
+      "document_id": "2405.14831",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s004::overview::c000",
+      "score": 0.6776345,
+      "document_id": "2405.14831",
+      "section_title": "Overview",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s011::storage::c000",
+      "score": 0.6751574,
+      "document_id": "2402.07630",
+      "section_title": "Storage",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s023::conclusions-limitations::c000",
+      "score": 0.6458709,
+      "document_id": "2405.14831",
+      "section_title": "Conclusions & Limitations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s011::implementation-details::c000",
+      "score": 0.6429307,
+      "document_id": "2405.14831",
+      "section_title": "Implementation Details",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s014::retrieval-strategy::c000",
+      "score": 0.63868475,
+      "document_id": "2404.10981",
+      "section_title": "Retrieval Strategy",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s012::g-retriever::c000",
+      "score": 0.63708854,
+      "document_id": "2402.07630",
+      "section_title": "G-Retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2403.14403::s007::flan-t5-xl-3b::c000",
+      "score": 0.6351049,
+      "document_id": "2403.14403",
+      "section_title": "FLAN-T5-XL (3B)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s033::d-graph-retrieval-augmented-generation-graphrag-d-1-comparison-with-existing-gra::c000",
+      "score": 0.6298413,
+      "document_id": "2402.07630",
+      "section_title": "D Graph Retrieval-Augmented Generation (GraphRAG) D.1 Comparison with Existing GraphRAG Methods",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.16130::s000::abstract::c000",
+      "score": 0.6292676,
+      "document_id": "2404.16130",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s029::e-2-qualitative-analysis::c000",
+      "score": 0.6260387,
+      "document_id": "2405.14831",
+      "section_title": "E.2 Qualitative Analysis",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000"
+    ],
+    "relevant_count": 1,
+    "retrieved_count": 21,
+    "precision": 0.047619047619047616,
+    "recall": 0.2,
+    "f1": 0.07692307692307693,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.5,
+    "dcg": 0.6309297535714575
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.047619047619047616,
+    "chunk_recall_at_30": 0.2,
+    "mrr_at_30": 0.5,
+    "dcg_at_30": 0.6309297535714575,
+    "chunk_f1_at_30": 0.07692307692307693
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "4c9a20d53806eea71537a27c3593ea608c121204211fd2aa9e0e1be40a02fa70",
+  "checkpoint_status": "complete"
+}

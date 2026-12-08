@@ -1,0 +1,580 @@
+{
+  "query_identifier": "cross_062",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_062 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How did hard-negative mining evolve from model-mined global negatives to hard negatives plus distillation?",
+  "gold_chunk_ids": [
+    "2007.00808::s000::abstract::c000",
+    "2007.00808::s001::introduction::c000",
+    "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+    "2112.01488::s001::introduction::c000",
+    "2112.01488::s008::supervision::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "05f371f4-a039-5662-b9b3-ee9aed0f36dc",
+        "score": 28.31002,
+        "chunk_id": "2402.01613::s016::data::c000",
+        "document_id": "2402.01613",
+        "section_title": "Data",
+        "section_index": 16,
+        "chunk_index": 0,
+        "token_count": 378,
+        "overlap_prev_tokens": 0,
+        "text": "Supervised fine tuning is performed on MSMarco (Bajaj et al., 2018;Wang et al., 2023a), NQ (Karpukhin et al., 2020;Gao & Callan, 2021), NLI (Gao et al., 2022), HotpotQA (Yang et al., 2018), FEVER (Thorne et al., 2018), portions of MEDI (Su et al., 2023a), WikiAnswers (Fader et al., 2014), and Redditfoot_5 . For the datasets MSMarco, NQ, NLI, FEVER, and HotpotQA, we train over the released training sets from the BEIR benchmark (Thakur et al., 2021).For the retrieval datasets (MSMarco, NQ, HotpotQA, and Fever), we mine negatives, if not already mined, using gte-base (Li et al., 2023).For each (q, d) pair, we find the top 20 documents among the corpus most similar to the query q, excluding d, and use these as hard negatives.For other non-retrieval datasets, we randomly sample negatives among the corpus in place of mining hard negatives as we found that mining did not improve performance.Similarly to the weakly supervised contrastive stage, we sample a dataset and fill a batch with all points from that chosen dataset.In total, we train on 1.6 million datapoints.The full dataset distribution can be seen in Table 3.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "647098d0-bc26-58d8-9e3c-81579491e745",
+        "score": 25.14922,
+        "chunk_id": "2303.07678::s004::llm-output::c000",
+        "document_id": "2303.07678",
+        "section_title": "LLM Output",
+        "section_index": 4,
+        "chunk_index": 0,
+        "token_count": 414,
+        "overlap_prev_tokens": 0,
+        "text": "q + = concat({q} × n, d ′ ) (1) Here, \"concat\" denotes the string concatenation function.q + is used as the new query for BM25 retrieval.We find that n = 5 is a generally good value and do not tune it on a dataset basis.Dense Retrieval The new query q + is a simple concatenation of the original query q and the pseudo-document d ′ separated by [SEP]: q + = concat(q, [SEP], d ′ ) (2) For training dense retrievers, several factors can influence the final performance, such as hard negative mining (Xiong et al., 2021), intermediate pretraining (Gao and Callan, 2021), and knowledge distillation from a cross-encoder based re-ranker (Qu et al., 2021).In this paper, we investigate two settings to gain a more comprehensive understanding of our method.The first setting is training DPR (Karpukhin et al., 2020) models initialized from BERT base with BM25 hard negatives only.The optimization objective is a standard contrastive loss: L cont = -log e hq•h d e hq•h d + d i ∈N e hq•h d i(3) where h q and h d represent the embeddings for the query and document, respectively.N denotes the set of hard negatives. The second setting is to build upon state-of-theart dense retrievers and use KL divergence to distill from a cross-encoder teacher model. min D KL (p ce , p stu ) + αL cont (4) p ce and p stu are the probabilities from the crossencoder and our student model, respectively.α is a coefficient to balance the distillation loss and contrastive loss.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "5b1610fd-5db4-50d0-8bd4-33933de11222",
+        "score": 23.440517,
+        "chunk_id": "2112.09118::s021::b-2-hyperparameters-for-multilingual-fine-tuning::c000",
+        "document_id": "2112.09118",
+        "section_title": "B.2 Hyperparameters for multilingual fine-tuning",
+        "section_index": 21,
+        "chunk_index": 0,
+        "token_count": 348,
+        "overlap_prev_tokens": 0,
+        "text": "We fine-tune mContriever using in-batch negatives, AdamW optimizer (Loshchilov & Hutter, 2019), a learning rate of 10 -5 , and a batch size of 1024 samples with a temperature τ of 0.05.On MS MARCO and Mr. TyDi the model is trained for 20k gradient steps.We notice overfitting on NaturalQuestions, and thus reduced the training to 1k gradient steps.We use a warmup of 1000 gradient steps with linear decay afterwards in all cases.Hard negatives are mined on Mr. TyDi with the model trained on MS MARCO.We did not observe significant improvements using hard negatives on MS MARCO and NaturalQuestions. For the fine-tuning on MS MARCO of the models initiliazed from mBERT (resp.XLM-R) without contrastive pre-training, we use a temperature τ of 1 (resp.5).We tried temperatures in {10, 5, 2, 1, 0.1, 0.05} and chose the one leading to the best performance.We observed a decrease in performance for lower temperatures.We fine-tuned mContriever with τ = 0.05 following the temperature used during pre-training.We followed the temperature τ = 0.05 used for the training of Contriever, and did not test other temperatures for the contrastive pre-training of the multilingual model, mContriever.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "0b029755-20db-50c4-929d-005224573ac9",
+        "score": 22.811146,
+        "chunk_id": "2212.03533::s006::fine-tuning-with-labeled-data::c000",
+        "document_id": "2212.03533",
+        "section_title": "Fine-tuning with Labeled Data",
+        "section_index": 6,
+        "chunk_index": 0,
+        "token_count": 348,
+        "overlap_prev_tokens": 0,
+        "text": "While contrastive pre-training on the CCPairs provides a solid foundation for general-purpose embeddings, further training on labeled data can inject human knowledge into the model to boost the performance.Although these datasets are small, existing works [43,44] have shown that supervised fine-tuning leads to consistent performance gains.In this paper, we choose to further train with a combination of 3 datasets: NLI 6 (Natural Language Inference), MS-MARCO passage ranking dataset [8], and NQ (Natural Questions) dataset [30,32].Empirically, tasks like STS (Semantic Textual Similarity) and linear probing benefit from NLI data, while MS-MARCO and NQ datasets transfer well to retrieval tasks. Building on the practices of training state-of-the-art dense retrievers [50,58], we use mined hard negatives and knowledge distillation from a cross-encoder (CE) teacher model for the MS-MARCO and NQ datasets.For the NLI dataset, contradiction sentences are regarded as hard negatives.The loss function is a linear interpolation between contrastive loss L cont for hard labels and KL divergence D KL for distilling soft labels from the teacher model.min D KL (p ce , p stu ) + αL cont (3) Where p ce and p stu are the probabilities from the cross-encoder teacher model and our student model.α is a hyperparameter to balance the two loss functions.L cont is the same as in Equation 1.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "996ef2dc-c294-5f56-80f2-4f86197becc8",
+        "score": 21.141579,
+        "chunk_id": "2212.03533::s011::pre-training-and-fine-tuning-configurations::c000",
+        "document_id": "2212.03533",
+        "section_title": "Pre-training and Fine-tuning Configurations",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 432,
+        "overlap_prev_tokens": 0,
+        "text": "Pre-training We pre-train on our proposed text pair dataset for three model sizes: E5 small , E5 base and E5 large initialized from MiniLM [59], bert-base-uncased, and bert-large-uncased-whole-wordmasking respectively.The batch size is set to a large value of 32, 768 to increase the number of negatives.The learning rate is {3, 2, 1}×10 -4 for the {small, base, large} models, with linear decay and the first 1, 000 steps for warmup.We pre-train for 20k steps in total with AdamW optimizer, which is approximately 2.5 epochs over the dataset.It takes {16, 32, 64} V100 GPUs and {1, 1, 2} days for the {small, base, large} models.To improve training efficiency and reduce GPU memory usage, we adopt mixed precision training and gradient checkpointing. Fine-tuning is performed on the concatenation of 3 datasets: MS-MARCO passage ranking [8], NQ [32,30], and NLI [22] datasets.We reuse the mined hard negatives and re-ranker scores from SimLM [58] for the first two datasets.Models are fine-tuned for 3 epochs with batch size 256 on 8 GPUs.Learning rate is {3, 2, 1}×10 -5 for the {small, base, large} models with 400 steps warmup. For each example, we use 7 hard negatives.Since the NLI dataset only has 1 hard negative for each example, 6 sentences are randomly sampled from the entire corpus. We use E5-PT to denote models with contrastive pre-training only.More implementation details can be found in Appendix B.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2402.01613::s017::training-modifications::c000",
+        "score": 0.6385255,
+        "document_id": "2402.01613",
+        "section_title": "Training Modifications"
+      },
+      {
+        "chunk_id": "2402.01613::s006::contrastive-finetuning::c000",
+        "score": 0.598336,
+        "document_id": "2402.01613",
+        "section_title": "Contrastive Finetuning"
+      },
+      {
+        "chunk_id": "2112.01488::s008::supervision::c000",
+        "score": 0.5920098,
+        "document_id": "2112.01488",
+        "section_title": "Supervision"
+      },
+      {
+        "chunk_id": "2402.01613::s016::data::c000",
+        "score": 0.5837275,
+        "document_id": "2402.01613",
+        "section_title": "Data"
+      },
+      {
+        "chunk_id": "2212.03533::s006::fine-tuning-with-labeled-data::c000",
+        "score": 0.569666,
+        "document_id": "2212.03533",
+        "section_title": "Fine-tuning with Labeled Data"
+      },
+      {
+        "chunk_id": "2303.07678::s004::llm-output::c000",
+        "score": 0.5645241,
+        "document_id": "2303.07678",
+        "section_title": "LLM Output"
+      },
+      {
+        "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+        "score": 0.55248296,
+        "document_id": "2007.00808",
+        "section_title": "Inefficacy of Local In-Batch Negatives:"
+      },
+      {
+        "chunk_id": "2004.04906::s014::in-batch-negative-training::c000",
+        "score": 0.54635197,
+        "document_id": "2004.04906",
+        "section_title": "In-batch negative training"
+      },
+      {
+        "chunk_id": "2212.03533::s016::impacts-of-batch-size::c000",
+        "score": 0.5444429,
+        "document_id": "2212.03533",
+        "section_title": "Impacts of Batch Size"
+      },
+      {
+        "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+        "score": 0.53202593,
+        "document_id": "2007.00808",
+        "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION"
+      },
+      {
+        "chunk_id": "2112.09118::s021::b-2-hyperparameters-for-multilingual-fine-tuning::c000",
+        "score": 0.52939576,
+        "document_id": "2112.09118",
+        "section_title": "B.2 Hyperparameters for multilingual fine-tuning"
+      },
+      {
+        "chunk_id": "2201.10005::s015::effect-of-batch-size::c000",
+        "score": 0.5235969,
+        "document_id": "2201.10005",
+        "section_title": "EFFECT OF BATCH SIZE"
+      },
+      {
+        "chunk_id": "2112.01488::s004::improving-the-quality-of-single-vector-representations::c000",
+        "score": 0.5213357,
+        "document_id": "2112.01488",
+        "section_title": "Improving the Quality of Single-Vector Representations"
+      },
+      {
+        "chunk_id": "2007.00808::s010::empirical-analyses-on-training-convergence::c000",
+        "score": 0.5211935,
+        "document_id": "2007.00808",
+        "section_title": "EMPIRICAL ANALYSES ON TRAINING CONVERGENCE"
+      },
+      {
+        "chunk_id": "2007.00808::s003::analyses-on-the-convergence-of-dense-retrieval-training::c000",
+        "score": 0.51829517,
+        "document_id": "2007.00808",
+        "section_title": "ANALYSES ON THE CONVERGENCE OF DENSE RETRIEVAL TRAINING"
+      },
+      {
+        "chunk_id": "2007.00808::s013::conclusion::c000",
+        "score": 0.51797223,
+        "document_id": "2007.00808",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "2402.03216::s006::self-knowledge-distillation::c000",
+        "score": 0.517548,
+        "document_id": "2402.03216",
+        "section_title": "Self-Knowledge Distillation"
+      },
+      {
+        "chunk_id": "2004.04906::s005::training::c000",
+        "score": 0.5136575,
+        "document_id": "2004.04906",
+        "section_title": "Training"
+      },
+      {
+        "chunk_id": "2007.00808::s001::introduction::c000",
+        "score": 0.5135987,
+        "document_id": "2007.00808",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "2201.10005::s005::training-objective::c000",
+        "score": 0.5125585,
+        "document_id": "2201.10005",
+        "section_title": "Training Objective"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2007.00808::s001::introduction::c000",
+        "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+        "2112.01488::s008::supervision::c000"
+      ],
+      "relevant_count": 3,
+      "retrieved_count": 20,
+      "precision": 0.15,
+      "recall": 0.6,
+      "f1": 0.24,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 21,
+    "golden_found": [
+      "2007.00808::s001::introduction::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+      "2112.01488::s008::supervision::c000"
+    ],
+    "golden_missed": [
+      "2007.00808::s000::abstract::c000",
+      "2112.01488::s001::introduction::c000"
+    ],
+    "recall": 0.6,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "05f371f4-a039-5662-b9b3-ee9aed0f36dc",
+      "score": 28.31002,
+      "chunk_id": "2402.01613::s016::data::c000",
+      "document_id": "2402.01613",
+      "section_title": "Data",
+      "section_index": 16,
+      "chunk_index": 0,
+      "token_count": 378,
+      "overlap_prev_tokens": 0,
+      "text": "Supervised fine tuning is performed on MSMarco (Bajaj et al., 2018;Wang et al., 2023a), NQ (Karpukhin et al., 2020;Gao & Callan, 2021), NLI (Gao et al., 2022), HotpotQA (Yang et al., 2018), FEVER (Thorne et al., 2018), portions of MEDI (Su et al., 2023a), WikiAnswers (Fader et al., 2014), and Redditfoot_5 . For the datasets MSMarco, NQ, NLI, FEVER, and HotpotQA, we train over the released training sets from the BEIR benchmark (Thakur et al., 2021).For the retrieval datasets (MSMarco, NQ, HotpotQA, and Fever), we mine negatives, if not already mined, using gte-base (Li et al., 2023).For each (q, d) pair, we find the top 20 documents among the corpus most similar to the query q, excluding d, and use these as hard negatives.For other non-retrieval datasets, we randomly sample negatives among the corpus in place of mining hard negatives as we found that mining did not improve performance.Similarly to the weakly supervised contrastive stage, we sample a dataset and fill a batch with all points from that chosen dataset.In total, we train on 1.6 million datapoints.The full dataset distribution can be seen in Table 3.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11513157894736842,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "647098d0-bc26-58d8-9e3c-81579491e745",
+      "score": 25.14922,
+      "chunk_id": "2303.07678::s004::llm-output::c000",
+      "document_id": "2303.07678",
+      "section_title": "LLM Output",
+      "section_index": 4,
+      "chunk_index": 0,
+      "token_count": 414,
+      "overlap_prev_tokens": 0,
+      "text": "q + = concat({q} × n, d ′ ) (1) Here, \"concat\" denotes the string concatenation function.q + is used as the new query for BM25 retrieval.We find that n = 5 is a generally good value and do not tune it on a dataset basis.Dense Retrieval The new query q + is a simple concatenation of the original query q and the pseudo-document d ′ separated by [SEP]: q + = concat(q, [SEP], d ′ ) (2) For training dense retrievers, several factors can influence the final performance, such as hard negative mining (Xiong et al., 2021), intermediate pretraining (Gao and Callan, 2021), and knowledge distillation from a cross-encoder based re-ranker (Qu et al., 2021).In this paper, we investigate two settings to gain a more comprehensive understanding of our method.The first setting is training DPR (Karpukhin et al., 2020) models initialized from BERT base with BM25 hard negatives only.The optimization objective is a standard contrastive loss: L cont = -log e hq•h d e hq•h d + d i ∈N e hq•h d i(3) where h q and h d represent the embeddings for the query and document, respectively.N denotes the set of hard negatives. The second setting is to build upon state-of-theart dense retrievers and use KL divergence to distill from a cross-encoder teacher model. min D KL (p ce , p stu ) + αL cont (4) p ce and p stu are the probabilities from the crossencoder and our student model, respectively.α is a coefficient to balance the distillation loss and contrastive loss.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10644257703081232,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "0b029755-20db-50c4-929d-005224573ac9",
+      "score": 22.811146,
+      "chunk_id": "2212.03533::s006::fine-tuning-with-labeled-data::c000",
+      "document_id": "2212.03533",
+      "section_title": "Fine-tuning with Labeled Data",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 348,
+      "overlap_prev_tokens": 0,
+      "text": "While contrastive pre-training on the CCPairs provides a solid foundation for general-purpose embeddings, further training on labeled data can inject human knowledge into the model to boost the performance.Although these datasets are small, existing works [43,44] have shown that supervised fine-tuning leads to consistent performance gains.In this paper, we choose to further train with a combination of 3 datasets: NLI 6 (Natural Language Inference), MS-MARCO passage ranking dataset [8], and NQ (Natural Questions) dataset [30,32].Empirically, tasks like STS (Semantic Textual Similarity) and linear probing benefit from NLI data, while MS-MARCO and NQ datasets transfer well to retrieval tasks. Building on the practices of training state-of-the-art dense retrievers [50,58], we use mined hard negatives and knowledge distillation from a cross-encoder (CE) teacher model for the MS-MARCO and NQ datasets.For the NLI dataset, contradiction sentences are regarded as hard negatives.The loss function is a linear interpolation between contrastive loss L cont for hard labels and KL divergence D KL for distilling soft labels from the teacher model.min D KL (p ce , p stu ) + αL cont (3) Where p ce and p stu are the probabilities from the cross-encoder teacher model and our student model.α is a hyperparameter to balance the two loss functions.L cont is the same as in Equation 1.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10263157894736842,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "5b1610fd-5db4-50d0-8bd4-33933de11222",
+      "score": 23.440517,
+      "chunk_id": "2112.09118::s021::b-2-hyperparameters-for-multilingual-fine-tuning::c000",
+      "document_id": "2112.09118",
+      "section_title": "B.2 Hyperparameters for multilingual fine-tuning",
+      "section_index": 21,
+      "chunk_index": 0,
+      "token_count": 348,
+      "overlap_prev_tokens": 0,
+      "text": "We fine-tune mContriever using in-batch negatives, AdamW optimizer (Loshchilov & Hutter, 2019), a learning rate of 10 -5 , and a batch size of 1024 samples with a temperature τ of 0.05.On MS MARCO and Mr. TyDi the model is trained for 20k gradient steps.We notice overfitting on NaturalQuestions, and thus reduced the training to 1k gradient steps.We use a warmup of 1000 gradient steps with linear decay afterwards in all cases.Hard negatives are mined on Mr. TyDi with the model trained on MS MARCO.We did not observe significant improvements using hard negatives on MS MARCO and NaturalQuestions. For the fine-tuning on MS MARCO of the models initiliazed from mBERT (resp.XLM-R) without contrastive pre-training, we use a temperature τ of 1 (resp.5).We tried temperatures in {10, 5, 2, 1, 0.1, 0.05} and chose the one leading to the best performance.We observed a decrease in performance for lower temperatures.We fine-tuned mContriever with τ = 0.05 following the temperature used during pre-training.We followed the temperature τ = 0.05 used for the training of Contriever, and did not test other temperatures for the contrastive pre-training of the multilingual model, mContriever.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09401709401709402,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.01613::s017::training-modifications::c000",
+      "score": 0.6385255,
+      "document_id": "2402.01613",
+      "section_title": "Training Modifications",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.01613::s006::contrastive-finetuning::c000",
+      "score": 0.598336,
+      "document_id": "2402.01613",
+      "section_title": "Contrastive Finetuning",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.01488::s008::supervision::c000",
+      "score": 0.5920098,
+      "document_id": "2112.01488",
+      "section_title": "Supervision",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": true
+    },
+    {
+      "id": "996ef2dc-c294-5f56-80f2-4f86197becc8",
+      "score": 21.141579,
+      "chunk_id": "2212.03533::s011::pre-training-and-fine-tuning-configurations::c000",
+      "document_id": "2212.03533",
+      "section_title": "Pre-training and Fine-tuning Configurations",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 432,
+      "overlap_prev_tokens": 0,
+      "text": "Pre-training We pre-train on our proposed text pair dataset for three model sizes: E5 small , E5 base and E5 large initialized from MiniLM [59], bert-base-uncased, and bert-large-uncased-whole-wordmasking respectively.The batch size is set to a large value of 32, 768 to increase the number of negatives.The learning rate is {3, 2, 1}×10 -4 for the {small, base, large} models, with linear decay and the first 1, 000 steps for warmup.We pre-train for 20k steps in total with AdamW optimizer, which is approximately 2.5 epochs over the dataset.It takes {16, 32, 64} V100 GPUs and {1, 1, 2} days for the {small, base, large} models.To improve training efficiency and reduce GPU memory usage, we adopt mixed precision training and gradient checkpointing. Fine-tuning is performed on the concatenation of 3 datasets: MS-MARCO passage ranking [8], NQ [32,30], and NLI [22] datasets.We reuse the mined hard negatives and re-ranker scores from SimLM [58] for the first two datasets.Models are fine-tuned for 3 epochs with batch size 256 on 8 GPUs.Learning rate is {3, 2, 1}×10 -5 for the {small, base, large} models with 400 steps warmup. For each example, we use 7 hard negatives.Since the NLI dataset only has 1 hard negative for each example, 6 sentences are randomly sampled from the entire corpus. We use E5-PT to denote models with contrastive pre-training only.More implementation details can be found in Appendix B.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s004::inefficacy-of-local-in-batch-negatives::c000",
+      "score": 0.55248296,
+      "document_id": "2007.00808",
+      "section_title": "Inefficacy of Local In-Batch Negatives:",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s014::in-batch-negative-training::c000",
+      "score": 0.54635197,
+      "document_id": "2004.04906",
+      "section_title": "In-batch negative training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.03533::s016::impacts-of-batch-size::c000",
+      "score": 0.5444429,
+      "document_id": "2212.03533",
+      "section_title": "Impacts of Batch Size",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+      "score": 0.53202593,
+      "document_id": "2007.00808",
+      "section_title": "APPROXIMATE NEAREST NEIGHBOR NOISE CONTRASTIVE ESTIMATION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2201.10005::s015::effect-of-batch-size::c000",
+      "score": 0.5235969,
+      "document_id": "2201.10005",
+      "section_title": "EFFECT OF BATCH SIZE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.01488::s004::improving-the-quality-of-single-vector-representations::c000",
+      "score": 0.5213357,
+      "document_id": "2112.01488",
+      "section_title": "Improving the Quality of Single-Vector Representations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s010::empirical-analyses-on-training-convergence::c000",
+      "score": 0.5211935,
+      "document_id": "2007.00808",
+      "section_title": "EMPIRICAL ANALYSES ON TRAINING CONVERGENCE",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s003::analyses-on-the-convergence-of-dense-retrieval-training::c000",
+      "score": 0.51829517,
+      "document_id": "2007.00808",
+      "section_title": "ANALYSES ON THE CONVERGENCE OF DENSE RETRIEVAL TRAINING",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s013::conclusion::c000",
+      "score": 0.51797223,
+      "document_id": "2007.00808",
+      "section_title": "CONCLUSION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.03216::s006::self-knowledge-distillation::c000",
+      "score": 0.517548,
+      "document_id": "2402.03216",
+      "section_title": "Self-Knowledge Distillation",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s005::training::c000",
+      "score": 0.5136575,
+      "document_id": "2004.04906",
+      "section_title": "Training",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s001::introduction::c000",
+      "score": 0.5135987,
+      "document_id": "2007.00808",
+      "section_title": "INTRODUCTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 20,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2201.10005::s005::training-objective::c000",
+      "score": 0.5125585,
+      "document_id": "2201.10005",
+      "section_title": "Training Objective",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 21,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2007.00808::s001::introduction::c000",
+      "2007.00808::s005::approximate-nearest-neighbor-noise-contrastive-estimation::c000",
+      "2112.01488::s008::supervision::c000"
+    ],
+    "relevant_count": 3,
+    "retrieved_count": 21,
+    "precision": 0.14285714285714285,
+    "recall": 0.6,
+    "f1": 0.23076923076923073,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.14285714285714285,
+    "dcg": 0.831241736457606
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.14285714285714285,
+    "chunk_recall_at_30": 0.6,
+    "mrr_at_30": 0.14285714285714285,
+    "dcg_at_30": 0.831241736457606,
+    "chunk_f1_at_30": 0.23076923076923073
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "bb7c4fe5103f884aeb8880d72ffb7f503871aab3465522ab8486970e34b3e503",
+  "checkpoint_status": "complete"
+}

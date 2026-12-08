@@ -1,0 +1,599 @@
+{
+  "query_identifier": "cross_252",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_252 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "How did the encoder-decoder design relate to the original transformer?",
+  "gold_chunk_ids": [
+    "1706.03762::s003::model-architecture::c000",
+    "1706.03762::s004::encoder-and-decoder-stacks::c000",
+    "1706.03762::s008::applications-of-attention-in-our-model::c000",
+    "1910.10683::s009::model::c000",
+    "1910.10683::s014::architectures::c000",
+    "1910.10683::s016::encoder-decoder::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "fb2d3440-ac52-5a0c-bb21-d556bb43a1eb",
+        "score": 20.981382,
+        "chunk_id": "1910.10683::s043::takeaways::c000",
+        "document_id": "1910.10683",
+        "section_title": "Takeaways",
+        "section_index": 43,
+        "chunk_index": 0,
+        "token_count": 305,
+        "overlap_prev_tokens": 0,
+        "text": "Text-to-text Our text-to-text framework provides a simple way to train a single model on a wide variety of text tasks using the same loss function and decoding procedure.We showed how this approach can be successfully applied to generative tasks like abstractive summarization, classification tasks like natural language inference, and even regression tasks like STS-B.In spite of its simplicity, we found the text-totext framework obtained comparable performance to task-specific architectures and ultimately produced state-of-the-art results when combined with scale. Architectures While some work on transfer learning for NLP has considered architectural variants of the Transformer, we found the original encoder-decoder form worked best in our text-to-text framework.Though an encoder-decoder model uses twice as many parameters as \"encoder-only\" (e.g.BERT) or \"decoder-only\" (language model) architectures, it has a similar computational cost.We also showed that sharing the parameters in the encoder and decoder did not result in a substantial performance drop while halving the total parameter count. Unsupervised objectives Overall, we found that most \"denoising\" objectives, which train the model to reconstruct randomly corrupted text, performed similarly in the text-totext setup.As a result, we suggest using objectives that produce short target sequences so that unsupervised pre-training is more computationally efficient.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "ccf995d7-f52f-5218-ac29-8e37a8f19d19",
+        "score": 16.033657,
+        "chunk_id": "1910.10683::s003::model::c000",
+        "document_id": "1910.10683",
+        "section_title": "Model",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 1483,
+        "overlap_prev_tokens": 0,
+        "text": "Early results on transfer learning for NLP leveraged recurrent neural networks (Peters et al., 2018;Howard and Ruder, 2018), but it has recently become more common to use models based on the \"Transformer\" architecture (Vaswani et al., 2017).The Transformer was initially shown to be effective for machine translation, but it has subsequently been used in a wide variety of NLP settings (Radford et al., 2018;Devlin et al., 2018;McCann et al., 2018;Yu et al., 2018).Due to its increasing ubiquity, all of the models we study are based on the Transformer architecture.Apart from the details mentioned below and the variants we explore in Section 3.2, we do not deviate significantly from this architecture as originally proposed.Instead of providing a comprehensive definition of this model, we refer the interested reader to the original paper (Vaswani et al., 2017) or follow-up tutorials 3,4 for a more detailed introduction. The primary building block of the Transformer is self-attention (Cheng et al., 2016).Self-attention is a variant of attention (Graves, 2013;Bahdanau et al., 2015) that processes a sequence by replacing each element by a weighted average of the rest of the sequence.The original Transformer consisted of an encoder-decoder architecture and was intended for sequence-to-sequence (Sutskever et al., 2014;Kalchbrenner et al., 2014) tasks.It has recently also become common to use models consisting of a single Transformer layer stack, with varying forms of self-attention used to produce architectures appropriate for language modeling (Radford et al., 2018;Al-Rfou et al., 2019) or classification and span prediction tasks (Devlin et al., 2018;Yang et al., 2019).We empirically explore these architectural variants in Section 3.2. Overall, our encoder-decoder Transformer implementation closely follows its originallyproposed form (Vaswani et al., 2017).First, an input sequence of tokens is mapped to a sequence of embeddings, which is then passed into the encoder.The encoder consists of a stack of \"blocks\", each of which comprises two subcomponents: a self-attention layer followed by a small feed-forward network.Layer normalization (Ba et al., 2016) is applied to the input of each subcomponent.We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied.After layer normalization, a residual skip connection (He et al., 2016) adds each subcomponent's input to its output.Dropout (Srivastava et al., 2014) is applied within the feed-forward network, on the skip connection, on the attention weights, and at the input and output of the entire stack.The decoder is similar in structure to the encoder except that it includes a standard attention 3. http://nlp.seas.harvard.edu/2018/04/03/attention.html 4. http://jalammar.github.io/illustrated-transformer/mechanism after each self-attention layer that attends to the output of the encoder.The self-attention mechanism in the decoder also uses a form of autoregressive or causal selfattention, which only allows the model to attend to past outputs.The output of the final decoder block is fed into a dense layer with a softmax output, whose weights are shared with the input embedding matrix.All attention mechanisms in the Transformer are split up into independent \"heads\" whose outputs are concatenated before being further processed. Since self-attention is order-independent (i.e. it is an operation on sets), it is common to provide an explicit position signal to the Transformer.While the original Transformer used a sinusoidal position signal or learned position embeddings, it has recently become more common to use relative position embeddings (Shaw et al., 2018;Huang et al., 2018a).Instead of using a fixed embedding for each position, relative position embeddings produce a different learned embedding according to the offset between the \"key\" and \"query\" being compared in the self-attention mechanism.We use a simplified form of position embeddings where each \"embedding\" is simply a scalar that is added to the corresponding logit used for computing the attention weights.For efficiency, we also share the position embedding parameters across all layers in our model, though within a given layer each attention head uses a different learned position embedding.Typically, a fixed number of embeddings are learned, each corresponding to a range of possible key-query offsets.In this work, we use 32 embeddings for all of our models with ranges that increase in size logarithmically up to an offset of 128 beyond which we assign all relative positions to the same embedding.Note that a given layer is insensitive to relative position beyond 128 tokens, but subsequent layers can build a sensitivity to larger offsets by combining local information from previous layers.To summarize, our model is roughly equivalent to the original Transformer proposed by Vaswani et al. (2017) with the exception of removing the Layer Norm bias, placing the layer normalization outside the residual path, and using a different position embedding scheme.Since these architectural changes are orthogonal to the experimental factors we consider in our empirical survey of transfer learning, we leave the ablation of their impact for future work. As part of our study, we experiment with the scalability of these models, i.e. how their performance changes as they are made to have more parameters or layers.Training large models can be non-trivial since they might not fit on a single machine and require a great deal of computation.As a result, we use a combination of model and data parallelism and train models on \"slices\" of Cloud TPU Pods. 5 TPU pods are are multi-rack ML supercomputers that contain 1,024 TPU v3 chips connected via a high-speed 2D mesh interconnect with supporting CPU host machines.We leverage the Mesh TensorFlow library (Shazeer et al., 2018) for ease of implementation of both model parallelism and data parallelism (Krizhevsky, 2014).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "42f5fadd-e35f-53d9-92c8-d2fb4110825d",
+        "score": 14.00573,
+        "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+        "document_id": "1706.03762",
+        "section_title": "Applications of Attention in our Model",
+        "section_index": 8,
+        "chunk_index": 0,
+        "token_count": 262,
+        "overlap_prev_tokens": 0,
+        "text": "The Transformer uses multi-head attention in three different ways: • In \"encoder-decoder attention\" layers, the queries come from the previous decoder layer, and the memory keys and values come from the output of the encoder.This allows every position in the decoder to attend over all positions in the input sequence.This mimics the typical encoder-decoder attention mechanisms in sequence-to-sequence models such as [38,2,9]. • The encoder contains self-attention layers.In a self-attention layer all of the keys, values and queries come from the same place, in this case, the output of the previous layer in the encoder.Each position in the encoder can attend to all positions in the previous layer of the encoder. • Similarly, self-attention layers in the decoder allow each position in the decoder to attend to all positions in the decoder up to and including that position.We need to prevent leftward information flow in the decoder to preserve the auto-regressive property.We implement this inside of scaled dot-product attention by masking out (setting to -∞) all values in the input of the softmax which correspond to illegal connections.See Figure 2.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "21c0f153-6d27-50dc-a22f-e371d6c047b6",
+        "score": 13.899399,
+        "chunk_id": "1706.03762::s000::abstract::c000",
+        "document_id": "1706.03762",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 460,
+        "overlap_prev_tokens": 0,
+        "text": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder.The best performing models also connect the encoder and decoder through an attention mechanism.We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train.Our model achieves 28.4 BLEU on the WMT 2014 Englishto-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU.On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature.We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data. * Equal contribution.Listing order is random.Jakob proposed replacing RNNs with self-attention and started the effort to evaluate this idea.Ashish, with Illia, designed and implemented the first Transformer models and has been crucially involved in every aspect of this work.Noam proposed scaled dot-product attention, multi-head attention and the parameter-free position representation and became the other person involved in nearly every detail.Niki designed, implemented, tuned and evaluated countless model variants in our original codebase and tensor2tensor.Llion also experimented with novel model variants, was responsible for our initial codebase, and efficient inference and visualizations.Lukasz and Aidan spent countless long days designing various parts of and implementing tensor2tensor, replacing our earlier codebase, greatly improving results and massively accelerating our research. † Work performed while at Google Brain. ‡ Work performed while at Google Research.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c91af135-adef-5fc1-beac-00b2d33967bf",
+        "score": 13.8726015,
+        "chunk_id": "1910.10683::s035::fine-tuning-methods::c000",
+        "document_id": "1910.10683",
+        "section_title": "Fine-tuning Methods",
+        "section_index": 35,
+        "chunk_index": 0,
+        "token_count": 1022,
+        "overlap_prev_tokens": 0,
+        "text": "It has been argued that fine-tuning all of the model's parameters can lead to suboptimal results, particularly on low-resource tasks (Peters et al., 2019).Early results on transfer learning for text classification tasks advocated fine-tuning only the parameters of a small classifier that was fed sentence embeddings produced by a fixed pre-trained model (Subramanian et al., 2018;Kiros et al., 2015;Logeswaran and Lee, 2018;Hill et al., 2016;Conneau et al., 2017).This approach is less applicable to our encoder-decoder model because the entire decoder must be trained to output the target sequences for a given task.Instead, we focus on two alternative fine-tuning approaches that update only a subset of the parameters of our encoder-decoder model.The first, \"adapter layers\" (Houlsby et al., 2019;Bapna et al., 2019), is motivated by the goal of keeping most of the original model fixed while fine-tuning.Adapter layers are additional dense-ReLU-dense blocks that are added after each of the preexisting feed-forward networks in each block of the Transformer.These new feed-forward networks are designed so that their output dimensionality matches their input.This allows them to be inserted into the network with no additional changes to the structure or parameters.When finetuning, only the adapter layer and layer normalization parameters are updated.The main hyperparameter of this approach is the inner dimensionality d of the feed-forward network, which changes the number of new parameters added to the model.We experiment with various values for d. The second alternative fine-tuning method we consider is \"gradual unfreezing\" (Howard and Ruder, 2018).In gradual unfreezing, more and more of the model's parameters are finetuned over time.Gradual unfreezing was originally applied to a language model architecture consisting of a single stack of layers.In this setting, at the start of fine-tuning only the parameters of the final layer are updated, then after training for a certain number of updates the parameters of the second-to-last layer are also included, and so on until the entire network's parameters are being fine-tuned.To adapt this approach to our encoder-decoder model, we gradually unfreeze layers in the encoder and decoder in parallel, starting from the top in both cases.Since the parameters of our input embedding matrix and output classification matrix are shared, we update them throughout fine-tuning.Recall that our baseline model consists of 12 layers each in the encoder and decoder and is fine-tuned for 2 18 steps.As such, we subdivide the fine-tuning process into 12 episodes of 2 18 /12 steps each and train from layers 12 -n to 12 in the nth episode.We note that Howard and Ruder (2018) suggested fine-tuning an additional layer after each epoch of training.However, since our supervised data sets vary so much in size and since some of our downstream tasks are actually mixtures of many tasks (GLUE and SuperGLUE), we instead adopt the simpler strategy of fine-tuning an additional layer after every 2 18 /12 steps.A comparison of the performance of these fine-tuning approaches is shown in Table 10.For adapter layers, we report the performance using an inner dimensionality d of 32, 128, 512, 2048.Pursuant with past results (Houlsby et al., 2019;Bapna et al., 2019) we find that lower-resource tasks like SQuAD work well with a small value of d whereas higher resource tasks require a large dimensionality to achieve reasonable performance.This suggests that adapter layers could be a promising technique for fine-tuning on fewer parameters as long as the dimensionality is scaled appropriately to the task size.Note that in our case we treat GLUE and SuperGLUE each as a single \"task\" by concatenating their constituent data sets, so although they comprise some low-resource data sets the combined data set is large enough that it necessitates a large value of d.We found that gradual unfreezing caused a minor degradation in performance across all tasks, though it did provide some speedup during fine-tuning.Better results may be attainable by more carefully tuning the unfreezing schedule.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "1706.03762::s003::model-architecture::c000",
+        "score": 0.69860363,
+        "document_id": "1706.03762",
+        "section_title": "Model Architecture"
+      },
+      {
+        "chunk_id": "1706.03762::s004::encoder-and-decoder-stacks::c000",
+        "score": 0.6766777,
+        "document_id": "1706.03762",
+        "section_title": "Encoder and Decoder Stacks"
+      },
+      {
+        "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+        "score": 0.67316365,
+        "document_id": "1706.03762",
+        "section_title": "Applications of Attention in our Model"
+      },
+      {
+        "chunk_id": "1910.10683::s009::model::c000",
+        "score": 0.65392256,
+        "document_id": "1910.10683",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "1910.10683::s014::architectures::c000",
+        "score": 0.6477036,
+        "document_id": "1910.10683",
+        "section_title": "Architectures"
+      },
+      {
+        "chunk_id": "1706.03762::s009::position-wise-feed-forward-networks::c000",
+        "score": 0.6333471,
+        "document_id": "1706.03762",
+        "section_title": "Position-wise Feed-Forward Networks"
+      },
+      {
+        "chunk_id": "1910.10683::s003::model::c000",
+        "score": 0.6284933,
+        "document_id": "1910.10683",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "1706.03762::s022::conclusion::c000",
+        "score": 0.6217525,
+        "document_id": "1706.03762",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "1706.03762::s000::abstract::c000",
+        "score": 0.6149869,
+        "document_id": "1706.03762",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2112.04426::s024::b-1-1-feed-forward-architecture::c000",
+        "score": 0.61404926,
+        "document_id": "2112.04426",
+        "section_title": "B.1.1. Feed-forward architecture"
+      },
+      {
+        "chunk_id": "2201.10005::s004::model::c000",
+        "score": 0.6052065,
+        "document_id": "2201.10005",
+        "section_title": "Model"
+      },
+      {
+        "chunk_id": "1910.10683::s015::model-structures::c000",
+        "score": 0.6049095,
+        "document_id": "1910.10683",
+        "section_title": "Model Structures"
+      },
+      {
+        "chunk_id": "2210.07316::s008::supervised-methods::c000",
+        "score": 0.6013274,
+        "document_id": "2210.07316",
+        "section_title": "Supervised methods"
+      },
+      {
+        "chunk_id": "1706.03762::s001::introduction::c000",
+        "score": 0.60117185,
+        "document_id": "1706.03762",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "1910.10683::s019::comparing-different-model-structures::c000",
+        "score": 0.60015273,
+        "document_id": "1910.10683",
+        "section_title": "Comparing Different Model Structures"
+      },
+      {
+        "chunk_id": "1706.03762::s002::background::c000",
+        "score": 0.5982193,
+        "document_id": "1706.03762",
+        "section_title": "Background"
+      },
+      {
+        "chunk_id": "1706.03762::s011::positional-encoding::c000",
+        "score": 0.5956516,
+        "document_id": "1706.03762",
+        "section_title": "Positional Encoding"
+      },
+      {
+        "chunk_id": "1910.10683::s021::results::c000",
+        "score": 0.5929326,
+        "document_id": "1910.10683",
+        "section_title": "Results"
+      },
+      {
+        "chunk_id": "2112.04426::s027::b-1-4-optional-sharing-of-embedding-matrices::c000",
+        "score": 0.58883333,
+        "document_id": "2112.04426",
+        "section_title": "B.1.4. Optional sharing of embedding matrices"
+      },
+      {
+        "chunk_id": "1706.03762::s020::model-variations::c000",
+        "score": 0.58029103,
+        "document_id": "1706.03762",
+        "section_title": "Model Variations"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [
+        "1706.03762::s008::applications-of-attention-in-our-model::c000"
+      ],
+      "relevant_count": 1,
+      "retrieved_count": 5,
+      "precision": 0.2,
+      "recall": 0.16666666666666666,
+      "f1": 0.1818181818181818,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1706.03762::s003::model-architecture::c000",
+        "1706.03762::s004::encoder-and-decoder-stacks::c000",
+        "1706.03762::s008::applications-of-attention-in-our-model::c000",
+        "1910.10683::s009::model::c000",
+        "1910.10683::s014::architectures::c000"
+      ],
+      "relevant_count": 5,
+      "retrieved_count": 20,
+      "precision": 0.25,
+      "recall": 0.8333333333333334,
+      "f1": 0.3846153846153846,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "1706.03762::s003::model-architecture::c000",
+      "1706.03762::s004::encoder-and-decoder-stacks::c000",
+      "1706.03762::s008::applications-of-attention-in-our-model::c000",
+      "1910.10683::s009::model::c000",
+      "1910.10683::s014::architectures::c000"
+    ],
+    "golden_missed": [
+      "1910.10683::s016::encoder-decoder::c000"
+    ],
+    "recall": 0.8333333333333334,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "42f5fadd-e35f-53d9-92c8-d2fb4110825d",
+      "score": 14.00573,
+      "chunk_id": "1706.03762::s008::applications-of-attention-in-our-model::c000",
+      "document_id": "1706.03762",
+      "section_title": "Applications of Attention in our Model",
+      "section_index": 8,
+      "chunk_index": 0,
+      "token_count": 262,
+      "overlap_prev_tokens": 0,
+      "text": "The Transformer uses multi-head attention in three different ways: • In \"encoder-decoder attention\" layers, the queries come from the previous decoder layer, and the memory keys and values come from the output of the encoder.This allows every position in the decoder to attend over all positions in the input sequence.This mimics the typical encoder-decoder attention mechanisms in sequence-to-sequence models such as [38,2,9]. • The encoder contains self-attention layers.In a self-attention layer all of the keys, values and queries come from the same place, in this case, the output of the previous layer in the encoder.Each position in the encoder can attend to all positions in the previous layer of the encoder. • Similarly, self-attention layers in the decoder allow each position in the decoder to attend to all positions in the decoder up to and including that position.We need to prevent leftward information flow in the decoder to preserve the auto-regressive property.We implement this inside of scaled dot-product attention by masking out (setting to -∞) all values in the input of the softmax which correspond to illegal connections.See Figure 2.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.1111111111111111,
+      "rank": 1,
+      "gold_match": true
+    },
+    {
+      "id": "ccf995d7-f52f-5218-ac29-8e37a8f19d19",
+      "score": 16.033657,
+      "chunk_id": "1910.10683::s003::model::c000",
+      "document_id": "1910.10683",
+      "section_title": "Model",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 1483,
+      "overlap_prev_tokens": 0,
+      "text": "Early results on transfer learning for NLP leveraged recurrent neural networks (Peters et al., 2018;Howard and Ruder, 2018), but it has recently become more common to use models based on the \"Transformer\" architecture (Vaswani et al., 2017).The Transformer was initially shown to be effective for machine translation, but it has subsequently been used in a wide variety of NLP settings (Radford et al., 2018;Devlin et al., 2018;McCann et al., 2018;Yu et al., 2018).Due to its increasing ubiquity, all of the models we study are based on the Transformer architecture.Apart from the details mentioned below and the variants we explore in Section 3.2, we do not deviate significantly from this architecture as originally proposed.Instead of providing a comprehensive definition of this model, we refer the interested reader to the original paper (Vaswani et al., 2017) or follow-up tutorials 3,4 for a more detailed introduction. The primary building block of the Transformer is self-attention (Cheng et al., 2016).Self-attention is a variant of attention (Graves, 2013;Bahdanau et al., 2015) that processes a sequence by replacing each element by a weighted average of the rest of the sequence.The original Transformer consisted of an encoder-decoder architecture and was intended for sequence-to-sequence (Sutskever et al., 2014;Kalchbrenner et al., 2014) tasks.It has recently also become common to use models consisting of a single Transformer layer stack, with varying forms of self-attention used to produce architectures appropriate for language modeling (Radford et al., 2018;Al-Rfou et al., 2019) or classification and span prediction tasks (Devlin et al., 2018;Yang et al., 2019).We empirically explore these architectural variants in Section 3.2. Overall, our encoder-decoder Transformer implementation closely follows its originallyproposed form (Vaswani et al., 2017).First, an input sequence of tokens is mapped to a sequence of embeddings, which is then passed into the encoder.The encoder consists of a stack of \"blocks\", each of which comprises two subcomponents: a self-attention layer followed by a small feed-forward network.Layer normalization (Ba et al., 2016) is applied to the input of each subcomponent.We use a simplified version of layer normalization where the activations are only rescaled and no additive bias is applied.After layer normalization, a residual skip connection (He et al., 2016) adds each subcomponent's input to its output.Dropout (Srivastava et al., 2014) is applied within the feed-forward network, on the skip connection, on the attention weights, and at the input and output of the entire stack.The decoder is similar in structure to the encoder except that it includes a standard attention 3. http://nlp.seas.harvard.edu/2018/04/03/attention.html 4. http://jalammar.github.io/illustrated-transformer/mechanism after each self-attention layer that attends to the output of the encoder.The self-attention mechanism in the decoder also uses a form of autoregressive or causal selfattention, which only allows the model to attend to past outputs.The output of the final decoder block is fed into a dense layer with a softmax output, whose weights are shared with the input embedding matrix.All attention mechanisms in the Transformer are split up into independent \"heads\" whose outputs are concatenated before being further processed. Since self-attention is order-independent (i.e. it is an operation on sets), it is common to provide an explicit position signal to the Transformer.While the original Transformer used a sinusoidal position signal or learned position embeddings, it has recently become more common to use relative position embeddings (Shaw et al., 2018;Huang et al., 2018a).Instead of using a fixed embedding for each position, relative position embeddings produce a different learned embedding according to the offset between the \"key\" and \"query\" being compared in the self-attention mechanism.We use a simplified form of position embeddings where each \"embedding\" is simply a scalar that is added to the corresponding logit used for computing the attention weights.For efficiency, we also share the position embedding parameters across all layers in our model, though within a given layer each attention head uses a different learned position embedding.Typically, a fixed number of embeddings are learned, each corresponding to a range of possible key-query offsets.In this work, we use 32 embeddings for all of our models with ranges that increase in size logarithmically up to an offset of 128 beyond which we assign all relative positions to the same embedding.Note that a given layer is insensitive to relative position beyond 128 tokens, but subsequent layers can build a sensitivity to larger offsets by combining local information from previous layers.To summarize, our model is roughly equivalent to the original Transformer proposed by Vaswani et al. (2017) with the exception of removing the Layer Norm bias, placing the layer normalization outside the residual path, and using a different position embedding scheme.Since these architectural changes are orthogonal to the experimental factors we consider in our empirical survey of transfer learning, we leave the ablation of their impact for future work. As part of our study, we experiment with the scalability of these models, i.e. how their performance changes as they are made to have more parameters or layers.Training large models can be non-trivial since they might not fit on a single machine and require a great deal of computation.As a result, we use a combination of model and data parallelism and train models on \"slices\" of Cloud TPU Pods. 5 TPU pods are are multi-rack ML supercomputers that contain 1,024 TPU v3 chips connected via a high-speed 2D mesh interconnect with supporting CPU host machines.We leverage the Mesh TensorFlow library (Shazeer et al., 2018) for ease of implementation of both model parallelism and data parallelism (Krizhevsky, 2014).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10427807486631016,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "21c0f153-6d27-50dc-a22f-e371d6c047b6",
+      "score": 13.899399,
+      "chunk_id": "1706.03762::s000::abstract::c000",
+      "document_id": "1706.03762",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 460,
+      "overlap_prev_tokens": 0,
+      "text": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks that include an encoder and a decoder.The best performing models also connect the encoder and decoder through an attention mechanism.We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely.Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train.Our model achieves 28.4 BLEU on the WMT 2014 Englishto-German translation task, improving over the existing best results, including ensembles, by over 2 BLEU.On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature.We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data. * Equal contribution.Listing order is random.Jakob proposed replacing RNNs with self-attention and started the effort to evaluate this idea.Ashish, with Illia, designed and implemented the first Transformer models and has been crucially involved in every aspect of this work.Noam proposed scaled dot-product attention, multi-head attention and the parameter-free position representation and became the other person involved in nearly every detail.Niki designed, implemented, tuned and evaluated countless model variants in our original codebase and tensor2tensor.Llion also experimented with novel model variants, was responsible for our initial codebase, and efficient inference and visualizations.Lukasz and Aidan spent countless long days designing various parts of and implementing tensor2tensor, replacing our earlier codebase, greatly improving results and massively accelerating our research. † Work performed while at Google Brain. ‡ Work performed while at Google Research.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09429824561403508,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "id": "fb2d3440-ac52-5a0c-bb21-d556bb43a1eb",
+      "score": 20.981382,
+      "chunk_id": "1910.10683::s043::takeaways::c000",
+      "document_id": "1910.10683",
+      "section_title": "Takeaways",
+      "section_index": 43,
+      "chunk_index": 0,
+      "token_count": 305,
+      "overlap_prev_tokens": 0,
+      "text": "Text-to-text Our text-to-text framework provides a simple way to train a single model on a wide variety of text tasks using the same loss function and decoding procedure.We showed how this approach can be successfully applied to generative tasks like abstractive summarization, classification tasks like natural language inference, and even regression tasks like STS-B.In spite of its simplicity, we found the text-totext framework obtained comparable performance to task-specific architectures and ultimately produced state-of-the-art results when combined with scale. Architectures While some work on transfer learning for NLP has considered architectural variants of the Transformer, we found the original encoder-decoder form worked best in our text-to-text framework.Though an encoder-decoder model uses twice as many parameters as \"encoder-only\" (e.g.BERT) or \"decoder-only\" (language model) architectures, it has a similar computational cost.We also showed that sharing the parameters in the encoder and decoder did not result in a substantial performance drop while halving the total parameter count. Unsupervised objectives Overall, we found that most \"denoising\" objectives, which train the model to reconstruct randomly corrupted text, performed similarly in the text-totext setup.As a result, we suggest using objectives that produce short target sequences so that unsupervised pre-training is more computationally efficient.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s003::model-architecture::c000",
+      "score": 0.69860363,
+      "document_id": "1706.03762",
+      "section_title": "Model Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 5,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1706.03762::s004::encoder-and-decoder-stacks::c000",
+      "score": 0.6766777,
+      "document_id": "1706.03762",
+      "section_title": "Encoder and Decoder Stacks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1910.10683::s009::model::c000",
+      "score": 0.65392256,
+      "document_id": "1910.10683",
+      "section_title": "Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": true
+    },
+    {
+      "id": "c91af135-adef-5fc1-beac-00b2d33967bf",
+      "score": 13.8726015,
+      "chunk_id": "1910.10683::s035::fine-tuning-methods::c000",
+      "document_id": "1910.10683",
+      "section_title": "Fine-tuning Methods",
+      "section_index": 35,
+      "chunk_index": 0,
+      "token_count": 1022,
+      "overlap_prev_tokens": 0,
+      "text": "It has been argued that fine-tuning all of the model's parameters can lead to suboptimal results, particularly on low-resource tasks (Peters et al., 2019).Early results on transfer learning for text classification tasks advocated fine-tuning only the parameters of a small classifier that was fed sentence embeddings produced by a fixed pre-trained model (Subramanian et al., 2018;Kiros et al., 2015;Logeswaran and Lee, 2018;Hill et al., 2016;Conneau et al., 2017).This approach is less applicable to our encoder-decoder model because the entire decoder must be trained to output the target sequences for a given task.Instead, we focus on two alternative fine-tuning approaches that update only a subset of the parameters of our encoder-decoder model.The first, \"adapter layers\" (Houlsby et al., 2019;Bapna et al., 2019), is motivated by the goal of keeping most of the original model fixed while fine-tuning.Adapter layers are additional dense-ReLU-dense blocks that are added after each of the preexisting feed-forward networks in each block of the Transformer.These new feed-forward networks are designed so that their output dimensionality matches their input.This allows them to be inserted into the network with no additional changes to the structure or parameters.When finetuning, only the adapter layer and layer normalization parameters are updated.The main hyperparameter of this approach is the inner dimensionality d of the feed-forward network, which changes the number of new parameters added to the model.We experiment with various values for d. The second alternative fine-tuning method we consider is \"gradual unfreezing\" (Howard and Ruder, 2018).In gradual unfreezing, more and more of the model's parameters are finetuned over time.Gradual unfreezing was originally applied to a language model architecture consisting of a single stack of layers.In this setting, at the start of fine-tuning only the parameters of the final layer are updated, then after training for a certain number of updates the parameters of the second-to-last layer are also included, and so on until the entire network's parameters are being fine-tuned.To adapt this approach to our encoder-decoder model, we gradually unfreeze layers in the encoder and decoder in parallel, starting from the top in both cases.Since the parameters of our input embedding matrix and output classification matrix are shared, we update them throughout fine-tuning.Recall that our baseline model consists of 12 layers each in the encoder and decoder and is fine-tuned for 2 18 steps.As such, we subdivide the fine-tuning process into 12 episodes of 2 18 /12 steps each and train from layers 12 -n to 12 in the nth episode.We note that Howard and Ruder (2018) suggested fine-tuning an additional layer after each epoch of training.However, since our supervised data sets vary so much in size and since some of our downstream tasks are actually mixtures of many tasks (GLUE and SuperGLUE), we instead adopt the simpler strategy of fine-tuning an additional layer after every 2 18 /12 steps.A comparison of the performance of these fine-tuning approaches is shown in Table 10.For adapter layers, we report the performance using an inner dimensionality d of 32, 128, 512, 2048.Pursuant with past results (Houlsby et al., 2019;Bapna et al., 2019) we find that lower-resource tasks like SQuAD work well with a small value of d whereas higher resource tasks require a large dimensionality to achieve reasonable performance.This suggests that adapter layers could be a promising technique for fine-tuning on fewer parameters as long as the dimensionality is scaled appropriately to the task size.Note that in our case we treat GLUE and SuperGLUE each as a single \"task\" by concatenating their constituent data sets, so although they comprise some low-resource data sets the combined data set is large enough that it necessitates a large value of d.We found that gradual unfreezing caused a minor degradation in performance across all tasks, though it did provide some speedup during fine-tuning.Better results may be attainable by more carefully tuning the unfreezing schedule.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s014::architectures::c000",
+      "score": 0.6477036,
+      "document_id": "1910.10683",
+      "section_title": "Architectures",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "1706.03762::s009::position-wise-feed-forward-networks::c000",
+      "score": 0.6333471,
+      "document_id": "1706.03762",
+      "section_title": "Position-wise Feed-Forward Networks",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s022::conclusion::c000",
+      "score": 0.6217525,
+      "document_id": "1706.03762",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s024::b-1-1-feed-forward-architecture::c000",
+      "score": 0.61404926,
+      "document_id": "2112.04426",
+      "section_title": "B.1.1. Feed-forward architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2201.10005::s004::model::c000",
+      "score": 0.6052065,
+      "document_id": "2201.10005",
+      "section_title": "Model",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s015::model-structures::c000",
+      "score": 0.6049095,
+      "document_id": "1910.10683",
+      "section_title": "Model Structures",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.07316::s008::supervised-methods::c000",
+      "score": 0.6013274,
+      "document_id": "2210.07316",
+      "section_title": "Supervised methods",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s001::introduction::c000",
+      "score": 0.60117185,
+      "document_id": "1706.03762",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s019::comparing-different-model-structures::c000",
+      "score": 0.60015273,
+      "document_id": "1910.10683",
+      "section_title": "Comparing Different Model Structures",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s002::background::c000",
+      "score": 0.5982193,
+      "document_id": "1706.03762",
+      "section_title": "Background",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s011::positional-encoding::c000",
+      "score": 0.5956516,
+      "document_id": "1706.03762",
+      "section_title": "Positional Encoding",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1910.10683::s021::results::c000",
+      "score": 0.5929326,
+      "document_id": "1910.10683",
+      "section_title": "Results",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s027::b-1-4-optional-sharing-of-embedding-matrices::c000",
+      "score": 0.58883333,
+      "document_id": "2112.04426",
+      "section_title": "B.1.4. Optional sharing of embedding matrices",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1706.03762::s020::model-variations::c000",
+      "score": 0.58029103,
+      "document_id": "1706.03762",
+      "section_title": "Model Variations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1706.03762::s003::model-architecture::c000",
+      "1706.03762::s004::encoder-and-decoder-stacks::c000",
+      "1706.03762::s008::applications-of-attention-in-our-model::c000",
+      "1910.10683::s009::model::c000",
+      "1910.10683::s014::architectures::c000"
+    ],
+    "relevant_count": 5,
+    "retrieved_count": 22,
+    "precision": 0.22727272727272727,
+    "recall": 0.8333333333333334,
+    "f1": 0.35714285714285715,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 1.0,
+    "dcg": 2.3774233233398783
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.22727272727272727,
+    "chunk_recall_at_30": 0.8333333333333334,
+    "mrr_at_30": 1.0,
+    "dcg_at_30": 2.3774233233398783,
+    "chunk_f1_at_30": 0.35714285714285715
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "936b8ec083f622111cbf8d593c5ef00376d2c06ff86ec1775d9aae18f63a62a1",
+  "checkpoint_status": "complete"
+}

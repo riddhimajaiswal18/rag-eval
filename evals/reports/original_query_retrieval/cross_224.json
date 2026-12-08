@@ -1,0 +1,591 @@
+{
+  "query_identifier": "cross_224",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_224 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Multi-hop reasoning supervision versus single-hop real-user queries.",
+  "gold_chunk_ids": [
+    "1611.09268::s000::abstract::c000",
+    "1611.09268::s001::introduction::c000",
+    "1611.09268::s006::field-description::c000",
+    "1809.09600::s000::abstract::c000",
+    "1809.09600::s001::introduction::c000",
+    "1809.09600::s006::supporting-facts-as-strong-supervision::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "fbb819ec-edea-5f98-9045-30db842c96bd",
+        "score": 20.683037,
+        "chunk_id": "2403.14403::s018::a-additional-experimental-setups::c000",
+        "document_id": "2403.14403",
+        "section_title": "A Additional Experimental Setups",
+        "section_index": 18,
+        "chunk_index": 0,
+        "token_count": 284,
+        "overlap_prev_tokens": 0,
+        "text": "A.1 Datasets We use publicly open datasets for both singlehop and multi-hop QA datasets, referring to as Karpukhin et al. (2020) andTrivedi et al. (2023), respectively.We describe the characteristics of each dataset: 1) SQuAD v1.1 (Rajpurkar et al., 2016) is created through a process where annotators write questions based on the documents they read. 2) Natural Questions (Kwiatkowski et al., 2019) is constructed by real user queries on Google Search. 3) TriviaQA (Joshi et al., 2017) comprises trivia questions sourced from various quiz websites.4) MuSiQue (Trivedi et al., 2022a) is collected by compositing multiple single-hop queries, to form queries spanning 2-4 hops.5) HotpotQA (Yang et al., 2018) is constructed by having annotators create questions that link multiple Wikipedia articles.6) 2WikiMultiHopQA (Ho et al., 2020) is derived from Wikipedia and its associated knowledge graph path, needing 2-hops.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "0c862ffa-db3d-537e-ab53-b1d9fdffde40",
+        "score": 19.802336,
+        "chunk_id": "2403.14403::s001::introduction::c000",
+        "document_id": "2403.14403",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1664,
+        "overlap_prev_tokens": 0,
+        "text": "Recent Large Language Models (LLMs) (Brown et al., 2020;OpenAI, 2023;Touvron et al., 2023;Anil et al., 2023) Performance vs Time with GPT-3.5 Figure 1: QA performance (F1) and efficiency (Time/Query) for different retrieval-augmented generation approaches.We use the GPT-3.5-Turbo-Instructas the base LLM. answering (QA) (Yang et al., 2018;Kwiatkowski et al., 2019).However, they still generate factually incorrect answers since their knowledge solely relies on their parametric memory (Kasai et al., 2022;Mallen et al., 2023).Meanwhile, memorizing all the (ever-changing) world knowledge may not be possible.To address this problem, retrievalaugmented LLMs (Borgeaud et al., 2022;Izacard et al., 2023;Shi et al., 2023), which incorporate non-parametric knowledge into LLMs with additional retrieval modules, have gained much increasing attention.Specifically, these models access a knowledge base, which serves as an extensive repository of information across various subjects and disciplines, to retrieve information relevant to the given input, and then incorporate the retrieved information into LLMs, which enables them to stay accurate and current with the world knowledge. A particularly salient application of retrievalaugmented LLMs is to handling QA tasks, whose goal is to provide correct answers in response to user queries, especially those of high complexity.Early work on retrieval-augmented LLMs focuses primarily on single-hop queries (Lazaridou et al., 2022;Ram et al., 2023), whose answers are typically found within a single document; therefore, this approach involves retrieving a relevant document based on the query and subsequently integrating this information into QA models to formulate a response.However, unlike this single-hop QA, some queries require connecting and aggregating multiple documents, which are, furthermore, In response to a query, this single-step approach retrieves relevant documents and then generates an answer.However, it may not be sufficient for complex queries that require multi-step reasoning.(B) This multi-step approach iteratively retrieves documents and generates intermediate answers, which is powerful yet largely inefficient for the simple query since it requires multiple accesses to both LLMs and retrievers.(C) Our adaptive approach can select the most suitable strategy for retrieval-augmented LLMs, ranging from iterative, to single, to even no retrieval approaches, based on the complexity of given queries determined by our classifier. often not answerable through a single-step process of retrieval-and-response.An example query is 'When did the people who captured Malakoff come to the region where Philipsburg is located?', which requires four reasoning steps to solve.Therefore, to effectively handle such complex queries, recent studies have concentrated largely on multistep and multi-reasoning QA, which requires iterative accesses to both LLMs and retrievers multiple times (Press et al., 2023;Trivedi et al., 2023), at the cost of heavy computational overheads. Yet, we should rethink: In a real-world scenario, are all the requests from users complex?Instead, users might often ask simple and straightforward questions, while only occasionally asking complex ones.Specifically, a query such as 'Paris is the capital of what?' is likely to be asked more frequently, compared to the aforementioned multistep query, and this simpler query might also be easily answered by the LLMs themselves, without accessing external knowledge.In other words, a multi-step QA approach could give rise to unnecessary computational overhead for simple queries, even though it would be vital for complex queries (see Figure 2 (A)).On the other hand, handling complex queries with single-step-retrieval or even non-retrieval strategies would be largely insufficient (Figure 2 (B)).This suggests the need for an adaptive QA system, which can dynamically adjust the operational strategies of retrieval-augmented LLMs based on the query complexity.While some recent approaches are capable of doing this based on the frequency of entities in queries (Mallen et al., 2023) or on the generated outputs from models for multi-step QA (Trivedi et al., 2023), they are still suboptimal: the former methods are overly simplistic, failing to consider multi-hop queries; meanwhile, the latter are excessively complex, terminating answer solving steps after several rounds of module access. In this work, considering diverse complexity levels of real-world queries, we argue that previous one-size-fits-all approaches might be inadequate to cover all of them.Instead, we propose to select the most suitable strategy from a range of (retrievalaugmented) LLMs, each of which is tailored to the specific complexity of the input query.Notably, a critical step in this process is pre-defining the query complexity, which is instrumental in determining the most fitting model to it.In this work, we operationalize this process with a novel classifier, which is a smaller model trained to predict the complexity level of incoming queries (see Figure 2 (c)).Moreover, we automatically collect its training datasets without human labeling, by leveraging the predicted outcomes (i.e., which models accurately respond to which queries) as well as by capitalizing on the inherent biases in existing datasets (i.e., samples in the datasets are designed either for singlestep or for multi-step QA scenarios).This proposed method can offer a robust middle ground among the iterative LLM augmentation methods for complex queries, single-step methods for simpler queries, and even no-retrieval-augmented methods for the most straightforward queries (answerable by LLMs themselves), thus significantly enhancing the overall efficiency and accuracy, as shown in Figure 1.We refer to our framework as Adaptive Retrieval-Augmented Generation (Adaptive-RAG). We validate Adaptive-RAG using benchmark open-domain QA datasets, covering a wide range of query complexity from single-hop (Rajpurkar et al., 2016;Joshi et al., 2017;Kwiatkowski et al., 2019) to multi-hop (Yang et al., 2018;Ho et al., 2020;Trivedi et al., 2022b) queries.The experimental results show that ours significantly improves the overall accuracy and efficiency, compared to the prior adaptive strategies, on multiple LLMs, such as GPT-3.5 (Brown et al., 2020) and FLAN-T5 series (Chung et al., 2022). Our contributions and findings are threefold: • We point out the realistic scenario of queries of varying complexities, and find out that existing retrieval-augmented generation approaches tend to be overly simple or complex.• We adapt retrieval-augmented LLMs to the query complexity assessed by the classifier, which enables the utilization of the most suitable approach tailored to each query.• We show that our Adaptive-RAG is highly effective and efficient, balancing between the complexity and the simplicity for diverse queries.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "7dcfd00c-d572-5220-8fe6-138deee20d75",
+        "score": 19.1125,
+        "chunk_id": "2504.14891::s019::efficiency-evaluation::c000",
+        "document_id": "2504.14891",
+        "section_title": "Efficiency Evaluation",
+        "section_index": 19,
+        "chunk_index": 0,
+        "token_count": 1631,
+        "overlap_prev_tokens": 0,
+        "text": "Efficiency is another crucial aspect of RAG's utility, directly linked to the real-world significance of a system's popularity, cost, and effectiveness. Latency evaluation typically focuses on two critical metrics.Time to first token (TTFT) [98] measures the time taken by the system to produce its initial output token after receiving a query, which is particularly crucial for user experience as it directly impacts perceived responsiveness.This metric is especially important in interactive applications where immediate feedback maintains user engagement.Additionally, complete response time (total latency) measures the duration from query submission to the generation of the entire response.This encompasses retrieval time, processing time, and generation time for all tokens.Hofstatte et al. [99] proposed Single Query Latency that refers to the complete endto-end time taken to process a single query, including both complete retrieval and generation phases. Resources and Money Cost evaluation of RAG systems is another critical component for assessing the efficiency.Cost evaluation methodologies typically focus on quantifying both direct expenditures and efficiency metrics that impact overall system economics.The total cost of RAG systems can be categorized into several key components [126]: • Infrastructure Costs: Computing local resources for embedding generation, vector database maintenance, and LLM inference for open models.• Token-based Expenses: API charges for external LLM services based on input and output token usage.• Storage Costs: Vector database hosting and maintenance expenses that scale with corpus size., HotpotQA [101], FEVER [102], WoW [103], MultiRC [104], ReCoRD [105] KILT and SuperGLUE corpora Re-uses classic QA sets, multi-domain RGB [85] 2023.12Custom corpus Latest news articles Emphasizes info integration, noise rejections MultiHop-RAG [7] 2024.01Generated corpus Daily news segments via mediastack Multi-hop cross-document queries CRUD-RAG [106] 2024.02Generated corpus, UHGEval Chinese news, domain texts Create/Read/Update/Delete tasks MedRAG [107] 2024.02MIRAGE Medical QA corpora Healthcare domain knowledge FeB4RAG [108] 2024.02FeB4RAG, BEIR [109] Federated search tasks Multi-domain, multi-engine retrieval RAGBench [110] 2024.06PubMedQA, CovidQA, HotpotQA, MS Marco, CUAD, DelucionQA, EManual, TechQA, FinQA, TAT-QA Multi-domain corpora Faithfulness with TRACe (Util, Rel, Adh, Compl) ReEval [111] 2024.05NQ (MRQA) + RealTimeQA Wikipedia, real-time QA Adversarial test cases for hallucination detection DomainRAG [112] 2024.06Generated admission QA College docs with yearly updates Single-/multi-doc, single-/multi-turn QA Telecom RAG Eval.[113] 2024.07TeleQuAD 3GPP-based domain docs Triple-labeled QA from SMEs (telecom context) LegalBench-RAG [114] 2024.08 PrivacyQA, CUAD, MAUD, ContractNLI Expert-annotated legal corpora Emphasizes strict retrieval of legal text RAGEval [115] 2024.08 DragonBall Finance, law, medical docs Schema-based generation, scenario-specific CoURAGE [116] 2024.09RealTimeQA [117], NQ [100] Online QA + KILT tasks Hallucination resilience, dynamic updates RAG Unfairness [118] 2024.09TREC22 FairRank, BBQ Wikipedia-based track + socioecon.QA Fairness metrics, group disparity CoFE-RAG [119] 2024.10CoFE data PDF, DOC, multi-lingual docs Fine-grained chunking, multi-keyword approach OCR Hinders RAG [55] 2024.12 1,261 PDFs + 8,561 images OCR text from scanned docs Evaluates noise from OCR errors OmniEval [120] 2024.12Finance domain set Financial docs, numeric tasks Emphasizes numeric correctness/factual QA CRAG [121] 2024.12KG + web corpus Knowledge graphs + web pages Multi-entity queries, curated dynamic facts RAG Playground [122] 2024.12 319 QA pairs Curated multi-domain tasks Prompt engineering / user flows MTRAG [123] 2025.01CLAPNQ, FiQA, Govt, Cloud Wikipedia, finance, gov, tech docs Multi-turn, bridging queries CDQA [124] 2025.01Chinese Dynamic QA Recent Chinese news queries Time-varying evolving answers U-NIAH [125] 2025.03Starlight Academy Synthetic \"needle-in-haystack\" data Evaluates extremely long contexts SCARF [54] 2025.04 (User-provided) Generic multi-domain Modular or black-box approach integrates wide metrics (LLM judge) • Operational Overhead: Human supervision, system maintenance, and regular updates to knowledge bases.• Development Costs: Initial implementation, integration, and customization expenses.For more details in the token-based expenses, LLM providers such as OpenAI and Google offer token usage metrics that track input and output token consumption during evaluation processes.This approach calculates costs by multiplying token counts by their respective pricing rates [127].Researchers have developed metrics to evaluate the economic efficiency of RAG implementations: • Cost-Effectiveness Ratio: Measures performance improvement per unit of cost, allowing for standardized comparison between different RAG configurations [127].• Retrieval Precision ROI: Quantifies the economic return of improving retrieval precision by measuring the reduction in irrelevant context processing costs [127].This metric demonstrated that optimizing retrieval can improve cost efficiency by up to around 50% through reducing token consumption during LLM inference.• User-Controllable Cost-Accuracy Tradeoffs: Su et al. [128] propose evaluation methods using an interpretable control parameter (α) that allows systematic assessment of the relationship between retrieval costs and accuracy.This approach enables evaluating RAG systems across a spectrum of cost constraints rather than at fixed operating points.• Comparative Cost Analysis: Methodologies for evaluating relative cost efficiency between different RAG implementations for specific use cases, considering both direct costs and long-term economic sustainability [129].",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c1a93260-c3dd-563b-b565-9368387dcead",
+        "score": 19.047646,
+        "chunk_id": "2403.14403::s002::related-work::c000",
+        "document_id": "2403.14403",
+        "section_title": "Related Work",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 1117,
+        "overlap_prev_tokens": 0,
+        "text": "Open-domain QA Open-domain QA is the task of accurately answering a query by sourcing for query-relevant documents, and then interpreting them to provide answers (Chen et al., 2017;Zhu et al., 2021), which, thus, generally involves two modules: a retriever (Karpukhin et al., 2020;Xiong et al., 2021) and a reader (Yang et al., 2019;Izacard and Grave, 2021;Jeong et al., 2023).Along with the emergence of LLMs with superior reasoning capabilities thanks to their billion-sized parameters (Wei et al., 2022a), a synergy between LLMs and retrievers has led to significant advancements (Lazaridou et al., 2022;Ram et al., 2023).Specifically, this integration has been shown to enhance Open-domain QA by mitigating the hallucination problem from LLMs through strengthened reasoning abilities of the reader, as well as utilizing the retrieved, external documents (Cho et al., 2023).Despite these advancements for single-hop retrieval-augmented LLMs, however, the complexity of some queries needs a more complex strategy. Multi-hop QA Multi-hop QA is an extension of conventional Open-domain QA, which additionally requires the system to comprehensively gather and contextualize information from multiple documents (often iteratively), to answer more complex queries (Trivedi et al., 2022a;Yang et al., 2018).In the realm of multi-hop QA, the approach to iteratively access both LLMs and the retrieval module is generally employed.Specifically, Khattab et al. (2022), Press et al. (2023), Pereira et al. (2023) and Khot et al. (2023) proposed to first decompose the multi-hop queries into simpler single-hop queries, repeatedly access the LLMs and retriever to solve these sub-queries, and merge their solutions to formulate a complete answer.In contrast to this decomposition-based approach, other recent studies, such as Yao et al. (2023) and Trivedi et al. (2023), explored the interleaving of Chain-of-Thought reasoning (Wei et al., 2022b) -a method where a logical sequence of thoughts is generated -with document retrieval, repeatedly applying this process until the reasoning chain generates the answer.In addition, Jiang et al. (2023) introduced an approach to repeatedly retrieving new documents if the tokens within generated sentences have low confidence.However, the aforementioned methods overlooked the fact that, in real-world scenarios, queries are of a wide variety of complexities.Therefore, it would be largely inefficient to iteratively access LLMs and retrievers for every query, which might be simple enough with a single retrieval step or even only with an LLM itself. Adaptive Retrieval To handle queries of varying complexities, the adaptive retrieval strategy aims to dynamically decide whether to retrieve documents or not, based on each query's complexity.In this vein, Mallen et al. (2023) proposed to decide the query's complexity level based on the frequency of its entities and suggested using the retrieval modules only when the frequency falls below a certain threshold.However, this approach, focusing solely on the binary decision of whether to retrieve or not, may not be sufficient for more complex queries that require multiple reasoning steps.Additionally, Qi et al. (2021) proposed an approach that performs a fixed set of operations (retrieving, reading, and reranking) multiple times until the answer is derived for the given query, which is built upon traditional BERT-like LMs.However, unlike our Adaptive-RAG which pre-determines the query complexity and adapts the operational behavior of any off-the-shelf LLMs accordingly, this approach applies the same fixed operations to every query regardless of its complexity but also necessitates additional specific training to LMs.Concurrent to our work, Asai et al. (2024) suggested training a sophisticated model to dynamically retrieve, critique, and generate the text.Nevertheless, we argue that all the aforementioned adaptive retrieval methods that rely on a single model might be suboptimal in handling a variety of queries of a range of different complexities since they tend to be either overly simple or complex for all the input queries, which demands a new approach that can select the most suitable strategy of retrieval-augmented LLMs tailored to the query complexity. In this section, we describe our approach to adapting retrieval-augmented LLMs, by pre-determining the query complexity and then selecting the most fitting strategies for retrieval-augmented LLMs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "46f3c495-119a-5709-a2c1-7c204f7a8e1e",
+        "score": 18.090403,
+        "chunk_id": "1809.09600::s009::related-work::c000",
+        "document_id": "1809.09600",
+        "section_title": "Related Work",
+        "section_index": 9,
+        "chunk_index": 0,
+        "token_count": 433,
+        "overlap_prev_tokens": 0,
+        "text": "Various recently-proposed large-scale QA datasets can be categorized in four categories. Single-document datasets.SQuAD (Rajpurkar et al., 2016(Rajpurkar et al., , 2018) ) questions that are relatively simple because they usually require no more than one sentence in the paragraph to answer. Multi-document datasets.TriviaQA (Joshi et al., 2017) and SearchQA (Dunn et al., 2017) contain question answer pairs that are accompanied with more than one document as the context.This further challenges QA systems' ability to accommodate longer contexts.However, since the supporting documents are collected after the question answer pairs with information retrieval, the questions are not guaranteed to involve interesting reasoning between multiple documents.KB-based multi-hop datasets.Recent datasets like QAngaroo (Welbl et al., 2018) and COM-PLEXWEBQUESTIONS (Talmor and Berant, 2018) explore different approaches of using pre-existing knowledge bases (KB) with pre-defined logic rules to generate valid QA pairs, to test QA models' capability of performing multi-hop reasoning.The diversity of questions and answers is largely limited by the fixed KB schemas or logical forms.Furthermore, some of the questions might be answerable by one text sentence due to the incompleteness of KBs. Free-form answer-generation datasets.MS MARCO (Nguyen et al., 2016) contains 100k user queries from Bing Search with human generated answers.Systems generate free-form answers and are evaluated by automatic metrics such as ROUGE-L and BLEU-1.However, the reliability of these metrics is questionable because they have been shown to correlate poorly with human judgement (Novikova et al., 2017).",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "1809.09600::s002::data-collection::c000",
+        "score": 0.6491338,
+        "document_id": "1809.09600",
+        "section_title": "Data Collection"
+      },
+      {
+        "chunk_id": "2403.14403::s006::datasets::c000",
+        "score": 0.64520586,
+        "document_id": "2403.14403",
+        "section_title": "Datasets"
+      },
+      {
+        "chunk_id": "1809.09600::s003::processing-and-benchmark-settings::c000",
+        "score": 0.6403752,
+        "document_id": "1809.09600",
+        "section_title": "Processing and Benchmark Settings"
+      },
+      {
+        "chunk_id": "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000",
+        "score": 0.6366826,
+        "document_id": "2405.14831",
+        "section_title": "HippoRAG's Advantage: Single-Step Multi-Hop Retrieval"
+      },
+      {
+        "chunk_id": "1809.09600::s010::conclusions::c000",
+        "score": 0.6316871,
+        "document_id": "1809.09600",
+        "section_title": "Conclusions"
+      },
+      {
+        "chunk_id": "1809.09600::s004::dataset-analysis::c000",
+        "score": 0.6292063,
+        "document_id": "1809.09600",
+        "section_title": "Dataset Analysis"
+      },
+      {
+        "chunk_id": "2402.07630::s011::storage::c000",
+        "score": 0.6238972,
+        "document_id": "2402.07630",
+        "section_title": "Storage"
+      },
+      {
+        "chunk_id": "1809.09600::s001::introduction::c000",
+        "score": 0.61367893,
+        "document_id": "1809.09600",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2405.14831::s006::datasets::c000",
+        "score": 0.60911095,
+        "document_id": "2405.14831",
+        "section_title": "Datasets"
+      },
+      {
+        "chunk_id": "2212.09146::s013::multihop-retrieve-and-read::c000",
+        "score": 0.6048387,
+        "document_id": "2212.09146",
+        "section_title": "Multihop Retrieve-and-Read"
+      },
+      {
+        "chunk_id": "2405.14831::s021::multi-hop-qa-graphs::c000",
+        "score": 0.60020053,
+        "document_id": "2405.14831",
+        "section_title": "Multi-Hop QA & Graphs"
+      },
+      {
+        "chunk_id": "2210.03629::s003::domains::c000",
+        "score": 0.5987729,
+        "document_id": "2210.03629",
+        "section_title": "Domains"
+      },
+      {
+        "chunk_id": "2405.14831::s019::hipporag-s-potential-path-finding-multi-hop-retrieval::c000",
+        "score": 0.5963423,
+        "document_id": "2405.14831",
+        "section_title": "HippoRAG's Potential: Path-Finding Multi-Hop Retrieval"
+      },
+      {
+        "chunk_id": "2210.03629::s002::knowledge-intensive-reasoning-tasks::c000",
+        "score": 0.59556895,
+        "document_id": "2210.03629",
+        "section_title": "KNOWLEDGE-INTENSIVE REASONING TASKS"
+      },
+      {
+        "chunk_id": "2403.14403::s018::a-additional-experimental-setups::c000",
+        "score": 0.5946628,
+        "document_id": "2403.14403",
+        "section_title": "A Additional Experimental Setups"
+      },
+      {
+        "chunk_id": "1809.09600::s009::related-work::c000",
+        "score": 0.5942123,
+        "document_id": "1809.09600",
+        "section_title": "Related Work"
+      },
+      {
+        "chunk_id": "2405.14831::s027::auc-precision-recall-f1::c000",
+        "score": 0.590107,
+        "document_id": "2405.14831",
+        "section_title": "AUC Precision Recall F1"
+      },
+      {
+        "chunk_id": "1809.09600::s000::abstract::c000",
+        "score": 0.5890548,
+        "document_id": "1809.09600",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2403.14403::s007::flan-t5-xl-3b::c000",
+        "score": 0.5798862,
+        "document_id": "2403.14403",
+        "section_title": "FLAN-T5-XL (3B)"
+      },
+      {
+        "chunk_id": "2403.14403::s002::related-work::c000",
+        "score": 0.5795274,
+        "document_id": "2403.14403",
+        "section_title": "Related Work"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "1809.09600::s000::abstract::c000",
+        "1809.09600::s001::introduction::c000"
+      ],
+      "relevant_count": 2,
+      "retrieved_count": 20,
+      "precision": 0.1,
+      "recall": 0.3333333333333333,
+      "f1": 0.15384615384615383,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "1809.09600::s000::abstract::c000",
+      "1809.09600::s001::introduction::c000"
+    ],
+    "golden_missed": [
+      "1611.09268::s000::abstract::c000",
+      "1611.09268::s001::introduction::c000",
+      "1611.09268::s006::field-description::c000",
+      "1809.09600::s006::supporting-facts-as-strong-supervision::c000"
+    ],
+    "recall": 0.3333333333333333,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "fbb819ec-edea-5f98-9045-30db842c96bd",
+      "score": 20.683037,
+      "chunk_id": "2403.14403::s018::a-additional-experimental-setups::c000",
+      "document_id": "2403.14403",
+      "section_title": "A Additional Experimental Setups",
+      "section_index": 18,
+      "chunk_index": 0,
+      "token_count": 284,
+      "overlap_prev_tokens": 0,
+      "text": "A.1 Datasets We use publicly open datasets for both singlehop and multi-hop QA datasets, referring to as Karpukhin et al. (2020) andTrivedi et al. (2023), respectively.We describe the characteristics of each dataset: 1) SQuAD v1.1 (Rajpurkar et al., 2016) is created through a process where annotators write questions based on the documents they read. 2) Natural Questions (Kwiatkowski et al., 2019) is constructed by real user queries on Google Search. 3) TriviaQA (Joshi et al., 2017) comprises trivia questions sourced from various quiz websites.4) MuSiQue (Trivedi et al., 2022a) is collected by compositing multiple single-hop queries, to form queries spanning 2-4 hops.5) HotpotQA (Yang et al., 2018) is constructed by having annotators create questions that link multiple Wikipedia articles.6) 2WikiMultiHopQA (Ho et al., 2020) is derived from Wikipedia and its associated knowledge graph path, needing 2-hops.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.09583333333333333,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "46f3c495-119a-5709-a2c1-7c204f7a8e1e",
+      "score": 18.090403,
+      "chunk_id": "1809.09600::s009::related-work::c000",
+      "document_id": "1809.09600",
+      "section_title": "Related Work",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 433,
+      "overlap_prev_tokens": 0,
+      "text": "Various recently-proposed large-scale QA datasets can be categorized in four categories. Single-document datasets.SQuAD (Rajpurkar et al., 2016(Rajpurkar et al., , 2018) ) questions that are relatively simple because they usually require no more than one sentence in the paragraph to answer. Multi-document datasets.TriviaQA (Joshi et al., 2017) and SearchQA (Dunn et al., 2017) contain question answer pairs that are accompanied with more than one document as the context.This further challenges QA systems' ability to accommodate longer contexts.However, since the supporting documents are collected after the question answer pairs with information retrieval, the questions are not guaranteed to involve interesting reasoning between multiple documents.KB-based multi-hop datasets.Recent datasets like QAngaroo (Welbl et al., 2018) and COM-PLEXWEBQUESTIONS (Talmor and Berant, 2018) explore different approaches of using pre-existing knowledge bases (KB) with pre-defined logic rules to generate valid QA pairs, to test QA models' capability of performing multi-hop reasoning.The diversity of questions and answers is largely limited by the fixed KB schemas or logical forms.Furthermore, some of the questions might be answerable by one text sentence due to the incompleteness of KBs. Free-form answer-generation datasets.MS MARCO (Nguyen et al., 2016) contains 100k user queries from Bing Search with human generated answers.Systems generate free-form answers and are evaluated by automatic metrics such as ROUGE-L and BLEU-1.However, the reliability of these metrics is questionable because they have been shown to correlate poorly with human judgement (Novikova et al., 2017).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08225806451612903,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "c1a93260-c3dd-563b-b565-9368387dcead",
+      "score": 19.047646,
+      "chunk_id": "2403.14403::s002::related-work::c000",
+      "document_id": "2403.14403",
+      "section_title": "Related Work",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 1117,
+      "overlap_prev_tokens": 0,
+      "text": "Open-domain QA Open-domain QA is the task of accurately answering a query by sourcing for query-relevant documents, and then interpreting them to provide answers (Chen et al., 2017;Zhu et al., 2021), which, thus, generally involves two modules: a retriever (Karpukhin et al., 2020;Xiong et al., 2021) and a reader (Yang et al., 2019;Izacard and Grave, 2021;Jeong et al., 2023).Along with the emergence of LLMs with superior reasoning capabilities thanks to their billion-sized parameters (Wei et al., 2022a), a synergy between LLMs and retrievers has led to significant advancements (Lazaridou et al., 2022;Ram et al., 2023).Specifically, this integration has been shown to enhance Open-domain QA by mitigating the hallucination problem from LLMs through strengthened reasoning abilities of the reader, as well as utilizing the retrieved, external documents (Cho et al., 2023).Despite these advancements for single-hop retrieval-augmented LLMs, however, the complexity of some queries needs a more complex strategy. Multi-hop QA Multi-hop QA is an extension of conventional Open-domain QA, which additionally requires the system to comprehensively gather and contextualize information from multiple documents (often iteratively), to answer more complex queries (Trivedi et al., 2022a;Yang et al., 2018).In the realm of multi-hop QA, the approach to iteratively access both LLMs and the retrieval module is generally employed.Specifically, Khattab et al. (2022), Press et al. (2023), Pereira et al. (2023) and Khot et al. (2023) proposed to first decompose the multi-hop queries into simpler single-hop queries, repeatedly access the LLMs and retriever to solve these sub-queries, and merge their solutions to formulate a complete answer.In contrast to this decomposition-based approach, other recent studies, such as Yao et al. (2023) and Trivedi et al. (2023), explored the interleaving of Chain-of-Thought reasoning (Wei et al., 2022b) -a method where a logical sequence of thoughts is generated -with document retrieval, repeatedly applying this process until the reasoning chain generates the answer.In addition, Jiang et al. (2023) introduced an approach to repeatedly retrieving new documents if the tokens within generated sentences have low confidence.However, the aforementioned methods overlooked the fact that, in real-world scenarios, queries are of a wide variety of complexities.Therefore, it would be largely inefficient to iteratively access LLMs and retrievers for every query, which might be simple enough with a single retrieval step or even only with an LLM itself. Adaptive Retrieval To handle queries of varying complexities, the adaptive retrieval strategy aims to dynamically decide whether to retrieve documents or not, based on each query's complexity.In this vein, Mallen et al. (2023) proposed to decide the query's complexity level based on the frequency of its entities and suggested using the retrieval modules only when the frequency falls below a certain threshold.However, this approach, focusing solely on the binary decision of whether to retrieve or not, may not be sufficient for more complex queries that require multiple reasoning steps.Additionally, Qi et al. (2021) proposed an approach that performs a fixed set of operations (retrieving, reading, and reranking) multiple times until the answer is derived for the given query, which is built upon traditional BERT-like LMs.However, unlike our Adaptive-RAG which pre-determines the query complexity and adapts the operational behavior of any off-the-shelf LLMs accordingly, this approach applies the same fixed operations to every query regardless of its complexity but also necessitates additional specific training to LMs.Concurrent to our work, Asai et al. (2024) suggested training a sophisticated model to dynamically retrieve, critique, and generate the text.Nevertheless, we argue that all the aforementioned adaptive retrieval methods that rely on a single model might be suboptimal in handling a variety of queries of a range of different complexities since they tend to be either overly simple or complex for all the input queries, which demands a new approach that can select the most suitable strategy of retrieval-augmented LLMs tailored to the query complexity. In this section, we describe our approach to adapting retrieval-augmented LLMs, by pre-determining the query complexity and then selecting the most fitting strategies for retrieval-augmented LLMs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08120300751879699,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1809.09600::s002::data-collection::c000",
+      "score": 0.6491338,
+      "document_id": "1809.09600",
+      "section_title": "Data Collection",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "0c862ffa-db3d-537e-ab53-b1d9fdffde40",
+      "score": 19.802336,
+      "chunk_id": "2403.14403::s001::introduction::c000",
+      "document_id": "2403.14403",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1664,
+      "overlap_prev_tokens": 0,
+      "text": "Recent Large Language Models (LLMs) (Brown et al., 2020;OpenAI, 2023;Touvron et al., 2023;Anil et al., 2023) Performance vs Time with GPT-3.5 Figure 1: QA performance (F1) and efficiency (Time/Query) for different retrieval-augmented generation approaches.We use the GPT-3.5-Turbo-Instructas the base LLM. answering (QA) (Yang et al., 2018;Kwiatkowski et al., 2019).However, they still generate factually incorrect answers since their knowledge solely relies on their parametric memory (Kasai et al., 2022;Mallen et al., 2023).Meanwhile, memorizing all the (ever-changing) world knowledge may not be possible.To address this problem, retrievalaugmented LLMs (Borgeaud et al., 2022;Izacard et al., 2023;Shi et al., 2023), which incorporate non-parametric knowledge into LLMs with additional retrieval modules, have gained much increasing attention.Specifically, these models access a knowledge base, which serves as an extensive repository of information across various subjects and disciplines, to retrieve information relevant to the given input, and then incorporate the retrieved information into LLMs, which enables them to stay accurate and current with the world knowledge. A particularly salient application of retrievalaugmented LLMs is to handling QA tasks, whose goal is to provide correct answers in response to user queries, especially those of high complexity.Early work on retrieval-augmented LLMs focuses primarily on single-hop queries (Lazaridou et al., 2022;Ram et al., 2023), whose answers are typically found within a single document; therefore, this approach involves retrieving a relevant document based on the query and subsequently integrating this information into QA models to formulate a response.However, unlike this single-hop QA, some queries require connecting and aggregating multiple documents, which are, furthermore, In response to a query, this single-step approach retrieves relevant documents and then generates an answer.However, it may not be sufficient for complex queries that require multi-step reasoning.(B) This multi-step approach iteratively retrieves documents and generates intermediate answers, which is powerful yet largely inefficient for the simple query since it requires multiple accesses to both LLMs and retrievers.(C) Our adaptive approach can select the most suitable strategy for retrieval-augmented LLMs, ranging from iterative, to single, to even no retrieval approaches, based on the complexity of given queries determined by our classifier. often not answerable through a single-step process of retrieval-and-response.An example query is 'When did the people who captured Malakoff come to the region where Philipsburg is located?', which requires four reasoning steps to solve.Therefore, to effectively handle such complex queries, recent studies have concentrated largely on multistep and multi-reasoning QA, which requires iterative accesses to both LLMs and retrievers multiple times (Press et al., 2023;Trivedi et al., 2023), at the cost of heavy computational overheads. Yet, we should rethink: In a real-world scenario, are all the requests from users complex?Instead, users might often ask simple and straightforward questions, while only occasionally asking complex ones.Specifically, a query such as 'Paris is the capital of what?' is likely to be asked more frequently, compared to the aforementioned multistep query, and this simpler query might also be easily answered by the LLMs themselves, without accessing external knowledge.In other words, a multi-step QA approach could give rise to unnecessary computational overhead for simple queries, even though it would be vital for complex queries (see Figure 2 (A)).On the other hand, handling complex queries with single-step-retrieval or even non-retrieval strategies would be largely insufficient (Figure 2 (B)).This suggests the need for an adaptive QA system, which can dynamically adjust the operational strategies of retrieval-augmented LLMs based on the query complexity.While some recent approaches are capable of doing this based on the frequency of entities in queries (Mallen et al., 2023) or on the generated outputs from models for multi-step QA (Trivedi et al., 2023), they are still suboptimal: the former methods are overly simplistic, failing to consider multi-hop queries; meanwhile, the latter are excessively complex, terminating answer solving steps after several rounds of module access. In this work, considering diverse complexity levels of real-world queries, we argue that previous one-size-fits-all approaches might be inadequate to cover all of them.Instead, we propose to select the most suitable strategy from a range of (retrievalaugmented) LLMs, each of which is tailored to the specific complexity of the input query.Notably, a critical step in this process is pre-defining the query complexity, which is instrumental in determining the most fitting model to it.In this work, we operationalize this process with a novel classifier, which is a smaller model trained to predict the complexity level of incoming queries (see Figure 2 (c)).Moreover, we automatically collect its training datasets without human labeling, by leveraging the predicted outcomes (i.e., which models accurately respond to which queries) as well as by capitalizing on the inherent biases in existing datasets (i.e., samples in the datasets are designed either for singlestep or for multi-step QA scenarios).This proposed method can offer a robust middle ground among the iterative LLM augmentation methods for complex queries, single-step methods for simpler queries, and even no-retrieval-augmented methods for the most straightforward queries (answerable by LLMs themselves), thus significantly enhancing the overall efficiency and accuracy, as shown in Figure 1.We refer to our framework as Adaptive Retrieval-Augmented Generation (Adaptive-RAG). We validate Adaptive-RAG using benchmark open-domain QA datasets, covering a wide range of query complexity from single-hop (Rajpurkar et al., 2016;Joshi et al., 2017;Kwiatkowski et al., 2019) to multi-hop (Yang et al., 2018;Ho et al., 2020;Trivedi et al., 2022b) queries.The experimental results show that ours significantly improves the overall accuracy and efficiency, compared to the prior adaptive strategies, on multiple LLMs, such as GPT-3.5 (Brown et al., 2020) and FLAN-T5 series (Chung et al., 2022). Our contributions and findings are threefold: • We point out the realistic scenario of queries of varying complexities, and find out that existing retrieval-augmented generation approaches tend to be overly simple or complex.• We adapt retrieval-augmented LLMs to the query complexity assessed by the classifier, which enables the utilization of the most suitable approach tailored to each query.• We show that our Adaptive-RAG is highly effective and efficient, balancing between the complexity and the simplicity for diverse queries.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2403.14403::s006::datasets::c000",
+      "score": 0.64520586,
+      "document_id": "2403.14403",
+      "section_title": "Datasets",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "7dcfd00c-d572-5220-8fe6-138deee20d75",
+      "score": 19.1125,
+      "chunk_id": "2504.14891::s019::efficiency-evaluation::c000",
+      "document_id": "2504.14891",
+      "section_title": "Efficiency Evaluation",
+      "section_index": 19,
+      "chunk_index": 0,
+      "token_count": 1631,
+      "overlap_prev_tokens": 0,
+      "text": "Efficiency is another crucial aspect of RAG's utility, directly linked to the real-world significance of a system's popularity, cost, and effectiveness. Latency evaluation typically focuses on two critical metrics.Time to first token (TTFT) [98] measures the time taken by the system to produce its initial output token after receiving a query, which is particularly crucial for user experience as it directly impacts perceived responsiveness.This metric is especially important in interactive applications where immediate feedback maintains user engagement.Additionally, complete response time (total latency) measures the duration from query submission to the generation of the entire response.This encompasses retrieval time, processing time, and generation time for all tokens.Hofstatte et al. [99] proposed Single Query Latency that refers to the complete endto-end time taken to process a single query, including both complete retrieval and generation phases. Resources and Money Cost evaluation of RAG systems is another critical component for assessing the efficiency.Cost evaluation methodologies typically focus on quantifying both direct expenditures and efficiency metrics that impact overall system economics.The total cost of RAG systems can be categorized into several key components [126]: • Infrastructure Costs: Computing local resources for embedding generation, vector database maintenance, and LLM inference for open models.• Token-based Expenses: API charges for external LLM services based on input and output token usage.• Storage Costs: Vector database hosting and maintenance expenses that scale with corpus size., HotpotQA [101], FEVER [102], WoW [103], MultiRC [104], ReCoRD [105] KILT and SuperGLUE corpora Re-uses classic QA sets, multi-domain RGB [85] 2023.12Custom corpus Latest news articles Emphasizes info integration, noise rejections MultiHop-RAG [7] 2024.01Generated corpus Daily news segments via mediastack Multi-hop cross-document queries CRUD-RAG [106] 2024.02Generated corpus, UHGEval Chinese news, domain texts Create/Read/Update/Delete tasks MedRAG [107] 2024.02MIRAGE Medical QA corpora Healthcare domain knowledge FeB4RAG [108] 2024.02FeB4RAG, BEIR [109] Federated search tasks Multi-domain, multi-engine retrieval RAGBench [110] 2024.06PubMedQA, CovidQA, HotpotQA, MS Marco, CUAD, DelucionQA, EManual, TechQA, FinQA, TAT-QA Multi-domain corpora Faithfulness with TRACe (Util, Rel, Adh, Compl) ReEval [111] 2024.05NQ (MRQA) + RealTimeQA Wikipedia, real-time QA Adversarial test cases for hallucination detection DomainRAG [112] 2024.06Generated admission QA College docs with yearly updates Single-/multi-doc, single-/multi-turn QA Telecom RAG Eval.[113] 2024.07TeleQuAD 3GPP-based domain docs Triple-labeled QA from SMEs (telecom context) LegalBench-RAG [114] 2024.08 PrivacyQA, CUAD, MAUD, ContractNLI Expert-annotated legal corpora Emphasizes strict retrieval of legal text RAGEval [115] 2024.08 DragonBall Finance, law, medical docs Schema-based generation, scenario-specific CoURAGE [116] 2024.09RealTimeQA [117], NQ [100] Online QA + KILT tasks Hallucination resilience, dynamic updates RAG Unfairness [118] 2024.09TREC22 FairRank, BBQ Wikipedia-based track + socioecon.QA Fairness metrics, group disparity CoFE-RAG [119] 2024.10CoFE data PDF, DOC, multi-lingual docs Fine-grained chunking, multi-keyword approach OCR Hinders RAG [55] 2024.12 1,261 PDFs + 8,561 images OCR text from scanned docs Evaluates noise from OCR errors OmniEval [120] 2024.12Finance domain set Financial docs, numeric tasks Emphasizes numeric correctness/factual QA CRAG [121] 2024.12KG + web corpus Knowledge graphs + web pages Multi-entity queries, curated dynamic facts RAG Playground [122] 2024.12 319 QA pairs Curated multi-domain tasks Prompt engineering / user flows MTRAG [123] 2025.01CLAPNQ, FiQA, Govt, Cloud Wikipedia, finance, gov, tech docs Multi-turn, bridging queries CDQA [124] 2025.01Chinese Dynamic QA Recent Chinese news queries Time-varying evolving answers U-NIAH [125] 2025.03Starlight Academy Synthetic \"needle-in-haystack\" data Evaluates extremely long contexts SCARF [54] 2025.04 (User-provided) Generic multi-domain Modular or black-box approach integrates wide metrics (LLM judge) • Operational Overhead: Human supervision, system maintenance, and regular updates to knowledge bases.• Development Costs: Initial implementation, integration, and customization expenses.For more details in the token-based expenses, LLM providers such as OpenAI and Google offer token usage metrics that track input and output token consumption during evaluation processes.This approach calculates costs by multiplying token counts by their respective pricing rates [127].Researchers have developed metrics to evaluate the economic efficiency of RAG implementations: • Cost-Effectiveness Ratio: Measures performance improvement per unit of cost, allowing for standardized comparison between different RAG configurations [127].• Retrieval Precision ROI: Quantifies the economic return of improving retrieval precision by measuring the reduction in irrelevant context processing costs [127].This metric demonstrated that optimizing retrieval can improve cost efficiency by up to around 50% through reducing token consumption during LLM inference.• User-Controllable Cost-Accuracy Tradeoffs: Su et al. [128] propose evaluation methods using an interpretable control parameter (α) that allows systematic assessment of the relationship between retrieval costs and accuracy.This approach enables evaluating RAG systems across a spectrum of cost constraints rather than at fixed operating points.• Comparative Cost Analysis: Methodologies for evaluating relative cost efficiency between different RAG implementations for specific use cases, considering both direct costs and long-term economic sustainability [129].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1809.09600::s003::processing-and-benchmark-settings::c000",
+      "score": 0.6403752,
+      "document_id": "1809.09600",
+      "section_title": "Processing and Benchmark Settings",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s017::hipporag-s-advantage-single-step-multi-hop-retrieval::c000",
+      "score": 0.6366826,
+      "document_id": "2405.14831",
+      "section_title": "HippoRAG's Advantage: Single-Step Multi-Hop Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1809.09600::s010::conclusions::c000",
+      "score": 0.6316871,
+      "document_id": "1809.09600",
+      "section_title": "Conclusions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1809.09600::s004::dataset-analysis::c000",
+      "score": 0.6292063,
+      "document_id": "1809.09600",
+      "section_title": "Dataset Analysis",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2402.07630::s011::storage::c000",
+      "score": 0.6238972,
+      "document_id": "2402.07630",
+      "section_title": "Storage",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1809.09600::s001::introduction::c000",
+      "score": 0.61367893,
+      "document_id": "1809.09600",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 13,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2405.14831::s006::datasets::c000",
+      "score": 0.60911095,
+      "document_id": "2405.14831",
+      "section_title": "Datasets",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s013::multihop-retrieve-and-read::c000",
+      "score": 0.6048387,
+      "document_id": "2212.09146",
+      "section_title": "Multihop Retrieve-and-Read",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s021::multi-hop-qa-graphs::c000",
+      "score": 0.60020053,
+      "document_id": "2405.14831",
+      "section_title": "Multi-Hop QA & Graphs",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.03629::s003::domains::c000",
+      "score": 0.5987729,
+      "document_id": "2210.03629",
+      "section_title": "Domains",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s019::hipporag-s-potential-path-finding-multi-hop-retrieval::c000",
+      "score": 0.5963423,
+      "document_id": "2405.14831",
+      "section_title": "HippoRAG's Potential: Path-Finding Multi-Hop Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2210.03629::s002::knowledge-intensive-reasoning-tasks::c000",
+      "score": 0.59556895,
+      "document_id": "2210.03629",
+      "section_title": "KNOWLEDGE-INTENSIVE REASONING TASKS",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.14831::s027::auc-precision-recall-f1::c000",
+      "score": 0.590107,
+      "document_id": "2405.14831",
+      "section_title": "AUC Precision Recall F1",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "1809.09600::s000::abstract::c000",
+      "score": 0.5890548,
+      "document_id": "1809.09600",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2403.14403::s007::flan-t5-xl-3b::c000",
+      "score": 0.5798862,
+      "document_id": "2403.14403",
+      "section_title": "FLAN-T5-XL (3B)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "1809.09600::s000::abstract::c000",
+      "1809.09600::s001::introduction::c000"
+    ],
+    "relevant_count": 2,
+    "retrieved_count": 22,
+    "precision": 0.09090909090909091,
+    "recall": 0.3333333333333333,
+    "f1": 0.14285714285714288,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.07692307692307693,
+    "dcg": 0.486893359254769
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.09090909090909091,
+    "chunk_recall_at_30": 0.3333333333333333,
+    "mrr_at_30": 0.07692307692307693,
+    "dcg_at_30": 0.486893359254769,
+    "chunk_f1_at_30": 0.14285714285714288
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "211eaa3bb970134c4bc57f4f18a7595adba0540ea42627b237885876257acade",
+  "checkpoint_status": "complete"
+}

@@ -1,0 +1,593 @@
+{
+  "query_identifier": "cross_267",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_267 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Which retrieval-augmented method uses an instruction-tuned encoder-decoder as its language model?",
+  "gold_chunk_ids": [
+    "2210.11416::s000::abstract::c000",
+    "2210.11416::s004::introduction::c000",
+    "2403.14403::s001::introduction::c000",
+    "2403.14403::s006::datasets::c000",
+    "2403.14403::s007::flan-t5-xl-3b::c000"
+  ],
+  "golden_chunk_count": 5,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "173e22cc-700b-5847-8fe4-98cc1273bc1d",
+        "score": 21.090168,
+        "chunk_id": "2301.12652::s002::background-and-related-work::c000",
+        "document_id": "2301.12652",
+        "section_title": "Background and Related Work",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 1031,
+        "overlap_prev_tokens": 0,
+        "text": "Black-box Language Models Large language models (i.e., >100B), such as GPT-3 (Brown et al., 2020a), Codex (Chen et al., 2021a), and Yuan 1.0 (Wu et al., 2021), are not open-sourced due to commercial considerations and are only available as black-box APIs, through which users can send queries and receive responses.On the other hand, even open sourced language models such as OPT-175B (Zhang et al., 2022a) and BLOOM-176B (Scao et al., 2022) require significant computational resources to run and finetune locally.For example, finetuning BLOOM-176B requires 72 A100 GPUs (80GB memory, $15k each (Younes Belkda, 2022)), making them inaccessible to researchers and developers with limited resources.Traditionally, retrieval-augmented model frameworks (Khandelwal et al., 2020;Borgeaud et al., 2022;Yu, 2022;Izacard et al., 2022b;Goyal et al., 2022) have focused on the white-box setting, where language models are fine-tuned to incorporate retrieved documents.However, the increasing scale and black-box nature of large language models makes this approach infeasible.To address the challenges posed by large language models, we investigate retrieval-augmentation in the black-box setting, where users only have access to the model predictions and cannot access or modify its parameters. Retrieval-augmented Models Augmenting language models with relevant information retrieved from various knowledge stores has shown to be effective in improving performance on various NLP tasks, including language modeling (Min et al., 2022;Borgeaud et al., 2022;Khandelwal et al., 2020) and open-domain question answering (Lewis et al., 2020;Izacard et al., 2022b;Hu et al., 2022).Specifically, using the input as query, (1) a retriever first retrieves a set of documents (i.e., sequences of tokens) from a corpus and then (2) a language model incorporates the retrieved documents as additional information to make a final prediction.This style of retrieval can be added to both encoderdecoder (Yu, 2022;Izacard et al., 2022b) and decoder-only models (Khandelwal et al., 2020;Borgeaud et al., 2022;Shi et al., 2022;Rubin et al., 2022).For example, Atlas (Izacard et al., 2022b) finetunes an encoder-decoder model jointly with the retriever by modeling documents as latent variables, while RETRO (Borgeaud et al., 2022) changes the decoderonly architecture to incorporate retrieved texts and pretrains the language model from scratch.Both methods require updating the model parameters through gradient descent, which cannot be applied to black-box LMs.Another line of retrieval-augmented LMs such as kNN-LM (Khandelwal et al., 2020;Zhong et al., 2022) retrieves a set of tokens and interpolates between the LM's next token distribution and kNN distributions computed from the retrieved tokens at inference.Although kNN-LM does not require additional training, it requires access to internal LM representations to compute the kNN distribution, which are not always available for large LMs such as GPT-3.In this work, we investigate ways to improve large black-box language models with retrieval.While concurrent work (Mallen et al., 2022;Si et al., 2023;Yu et al., 2023;Khattab et al., 2022) has demonstrated that using a frozen retriever can improve GPT-3 performance on open-domain question answering, we approach the problem in a more general setting, including language modeling and understanding tasks.We also propose an ensemble method to incorporate more documents and a training scheme to further adapt the retriever to large LMs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "9874633b-f3a4-536e-8f80-1f3adc35a235",
+        "score": 19.834553,
+        "chunk_id": "2310.11511::s012::baselines::c000",
+        "document_id": "2310.11511",
+        "section_title": "BASELINES",
+        "section_index": 12,
+        "chunk_index": 0,
+        "token_count": 470,
+        "overlap_prev_tokens": 0,
+        "text": "Baselines without retrievals.We evaluate strong publicly available pre-trained LLMs, Llama2 7B,13B (Touvron et al., 2023), instruction-tuned models, Alpaca 7B,13B (Dubois et al., 2023) (our replication based on Llama2); and models trained and reinforced using private data, Chat-GPT (Ouyang et al., 2022) and Llama2-chat 13B .For instruction-tuned LMs, we use the official system prompt or instruction format used during training if publicly available.We also compare our method to concurrent work, CoVE 65B (Dhuliawala et al., 2023), which introduces iterative prompt engineering to improve the factuality of LLM generations. Baselines with retrievals.We evaluate models augmented with retrieval at test time or during training.The first category includes standard RAG baselines, where an LM (Llama2, Alpaca) generates output given the query prepended with the top retrieved documents using the same retriever as in our system.It also includes Llama2-FT, where Llama2 is fine-tuned on all training data we use without the reflection tokens or retrieved passages.We also report the result of retrieval-augmented baselines with LMs trained with private data: Ret-ChatGPT and Ret-Llama2-chat, which deploy the same augmentation technique above, as well as perplexity.ai,an InstructGPT-based production search system.The second category includes concurrent methods that are trained with retrieved text passages, i.e., SAIL (Luo et al., 2023) to instruction-tune an LM on the Alpaca instruction-tuning data with top retrieved documents inserted before instructions, and Toolformer (Schick et al., 2023) to pre-train an LM with API calls (e.g., Wikipedia APIs).foot_5",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "fb2d3440-ac52-5a0c-bb21-d556bb43a1eb",
+        "score": 19.643595,
+        "chunk_id": "1910.10683::s043::takeaways::c000",
+        "document_id": "1910.10683",
+        "section_title": "Takeaways",
+        "section_index": 43,
+        "chunk_index": 0,
+        "token_count": 305,
+        "overlap_prev_tokens": 0,
+        "text": "Text-to-text Our text-to-text framework provides a simple way to train a single model on a wide variety of text tasks using the same loss function and decoding procedure.We showed how this approach can be successfully applied to generative tasks like abstractive summarization, classification tasks like natural language inference, and even regression tasks like STS-B.In spite of its simplicity, we found the text-totext framework obtained comparable performance to task-specific architectures and ultimately produced state-of-the-art results when combined with scale. Architectures While some work on transfer learning for NLP has considered architectural variants of the Transformer, we found the original encoder-decoder form worked best in our text-to-text framework.Though an encoder-decoder model uses twice as many parameters as \"encoder-only\" (e.g.BERT) or \"decoder-only\" (language model) architectures, it has a similar computational cost.We also showed that sharing the parameters in the encoder and decoder did not result in a substantial performance drop while halving the total parameter count. Unsupervised objectives Overall, we found that most \"denoising\" objectives, which train the model to reconstruct randomly corrupted text, performed similarly in the text-totext setup.As a result, we suggest using objectives that produce short target sequences so that unsupervised pre-training is more computationally efficient.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "974901e6-9908-521a-b261-b249c5a85231",
+        "score": 19.343702,
+        "chunk_id": "2401.18059::s002::why-retrieval::c000",
+        "document_id": "2401.18059",
+        "section_title": "Why Retrieval?",
+        "section_index": 2,
+        "chunk_index": 0,
+        "token_count": 1089,
+        "overlap_prev_tokens": 0,
+        "text": "Recent advances in hardware and algorithms have indeed expanded the context lengths that models can handle, leading to questions about the need for retrieval systems (Dai et al., 2019;Dao et al., 2022;Liu et al., 2023).However, as Liu et al. (2023) and Sun et al. (2021) have noted, models tend to underutilize long-range context and see diminishing performance as context length increases, especially when pertinent information is embedded within a lengthy context.Moreover, practically, use of long contexts is expensive and slow.This suggests that selecting the most relevant information for knowledge-intensive tasks is still crucial. Retrieval Methods Retrieval-augmented language models (RALMs) have seen improvements in various components: the retriever, the reader, and end-to-end system training.Retrieval methods have transitioned from traditional term-based techniques like TF-IDF (Spärck Jones, 1972) and BM25 (Robertson et al., 1995;Roberts et al., 2020) to deep learning-based strategies (Karpukhin et al., 2020;Khattab & Zaharia, 2020;Sachan et al., 2023).Some recent work proposes using large language models as retrievers due to their ability to memorize extensive knowledge (Yu et al., 2022;Sun et al., 2022).Research on the reader component includes Fusion-in-Decoder (FiD) (Izacard & Grave, 2022), which employs both DPR and BM25 for retrieval and processes passages independently in the encoder and RETRO (Borgeaud et al., 2022;Wang et al., 2023), which utilizes cross-chunked attention and chunkwise retrieval to generate text grounded on retrieved context.End-to-end system training work includes Atlas (Izacard et al., 2022), which fine-tunes an encoderdecoder model in conjunction with the retriever; REALM (Guu et al., 2020), a bidirectional, masked LM fine-tuned for open-domain question answering; and RAG (Retrieval-Augmented Generation) (Lewis et al., 2020), which integrates pre-trained sequence-to-sequence models with a neural retriever.Min et al. (2021) introduced Joint Passage Retrieval (JPR) model which uses a treedecoding algorithm to handle passage diversity and relevance in multi-answer retrieval.Dense Hierarchical Retrieval (DHR) and Hybrid Hierarchical Retrieval (HHR) represent advancements in retrieval accuracy by combining document and passage level retrievals and integrating sparse and dense retrieval methods, respectively (Liu et al., 2021;Arivazhagan et al., 2023).Despite a diversity in methods, the retrieving components of models predominantly rely on standard approaches, i.e., chunking corpora and encoding with BERT-based retrievers.Although this approach is widely adopted, Nair et al. (2023) highlights a potential shortcoming: contiguous segmentation might not capture the complete semantic depth of the text.Reading extracted snippets from technical or scientific documents may lack important context making them difficult to read or even misleading.(Cohan & Goharian, 2017;Newman et al., 2023;Zhang et al., 2023). Recursive summarization as Context Summarization techniques provide a condensed view of documents, enabling more focused engagement with the content (Angelidis & Lapata, 2018).The summarization/snippet model by Gao et al. (2023) uses summarizations and snippets of passages, which improves correctness on most datasets but can sometimes be a lossy means of compression.The recursive-abstractive summarization model by Wu et al. (2021) employs task decomposition to summarize smaller text chunks, which are later integrated to form summaries of larger sections.While this method is effective for capturing broader themes, it can miss granular details.LlamaIndex (Liu, 2022) mitigates this issue by similarly summarizing adjacent text chunks but also retaining intermediate nodes thus storing varying levels of detail, keeping granular details.However, both methods, due to their reliance on adjacency for grouping or summarizing adjacent nodes, may still overlook distant interdependencies within the text, which we can find and group with RAPTOR.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "d647f344-bd6c-5506-bdc0-2eabd2194bda",
+        "score": 19.121576,
+        "chunk_id": "2210.10634::s003::model-structure::c000",
+        "document_id": "2210.10634",
+        "section_title": "Model structure",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 1260,
+        "overlap_prev_tokens": 0,
+        "text": "Applying T5 on generative tasks (e.g., summarization, translation) is straightforward due to the sequence-to-sequence nature of these tasks.T5 can also be straightforwardly adapted for classification tasks such as sentiment analysis or textual entailment recognition (Raffel et al., 2020).A commonality of these tasks is that the output are text tokens or sequences of text tokens.How to use T5 in a ranking model has not been studied widely because the output are not tokens, but numerical scores used for sorting. Existing work.Nogueira et al. (2020) cast text ranking as classification to fit the T5 model structure.They concatenate each query-document pair into an input sequence and use \"true\" and \"false\" as target tokens to indicate whether they are relevant or not; the T5 model is then finetuned as a text generation task.After the model is fine-tuned, the ranking scores are obtained from the logits of \"true\" and \"false\" by ŷij = e z (true) /(e z (true) + e z (false) ), where z (w) represents the logits of w in the vocabulary V. Figure 1(a) shows this model structure. This existing method only obtains the numerical ranking score as a postprocessing step after the fine-tuning is done.Therefore, the model is not directly fine-tuned as a ranking model but as a text generation or classification model, which may not optimize its ranking performance.We propose to directly obtain the numerical ranking score as the model output.Specifically, we implement two variants based on pretrained T5 models: an encoder-decoder and an encoder-only model.Input sequence.For each candidate document d ij and its query q i , we concatenate them with prefix \"Document:\" and \"Query:\" respectively to construct the input text s ij : s ij = Query: q i Document: d ij The construction of input sequence is similar to Nogueira et al. (2020) except that we do not include the \"Relevant:\" postfix.The postfix does not affect the results in our experiments (Appendix A). Encoder-decoder (EncDec).This model variant is a simple adaptation of the T5 model by using the first output token of the decoder.In this variant, we feed the input into a T5 model and obtain the unnormalized logits z over the entire vocabulary: z = Dense(Dec(Enc(s ij )))(1) Notice that we omit the softmax layer over vocabulary so that the elements in z can be arbitrary real numbers.We also simplify the decoder representation Dec(•, •) into Dec(•) which only takes the output from the encoder as its input, since we do not generate other tokens from the decoder. We then specify a special unused token in T5 vocabulary \"<extra_id_10>\" and take its corresponding unnormalized logits as the ranking score: ŷij = z (<extra_id_10>) (2) where we use the notation z (w) to represent the logits corresponding to the token w ∈ V.The special token can be any other unused token in the vocabulary.An illustration of this model structure can be found in Figure 1(b).While an experiment in (Nogueira et al., 2020) shows that directly using a single token's logit (in their case ŷij = z (true) ) works poorly, notice that a key difference in this work is that the training loss is a ranking loss directly defined on top of the ranking score ŷij , instead of using the original text generation loss for T5 fine-tuning.We will provide more details in Section 4.2. Encoder-only (Enc).Since we do not need to perform autoregressive decoding, the decoder of T5 could be unnecessary.Therefore, we also try an encoder-only variation. We construct the input text s ij in a similar manner and feed them into the T5 encoder.The output of the encoder Enc(s ij ) is a sequence of embedding vectors [e 1 , • • • , e l ] with the same sequence length of the input sequence. [e 1 , • • • , e l ] = Enc(s ij )(3) We use a pooling layer Pool(•) (e.g., using firsttoken's embedding or mean pooling) to aggregate them into a single embedding vector.Then, we apply the dense layer which directly projects the embedding vector to the ranking score ŷij .To formally summarize the encoder-only model: ŷij = Dense(Pool(Enc(s ij )))(4) Figure 1(c) summarizes the proposed model structure.The T5 encoder-only model structure is very similar to BERT.The major difference is that the initial model parameter checkpoint will be from T5 instead of BERT. Remarks.We propose to try the encoder-only structure because it is unclear how important the decoder of T5 is for text ranking tasks, especially when there is abundant labeled data to fine-tune the model.The decoder model structure itself contains attention layers across all the embedding vectors from the output of the encoder, essentially serving as a complicated pooling layer with a lot more parameters.By replacing the decoder with a simple pooling layer in the encoder-only structure, we remove both the potential hidden knowledge learned by the decoder during the pretraining stage of T5, as well as the extra modeling capability of pooling.Comparing the performance between these two model structures can provide some insights on whether they are essential for text ranking tasks.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2212.09146::s010::retriever-augmented-language-models::c000",
+        "score": 0.7215777,
+        "document_id": "2212.09146",
+        "section_title": "Retriever-Augmented Language Models"
+      },
+      {
+        "chunk_id": "2305.06983::s005::notations-and-definitions::c000",
+        "score": 0.710564,
+        "document_id": "2305.06983",
+        "section_title": "Notations and Definitions"
+      },
+      {
+        "chunk_id": "2310.11511::s002::related-work::c000",
+        "score": 0.70603985,
+        "document_id": "2310.11511",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+        "score": 0.6951796,
+        "document_id": "2208.03299",
+        "section_title": "Retrieval in natural language processing"
+      },
+      {
+        "chunk_id": "2401.15884::s013::advanced-rag::c000",
+        "score": 0.694098,
+        "document_id": "2401.15884",
+        "section_title": "Advanced RAG."
+      },
+      {
+        "chunk_id": "2301.12652::s000::abstract::c000",
+        "score": 0.6902639,
+        "document_id": "2301.12652",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2112.04426::s000::abstract::c000",
+        "score": 0.6747893,
+        "document_id": "2112.04426",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2212.09146::s035::d-1-language-modeling::c000",
+        "score": 0.67196155,
+        "document_id": "2212.09146",
+        "section_title": "D.1 Language Modeling"
+      },
+      {
+        "chunk_id": "2310.11511::s012::baselines::c000",
+        "score": 0.6712023,
+        "document_id": "2310.11511",
+        "section_title": "BASELINES"
+      },
+      {
+        "chunk_id": "2212.09146::s012::role-of-language-model-reader::c000",
+        "score": 0.6704563,
+        "document_id": "2212.09146",
+        "section_title": "Role of Language Model (Reader)"
+      },
+      {
+        "chunk_id": "2208.03299::s032::discussion::c000",
+        "score": 0.66867626,
+        "document_id": "2208.03299",
+        "section_title": "Discussion"
+      },
+      {
+        "chunk_id": "2301.12652::s003::replug::c000",
+        "score": 0.66819155,
+        "document_id": "2301.12652",
+        "section_title": "REPLUG"
+      },
+      {
+        "chunk_id": "2002.08909::s000::abstract::c000",
+        "score": 0.6643623,
+        "document_id": "2002.08909",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+        "score": 0.6588936,
+        "document_id": "2002.08909",
+        "section_title": "Knowledge Retriever"
+      },
+      {
+        "chunk_id": "2005.11401::s000::abstract::c000",
+        "score": 0.65866524,
+        "document_id": "2005.11401",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2212.10496::s003::instructions-following-language-models::c000",
+        "score": 0.6572057,
+        "document_id": "2212.10496",
+        "section_title": "Instructions-Following Language Models"
+      },
+      {
+        "chunk_id": "2212.09146::s026::limitations::c000",
+        "score": 0.6566751,
+        "document_id": "2212.09146",
+        "section_title": "Limitations"
+      },
+      {
+        "chunk_id": "2301.12652::s002::background-and-related-work::c000",
+        "score": 0.656549,
+        "document_id": "2301.12652",
+        "section_title": "Background and Related Work"
+      },
+      {
+        "chunk_id": "2002.08909::s001::introduction::c000",
+        "score": 0.65377563,
+        "document_id": "2002.08909",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2208.03299::s006::architecture::c000",
+        "score": 0.65297925,
+        "document_id": "2208.03299",
+        "section_title": "Architecture"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 20,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 23,
+    "golden_found": [],
+    "golden_missed": [
+      "2210.11416::s000::abstract::c000",
+      "2210.11416::s004::introduction::c000",
+      "2403.14403::s001::introduction::c000",
+      "2403.14403::s006::datasets::c000",
+      "2403.14403::s007::flan-t5-xl-3b::c000"
+    ],
+    "recall": 0.0,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "9874633b-f3a4-536e-8f80-1f3adc35a235",
+      "score": 19.834553,
+      "chunk_id": "2310.11511::s012::baselines::c000",
+      "document_id": "2310.11511",
+      "section_title": "BASELINES",
+      "section_index": 12,
+      "chunk_index": 0,
+      "token_count": 470,
+      "overlap_prev_tokens": 0,
+      "text": "Baselines without retrievals.We evaluate strong publicly available pre-trained LLMs, Llama2 7B,13B (Touvron et al., 2023), instruction-tuned models, Alpaca 7B,13B (Dubois et al., 2023) (our replication based on Llama2); and models trained and reinforced using private data, Chat-GPT (Ouyang et al., 2022) and Llama2-chat 13B .For instruction-tuned LMs, we use the official system prompt or instruction format used during training if publicly available.We also compare our method to concurrent work, CoVE 65B (Dhuliawala et al., 2023), which introduces iterative prompt engineering to improve the factuality of LLM generations. Baselines with retrievals.We evaluate models augmented with retrieval at test time or during training.The first category includes standard RAG baselines, where an LM (Llama2, Alpaca) generates output given the query prepended with the top retrieved documents using the same retriever as in our system.It also includes Llama2-FT, where Llama2 is fine-tuned on all training data we use without the reflection tokens or retrieved passages.We also report the result of retrieval-augmented baselines with LMs trained with private data: Ret-ChatGPT and Ret-Llama2-chat, which deploy the same augmentation technique above, as well as perplexity.ai,an InstructGPT-based production search system.The second category includes concurrent methods that are trained with retrieved text passages, i.e., SAIL (Luo et al., 2023) to instruction-tune an LM on the Alpaca instruction-tuning data with top retrieved documents inserted before instructions, and Toolformer (Schick et al., 2023) to pre-train an LM with API calls (e.g., Wikipedia APIs).foot_5",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.10049019607843138,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "173e22cc-700b-5847-8fe4-98cc1273bc1d",
+      "score": 21.090168,
+      "chunk_id": "2301.12652::s002::background-and-related-work::c000",
+      "document_id": "2301.12652",
+      "section_title": "Background and Related Work",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 1031,
+      "overlap_prev_tokens": 0,
+      "text": "Black-box Language Models Large language models (i.e., >100B), such as GPT-3 (Brown et al., 2020a), Codex (Chen et al., 2021a), and Yuan 1.0 (Wu et al., 2021), are not open-sourced due to commercial considerations and are only available as black-box APIs, through which users can send queries and receive responses.On the other hand, even open sourced language models such as OPT-175B (Zhang et al., 2022a) and BLOOM-176B (Scao et al., 2022) require significant computational resources to run and finetune locally.For example, finetuning BLOOM-176B requires 72 A100 GPUs (80GB memory, $15k each (Younes Belkda, 2022)), making them inaccessible to researchers and developers with limited resources.Traditionally, retrieval-augmented model frameworks (Khandelwal et al., 2020;Borgeaud et al., 2022;Yu, 2022;Izacard et al., 2022b;Goyal et al., 2022) have focused on the white-box setting, where language models are fine-tuned to incorporate retrieved documents.However, the increasing scale and black-box nature of large language models makes this approach infeasible.To address the challenges posed by large language models, we investigate retrieval-augmentation in the black-box setting, where users only have access to the model predictions and cannot access or modify its parameters. Retrieval-augmented Models Augmenting language models with relevant information retrieved from various knowledge stores has shown to be effective in improving performance on various NLP tasks, including language modeling (Min et al., 2022;Borgeaud et al., 2022;Khandelwal et al., 2020) and open-domain question answering (Lewis et al., 2020;Izacard et al., 2022b;Hu et al., 2022).Specifically, using the input as query, (1) a retriever first retrieves a set of documents (i.e., sequences of tokens) from a corpus and then (2) a language model incorporates the retrieved documents as additional information to make a final prediction.This style of retrieval can be added to both encoderdecoder (Yu, 2022;Izacard et al., 2022b) and decoder-only models (Khandelwal et al., 2020;Borgeaud et al., 2022;Shi et al., 2022;Rubin et al., 2022).For example, Atlas (Izacard et al., 2022b) finetunes an encoder-decoder model jointly with the retriever by modeling documents as latent variables, while RETRO (Borgeaud et al., 2022) changes the decoderonly architecture to incorporate retrieved texts and pretrains the language model from scratch.Both methods require updating the model parameters through gradient descent, which cannot be applied to black-box LMs.Another line of retrieval-augmented LMs such as kNN-LM (Khandelwal et al., 2020;Zhong et al., 2022) retrieves a set of tokens and interpolates between the LM's next token distribution and kNN distributions computed from the retrieved tokens at inference.Although kNN-LM does not require additional training, it requires access to internal LM representations to compute the kNN distribution, which are not always available for large LMs such as GPT-3.In this work, we investigate ways to improve large black-box language models with retrieval.While concurrent work (Mallen et al., 2022;Si et al., 2023;Yu et al., 2023;Khattab et al., 2022) has demonstrated that using a frozen retriever can improve GPT-3 performance on open-domain question answering, we approach the problem in a more general setting, including language modeling and understanding tasks.We also propose an ensemble method to incorporate more documents and a training scheme to further adapt the retriever to large LMs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.0928030303030303,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s010::retriever-augmented-language-models::c000",
+      "score": 0.7215777,
+      "document_id": "2212.09146",
+      "section_title": "Retriever-Augmented Language Models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2305.06983::s005::notations-and-definitions::c000",
+      "score": 0.710564,
+      "document_id": "2305.06983",
+      "section_title": "Notations and Definitions",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "fb2d3440-ac52-5a0c-bb21-d556bb43a1eb",
+      "score": 19.643595,
+      "chunk_id": "1910.10683::s043::takeaways::c000",
+      "document_id": "1910.10683",
+      "section_title": "Takeaways",
+      "section_index": 43,
+      "chunk_index": 0,
+      "token_count": 305,
+      "overlap_prev_tokens": 0,
+      "text": "Text-to-text Our text-to-text framework provides a simple way to train a single model on a wide variety of text tasks using the same loss function and decoding procedure.We showed how this approach can be successfully applied to generative tasks like abstractive summarization, classification tasks like natural language inference, and even regression tasks like STS-B.In spite of its simplicity, we found the text-totext framework obtained comparable performance to task-specific architectures and ultimately produced state-of-the-art results when combined with scale. Architectures While some work on transfer learning for NLP has considered architectural variants of the Transformer, we found the original encoder-decoder form worked best in our text-to-text framework.Though an encoder-decoder model uses twice as many parameters as \"encoder-only\" (e.g.BERT) or \"decoder-only\" (language model) architectures, it has a similar computational cost.We also showed that sharing the parameters in the encoder and decoder did not result in a substantial performance drop while halving the total parameter count. Unsupervised objectives Overall, we found that most \"denoising\" objectives, which train the model to reconstruct randomly corrupted text, performed similarly in the text-totext setup.As a result, we suggest using objectives that produce short target sequences so that unsupervised pre-training is more computationally efficient.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2310.11511::s002::related-work::c000",
+      "score": 0.70603985,
+      "document_id": "2310.11511",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05555555555555555,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "974901e6-9908-521a-b261-b249c5a85231",
+      "score": 19.343702,
+      "chunk_id": "2401.18059::s002::why-retrieval::c000",
+      "document_id": "2401.18059",
+      "section_title": "Why Retrieval?",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 1089,
+      "overlap_prev_tokens": 0,
+      "text": "Recent advances in hardware and algorithms have indeed expanded the context lengths that models can handle, leading to questions about the need for retrieval systems (Dai et al., 2019;Dao et al., 2022;Liu et al., 2023).However, as Liu et al. (2023) and Sun et al. (2021) have noted, models tend to underutilize long-range context and see diminishing performance as context length increases, especially when pertinent information is embedded within a lengthy context.Moreover, practically, use of long contexts is expensive and slow.This suggests that selecting the most relevant information for knowledge-intensive tasks is still crucial. Retrieval Methods Retrieval-augmented language models (RALMs) have seen improvements in various components: the retriever, the reader, and end-to-end system training.Retrieval methods have transitioned from traditional term-based techniques like TF-IDF (Spärck Jones, 1972) and BM25 (Robertson et al., 1995;Roberts et al., 2020) to deep learning-based strategies (Karpukhin et al., 2020;Khattab & Zaharia, 2020;Sachan et al., 2023).Some recent work proposes using large language models as retrievers due to their ability to memorize extensive knowledge (Yu et al., 2022;Sun et al., 2022).Research on the reader component includes Fusion-in-Decoder (FiD) (Izacard & Grave, 2022), which employs both DPR and BM25 for retrieval and processes passages independently in the encoder and RETRO (Borgeaud et al., 2022;Wang et al., 2023), which utilizes cross-chunked attention and chunkwise retrieval to generate text grounded on retrieved context.End-to-end system training work includes Atlas (Izacard et al., 2022), which fine-tunes an encoderdecoder model in conjunction with the retriever; REALM (Guu et al., 2020), a bidirectional, masked LM fine-tuned for open-domain question answering; and RAG (Retrieval-Augmented Generation) (Lewis et al., 2020), which integrates pre-trained sequence-to-sequence models with a neural retriever.Min et al. (2021) introduced Joint Passage Retrieval (JPR) model which uses a treedecoding algorithm to handle passage diversity and relevance in multi-answer retrieval.Dense Hierarchical Retrieval (DHR) and Hybrid Hierarchical Retrieval (HHR) represent advancements in retrieval accuracy by combining document and passage level retrievals and integrating sparse and dense retrieval methods, respectively (Liu et al., 2021;Arivazhagan et al., 2023).Despite a diversity in methods, the retrieving components of models predominantly rely on standard approaches, i.e., chunking corpora and encoding with BERT-based retrievers.Although this approach is widely adopted, Nair et al. (2023) highlights a potential shortcoming: contiguous segmentation might not capture the complete semantic depth of the text.Reading extracted snippets from technical or scientific documents may lack important context making them difficult to read or even misleading.(Cohan & Goharian, 2017;Newman et al., 2023;Zhang et al., 2023). Recursive summarization as Context Summarization techniques provide a condensed view of documents, enabling more focused engagement with the content (Angelidis & Lapata, 2018).The summarization/snippet model by Gao et al. (2023) uses summarizations and snippets of passages, which improves correctness on most datasets but can sometimes be a lossy means of compression.The recursive-abstractive summarization model by Wu et al. (2021) employs task decomposition to summarize smaller text chunks, which are later integrated to form summaries of larger sections.While this method is effective for capturing broader themes, it can miss granular details.LlamaIndex (Liu, 2022) mitigates this issue by similarly summarizing adjacent text chunks but also retaining intermediate nodes thus storing varying levels of detail, keeping granular details.However, both methods, due to their reliance on adjacency for grouping or summarizing adjacent nodes, may still overlook distant interdependencies within the text, which we can find and group with RAPTOR.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+      "score": 0.6951796,
+      "document_id": "2208.03299",
+      "section_title": "Retrieval in natural language processing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": false
+    },
+    {
+      "id": "d647f344-bd6c-5506-bdc0-2eabd2194bda",
+      "score": 19.121576,
+      "chunk_id": "2210.10634::s003::model-structure::c000",
+      "document_id": "2210.10634",
+      "section_title": "Model structure",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 1260,
+      "overlap_prev_tokens": 0,
+      "text": "Applying T5 on generative tasks (e.g., summarization, translation) is straightforward due to the sequence-to-sequence nature of these tasks.T5 can also be straightforwardly adapted for classification tasks such as sentiment analysis or textual entailment recognition (Raffel et al., 2020).A commonality of these tasks is that the output are text tokens or sequences of text tokens.How to use T5 in a ranking model has not been studied widely because the output are not tokens, but numerical scores used for sorting. Existing work.Nogueira et al. (2020) cast text ranking as classification to fit the T5 model structure.They concatenate each query-document pair into an input sequence and use \"true\" and \"false\" as target tokens to indicate whether they are relevant or not; the T5 model is then finetuned as a text generation task.After the model is fine-tuned, the ranking scores are obtained from the logits of \"true\" and \"false\" by ŷij = e z (true) /(e z (true) + e z (false) ), where z (w) represents the logits of w in the vocabulary V. Figure 1(a) shows this model structure. This existing method only obtains the numerical ranking score as a postprocessing step after the fine-tuning is done.Therefore, the model is not directly fine-tuned as a ranking model but as a text generation or classification model, which may not optimize its ranking performance.We propose to directly obtain the numerical ranking score as the model output.Specifically, we implement two variants based on pretrained T5 models: an encoder-decoder and an encoder-only model.Input sequence.For each candidate document d ij and its query q i , we concatenate them with prefix \"Document:\" and \"Query:\" respectively to construct the input text s ij : s ij = Query: q i Document: d ij The construction of input sequence is similar to Nogueira et al. (2020) except that we do not include the \"Relevant:\" postfix.The postfix does not affect the results in our experiments (Appendix A). Encoder-decoder (EncDec).This model variant is a simple adaptation of the T5 model by using the first output token of the decoder.In this variant, we feed the input into a T5 model and obtain the unnormalized logits z over the entire vocabulary: z = Dense(Dec(Enc(s ij )))(1) Notice that we omit the softmax layer over vocabulary so that the elements in z can be arbitrary real numbers.We also simplify the decoder representation Dec(•, •) into Dec(•) which only takes the output from the encoder as its input, since we do not generate other tokens from the decoder. We then specify a special unused token in T5 vocabulary \"<extra_id_10>\" and take its corresponding unnormalized logits as the ranking score: ŷij = z (<extra_id_10>) (2) where we use the notation z (w) to represent the logits corresponding to the token w ∈ V.The special token can be any other unused token in the vocabulary.An illustration of this model structure can be found in Figure 1(b).While an experiment in (Nogueira et al., 2020) shows that directly using a single token's logit (in their case ŷij = z (true) ) works poorly, notice that a key difference in this work is that the training loss is a ranking loss directly defined on top of the ranking score ŷij , instead of using the original text generation loss for T5 fine-tuning.We will provide more details in Section 4.2. Encoder-only (Enc).Since we do not need to perform autoregressive decoding, the decoder of T5 could be unnecessary.Therefore, we also try an encoder-only variation. We construct the input text s ij in a similar manner and feed them into the T5 encoder.The output of the encoder Enc(s ij ) is a sequence of embedding vectors [e 1 , • • • , e l ] with the same sequence length of the input sequence. [e 1 , • • • , e l ] = Enc(s ij )(3) We use a pooling layer Pool(•) (e.g., using firsttoken's embedding or mean pooling) to aggregate them into a single embedding vector.Then, we apply the dense layer which directly projects the embedding vector to the ranking score ŷij .To formally summarize the encoder-only model: ŷij = Dense(Pool(Enc(s ij )))(4) Figure 1(c) summarizes the proposed model structure.The T5 encoder-only model structure is very similar to BERT.The major difference is that the initial model parameter checkpoint will be from T5 instead of BERT. Remarks.We propose to try the encoder-only structure because it is unclear how important the decoder of T5 is for text ranking tasks, especially when there is abundant labeled data to fine-tune the model.The decoder model structure itself contains attention layers across all the embedding vectors from the output of the encoder, essentially serving as a complicated pooling layer with a lot more parameters.By replacing the decoder with a simple pooling layer in the encoder-only structure, we remove both the potential hidden knowledge learned by the decoder during the pretraining stage of T5, as well as the extra modeling capability of pooling.Comparing the performance between these two model structures can provide some insights on whether they are essential for text ranking tasks.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2401.15884::s013::advanced-rag::c000",
+      "score": 0.694098,
+      "document_id": "2401.15884",
+      "section_title": "Advanced RAG.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s000::abstract::c000",
+      "score": 0.6902639,
+      "document_id": "2301.12652",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2112.04426::s000::abstract::c000",
+      "score": 0.6747893,
+      "document_id": "2112.04426",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s035::d-1-language-modeling::c000",
+      "score": 0.67196155,
+      "document_id": "2212.09146",
+      "section_title": "D.1 Language Modeling",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 13,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s012::role-of-language-model-reader::c000",
+      "score": 0.6704563,
+      "document_id": "2212.09146",
+      "section_title": "Role of Language Model (Reader)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s032::discussion::c000",
+      "score": 0.66867626,
+      "document_id": "2208.03299",
+      "section_title": "Discussion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.038461538461538464,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s003::replug::c000",
+      "score": 0.66819155,
+      "document_id": "2301.12652",
+      "section_title": "REPLUG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s000::abstract::c000",
+      "score": 0.6643623,
+      "document_id": "2002.08909",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s006::knowledge-retriever::c000",
+      "score": 0.6588936,
+      "document_id": "2002.08909",
+      "section_title": "Knowledge Retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2005.11401::s000::abstract::c000",
+      "score": 0.65866524,
+      "document_id": "2005.11401",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10496::s003::instructions-following-language-models::c000",
+      "score": 0.6572057,
+      "document_id": "2212.10496",
+      "section_title": "Instructions-Following Language Models",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.09146::s026::limitations::c000",
+      "score": 0.6566751,
+      "document_id": "2212.09146",
+      "section_title": "Limitations",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 21,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2002.08909::s001::introduction::c000",
+      "score": 0.65377563,
+      "document_id": "2002.08909",
+      "section_title": "Introduction",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "score": 0.65297925,
+      "document_id": "2208.03299",
+      "section_title": "Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.02857142857142857,
+      "rank": 23,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [],
+    "relevant_count": 0,
+    "retrieved_count": 23,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.0,
+    "dcg": 0
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.0,
+    "chunk_recall_at_30": 0.0,
+    "mrr_at_30": 0.0,
+    "dcg_at_30": 0,
+    "chunk_f1_at_30": 0.0
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "c97466c8c4fb0e9bd28e4bc644c500d3b18ce2c35e7caf3a242cfd350d52f7ab",
+  "checkpoint_status": "complete"
+}

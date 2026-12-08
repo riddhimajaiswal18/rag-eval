@@ -1,0 +1,595 @@
+{
+  "query_identifier": "cross_204",
+  "dataset_filename": "golden_cross_paper_v3.jsonl",
+  "label_source": "golden_cross_paper_v3.jsonl exact query_id=cross_204 row, field=gold_chunk_ids",
+  "dataset_version": "matched-questions-v1",
+  "original_query": "Which retrieval-stage model is a canonical dense retriever?",
+  "gold_chunk_ids": [
+    "2004.04906::s000::abstract::c000",
+    "2004.04906::s003::dense-passage-retriever-dpr::c000",
+    "2004.04906::s004::overview::c000",
+    "2004.04906::s021::conclusion::c000",
+    "2404.10981::s007::retrieval::c000",
+    "2404.10981::s013::search-ranking::c000"
+  ],
+  "golden_chunk_count": 6,
+  "retrieval": {
+    "decomposition": false,
+    "bm25_depth": 5,
+    "dense_depth": 20,
+    "rrf_k": 15,
+    "final_k": [
+      15,
+      30
+    ],
+    "reranking": false,
+    "answer_generation": false
+  },
+  "retrieval_lists": {
+    "bm25": [
+      {
+        "id": "a628d556-17b6-5bde-af74-d2a0b84cebc9",
+        "score": 15.999281,
+        "chunk_id": "2004.13969::s001::introduction::c000",
+        "document_id": "2004.13969",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 722,
+        "overlap_prev_tokens": 0,
+        "text": "State-of-the-art search engines adopt a multi-stage retrieval pipeline system: an efficient first-stage retriever uses a query to fetch a set of documents from the entire document collection, and subsequently one or more rerankers refine the ranking [28].The retriever needs to run fast with high efficiency in order to scan through the entire corpus with low latency.As a result, retrievers have remained simple and give only mediocre performance.With recent deep neural models like BERT [10] rerankers pushing reranking accuracy to new levels, first-stage retrievers are gradually becoming the bottleneck in modern search engines. Typical first-stage retrievers adopt a bag-of-words retrieval model that computes the relevance score based on heuristics defined over the exact word overlap between queries and documents.Models such as BM25 [32] remained state-ofthe-art for decades and are still widely used today.Though successful, lexical retrieval struggles when matching goes beyond surface forms and fails when query and document mention the same concept using different words (vocabulary mismatch), or share only high-level similarities in topics or language styles. An alternative approach for first-stage retrieval is a neural-based, dense embedding retrieval: query words are mapped into a single vector query representation to search against document vectors.Such methods learn an inner product space where retrieval can be done efficiently leveraging recent advances in maximum inner product search (MIPS) [34,15,12].Instead of heuristics, embedding retrieval learns an encoder to understand and encode queries and documents, and the encoded vectors can softly match beyond text surface form.However, single vector representations have limited capacity [1], and are unable to produce granular token-level matching signals that are critical to accurate retrieval [11,33]. We desire a model that can capture both token-level and semantic-level information for matching.We propose a novel first-stage retrieval model, Complementary Retrieval Model ( clear), that uses dense embedding retrieval to complement exact lexical retrieval.clear adopts a single-stage-multi-retriever design consisting of a lexical retrieval model based on BM25 and an embedding retrieval model based on a Siamese framework that uses BERT [10] to generate query/document embedding representations.Importantly, unlike existing techniques that train embeddings directly for ranking independently [40,4], clear explicitly trains the embedding retrieval model with a residual method: the embedding model is trained to build upon the lexical model's exact matching signals and to fix the mistakes made by the lexical model by supplementing semantic level information, effectively learning semantic matching not captured by the lexical model, which we term the un-captured residual. Our experiments on large-scale retrieval data sets show the substantial and consistent advantages of clear over state-of-the-art lexical retrieval models, a strong BERT-based embedding-only retrieval model, and a fusion of the two.Furthermore, clear's initial retrieval provides additive gains to downstream rerankers, improving end-to-end accuracy and efficiency.Our qualitative analysis reveals promising improvements as well as new challenges brought by clear.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "0b3b06e5-5f6b-5812-b087-d495b0f9b91f",
+        "score": 14.063675,
+        "chunk_id": "2504.14891::s003::retrieval-augmented-generation-rag::c000",
+        "document_id": "2504.14891",
+        "section_title": "Retrieval Augmented Generation (RAG)",
+        "section_index": 3,
+        "chunk_index": 0,
+        "token_count": 1198,
+        "overlap_prev_tokens": 0,
+        "text": "RAG is a technical framework that enhances NLP systems by integrating external knowledge retrieval, whose core innovation enables extra non-parametric optimization of parameterfixed neural language models after training, effectively expanding their operational domains while maintaining architectural stability [22].Prior to the widespread adoption of LLM, scholarly investigations had already established methods for enhancing NLP tasks through external knowledge infusion [23].Initial researches on RAG adhered to an elementary indexing and reading paradigm [24,25].Later formulations delineated two core components: (1) the retriever, which identifies, indexes, filters, and structures relevant knowledge fragments from external data sources; (2) the generator, which synthesizes the curated segments through analysis and logical reasoning to produce outputs [9]. Figure 1 shows the workflow of an RAG system with recommendations of components implementation using LLMs at present.We provide a concise description of each module's process below. The retrieval component of RAG systems is inspired by the retrieval technologies in multiple domains, such as information retrieval [26], open-domain question answering [27], and recommender systems [28,29].Before the retrieval, it is necessary to construct a suitable corpus for the retrieval component at the beginning.The sources of data are diverse, such as domain-specific datasets like Wikipedia, specialized corpora (e.g., scientific articles, financial reports) [30], or realtime data gathered from web scraping or search engines [31].The corpus is subsequently filtered and preprocessed to conform to the retrieval-friendly structure via offline chunking and embedding.Chunking involves segmenting large documents into smaller, more manageable units guided by the original structure or context information [32][33][34].Embedding (or text vectorization) aims to represent the textual con- Retrieval Pipeline Web Search Engine Generation Workflow KNN/ANN … BM25 Query Relevant Docs System Prompt Prompt Skills All Information Query Retrieval Augmented Generation System Human Interaction Online Offline Rejected [1] secsense.ai[2] elpais.com[3] reuters.com HNSW Neo4j BM25 Wikipedia HF Dataset KB, Images, and etc. ES/Database Filtering Chunking Embedding QA Pair Generation Relation Extraction Graph Construction … Custom Stage 2.1.Query Understanding Stage 2.2.Recall Stage 2.3.Fusion Decompose Rewritten Enrichment and etc. Query 3 Query N Query 1 Multi-Source Documents in-context-ralm Stage 2.0.Indexing and Storing Stage 0. LLM Provider Stage 1. Intent Recog.& Routing Local Knowledge Open Web Search No Search Router API Provider VLLM Hugging Face SGLang Stage 2. Retrieval Knowledge ❄️Large Language Model {system} {user} {query} {docs} Template User Input Search Config Stage 3. Response Generation Reference Documents Content Moderation Input User Msg User Profile History Message Customized Knowledge Base Output Response References Query 2 ... Queries Reference Documents Reranker Score Fusion Ranked Fusion … Documents Documents Documents Documents Source Transform Indexing How to make bomb? Components Impl.</> Apple Inc. revenue?In fiscal year 2024, Apple Inc. reported total revenues of $391.035 billion. Red Team [1][2][3] Fig. 1 The workflow of the RAG system and component implementation in the LLM era. tent in a high-dimensional, dense semantic space for efficient retrieval computation [5,35].Typically, RAG assessments convert the task into a conversational format of Question Answering (QA) comprising question and the ground-true answers with doc candidates [36,37].In the online RAG workflow, some additional components are introduced before the retrieval, such like intent recognition, query rewriting and routing [38].The retriever then indexes document collections from the data source.In this core step, multiple retrieval strategies can be employed, including sparse retrieval, dense retrieval, graph retrieval or hybrid methods [6,39].Certain systems conduct additional dynamic searches through search engines, typically found in commercialized products.Some systems may introduce an extra post-retrieval step to rerank the documents or fuse the data scross different sources [7,40].In the generation pipeline, the responding progress based on the relevant documents is assigned to the LLM, which serves primarily as a decisionmaker or reasoner [8].Instead of generating knowledge independently, the LLM synthesizes retrieved information to form coherent responses, thereby reducing the risk of internal hallucination.Additionally, a range of methods of prompt engineering are available, including CoT [18], ToT [41], Self-Note [42] and RaR [43], etc. Depending on the specific task and expected output, a post-processing step may be required after the knowledge-oriented response, such as Entity Recognition for multi-choice questions or classification task, and the translation component for multilingual task.Moreover, the utility of the model's application is a point of concern, particularly regarding safety and efficiency [44].",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "c4c0cc0f-47eb-5cfc-bf5b-289ac2c71c9d",
+        "score": 13.999723,
+        "chunk_id": "2107.05720::s000::abstract::c000",
+        "document_id": "2107.05720",
+        "section_title": "Abstract",
+        "section_index": 0,
+        "chunk_index": 0,
+        "token_count": 193,
+        "overlap_prev_tokens": 0,
+        "text": "In neural Information Retrieval, ongoing research is directed towards improving the first retriever in ranking pipelines.Learning dense embeddings to conduct retrieval using efficient approximate nearest neighbors methods has proven to work well.Meanwhile, there has been a growing interest in learning sparse representations for documents and queries, that could inherit from the desirable properties of bag-of-words models such as the exact matching of terms and the efficiency of inverted indexes.In this work, we present a new first-stage ranker based on explicit sparsity regularization and a log-saturation effect on term weights, leading to highly sparse representations and competitive results with respect to state-ofthe-art dense and sparse methods.Our approach is simple, trained end-to-end in a single stage.We also explore the trade-off between effectiveness and efficiency, by controlling the contribution of the sparsity regularization.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "13ba8b8f-a394-5c56-8926-62ad1efe23dd",
+        "score": 12.906389,
+        "chunk_id": "2402.03216::s011::multilingual-long-doc-retrieval::c000",
+        "document_id": "2402.03216",
+        "section_title": "Multilingual Long-Doc Retrieval",
+        "section_index": 11,
+        "chunk_index": 0,
+        "token_count": 829,
+        "overlap_prev_tokens": 0,
+        "text": "We evaluate the retrieval performance with longer sequences with two benchmarks: MLDR (Multilingual Long-Doc Retrieval), which is curated by Table 3: Evaluation of multilingual long-doc retrieval on the MLDR test set (measured by nDCG@10). the multilingual articles from Wikipedia, Wudao and mC4 (see Table 7), and NarrativeQA (Kočiský et al., 2018;Günther et al., 2024), which is only for English.In addition to the previous baselines, we further introduce JinaEmbed-dingv2 (Günther et al., 2024), text-embeddingada-002 and text-embedding-3-large from OpenAI given their outstanding long-doc retrieval capability.For Dense+Sparse method, we set w 1 = 0.2, w 2 = 0.8 and w 3 = 0 in equation( 1).For All method, we set w 1 = 0.15, w 2 = 0.5 and w 3 = 0.35 in equation( 1). The evaluation result on MLDR is presented in Table 3.Interestingly, M3 (Sparse) turns out to be a more effective method for long document retrieval, which achieves another about 10 points improvement over the dense method.Besides, the multivector retrieval is also impressive, which brings 5.1+ points improvement over M3 (Dense).Finally, the combination of different retrieval methods leads to a remarkable average performance of 65.0. To explore the reason for M3-Embedding's competitiveness in long-document retrieval, we perform the ablation study by removing the long document data from the fine-tuning stage (denoted as w.o.long).After this modification, the dense method, i.e.Dense-w.o.long, can still outperform the majority of baselines, which indicates that its empirical advantage has been well established during the pre-training stage.We also propose a simple strategy, MCLS, to address this situation (no data or no GPU resource for document-retrieval fine-tuning). Experimental results indicate that MCLS can significantly improve the performance of document retrieval without training (41.2 → 45.0). We make further analysis with NarrativeQA (Ta- Model Max Length nDCG@10 Baselines (Prior Work) mDPR 512 16.3 mContriever 512 23.3 mE5large 512 24.2 E5mistral-7b 8192 49.9 text-embedding-ada-002 8191 41.1 text-embedding-3-large 8191 51.6 jina-embeddings-v2-base-en 8192 39.4 M3-Embedding (Our Work) Dense 8192 48.7 Sparse 8192 57.5 Multi-vec 8192 55.4 Dense+Sparse 8192 60.1 All 8192 61.7 Table 4: Evaluation on NarrativeQA (nDCG@10). ble 4), where we can make a similar observation as MLDR.Besides, with the growth of sequence length, our method gradually expands its advantage over baseline methods (Figure 5), which reflects its proficiency in handling long inputs.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      },
+      {
+        "id": "03ff1d12-a21b-53eb-9a51-5de3a5ddb13e",
+        "score": 12.882026,
+        "chunk_id": "2004.04906::s001::introduction::c000",
+        "document_id": "2004.04906",
+        "section_title": "Introduction",
+        "section_index": 1,
+        "chunk_index": 0,
+        "token_count": 1126,
+        "overlap_prev_tokens": 0,
+        "text": "Open-domain question answering (QA) (Voorhees, 1999) is a task that answers factoid questions using a large collection of documents.While early QA systems are often complicated and consist of multiple components (Ferrucci (2012); Moldovan et al. (2003), inter alia), the advances of reading comprehension models suggest a much simplified two-stage framework: (1) a context retriever first selects a small subset of passages where some of them contain the answer to the question, and then (2) a machine reader can thoroughly examine the retrieved contexts and identify the correct answer (Chen et al., 2017).Although reducing open-domain QA to machine reading is a very reasonable strategy, a huge performance degradation is often observed in practice 2 , indicating the needs of improving retrieval. Retrieval in open-domain QA is usually implemented using TF-IDF or BM25 (Robertson and Zaragoza, 2009), which matches keywords efficiently with an inverted index and can be seen as representing the question and context in highdimensional, sparse vectors (with weighting).Conversely, the dense, latent semantic encoding is complementary to sparse representations by design.For example, synonyms or paraphrases that consist of completely different tokens may still be mapped to vectors close to each other.Consider the question \"Who is the bad guy in lord of the rings?\", which can be answered from the context \"Sala Baker is best known for portraying the villain Sauron in the Lord of the Rings trilogy.\"A term-based system would have difficulty retrieving such a context, while a dense retrieval system would be able to better match \"bad guy\" with \"villain\" and fetch the correct context.Dense encodings are also learnable by adjusting the embedding functions, which provides additional flexibility to have a task-specific representation.With special in-memory data structures and indexing schemes, retrieval can be done efficiently using maximum inner product search (MIPS) algorithms (e.g., Shrivastava and Li (2014); Guo et al. (2016)). However, it is generally believed that learning a good dense vector representation needs a large number of labeled pairs of question and contexts.Dense retrieval methods have thus never be shown to outperform TF-IDF/BM25 for opendomain QA before ORQA (Lee et al., 2019), which proposes a sophisticated inverse cloze task (ICT) objective, predicting the blocks that contain the masked sentence, for additional pretraining.The question encoder and the reader model are then finetuned using pairs of questions and answers jointly.Although ORQA successfully demonstrates that dense retrieval can outperform BM25, setting new state-of-the-art results on multiple open-domain QA datasets, it also suffers from two weaknesses.First, ICT pretraining is computationally intensive and it is not completely clear that regular sentences are good surrogates of questions in the objective function.Second, because the context encoder is not fine-tuned using pairs of questions and answers, the corresponding representations could be suboptimal. In this paper, we address the question: can we train a better dense embedding model using only pairs of questions and passages (or answers), without additional pretraining?By leveraging the now standard BERT pretrained model (Devlin et al., 2019) and a dual-encoder architecture (Bromley et al., 1994), we focus on developing the right training scheme using a relatively small number of question and passage pairs.Through a series of careful ablation studies, our final solution is surprisingly simple: the embedding is optimized for maximizing inner products of the question and relevant passage vectors, with an objective comparing all pairs of questions and passages in a batch.Our Dense Passage Retriever (DPR) is exceptionally strong.It not only outperforms BM25 by a large margin (65.2% vs. 42.9% in Top-5 accuracy), but also results in a substantial improvement on the end-to-end QA accuracy compared to ORQA (41.5% vs. 33.3%) in the open Natural Questions setting (Lee et al., 2019;Kwiatkowski et al., 2019). Our contributions are twofold.First, we demonstrate that with the proper training setup, simply fine-tuning the question and passage encoders on existing question-passage pairs is sufficient to greatly outperform BM25.Our empirical results also suggest that additional pretraining may not be needed.Second, we verify that, in the context of open-domain question answering, a higher retrieval precision indeed translates to a higher end-to-end QA accuracy.By applying a modern reader model to the top retrieved passages, we achieve comparable or better results on multiple QA datasets in the open-retrieval setting, compared to several, much complicated systems.",
+        "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+      }
+    ],
+    "dense": [
+      {
+        "chunk_id": "2212.10496::s002::related-works::c000",
+        "score": 0.7236697,
+        "document_id": "2212.10496",
+        "section_title": "Related Works"
+      },
+      {
+        "chunk_id": "2007.00808::s002::preliminaries::c000",
+        "score": 0.704779,
+        "document_id": "2007.00808",
+        "section_title": "PRELIMINARIES"
+      },
+      {
+        "chunk_id": "2004.13969::s001::introduction::c000",
+        "score": 0.70264584,
+        "document_id": "2004.13969",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2004.04906::s021::conclusion::c000",
+        "score": 0.6983722,
+        "document_id": "2004.04906",
+        "section_title": "Conclusion"
+      },
+      {
+        "chunk_id": "2004.04906::s000::abstract::c000",
+        "score": 0.67782736,
+        "document_id": "2004.04906",
+        "section_title": "Abstract"
+      },
+      {
+        "chunk_id": "2301.12652::s012::replug::c000",
+        "score": 0.6769408,
+        "document_id": "2301.12652",
+        "section_title": "REPLUG"
+      },
+      {
+        "chunk_id": "2107.05720::s007::conclusion::c000",
+        "score": 0.6765487,
+        "document_id": "2107.05720",
+        "section_title": "CONCLUSION"
+      },
+      {
+        "chunk_id": "2007.00808::s001::introduction::c000",
+        "score": 0.6749054,
+        "document_id": "2007.00808",
+        "section_title": "INTRODUCTION"
+      },
+      {
+        "chunk_id": "2404.10981::s007::retrieval::c000",
+        "score": 0.6736835,
+        "document_id": "2404.10981",
+        "section_title": "Retrieval."
+      },
+      {
+        "chunk_id": "2212.09146::s011::role-of-retriever::c000",
+        "score": 0.67014974,
+        "document_id": "2212.09146",
+        "section_title": "Role of Retriever"
+      },
+      {
+        "chunk_id": "2004.04906::s001::introduction::c000",
+        "score": 0.66852826,
+        "document_id": "2004.04906",
+        "section_title": "Introduction"
+      },
+      {
+        "chunk_id": "2301.12652::s004::document-retrieval::c000",
+        "score": 0.6684121,
+        "document_id": "2301.12652",
+        "section_title": "Document Retrieval"
+      },
+      {
+        "chunk_id": "2301.12652::s009::loss-function::c000",
+        "score": 0.6679074,
+        "document_id": "2301.12652",
+        "section_title": "Loss Function"
+      },
+      {
+        "chunk_id": "2208.03299::s006::architecture::c000",
+        "score": 0.6675557,
+        "document_id": "2208.03299",
+        "section_title": "Architecture"
+      },
+      {
+        "chunk_id": "2405.07437::s012::a-structure-of-rag-system::c000",
+        "score": 0.66656685,
+        "document_id": "2405.07437",
+        "section_title": "A Structure of RAG System"
+      },
+      {
+        "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+        "score": 0.6610488,
+        "document_id": "2208.03299",
+        "section_title": "Retrieval in natural language processing"
+      },
+      {
+        "chunk_id": "2007.00808::s012::related-work::c000",
+        "score": 0.65827906,
+        "document_id": "2007.00808",
+        "section_title": "RELATED WORK"
+      },
+      {
+        "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+        "score": 0.6569586,
+        "document_id": "2004.04906",
+        "section_title": "Dense Passage Retriever (DPR)"
+      },
+      {
+        "chunk_id": "2112.09118::s002::method::c000",
+        "score": 0.65625775,
+        "document_id": "2112.09118",
+        "section_title": "Method"
+      },
+      {
+        "chunk_id": "2107.05720::s000::abstract::c000",
+        "score": 0.65545523,
+        "document_id": "2107.05720",
+        "section_title": "Abstract"
+      }
+    ]
+  },
+  "candidate_retriever_metrics": {
+    "bm25_at_5_union": {
+      "k": 5,
+      "relevant_found": [],
+      "relevant_count": 0,
+      "retrieved_count": 5,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    },
+    "dense_at_20_union": {
+      "k": 20,
+      "relevant_found": [
+        "2004.04906::s000::abstract::c000",
+        "2004.04906::s003::dense-passage-retriever-dpr::c000",
+        "2004.04906::s021::conclusion::c000",
+        "2404.10981::s007::retrieval::c000"
+      ],
+      "relevant_count": 4,
+      "retrieved_count": 20,
+      "precision": 0.2,
+      "recall": 0.6666666666666666,
+      "f1": 0.30769230769230765,
+      "metric_status": "measured_against_available_golden_labels",
+      "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete."
+    }
+  },
+  "candidate_summary": {
+    "unique_candidate_count": 22,
+    "golden_found": [
+      "2004.04906::s000::abstract::c000",
+      "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "2004.04906::s021::conclusion::c000",
+      "2404.10981::s007::retrieval::c000"
+    ],
+    "golden_missed": [
+      "2004.04906::s004::overview::c000",
+      "2404.10981::s013::search-ranking::c000"
+    ],
+    "recall": 0.6666666666666666,
+    "metric_status": "measured_against_reviewed_golden_chunk_labels"
+  },
+  "rrf_ranking_top30": [
+    {
+      "id": "a628d556-17b6-5bde-af74-d2a0b84cebc9",
+      "score": 15.999281,
+      "chunk_id": "2004.13969::s001::introduction::c000",
+      "document_id": "2004.13969",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 722,
+      "overlap_prev_tokens": 0,
+      "text": "State-of-the-art search engines adopt a multi-stage retrieval pipeline system: an efficient first-stage retriever uses a query to fetch a set of documents from the entire document collection, and subsequently one or more rerankers refine the ranking [28].The retriever needs to run fast with high efficiency in order to scan through the entire corpus with low latency.As a result, retrievers have remained simple and give only mediocre performance.With recent deep neural models like BERT [10] rerankers pushing reranking accuracy to new levels, first-stage retrievers are gradually becoming the bottleneck in modern search engines. Typical first-stage retrievers adopt a bag-of-words retrieval model that computes the relevance score based on heuristics defined over the exact word overlap between queries and documents.Models such as BM25 [32] remained state-ofthe-art for decades and are still widely used today.Though successful, lexical retrieval struggles when matching goes beyond surface forms and fails when query and document mention the same concept using different words (vocabulary mismatch), or share only high-level similarities in topics or language styles. An alternative approach for first-stage retrieval is a neural-based, dense embedding retrieval: query words are mapped into a single vector query representation to search against document vectors.Such methods learn an inner product space where retrieval can be done efficiently leveraging recent advances in maximum inner product search (MIPS) [34,15,12].Instead of heuristics, embedding retrieval learns an encoder to understand and encode queries and documents, and the encoded vectors can softly match beyond text surface form.However, single vector representations have limited capacity [1], and are unable to produce granular token-level matching signals that are critical to accurate retrieval [11,33]. We desire a model that can capture both token-level and semantic-level information for matching.We propose a novel first-stage retrieval model, Complementary Retrieval Model ( clear), that uses dense embedding retrieval to complement exact lexical retrieval.clear adopts a single-stage-multi-retriever design consisting of a lexical retrieval model based on BM25 and an embedding retrieval model based on a Siamese framework that uses BERT [10] to generate query/document embedding representations.Importantly, unlike existing techniques that train embeddings directly for ranking independently [40,4], clear explicitly trains the embedding retrieval model with a residual method: the embedding model is trained to build upon the lexical model's exact matching signals and to fix the mistakes made by the lexical model by supplementing semantic level information, effectively learning semantic matching not captured by the lexical model, which we term the un-captured residual. Our experiments on large-scale retrieval data sets show the substantial and consistent advantages of clear over state-of-the-art lexical retrieval models, a strong BERT-based embedding-only retrieval model, and a fusion of the two.Furthermore, clear's initial retrieval provides additive gains to downstream rerankers, improving end-to-end accuracy and efficiency.Our qualitative analysis reveals promising improvements as well as new challenges brought by clear.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.11805555555555555,
+      "rank": 1,
+      "gold_match": false
+    },
+    {
+      "id": "03ff1d12-a21b-53eb-9a51-5de3a5ddb13e",
+      "score": 12.882026,
+      "chunk_id": "2004.04906::s001::introduction::c000",
+      "document_id": "2004.04906",
+      "section_title": "Introduction",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 1126,
+      "overlap_prev_tokens": 0,
+      "text": "Open-domain question answering (QA) (Voorhees, 1999) is a task that answers factoid questions using a large collection of documents.While early QA systems are often complicated and consist of multiple components (Ferrucci (2012); Moldovan et al. (2003), inter alia), the advances of reading comprehension models suggest a much simplified two-stage framework: (1) a context retriever first selects a small subset of passages where some of them contain the answer to the question, and then (2) a machine reader can thoroughly examine the retrieved contexts and identify the correct answer (Chen et al., 2017).Although reducing open-domain QA to machine reading is a very reasonable strategy, a huge performance degradation is often observed in practice 2 , indicating the needs of improving retrieval. Retrieval in open-domain QA is usually implemented using TF-IDF or BM25 (Robertson and Zaragoza, 2009), which matches keywords efficiently with an inverted index and can be seen as representing the question and context in highdimensional, sparse vectors (with weighting).Conversely, the dense, latent semantic encoding is complementary to sparse representations by design.For example, synonyms or paraphrases that consist of completely different tokens may still be mapped to vectors close to each other.Consider the question \"Who is the bad guy in lord of the rings?\", which can be answered from the context \"Sala Baker is best known for portraying the villain Sauron in the Lord of the Rings trilogy.\"A term-based system would have difficulty retrieving such a context, while a dense retrieval system would be able to better match \"bad guy\" with \"villain\" and fetch the correct context.Dense encodings are also learnable by adjusting the embedding functions, which provides additional flexibility to have a task-specific representation.With special in-memory data structures and indexing schemes, retrieval can be done efficiently using maximum inner product search (MIPS) algorithms (e.g., Shrivastava and Li (2014); Guo et al. (2016)). However, it is generally believed that learning a good dense vector representation needs a large number of labeled pairs of question and contexts.Dense retrieval methods have thus never be shown to outperform TF-IDF/BM25 for opendomain QA before ORQA (Lee et al., 2019), which proposes a sophisticated inverse cloze task (ICT) objective, predicting the blocks that contain the masked sentence, for additional pretraining.The question encoder and the reader model are then finetuned using pairs of questions and answers jointly.Although ORQA successfully demonstrates that dense retrieval can outperform BM25, setting new state-of-the-art results on multiple open-domain QA datasets, it also suffers from two weaknesses.First, ICT pretraining is computationally intensive and it is not completely clear that regular sentences are good surrogates of questions in the objective function.Second, because the context encoder is not fine-tuned using pairs of questions and answers, the corresponding representations could be suboptimal. In this paper, we address the question: can we train a better dense embedding model using only pairs of questions and passages (or answers), without additional pretraining?By leveraging the now standard BERT pretrained model (Devlin et al., 2019) and a dual-encoder architecture (Bromley et al., 1994), we focus on developing the right training scheme using a relatively small number of question and passage pairs.Through a series of careful ablation studies, our final solution is surprisingly simple: the embedding is optimized for maximizing inner products of the question and relevant passage vectors, with an objective comparing all pairs of questions and passages in a batch.Our Dense Passage Retriever (DPR) is exceptionally strong.It not only outperforms BM25 by a large margin (65.2% vs. 42.9% in Top-5 accuracy), but also results in a substantial improvement on the end-to-end QA accuracy compared to ORQA (41.5% vs. 33.3%) in the open Natural Questions setting (Lee et al., 2019;Kwiatkowski et al., 2019). Our contributions are twofold.First, we demonstrate that with the proper training setup, simply fine-tuning the question and passage encoders on existing question-passage pairs is sufficient to greatly outperform BM25.Our empirical results also suggest that additional pretraining may not be needed.Second, we verify that, in the context of open-domain question answering, a higher retrieval precision indeed translates to a higher end-to-end QA accuracy.By applying a modern reader model to the top retrieved passages, we achieve comparable or better results on multiple QA datasets in the open-retrieval setting, compared to several, much complicated systems.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08846153846153847,
+      "rank": 2,
+      "gold_match": false
+    },
+    {
+      "id": "c4c0cc0f-47eb-5cfc-bf5b-289ac2c71c9d",
+      "score": 13.999723,
+      "chunk_id": "2107.05720::s000::abstract::c000",
+      "document_id": "2107.05720",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 193,
+      "overlap_prev_tokens": 0,
+      "text": "In neural Information Retrieval, ongoing research is directed towards improving the first retriever in ranking pipelines.Learning dense embeddings to conduct retrieval using efficient approximate nearest neighbors methods has proven to work well.Meanwhile, there has been a growing interest in learning sparse representations for documents and queries, that could inherit from the desirable properties of bag-of-words models such as the exact matching of terms and the efficiency of inverted indexes.In this work, we present a new first-stage ranker based on explicit sparsity regularization and a log-saturation effect on term weights, leading to highly sparse representations and competitive results with respect to state-ofthe-art dense and sparse methods.Our approach is simple, trained end-to-end in a single stage.We also explore the trade-off between effectiveness and efficiency, by controlling the contribution of the sparsity regularization.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25",
+        "original_dense"
+      ],
+      "rrf_score": 0.08412698412698412,
+      "rank": 3,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2212.10496::s002::related-works::c000",
+      "score": 0.7236697,
+      "document_id": "2212.10496",
+      "section_title": "Related Works",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.0625,
+      "rank": 4,
+      "gold_match": false
+    },
+    {
+      "id": "0b3b06e5-5f6b-5812-b087-d495b0f9b91f",
+      "score": 14.063675,
+      "chunk_id": "2504.14891::s003::retrieval-augmented-generation-rag::c000",
+      "document_id": "2504.14891",
+      "section_title": "Retrieval Augmented Generation (RAG)",
+      "section_index": 3,
+      "chunk_index": 0,
+      "token_count": 1198,
+      "overlap_prev_tokens": 0,
+      "text": "RAG is a technical framework that enhances NLP systems by integrating external knowledge retrieval, whose core innovation enables extra non-parametric optimization of parameterfixed neural language models after training, effectively expanding their operational domains while maintaining architectural stability [22].Prior to the widespread adoption of LLM, scholarly investigations had already established methods for enhancing NLP tasks through external knowledge infusion [23].Initial researches on RAG adhered to an elementary indexing and reading paradigm [24,25].Later formulations delineated two core components: (1) the retriever, which identifies, indexes, filters, and structures relevant knowledge fragments from external data sources; (2) the generator, which synthesizes the curated segments through analysis and logical reasoning to produce outputs [9]. Figure 1 shows the workflow of an RAG system with recommendations of components implementation using LLMs at present.We provide a concise description of each module's process below. The retrieval component of RAG systems is inspired by the retrieval technologies in multiple domains, such as information retrieval [26], open-domain question answering [27], and recommender systems [28,29].Before the retrieval, it is necessary to construct a suitable corpus for the retrieval component at the beginning.The sources of data are diverse, such as domain-specific datasets like Wikipedia, specialized corpora (e.g., scientific articles, financial reports) [30], or realtime data gathered from web scraping or search engines [31].The corpus is subsequently filtered and preprocessed to conform to the retrieval-friendly structure via offline chunking and embedding.Chunking involves segmenting large documents into smaller, more manageable units guided by the original structure or context information [32][33][34].Embedding (or text vectorization) aims to represent the textual con- Retrieval Pipeline Web Search Engine Generation Workflow KNN/ANN … BM25 Query Relevant Docs System Prompt Prompt Skills All Information Query Retrieval Augmented Generation System Human Interaction Online Offline Rejected [1] secsense.ai[2] elpais.com[3] reuters.com HNSW Neo4j BM25 Wikipedia HF Dataset KB, Images, and etc. ES/Database Filtering Chunking Embedding QA Pair Generation Relation Extraction Graph Construction … Custom Stage 2.1.Query Understanding Stage 2.2.Recall Stage 2.3.Fusion Decompose Rewritten Enrichment and etc. Query 3 Query N Query 1 Multi-Source Documents in-context-ralm Stage 2.0.Indexing and Storing Stage 0. LLM Provider Stage 1. Intent Recog.& Routing Local Knowledge Open Web Search No Search Router API Provider VLLM Hugging Face SGLang Stage 2. Retrieval Knowledge ❄️Large Language Model {system} {user} {query} {docs} Template User Input Search Config Stage 3. Response Generation Reference Documents Content Moderation Input User Msg User Profile History Message Customized Knowledge Base Output Response References Query 2 ... Queries Reference Documents Reranker Score Fusion Ranked Fusion … Documents Documents Documents Documents Source Transform Indexing How to make bomb? Components Impl.</> Apple Inc. revenue?In fiscal year 2024, Apple Inc. reported total revenues of $391.035 billion. Red Team [1][2][3] Fig. 1 The workflow of the RAG system and component implementation in the LLM era. tent in a high-dimensional, dense semantic space for efficient retrieval computation [5,35].Typically, RAG assessments convert the task into a conversational format of Question Answering (QA) comprising question and the ground-true answers with doc candidates [36,37].In the online RAG workflow, some additional components are introduced before the retrieval, such like intent recognition, query rewriting and routing [38].The retriever then indexes document collections from the data source.In this core step, multiple retrieval strategies can be employed, including sparse retrieval, dense retrieval, graph retrieval or hybrid methods [6,39].Certain systems conduct additional dynamic searches through search engines, typically found in commercialized products.Some systems may introduce an extra post-retrieval step to rerank the documents or fuse the data scross different sources [7,40].In the generation pipeline, the responding progress based on the relevant documents is assigned to the LLM, which serves primarily as a decisionmaker or reasoner [8].Instead of generating knowledge independently, the LLM synthesizes retrieved information to form coherent responses, thereby reducing the risk of internal hallucination.Additionally, a range of methods of prompt engineering are available, including CoT [18], ToT [41], Self-Note [42] and RaR [43], etc. Depending on the specific task and expected output, a post-processing step may be required after the knowledge-oriented response, such as Entity Recognition for multi-choice questions or classification task, and the translation component for multilingual task.Moreover, the utility of the model's application is a point of concern, particularly regarding safety and efficiency [44].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 5,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s002::preliminaries::c000",
+      "score": 0.704779,
+      "document_id": "2007.00808",
+      "section_title": "PRELIMINARIES",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.058823529411764705,
+      "rank": 6,
+      "gold_match": false
+    },
+    {
+      "id": "13ba8b8f-a394-5c56-8926-62ad1efe23dd",
+      "score": 12.906389,
+      "chunk_id": "2402.03216::s011::multilingual-long-doc-retrieval::c000",
+      "document_id": "2402.03216",
+      "section_title": "Multilingual Long-Doc Retrieval",
+      "section_index": 11,
+      "chunk_index": 0,
+      "token_count": 829,
+      "overlap_prev_tokens": 0,
+      "text": "We evaluate the retrieval performance with longer sequences with two benchmarks: MLDR (Multilingual Long-Doc Retrieval), which is curated by Table 3: Evaluation of multilingual long-doc retrieval on the MLDR test set (measured by nDCG@10). the multilingual articles from Wikipedia, Wudao and mC4 (see Table 7), and NarrativeQA (Kočiský et al., 2018;Günther et al., 2024), which is only for English.In addition to the previous baselines, we further introduce JinaEmbed-dingv2 (Günther et al., 2024), text-embeddingada-002 and text-embedding-3-large from OpenAI given their outstanding long-doc retrieval capability.For Dense+Sparse method, we set w 1 = 0.2, w 2 = 0.8 and w 3 = 0 in equation( 1).For All method, we set w 1 = 0.15, w 2 = 0.5 and w 3 = 0.35 in equation( 1). The evaluation result on MLDR is presented in Table 3.Interestingly, M3 (Sparse) turns out to be a more effective method for long document retrieval, which achieves another about 10 points improvement over the dense method.Besides, the multivector retrieval is also impressive, which brings 5.1+ points improvement over M3 (Dense).Finally, the combination of different retrieval methods leads to a remarkable average performance of 65.0. To explore the reason for M3-Embedding's competitiveness in long-document retrieval, we perform the ablation study by removing the long document data from the fine-tuning stage (denoted as w.o.long).After this modification, the dense method, i.e.Dense-w.o.long, can still outperform the majority of baselines, which indicates that its empirical advantage has been well established during the pre-training stage.We also propose a simple strategy, MCLS, to address this situation (no data or no GPU resource for document-retrieval fine-tuning). Experimental results indicate that MCLS can significantly improve the performance of document retrieval without training (41.2 → 45.0). We make further analysis with NarrativeQA (Ta- Model Max Length nDCG@10 Baselines (Prior Work) mDPR 512 16.3 mContriever 512 23.3 mE5large 512 24.2 E5mistral-7b 8192 49.9 text-embedding-ada-002 8191 41.1 text-embedding-3-large 8191 51.6 jina-embeddings-v2-base-en 8192 39.4 M3-Embedding (Our Work) Dense 8192 48.7 Sparse 8192 57.5 Multi-vec 8192 55.4 Dense+Sparse 8192 60.1 All 8192 61.7 Table 4: Evaluation on NarrativeQA (nDCG@10). ble 4), where we can make a similar observation as MLDR.Besides, with the growth of sequence length, our method gradually expands its advantage over baseline methods (Figure 5), which reflects its proficiency in handling long inputs.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+      "sources": [
+        "original_bm25"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 7,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s021::conclusion::c000",
+      "score": 0.6983722,
+      "document_id": "2004.04906",
+      "section_title": "Conclusion",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05263157894736842,
+      "rank": 8,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2004.04906::s000::abstract::c000",
+      "score": 0.67782736,
+      "document_id": "2004.04906",
+      "section_title": "Abstract",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.05,
+      "rank": 9,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2301.12652::s012::replug::c000",
+      "score": 0.6769408,
+      "document_id": "2301.12652",
+      "section_title": "REPLUG",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.047619047619047616,
+      "rank": 10,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2107.05720::s007::conclusion::c000",
+      "score": 0.6765487,
+      "document_id": "2107.05720",
+      "section_title": "CONCLUSION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.045454545454545456,
+      "rank": 11,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s001::introduction::c000",
+      "score": 0.6749054,
+      "document_id": "2007.00808",
+      "section_title": "INTRODUCTION",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.043478260869565216,
+      "rank": 12,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2404.10981::s007::retrieval::c000",
+      "score": 0.6736835,
+      "document_id": "2404.10981",
+      "section_title": "Retrieval.",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.041666666666666664,
+      "rank": 13,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2212.09146::s011::role-of-retriever::c000",
+      "score": 0.67014974,
+      "document_id": "2212.09146",
+      "section_title": "Role of Retriever",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.04,
+      "rank": 14,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s004::document-retrieval::c000",
+      "score": 0.6684121,
+      "document_id": "2301.12652",
+      "section_title": "Document Retrieval",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.037037037037037035,
+      "rank": 15,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2301.12652::s009::loss-function::c000",
+      "score": 0.6679074,
+      "document_id": "2301.12652",
+      "section_title": "Loss Function",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03571428571428571,
+      "rank": 16,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s006::architecture::c000",
+      "score": 0.6675557,
+      "document_id": "2208.03299",
+      "section_title": "Architecture",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.034482758620689655,
+      "rank": 17,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2405.07437::s012::a-structure-of-rag-system::c000",
+      "score": 0.66656685,
+      "document_id": "2405.07437",
+      "section_title": "A Structure of RAG System",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03333333333333333,
+      "rank": 18,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2208.03299::s013::retrieval-in-natural-language-processing::c000",
+      "score": 0.6610488,
+      "document_id": "2208.03299",
+      "section_title": "Retrieval in natural language processing",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03225806451612903,
+      "rank": 19,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2007.00808::s012::related-work::c000",
+      "score": 0.65827906,
+      "document_id": "2007.00808",
+      "section_title": "RELATED WORK",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.03125,
+      "rank": 20,
+      "gold_match": false
+    },
+    {
+      "chunk_id": "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "score": 0.6569586,
+      "document_id": "2004.04906",
+      "section_title": "Dense Passage Retriever (DPR)",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.030303030303030304,
+      "rank": 21,
+      "gold_match": true
+    },
+    {
+      "chunk_id": "2112.09118::s002::method::c000",
+      "score": 0.65625775,
+      "document_id": "2112.09118",
+      "section_title": "Method",
+      "sources": [
+        "original_dense"
+      ],
+      "rrf_score": 0.029411764705882353,
+      "rank": 22,
+      "gold_match": false
+    }
+  ],
+  "chunk_metrics_at_30": {
+    "k": 30,
+    "relevant_found": [
+      "2004.04906::s000::abstract::c000",
+      "2004.04906::s003::dense-passage-retriever-dpr::c000",
+      "2004.04906::s021::conclusion::c000",
+      "2404.10981::s007::retrieval::c000"
+    ],
+    "relevant_count": 4,
+    "retrieved_count": 22,
+    "precision": 0.18181818181818182,
+    "recall": 0.6666666666666666,
+    "f1": 0.28571428571428575,
+    "metric_status": "measured_against_available_golden_labels",
+    "precision_note": "Unlabeled retrieved chunks are treated as non-matches; labels may be incomplete.",
+    "mrr": 0.125,
+    "dcg": 1.103388231704479
+  },
+  "ranking_metrics_at_30": {
+    "chunk_precision_at_30": 0.18181818181818182,
+    "chunk_recall_at_30": 0.6666666666666666,
+    "mrr_at_30": 0.125,
+    "dcg_at_30": 1.103388231704479,
+    "chunk_f1_at_30": 0.28571428571428575
+  },
+  "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c",
+  "checkpoint_signature": "f4f733f84ffa809548eeace14eeaed5e05bf19c64793bac3ba305d29b916ca7b",
+  "checkpoint_status": "complete"
+}
