@@ -52,6 +52,25 @@ uv run python scripts/rag_query.py "Why combine a parametric language model with
 Add `--decompose` to opt into query decomposition. It generates 2–3 subqueries, retrieves each independently, and fuses their results with RRF; answer generation still uses your original question. `DECOMPOSITION_PROVIDER=auto` uses NVIDIA when `NVIDIA_API_KEY` is set, otherwise it uses the cached local Qwen model (CUDA required). Choose a provider with `--decomposition-provider nvidia` or `--decomposition-provider local`. Models can be set with `NVIDIA_DECOMPOSITION_MODEL` or `LOCAL_DECOMPOSITION_MODEL`, or overridden with `--decomposition-model`.
 The answer-generation cap is 550 new tokens across providers. It is a maximum, not a target; longer answers can take longer to generate.
 
+Example: run the Self-RAG vs. CRAG question with local query decomposition:
+
+```powershell
+uv run python scripts/rag_query.py "A RAG system can retrieve relevant documents but still produce an unreliable answer. Compare how Self-RAG and Corrective RAG (CRAG) address retrieval failures. Explain how each system detects insufficient or unreliable retrieved evidence, what action it takes next, and how their approaches differ." --mode text --text-top-k 30 --decompose --decomposition-provider local --answer-provider local
+```
+
+What each part means:
+
+- `uv run`: run the command in the project's managed Python environment.
+- `python scripts/rag_query.py`: start the RAG query program.
+- The quoted sentence: the original question. Decomposition makes subqueries for retrieval; answer generation still receives this original question.
+- `--mode text`: retrieve text chunks only.
+- `--text-top-k 30`: keep up to 30 text results after retrieval and reranking/fusion.
+- `--decompose`: split the question into 2–3 focused retrieval subqueries, retrieve for each, then combine their ranked results with reciprocal-rank fusion (RRF).
+- `--decomposition-provider local`: use the cached local Qwen model to create the subqueries. This requires CUDA and the model weights to be available locally.
+- `--answer-provider local`: use a local model to generate the final answer too.
+
+**Latency note:** Running both decomposition and answer generation with local LLMs can take longer than using hosted models. The local models must perform both stages, and the first run may also include model-loading time. Actual latency depends on the available GPU and the model weights already cached.
+
 ### Run the pipeline with `start.ps1`
 
 From the repository root in PowerShell, `start.ps1` orchestrates corpus acquisition, chunking, embedding, and Qdrant indexing. `uv sync` creates the `.venv` that the script uses. Set `QDRANT_URL` and `QDRANT_API_KEY` in the current PowerShell session before running pipeline, evaluation, or server modes; `start.ps1` does not load `.env` automatically.
