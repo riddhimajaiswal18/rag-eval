@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import gc
 import json
+import os
 import time
 from functools import lru_cache
 from pathlib import Path
@@ -93,6 +94,9 @@ def run_rag(
     fused_top_k: int | None = None,
     dense_candidate_limit: int = 5,
     bm25_candidate_limit: int = 5,
+    decompose_query: bool = False,
+    decomposition_model: str | None = None,
+    decomposition_provider: str | None = None,
     log: bool = True,
     on_answer_token: Callable[[str], None] | None = None,
 ) -> dict[str, Any]:
@@ -107,9 +111,54 @@ def run_rag(
     if min(text_k, visual_k, fused_k, dense_candidate_limit, bm25_candidate_limit) < 1:
         raise ValueError("retrieval K and candidate limits must be positive")
     started = time.perf_counter()
+    retrieval_queries = [query]
+    decomposition: dict[str, Any] | None = None
+    if decompose_query:
+        from evals.experiments.decomposed_retrieval_pipeline import (
+            DEFAULT_NVIDIA_MODEL,
+            DEFAULT_LOCAL_MODEL,
+            LocalDecomposer,
+            generate_validated,
+            nvidia_generate,
+        )
+
+        decomposition_started = time.perf_counter()
+        provider = (decomposition_provider or os.getenv("DECOMPOSITION_PROVIDER", "auto")).lower()
+        if provider not in {"auto", "nvidia", "local"}:
+            raise ValueError("DECOMPOSITION_PROVIDER must be auto, nvidia, or local")
+        if provider == "auto":
+            provider = "nvidia" if os.getenv("NVIDIA_API_KEY") else "local"
+        if provider == "nvidia":
+            model = decomposition_model or os.getenv("NVIDIA_DECOMPOSITION_MODEL", DEFAULT_NVIDIA_MODEL)
+            subqueries = generate_validated(
+                lambda current_query, feedback: nvidia_generate(
+                    current_query, model, 120.0, feedback,
+                ),
+                query,
+                "NVIDIA",
+            )
+        else:
+            model = decomposition_model or os.getenv("LOCAL_DECOMPOSITION_MODEL", DEFAULT_LOCAL_MODEL)
+            decomposer = LocalDecomposer(model)
+            subqueries = generate_validated(decomposer.generate, query, "Local model")
+        retrieval_queries = [
+            item["expanded_query"] if item["expand"] else item["subquery"]
+            for item in subqueries
+        ]
+        decomposition = {
+            "provider": provider,
+            "model": model,
+            "subqueries": subqueries,
+            "retrieval_queries": retrieval_queries,
+        }
+        cost_decomposition_ms = round((time.perf_counter() - decomposition_started) * 1000, 3)
+    else:
+        cost_decomposition_ms = None
     requested_route = mode
     results: list[tuple[str, list[dict[str, Any]]]] = []
     cost: dict[str, Any] = {}
+    if cost_decomposition_ms is not None:
+        cost["decomposition_ms"] = cost_decomposition_ms
     text_retriever = None
 
     if requested_route in {"both", "text"}:
@@ -117,11 +166,15 @@ def run_rag(
         text_version = qdrant_setup.corpus_version(chunks, metadata)
         text_retriever = _get_text_retriever(qdrant_setup.collection_name_for(), text_version)
         text_started = time.perf_counter()
-        text_hits = text_retriever.search(
-            query, mode=text_mode, limit=text_k,
-            dense_candidate_limit=dense_candidate_limit,
-            bm25_candidate_limit=bm25_candidate_limit,
-        )
+        text_lists = []
+        for index, retrieval_query in enumerate(retrieval_queries, start=1):
+            hits = text_retriever.search(
+                retrieval_query, mode=text_mode, limit=text_k,
+                dense_candidate_limit=dense_candidate_limit,
+                bm25_candidate_limit=bm25_candidate_limit,
+            )
+            text_lists.append((f"text_subquery_{index}", hits))
+        text_hits = _rrf(text_lists, text_k) if len(text_lists) > 1 else text_lists[0][1]
         cost["text_retrieval_ms"] = round((time.perf_counter() - text_started) * 1000, 3)
         cost["text_candidates"] = len(text_hits)
         results.append(("text", text_hits))
@@ -132,7 +185,11 @@ def run_rag(
     if requested_route in {"both", "visual"}:
         visual_started = time.perf_counter()
         visual_retriever = _get_visual_retriever()
-        visual_hits = visual_retriever.search(query, limit=visual_k)
+        visual_lists = []
+        for index, retrieval_query in enumerate(retrieval_queries, start=1):
+            hits = visual_retriever.search(retrieval_query, limit=visual_k)
+            visual_lists.append((f"visual_subquery_{index}", hits))
+        visual_hits = _rrf(visual_lists, visual_k) if len(visual_lists) > 1 else visual_lists[0][1]
         cost["visual_retrieval_ms"] = round((time.perf_counter() - visual_started) * 1000, 3)
         cost["visual_candidates"] = len(visual_hits)
         results.append(("visual", visual_hits))
@@ -154,6 +211,7 @@ def run_rag(
         "fused_top_k": fused_k,
         "dense_candidate_limit": dense_candidate_limit,
         "bm25_candidate_limit": bm25_candidate_limit,
+        "query_decomposition": decomposition,
         "evidence_count": len(evidence),
         "evidence": evidence,
         "cost": cost,
@@ -179,6 +237,8 @@ def run_rag(
                 "text_top_k": text_k,
                 "visual_top_k": visual_k,
                 "fused_top_k": fused_k,
+                "decomposition_model": decomposition["model"] if decomposition else None,
+                "decomposed_queries": retrieval_queries if decomposition else None,
                 "cost": cost,
                 "evidence_ids": [item.get("chunk_id") or item.get("region_id") for item in evidence],
             }, ensure_ascii=False) + "\n")

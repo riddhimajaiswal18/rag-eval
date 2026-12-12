@@ -11,9 +11,70 @@ import numpy as np
 from preprocessing import embeddings
 from retrieval import qdrant_setup, search
 from evals import evaluate_golden_retrieval
+from evals.experiments import query_decomposition_rrf
 
 
 class RetrievalPipelineTests(unittest.TestCase):
+    def test_hierarchical_rrf_inspection_matches_fusion_scores_ranks_and_provenance(self):
+        raw = {
+            ("subquery_1", "bm25"): [{"chunk_id": "gold", "score": 9.0}, {"chunk_id": "other"}],
+            ("subquery_1", "dense"): [{"chunk_id": "other", "score": 0.9}, {"chunk_id": "gold"}],
+            ("subquery_2", "bm25"): [{"chunk_id": "gold"}],
+            ("subquery_2", "dense"): [{"chunk_id": "gold"}],
+        }
+        bm25 = query_decomposition_rrf.rrf(
+            [("subquery_1_bm25", raw[("subquery_1", "bm25")]),
+             ("subquery_2_bm25", raw[("subquery_2", "bm25")])], 3,
+        )
+        dense = query_decomposition_rrf.rrf(
+            [("subquery_1_dense", raw[("subquery_1", "dense")]),
+             ("subquery_2_dense", raw[("subquery_2", "dense")])], 3,
+        )
+        final = query_decomposition_rrf.rrf(
+            [("decomposed_bm25_rrf", bm25), ("decomposed_dense_rrf", dense)], 3,
+        )
+
+        rows = query_decomposition_rrf.inspection_rows("q1", raw, bm25, dense, final, {"gold"})
+        gold = next(row for row in rows if row["chunk_id"] == "gold")
+        expected_final = next(item for item in final if item["chunk_id"] == "gold")
+        self.assertEqual(gold["original_bm25_ranks"], {"subquery_1_bm25": 1, "subquery_2_bm25": 1})
+        self.assertEqual(gold["original_dense_ranks"], {"subquery_1_dense": 2, "subquery_2_dense": 1})
+        self.assertEqual(len(gold["subquery_provenance"]), 4)
+        self.assertEqual(gold["intermediate_bm25"]["rrf_score"], next(x for x in bm25 if x["chunk_id"] == "gold")["rrf_score"])
+        self.assertEqual(gold["final_fusion"]["rank"], next(i for i, x in enumerate(final, 1) if x["chunk_id"] == "gold"))
+        self.assertEqual(gold["final_fusion"]["rrf_score"], expected_final["rrf_score"])
+        self.assertEqual(gold["final_fusion"]["contributions"], expected_final["rrf_contributions"])
+        self.assertEqual(gold["gold_relevance_grade"], 1)
+
+    def test_query_decomposition_runner_supports_variable_subquery_counts(self):
+        experiment = {
+            "query_id": "q-variable",
+            "dataset": query_decomposition_rrf.CROSS_DATASET,
+            "query": "original question",
+            "subqueries": ["first subquery", "second subquery"],
+            "selection_basis": {"prior_recall_at_15": 0.5},
+        }
+
+        def bm25(_retriever, query):
+            return [{"chunk_id": f"{query}-bm25", "score": 0.7}]
+
+        def dense(_retriever, query):
+            return [{"chunk_id": f"{query}-dense", "score": 0.8}]
+
+        with patch.object(query_decomposition_rrf, "raw_bm25_search", side_effect=bm25), \
+             patch.object(query_decomposition_rrf, "raw_dense_search", side_effect=dense):
+            report = query_decomposition_rrf.run_experiment(
+                experiment,
+                {"gold_chunk_ids": ["second subquery-bm25"]},
+                object(),
+                "test-version",
+            )
+
+        self.assertEqual(len(report["experiment_a"]["retrieval_lists"]), 6)
+        self.assertEqual(len(report["experiment_a"]["subquery_analysis"]), 2)
+        self.assertEqual(report["selection_basis"], {"prior_recall_at_15": 0.5})
+        self.assertEqual(report["experiment_a"]["decomposed_candidate_summary"]["golden_found"], ["second subquery-bm25"])
+
     def test_embedding_chunk_loader_only_reads_chunk_files(self):
         with tempfile.TemporaryDirectory() as temp:
             chunk_dir = Path(temp)
@@ -229,6 +290,7 @@ class RetrievalPipelineTests(unittest.TestCase):
             "relevant_doc_ids": ["incorrect-legacy-value"],
             "gold_paper_ids": ["paper-a"],
             "gold_chunk_ids": ["paper-a::s001::results::c000", "paper-a::s002::discussion::c000"],
+            "gold_chunk_annotation_status": "reviewed",
         }
         hits = [
             {"document_id": "paper-a", "chunk_id": "paper-a::s001::results::c000"},

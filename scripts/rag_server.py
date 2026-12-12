@@ -18,7 +18,8 @@ MAX_REQUEST_BYTES = 1_000_000
 SECRET_ENV_VARS = ("QDRANT_API_KEY", "NVIDIA_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY")
 ALLOWED_FIELDS = {
     "query", "top_k", "text_top_k", "visual_top_k", "fused_top_k",
-    "dense_candidate_limit", "bm25_candidate_limit", "mode", "text_mode",
+    "dense_candidate_limit", "bm25_candidate_limit", "decompose_query", "decomposition_model",
+    "decomposition_provider", "mode", "text_mode",
     "generate", "answer_model", "answer_provider", "stream",
 }
 

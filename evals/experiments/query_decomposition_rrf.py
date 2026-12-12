@@ -63,6 +63,48 @@ EXPERIMENTS: list[dict[str, Any]] = [
             "What are the differences in optimization methods, constraints and trade-offs between weight-training approaches and black-box approaches to improving retrieval-augmented language models?",
         ],
     },
+    {
+        "query_id": "cross_003", "dataset": CROSS_DATASET,
+        "query": "Which dense retriever feeds a generator that conditions on Wikipedia passages, and how is that retriever trained?",
+        "subqueries": [
+            "Which dense retriever feeds a generator that conditions on Wikipedia passages",
+            "how is that retriever trained",
+        ],
+        "selection_basis": {"prior_recall_at_15": 0.5, "prior_gold_found": 3, "prior_gold_count": 6,
+                            "source": "evals/reports/decomposed_retrieval_pipeline/cross_003.json"},
+    },
+    {
+        "query_id": "cross_032", "dataset": CROSS_DATASET,
+        "query": "Unsupervised versus supervised training of dense retrievers: how does learning from a masked-LM signal differ from learning from question-passage pairs?",
+        "subqueries": [
+            "Unsupervised versus supervised training of dense retrievers",
+            "learning from masked language model signal",
+            "learning from question-passage pairs",
+        ],
+        "selection_basis": {"prior_recall_at_15": 2 / 7, "prior_gold_found": 2, "prior_gold_count": 7,
+                            "source": "evals/reports/decomposed_retrieval_pipeline/cross_032.json"},
+    },
+    {
+        "query_id": "cross_108", "dataset": CROSS_DATASET,
+        "query": "Sparse learned retrievers on out-of-domain benchmarks: what do zero-shot evaluations reveal?",
+        "subqueries": [
+            "Sparse learned retrievers on out-of-domain benchmarks",
+            "what do zero-shot evaluations reveal",
+        ],
+        "selection_basis": {"prior_recall_at_15": 1 / 8, "prior_gold_found": 1, "prior_gold_count": 8,
+                            "source": "evals/reports/decomposed_retrieval_pipeline/cross_108.json"},
+    },
+    {
+        "query_id": "cross_006", "dataset": CROSS_DATASET,
+        "query": "Two methods make RAG robust to poor retrieval: one has the generator itself emit critique tokens, another uses a separate evaluator with web-search fallback. How do the mechanisms differ?",
+        "subqueries": [
+            "One method has the generator itself emit critique tokens for RAG robustness",
+            "Another method uses a separate evaluator with web-search fallback for RAG robustness",
+            "How do the mechanisms of these two RAG robustness methods differ?",
+        ],
+        "selection_basis": {"prior_recall_at_15": 0.0, "prior_gold_found": 0, "prior_gold_count": 5,
+                            "source": "evals/reports/decomposed_retrieval_pipeline/cross_006.json"},
+    },
 ]
 RRF_K = 15
 FINAL_K = 15
@@ -179,6 +221,91 @@ def summarize_fusion(
     }
 
 
+def inspection_rows(
+    query_id: str,
+    raw_by_key: dict[tuple[str, str], list[dict[str, Any]]],
+    bm25_intermediate: list[dict[str, Any]],
+    dense_intermediate: list[dict[str, Any]],
+    final_ranking: list[dict[str, Any]],
+    gold: set[str],
+) -> list[dict[str, Any]]:
+    """Flatten the existing hierarchical RRF stages for per-chunk inspection."""
+    raw_ranks: dict[str, dict[str, int]] = {}
+    raw_scores: dict[str, dict[str, float | None]] = {}
+    provenance: dict[str, list[dict[str, Any]]] = {}
+    for (query_label, modality), ranked in raw_by_key.items():
+        if query_label == "original":
+            continue
+        for rank, item in enumerate(ranked, 1):
+            cid = str(item.get("chunk_id", ""))
+            if not cid:
+                continue
+            raw_ranks.setdefault(cid, {})[f"{query_label}_{modality}"] = rank
+            raw_score = item.get("score", item.get("raw_score"))
+            raw_scores.setdefault(cid, {})[f"{query_label}_{modality}"] = (
+                float(raw_score) if raw_score is not None else None
+            )
+            provenance.setdefault(cid, []).append({
+                "subquery": query_label, "modality": modality, "rank": rank,
+                "raw_score": float(raw_score) if raw_score is not None else None,
+            })
+
+    def indexed(ranked: list[dict[str, Any]]) -> dict[str, tuple[int, dict[str, Any]]]:
+        return {str(item["chunk_id"]): (rank, item) for rank, item in enumerate(ranked, 1)}
+
+    bm25_index, dense_index, final_index = map(indexed, (bm25_intermediate, dense_intermediate, final_ranking))
+    candidate_ids_all = set(raw_ranks)
+    rows = []
+    for cid in sorted(candidate_ids_all):
+        b = bm25_index.get(cid)
+        d = dense_index.get(cid)
+        f = final_index.get(cid)
+        rows.append({
+            "query_id": query_id,
+            "chunk_id": cid,
+            "original_bm25_ranks": {k: v for k, v in raw_ranks[cid].items() if k.endswith("_bm25")},
+            "original_dense_ranks": {k: v for k, v in raw_ranks[cid].items() if k.endswith("_dense")},
+            "raw_bm25_scores": {k: v for k, v in raw_scores[cid].items() if k.endswith("_bm25")},
+            "raw_dense_scores": {k: v for k, v in raw_scores[cid].items() if k.endswith("_dense")},
+            "subquery_provenance": provenance.get(cid, []),
+            "intermediate_bm25": None if b is None else {
+                "rank": b[0], "rrf_score": b[1]["rrf_score"],
+                "contributions": b[1]["rrf_contributions"],
+            },
+            "intermediate_dense": None if d is None else {
+                "rank": d[0], "rrf_score": d[1]["rrf_score"],
+                "contributions": d[1]["rrf_contributions"],
+            },
+            "final_fusion": None if f is None else {
+                "rank": f[0], "rrf_score": f[1]["rrf_score"],
+                "contributions": f[1]["rrf_contributions"],
+            },
+            "gold_relevance_grade": (1 if cid in gold else 0),
+            "gold_relevant": cid in gold,
+        })
+    return rows
+
+
+def stage_metrics(gold: set[str], stages: dict[str, set[str]], rankings: dict[str, list[dict[str, Any]]]) -> dict[str, Any]:
+    result = {}
+    for name, candidates in stages.items():
+        row: dict[str, Any] = {
+            "candidate_count": len(candidates),
+            "candidate_recall": len(candidates & gold) / len(gold) if gold else None,
+            "gold_found": sorted(candidates & gold),
+            "gold_missed": sorted(gold - candidates),
+            "gold_lost_from_candidate_union": sorted((stages["candidate_union"] & gold) - candidates),
+        }
+        if name in rankings:
+            ranking = rankings[name]
+            for k in (10, 15, 30):
+                found = {str(x["chunk_id"]) for x in ranking[:k]} & gold
+                row[f"recall_at_{k}"] = len(found) / len(gold) if gold else None
+                row[f"gold_lost_by_{k}"] = sorted(gold - found)
+        result[name] = row
+    return result
+
+
 def run_experiment(
     experiment: dict[str, Any], record: dict[str, Any], retriever: Retriever,
     corpus_version: str,
@@ -187,7 +314,8 @@ def run_experiment(
     queries = [experiment["query"], *experiment["subqueries"]]
     raw_lists: list[dict[str, Any]] = []
     by_key: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    print(f"Retrieving {experiment['query_id']}: original + 3 subqueries", flush=True)
+    subquery_count = len(experiment["subqueries"])
+    print(f"Retrieving {experiment['query_id']}: original + {subquery_count} subqueries", flush=True)
     for query_index, query in enumerate(queries):
         query_label = "original" if query_index == 0 else f"subquery_{query_index}"
         for modality, results in (
@@ -227,13 +355,13 @@ def run_experiment(
 
     list_summaries = [
         list_summary(label, modality)
-        for label in ["original", "subquery_1", "subquery_2", "subquery_3"]
+        for label in ["original", *(f"subquery_{i}" for i in range(1, subquery_count + 1))]
         for modality in ["bm25", "dense"]
     ]
     original_raw_lists = [by_key[("original", "bm25")], by_key[("original", "dense")]]
     decomposed_raw_lists = [
         by_key[(f"subquery_{i}", modality)]
-        for i in range(1, 4) for modality in ("bm25", "dense")
+        for i in range(1, subquery_count + 1) for modality in ("bm25", "dense")
     ]
     original_candidates = candidate_ids(original_raw_lists)
     decomposed_candidates = candidate_ids(decomposed_raw_lists)
@@ -241,12 +369,12 @@ def run_experiment(
     # Fuse each modality across all of its subqueries without dropping any
     # candidates, then fuse the two complete modality rankings.
     bm25_intermediate = rrf(
-        [(f"subquery_{i}_bm25", by_key[(f"subquery_{i}", "bm25")]) for i in range(1, 4)],
-        sum(len(by_key[(f"subquery_{i}", "bm25")]) for i in range(1, 4)),
+        [(f"subquery_{i}_bm25", by_key[(f"subquery_{i}", "bm25")]) for i in range(1, subquery_count + 1)],
+        sum(len(by_key[(f"subquery_{i}", "bm25")]) for i in range(1, subquery_count + 1)),
     )
     dense_intermediate = rrf(
-        [(f"subquery_{i}_dense", by_key[(f"subquery_{i}", "dense")]) for i in range(1, 4)],
-        sum(len(by_key[(f"subquery_{i}", "dense")]) for i in range(1, 4)),
+        [(f"subquery_{i}_dense", by_key[(f"subquery_{i}", "dense")]) for i in range(1, subquery_count + 1)],
+        sum(len(by_key[(f"subquery_{i}", "dense")]) for i in range(1, subquery_count + 1)),
     )
     original_fused = rrf(
         [("original_bm25", by_key[("original", "bm25")]),
@@ -257,14 +385,21 @@ def run_experiment(
         [("decomposed_bm25_rrf", bm25_intermediate),
          ("decomposed_dense_rrf", dense_intermediate)], FINAL_K,
     )
+    # Extend only the observed ranking depth; the existing experiment result
+    # remains FINAL_K and the top of this ranking is identical.
+    hierarchical_full = rrf(
+        [("decomposed_bm25_rrf", bm25_intermediate),
+         ("decomposed_dense_rrf", dense_intermediate)],
+        len(decomposed_candidates),
+    )
     direct_fused = rrf(
         [(f"subquery_{i}_{modality}", by_key[(f"subquery_{i}", modality)])
-         for i in range(1, 4) for modality in ("bm25", "dense")], FINAL_K,
+         for i in range(1, subquery_count + 1) for modality in ("bm25", "dense")], FINAL_K,
     )
 
     subquery_analysis = []
     subquery_candidates: dict[int, set[str]] = {}
-    for i in range(1, 4):
+    for i in range(1, subquery_count + 1):
         bm25_ids = candidate_ids([by_key[(f"subquery_{i}", "bm25")]])
         dense_ids = candidate_ids([by_key[(f"subquery_{i}", "dense")]])
         combined = bm25_ids | dense_ids
@@ -278,8 +413,8 @@ def run_experiment(
             "combined_candidate_recall": len(combined & gold) / len(gold),
         })
     overlaps = []
-    for left in range(1, 4):
-        for right in range(left + 1, 4):
+    for left in range(1, subquery_count + 1):
+        for right in range(left + 1, subquery_count + 1):
             shared = subquery_candidates[left] & subquery_candidates[right]
             overlaps.append({
                 "pair": [f"subquery_{left}", f"subquery_{right}"],
@@ -297,6 +432,20 @@ def run_experiment(
         "direct_rrf": summarize_fusion(
             decomposed_candidates, direct_fused, gold),
     }
+    inspection = inspection_rows(
+        experiment["query_id"], by_key, bm25_intermediate, dense_intermediate,
+        hierarchical_full, gold,
+    )
+    stage_recall = stage_metrics(
+        gold,
+        {
+            "candidate_union": decomposed_candidates,
+            "intermediate_bm25_fusion": candidate_ids([bm25_intermediate]),
+            "intermediate_dense_fusion": candidate_ids([dense_intermediate]),
+            "final_fusion": candidate_ids([hierarchical_full]),
+        },
+        {"final_fusion": hierarchical_full},
+    )
     return {
         "experiment": "query_decomposition_rrf",
         "dataset_filename": experiment["dataset"],
@@ -304,6 +453,7 @@ def run_experiment(
         "dataset_version": record.get("dataset_version"),
         "original_query": experiment["query"],
         "subqueries": experiment["subqueries"],
+        "selection_basis": experiment.get("selection_basis"),
         "gold_chunk_ids": record["gold_chunk_ids"],
         "golden_chunk_count": len(gold),
         "retrieval_configuration": {
@@ -344,6 +494,9 @@ def run_experiment(
                 "bm25": bm25_intermediate,
                 "dense": dense_intermediate,
             },
+            "hierarchical_full_ranking_for_recall_at_30": hierarchical_full,
+            "stage_recall_and_losses": stage_recall,
+            "pre_reranker_inspection_rows": inspection,
         },
     }
 
@@ -445,6 +598,12 @@ def main() -> None:
         print(f"Validated JSON: {path}", flush=True)
     SUMMARY_PATH.write_text(markdown_report(reports), encoding="utf-8")
     print(f"Wrote summary: {SUMMARY_PATH}", flush=True)
+    inspection_path = REPORT_DIR / "pre_reranker_inspection.jsonl"
+    with inspection_path.open("w", encoding="utf-8") as output:
+        for report in reports:
+            for row in report["experiment_b"]["pre_reranker_inspection_rows"]:
+                output.write(json.dumps(row, ensure_ascii=False) + "\n")
+    print(f"Wrote pre-reranker inspection JSONL: {inspection_path}", flush=True)
 
 
 if __name__ == "__main__":

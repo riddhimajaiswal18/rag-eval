@@ -26,6 +26,12 @@ def main() -> None:
     parser.add_argument("--fused-top-k", type=int, default=10, help="Combined RRF evidence count (default: 10).")
     parser.add_argument("--dense-candidates", type=int, default=5, help="Hybrid dense prefetch count (default: 5).")
     parser.add_argument("--bm25-candidates", type=int, default=5, help="Hybrid BM25 prefetch count (default: 5).")
+    parser.add_argument("--decompose", action="store_true",
+                        help="Split the question into subqueries, retrieve each, then fuse results (provider selected below).")
+    parser.add_argument("--decomposition-model",
+                        help="Override the selected provider's decomposition model.")
+    parser.add_argument("--decomposition-provider", choices=("auto", "nvidia", "local"),
+                        help="Defaults to DECOMPOSITION_PROVIDER or auto (NVIDIA when keyed, otherwise cached local Qwen).")
     parser.add_argument("--answer-model", help="Defaults to GENERATION_MODEL or Qwen/Qwen3-VL-2B-Instruct")
     parser.add_argument("--answer-provider", choices=("auto", "nvidia", "gemini", "local"),
                         help="Defaults to GENERATION_PROVIDER or auto (Gemini first for visual crops, otherwise NVIDIA first).")
@@ -93,6 +99,9 @@ def main() -> None:
         "fused_top_k": args.fused_top_k if args.top_k is None else None,
         "dense_candidate_limit": args.dense_candidates,
         "bm25_candidate_limit": args.bm25_candidates,
+        "decompose_query": args.decompose,
+        "decomposition_model": args.decomposition_model,
+        "decomposition_provider": args.decomposition_provider,
         "mode": args.mode,
         "text_mode": args.text_mode,
         "generate": not args.no_generate,
