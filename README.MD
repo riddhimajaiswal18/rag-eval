@@ -69,7 +69,7 @@ What each part means:
 - `--decomposition-provider local`: use the cached local Qwen model to create the subqueries. This requires CUDA and the model weights to be available locally.
 - `--answer-provider local`: use a local model to generate the final answer too.
 
-**Latency note:** Running both decomposition and answer generation with local LLMs can take longer than using hosted models. The local models must perform both stages, and the first run may also include model-loading time. Actual latency depends on the available GPU and the model weights already cached.
+**Latency note:** Running both decomposition and answer generation with local LLMs can take longer because each stage performs inference on your machine. To fit models within limited GPU VRAM, the pipeline moves model weights between CUDA and CPU RAM between retrieval, optional visual search, and generation stages. Moving models off the GPU and back adds transfer/reload time; CPU is used to park model weights, not to run the configured Qwen inference. The first run may also include loading weights from disk or the model cache. Actual latency depends on the GPU, available system RAM, and which weights are already cached.
 
 ### Run the pipeline with `start.ps1`
 
@@ -146,7 +146,7 @@ This set scores ColPali visual-region recall. Its rows have no gold text chunks 
 
 ## Hardware note
 
-The default embedding and local generation paths target CUDA. Model size, VRAM, RAM, disk, and CUDA compatibility affect feasibility; consult [hardware and reproducibility](docs/hardware-and-reproducibility.md) before running large jobs.
+The default embedding and local generation paths target CUDA. To fit limited GPU VRAM, the query pipeline moves models between CUDA and CPU RAM between stages; this lowers simultaneous GPU memory use but adds loading and transfer latency. See [hardware and reproducibility](docs/hardware-and-reproducibility.md) for which models move, how cache clearing works, and the CPU/RAM requirements.
 
 ## Repository layout
 

@@ -284,6 +284,19 @@ Subqueries and expansion decisions are in the JSON spec. Decisions were phrased 
 
 **Artifacts:** Runner [`decomposed_retrieval_pipeline.py`](../../evals/experiments/decomposed_retrieval_pipeline.py); future summary [`summary.md`](../../evals/reports/decomposed_retrieval_pipeline/summary.md).
 
-## Next test
+## Test 11 — Blind-written decompositions for four recall bands (completed)
 
-Rewrite subqueries for the selected 0%, 20%, about-30%, and 60% queries **without inspecting their gold chunk IDs**. Save the original query, rewritten subqueries, and a note that the gold labels were hidden during writing. Then run the same retrieval configuration and compare original versus decomposed raw candidate coverage and fused top-15 chunk recall for each query. Keep the gold IDs fixed and use them only after query wording is frozen.
+**Status:** This follow-up has already been completed. The original queries and rewritten subqueries for the selected 0%, 20%, about-30%, and 60% cases were prepared without viewing their gold chunk IDs; the gold labels were held fixed and used only for scoring after wording was set. The corresponding comparison is recorded in Test 4 and its linked report, [`query_decomposition_rrf.md`](../../evals/reports/query_decomposition_rrf.md). The runner uses raw BM25@5 and dense@20 and rank-only RRF (`k=15`) with a fused top-15 cutoff.
+
+**Results (original → decomposed):**
+
+| Recall band / query | Raw candidate Recall | Fused Recall@15 |
+| --- | ---: | ---: |
+| 0% — `single_033` | 0.667 → 1.000 | 0.333 → 0.333 |
+| 20% — `single_061` | 0.200 → 1.000 | 0.200 → 0.400 |
+| About 30% — `cross_001` (33.3%) | 0.500 → 0.833 | 0.333 → 0.333 |
+| 60% — `cross_009` | 0.600 → 0.600 | 0.600 → 0.600 |
+
+Decomposition expanded raw candidate coverage for three of the four queries, substantially for `single_033` and `single_061`. At the fixed top-15 cutoff, it improved recall only for `single_061`; the other three tied. This indicates that query decomposition can expose complementary evidence to the candidate pool, while fusion does not always rank that evidence inside the limited context budget. The result supports adding decomposition as a retrieval-pipeline capability to improve candidate coverage, with top-K fusion and query selection still requiring evaluation. It is retrieval evidence only; no answer-generation benefit or faithfulness effect was measured.
+
+**Artifacts:** See Test 4 for the query definitions, gold-count details, limitations, runner, and per-query outputs. The current pre-reranker inspection output is a separate diagnostic run and should not be confused with this four-query comparison.
