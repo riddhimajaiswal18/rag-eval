@@ -37,6 +37,7 @@ DENSE_K = 20
 RRF_K = 15
 FINAL_KS = (15, 30)
 DECOMPOSITION_MAX_NEW_TOKENS = 800
+MAX_DECOMPOSITION_RETRIES = 3
 PIPELINE_VERSION = 1
 
 SYSTEM_PROMPT = """You decompose retrieval questions under strict evidence-neutral rules.
@@ -261,45 +262,138 @@ def offload_retriever_encoder(retriever: Retriever) -> None:
         torch.cuda.empty_cache()
 
 
-def generate_validated(generator: Any, query: str, provider_name: str) -> list[dict[str, Any]]:
+def salvage_subqueries(value: Any) -> list[dict[str, Any]]:
+    """Keep usable subqueries from a malformed decomposition response."""
+    if not isinstance(value, dict):
+        return []
+    raw_rows = value.get("subqueries")
+    if not isinstance(raw_rows, list):
+        return []
+
+    rows: list[dict[str, Any]] = []
+    seen: set[str] = set()
+    for row in raw_rows:
+        if not isinstance(row, dict):
+            continue
+        subquery = row.get("subquery")
+        if not isinstance(subquery, str) or not subquery.strip():
+            continue
+        subquery = subquery.strip()
+        key = subquery.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+
+        # Expansion is optional. If its fields are inconsistent, retain the
+        # original subquery and retrieve with that wording.
+        expand = row.get("expand") is True
+        expanded_query = row.get("expanded_query")
+        if not expand or not isinstance(expanded_query, str) or not expanded_query.strip():
+            expand = False
+            expanded_query = None
+        rows.append({
+            "subquery": subquery,
+            "expand": expand,
+            "reason": row.get("reason", "") if isinstance(row.get("reason"), str) else "",
+            "expanded_query": expanded_query.strip() if isinstance(expanded_query, str) else None,
+        })
+        if len(rows) == 3:
+            break
+    return rows
+
+
+def generate_validated(generator: Any, query: str, provider_name: str
+                       ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     feedback = None
-    for attempt in range(2):
+    best_partial: list[dict[str, Any]] = []
+    last_error = "unknown validation error"
+    for attempt in range(MAX_DECOMPOSITION_RETRIES + 1):
+        response: Any = None
         try:
-            return validate_decomposition(generator(query, feedback))
+            response = generator(query, feedback)
+            return validate_decomposition(response), {
+                "validation_status": "valid",
+                "attempts": attempt + 1,
+                "repair_retries": attempt,
+            }
         except (ValueError, KeyError, IndexError, TypeError) as exc:
-            if attempt:
-                raise ValueError(f"{provider_name} returned invalid decomposition after repair retry: {exc}") from exc
+            last_error = str(exc)
+            partial = salvage_subqueries(response)
+            if len(partial) > len(best_partial):
+                best_partial = partial
+            if attempt == MAX_DECOMPOSITION_RETRIES:
+                break
             feedback = (
                 f"Your previous JSON failed validation: {exc}. Return a corrected JSON object with exactly 2 or 3 "
                 "distinct, non-duplicate, independent subqueries. Follow every required field and set expanded_query "
                 "to null when expand is false. Use only the original query; do not add answer content."
             )
-            print(f"{provider_name} output failed validation; requesting one format repair.", flush=True)
-    raise AssertionError("unreachable")
+            print(
+                f"{provider_name} output failed validation (attempt {attempt + 1}/"
+                f"{MAX_DECOMPOSITION_RETRIES + 1}); requesting format repair.",
+                flush=True,
+            )
+
+    if best_partial:
+        print(
+            f"{provider_name} still returned an invalid decomposition after "
+            f"{MAX_DECOMPOSITION_RETRIES} repair retries; using {len(best_partial)} "
+            "usable subquery/subqueries from its responses.",
+            flush=True,
+        )
+        return best_partial, {
+            "validation_status": "partial_subqueries_used",
+            "attempts": MAX_DECOMPOSITION_RETRIES + 1,
+            "repair_retries": MAX_DECOMPOSITION_RETRIES,
+            "fallback_subquery_count": len(best_partial),
+            "last_validation_error": last_error,
+        }
+
+    # A malformed response can contain no usable subquery at all. The original
+    # query remains a safe retrieval query, so this one-query fallback prevents
+    # a single bad generation from aborting the full evaluation batch.
+    print(
+        f"{provider_name} returned no usable subqueries after "
+        f"{MAX_DECOMPOSITION_RETRIES} repair retries; retrieving with the original query.",
+        flush=True,
+    )
+    return [{
+        "subquery": query,
+        "expand": False,
+        "reason": "Fallback to the original query because no usable decomposition was returned.",
+        "expanded_query": None,
+    }], {
+        "validation_status": "original_query_fallback",
+        "attempts": MAX_DECOMPOSITION_RETRIES + 1,
+        "repair_retries": MAX_DECOMPOSITION_RETRIES,
+        "fallback_subquery_count": 1,
+        "last_validation_error": last_error,
+    }
 
 
 def decompose(query: str, provider: str, nvidia_model: str, local: LocalDecomposer,
-              timeout: float, retriever: Retriever) -> tuple[list[dict[str, Any]], str]:
+              timeout: float, retriever: Retriever
+              ) -> tuple[list[dict[str, Any]], str, dict[str, Any]]:
     if provider == "nvidia":
         try:
-            rows = generate_validated(
+            rows, validation = generate_validated(
                 lambda current_query, feedback: nvidia_generate(
                     current_query, nvidia_model, timeout, feedback,
                 ),
                 query,
                 "NVIDIA",
             )
-            return rows, "nvidia"
+            return rows, "nvidia", validation
         except Exception as exc:
             if local is None:
                 raise
             print(f"NVIDIA failed; switching the rest of this run to local ({type(exc).__name__}).", flush=True)
             offload_retriever_encoder(retriever)
-            rows = generate_validated(local.generate, query, "Local model")
-            return rows, "local_after_nvidia_failure"
+            rows, validation = generate_validated(local.generate, query, "Local model")
+            return rows, "local_after_nvidia_failure", validation
     offload_retriever_encoder(retriever)
-    rows = generate_validated(local.generate, query, "Local model")
-    return rows, "local"
+    rows, validation = generate_validated(local.generate, query, "Local model")
+    return rows, "local", validation
 
 
 def read_dataset(path: Path) -> list[dict[str, Any]]:
@@ -489,7 +583,9 @@ def enrich_report_metrics(report: dict[str, Any], gold_ids: list[str]) -> dict[s
 def run_record(record: dict[str, Any], retriever: Retriever, provider: str,
                nvidia_model: str, local: LocalDecomposer, timeout: float) -> dict[str, Any]:
     query = record["query"]
-    decomposed, used_provider = decompose(query, provider, nvidia_model, local, timeout, retriever)
+    decomposed, used_provider, decomposition_validation = decompose(
+        query, provider, nvidia_model, local, timeout, retriever,
+    )
     lists: list[tuple[str, list[dict[str, Any]]]] = []
     subquery_reports = []
     for index, item in enumerate(decomposed, 1):
@@ -529,7 +625,10 @@ def run_record(record: dict[str, Any], retriever: Retriever, provider: str,
         "dataset_version": record.get("dataset_version"),
         "original_query": query,
         "decomposition_provider": used_provider,
-        "decomposition": {"subqueries": decomposed},
+        "decomposition": {
+            "subqueries": decomposed,
+            "validation": decomposition_validation,
+        },
         "gold_chunk_ids": record["gold_chunk_ids"],
         "golden_chunk_count": len(gold),
         "candidate_summary": {
