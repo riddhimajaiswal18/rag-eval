@@ -2,9 +2,11 @@
 
 ## Current limitations
 
-- The active v3 gold dataset and its evidence mappings have been verified. Keep the verified dataset version fixed when comparing systems.
+- The active v3 gold dataset and its evidence mappings have been verified (398 total queries: 122 single-paper, 276 cross-paper; 394 with reviewed nonempty chunk labels). Keep the verified dataset version fixed when comparing systems.
 - Visual-region labels cover only the queries that require visual evidence; unknown visual requirements must not be treated as “no visual evidence.”
-- There is no validated answer-quality or answer-faithfulness evaluator. Citation ID validation does not verify semantic support.
+- `scripts/rag_query.py` streams cited LLM answers by default, but there is no validated answer-quality or answer-faithfulness evaluator. Citation ID validation does not verify semantic support.
+- The default reranker (`BAAI/bge-reranker-v2-m3`, 2,048-token query/chunk pair budget, float16, batch size 1) is a memory-conscious configuration for 6 GB VRAM; full-corpus reranker ablations against a no-reranker baseline remain planned.
+- Saved benchmark reports are tied to exact dataset hashes, corpus versions, and settings; treat them as run-specific artifacts rather than universal rankings.
 - Chunk records do not preserve source sentence IDs or offsets, so sentence-level provenance cannot be claimed.
 - Current section/block and tokenizer-aware chunking does not guarantee semantic completeness; related content such as an equation and its explanation can land in separate chunks.
 - Current Qdrant dense vectors are float32; Qdrant quantization and actual collection-storage comparison remain unmeasured.
