@@ -1,0 +1,140 @@
+# CLI usage, workflows, and evaluation commands
+
+This guide collects the detailed CLI options, PowerShell orchestration flags, example queries, saved-report workflows, and focused evaluation commands for `rag-eval`. For high-level architecture and design trade-offs, see [architecture](architecture.md) and [design decisions](design-decisions.md).
+
+## Interactive RAG queries (`scripts/rag_query.py`)
+
+`scripts/rag_query.py` retrieves evidence and generates an evidence-grounded LLM answer by default, streaming answer text to the terminal after retrieval completes and printing answer-generation latency after each answer.
+
+```powershell
+uv run python scripts/rag_query.py "Why combine a parametric language model with an external non-parametric index for knowledge-intensive tasks instead of relying on model weights alone?" --mode text --text-mode hybrid --text-top-k 30
+```
+
+### Providers, outputs, and flags
+
+- **Answer providers:** Supports NVIDIA, Gemini, and local generation providers. Set `GENERATION_PROVIDER` and corresponding API-key/model variables in the process environment (scripts do not load `.env` automatically). In `auto` mode, configured hosted providers are used when available; otherwise the default local model is `Qwen/Qwen3-VL-2B-Instruct` (requires CUDA). `--answer-model` overrides the model.
+- **Generation token cap:** The answer-generation cap is 550 new tokens across providers. It is a maximum, not a target; longer answers can take longer to generate.
+- **Outputs:** Answers include retrieved source IDs. Each run writes a full JSON record (including retrieved chunk text and metadata) to a unique file under `outputs/llm_generated_ans/` and prints that file's path. `outputs/rag_runs.jsonl` records compact latency and evidence-ID logs.
+- **Display and mode controls:**
+  - `--no-stream`: wait for the complete answer before printing.
+  - `--no-generate`: save and report retrieved evidence without generating an answer.
+  - `--show-details`: print the full JSON record after the answer.
+  - `scripts/query.py`: lower-level retrieval-only CLI with JSON output.
+
+### Opt-in query decomposition (`--decompose`)
+
+Add `--decompose` to split a question into 2–3 focused subqueries, retrieve each independently, and fuse their results with reciprocal-rank fusion (RRF). Answer generation still receives the original question.
+
+- `DECOMPOSITION_PROVIDER=auto` uses NVIDIA when `NVIDIA_API_KEY` is set; otherwise it uses the cached local Qwen model (CUDA required).
+- Select a provider explicitly with `--decomposition-provider nvidia` or `--decomposition-provider local`.
+- Configure models with `NVIDIA_DECOMPOSITION_MODEL` or `LOCAL_DECOMPOSITION_MODEL`, or override with `--decomposition-model`.
+
+#### Example: Self-RAG vs. CRAG with local decomposition and local generation
+
+```powershell
+uv run python scripts/rag_query.py "A RAG system can retrieve relevant documents but still produce an unreliable answer. Compare how Self-RAG and Corrective RAG (CRAG) address retrieval failures. Explain how each system detects insufficient or unreliable retrieved evidence, what action it takes next, and how their approaches differ." --mode text --text-top-k 30 --decompose --decomposition-provider local --answer-provider local
+```
+
+Flag breakdown:
+
+- `uv run`: runs the command in the project's managed Python environment.
+- `python scripts/rag_query.py`: starts the RAG query program.
+- Quoted question: the original question. Decomposition generates subqueries for retrieval; answer generation still receives this original question.
+- `--mode text`: retrieves text chunks only.
+- `--text-top-k 30`: keeps up to 30 text results after retrieval and reranking/fusion.
+- `--decompose`: splits the question into 2–3 focused retrieval subqueries, retrieves each independently, and fuses ranked lists with RRF.
+- `--decomposition-provider local`: uses the cached local Qwen model to generate subqueries (requires CUDA and locally cached weights).
+- `--answer-provider local`: uses a local model to generate the final answer.
+
+**Latency note:** Running both decomposition and answer generation with local LLMs can take longer because each stage performs local inference. To fit models within limited GPU VRAM, the pipeline moves model weights between CUDA and CPU RAM between retrieval, optional visual search, and generation stages. Moving models off the GPU and back adds transfer/reload time; CPU is used to park model weights, not to run the configured Qwen inference. The first run may also include loading weights from disk or the model cache. Actual latency depends on GPU, available system RAM, and cache state. See [hardware and reproducibility](hardware-and-reproducibility.md).
+
+### Generating from a saved retrieval report (`--retrieval-report`)
+
+To stream an answer from a saved per-query retrieval report and local chunk cache without making a new Qdrant call:
+
+```powershell
+uv run python scripts/rag_query.py --retrieval-report "<path-to-per-query-report.json>" --saved-top-k 30
+```
+
+This requires the corresponding chunk files under `preprocessing/data/chunks/` and a configured answer provider, but does not require Qdrant access. Without `--retrieval-report`, `rag_query.py` runs fresh live retrieval.
+
+### Example test questions
+
+- Two methods use LLM-generated summaries to answer questions needing whole-document understanding; one clusters chunks into a tree, the other builds an entity graph with communities. How do they differ?
+- Extending effective context of an LLM with an external structure: how does retrieving from a summary tree compare with a cached key-value memory?
+- Extending context beyond a fixed window: how does reusing the previous segment's hidden states compare with a retrievable memory bank?
+- If a one-shot similarity retriever cannot fetch all statements needed for multi-step reasoning, how does interleaving retrieval with reasoning help?
+- What problem with retrieving a fixed number of passages for every input motivates retrieving on demand and critiquing the output?
+  - **Recorded answer-generation latency: 114.424 s** using local `Qwen3-VL-2B-Instruct` with 30 saved chunks. This single run includes local model setup/loading and excludes retrieval time.
+
+## Pipeline orchestration with `start.ps1`
+
+From the repository root in PowerShell, `start.ps1` orchestrates corpus acquisition, chunking, embedding, and Qdrant indexing. `uv sync` creates the `.venv` used by the script. Set `QDRANT_URL` and `QDRANT_API_KEY` in the current PowerShell session before running pipeline, evaluation, or server modes (`start.ps1` does not load `.env` automatically).
+
+```powershell
+$env:QDRANT_URL = "https://your-cluster-url"
+$env:QDRANT_API_KEY = "your-qdrant-key"
+.\start.ps1
+```
+
+The default run processes the full configured corpus and may take a long time. `-Limit N` limits only the downloader to its first `N` configured papers; chunking, embedding, and indexing still operate on the local corpus/cache, so it is not an end-to-end subset evaluation.
+
+Common options:
+
+```powershell
+.\start.ps1 -Limit 5                    # Download/extract the first five configured papers; later stages use local artifacts
+.\start.ps1 -Force                      # Re-extract source text and refresh GROBID TEI/chunks
+.\start.ps1 -ArxivSource extracted-text # Chunk extracted text without requiring uncached GROBID TEI
+.\start.ps1 -DownloadOnly -Limit 5      # Download PDFs only; no Qdrant credentials needed
+.\start.ps1 -EvaluateOnly               # Evaluate the existing Qdrant index
+.\start.ps1 -EvaluateRetrieval          # Ingest, then run the retrieval evaluation
+.\start.ps1 -WithVisual                 # Also extract, embed, and index visual regions
+.\start.ps1 -Serve                      # Start the persistent RAG server only
+```
+
+- `-EvaluateOnly` requires the active index and evaluates at `text@10`, `visual@5`, and `fused@10`, writing `evals/reports/multimodal_retrieval_comparison_v3.json`.
+- `-Serve` prints its health-check URL when ready. In another PowerShell window, send a streamed query with:
+
+  ```powershell
+  uv run python scripts/rag_query.py "your question" --mode text --server http://127.0.0.1:8765
+  ```
+
+  Keep the server window open while it handles queries. After ingestion, `start.ps1` also prints retrieval and streamed-answer commands.
+
+## Evaluation commands
+
+### Golden retrieval evaluation (full v3 set)
+
+Run the golden retrieval evaluator with active Qdrant settings:
+
+```powershell
+uv run python evals/evaluate_golden_retrieval.py evals/datasets/golden_single_paper_v3.jsonl evals/datasets/golden_cross_paper_v3.jsonl --mode hybrid --k 30 --output evals/reports/golden_hybrid_v3.json
+```
+
+### No-decomposition baseline vs. query decomposition
+
+Run each original v3 query once through BM25@5 and dense@20 with rank-only RRF (`k=15`):
+
+```powershell
+uv run python evals/experiments/original_query_retrieval.py
+```
+
+This checkpoints per-query results and writes a macro summary to `evals/reports/original_query_retrieval/summary.md` for direct comparison with `evals/reports/decomposed_retrieval_pipeline/summary.md` (same candidate depths, RRF settings, gold-label eligibility, and metric definitions; does not invoke a decomposition model).
+
+### Focused formula, table, and chart visual retrieval
+
+- **Formula and table diagnostic (`evals/datasets/golden_visual_retrieval_v1.jsonl`):** Six-query set (three formula questions, three table questions) with reviewed text-chunk and visual-region labels. Run standalone hybrid RAG and ColPali without fusion, saving retrieved content in the report:
+
+  ```powershell
+  uv run python evals/evaluate_multimodal_retrieval.py evals/datasets/golden_visual_retrieval_v1.jsonl --text-k 15 --visual-k 10 --dense-candidates 20 --bm25-candidates 5 --separate-only --include-retrieved-content --output evals/reports/golden_visual_retrieval_v1.json
+  ```
+
+  The report keeps `RAG_hybrid` chunks and `ColPali` visual regions separate (ColPali retrieves page regions, not text chunks).
+
+- **Figure-only chart diagnostic (`evals/datasets/golden_visual_required_v1.jsonl`):** Three chart-reading questions also included in `golden_single_paper_v3.jsonl` (122 single-paper + 276 cross-paper = 398 total; earlier reports have different dataset hashes). These ask about values/comparisons visible in FlashAttention figures that are not stated at that detail in extracted text:
+
+  ```powershell
+  uv run python evals/evaluate_multimodal_retrieval.py evals/datasets/golden_visual_required_v1.jsonl --text-k 15 --visual-k 10 --separate-only --include-retrieved-content --output evals/reports/golden_visual_required_v1.json
+  ```
+
+  These rows have reviewed visual-region labels and no gold text chunks because the answers are figure-only; score ColPali visual-region recall and treat text chunk recall as not applicable.

@@ -12,7 +12,7 @@ This repository is organized by pipeline stage and research artifact. Keep these
 - `evals/embeddings/`: historical embedding-comparison code and artifacts.
 - `scripts/`: ingestion, query, indexing, and service entry points.
 - `tests/`: focused local tests.
-- `docs/`: architecture, methods, decisions, and experiment notes.
+- `docs/`: architecture, CLI/workflow guides (`cli-and-workflows.md`), methods, decisions, and experiment notes.
 - `models/`, `.venv/`, `.uv-cache/`, `.deepeval/`, and `.agents/`: local model, environment, cache, or agent state; these are not source modules.
 - `outputs/`: local workspace outputs. It is ignored by Git and is separate from reproducible evaluation reports.
 
