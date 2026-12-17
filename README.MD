@@ -77,8 +77,8 @@ $env:QDRANT_API_KEY = "your-qdrant-key"
 # 1. Ingest, chunk, embed, and index the corpus (or run .\start.ps1)
 uv run python scripts/ingest_corpus.py
 
-# 2. One-shot query with streamed, cited answer generation (add --decompose for query decomposition)
-uv run python scripts/rag_query.py "Why combine a parametric language model with an external non-parametric index for knowledge-intensive tasks instead of relying on model weights alone?" --mode text --text-mode hybrid --text-top-k 30
+# 2. One-shot query with decomposition and streamed, cited answer generation
+uv run python scripts/rag_query.py "Why combine a parametric language model with an external non-parametric index for knowledge-intensive tasks instead of relying on model weights alone?" --mode text --text-mode hybrid --text-top-k 30 --decompose
 
 # 3. Persistent server + SSE streaming (keeps model weights warm across queries)
 .\start.ps1 -Serve
