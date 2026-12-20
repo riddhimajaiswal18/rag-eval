@@ -130,7 +130,7 @@ def run_rag(
             provider = "nvidia" if os.getenv("NVIDIA_API_KEY") else "local"
         if provider == "nvidia":
             model = decomposition_model or os.getenv("NVIDIA_DECOMPOSITION_MODEL", DEFAULT_NVIDIA_MODEL)
-            subqueries = generate_validated(
+            subqueries, validation_meta = generate_validated(
                 lambda current_query, feedback: nvidia_generate(
                     current_query, model, 120.0, feedback,
                 ),
@@ -140,7 +140,7 @@ def run_rag(
         else:
             model = decomposition_model or os.getenv("LOCAL_DECOMPOSITION_MODEL", DEFAULT_LOCAL_MODEL)
             decomposer = LocalDecomposer(model)
-            subqueries = generate_validated(decomposer.generate, query, "Local model")
+            subqueries, validation_meta = generate_validated(decomposer.generate, query, "Local model")
         retrieval_queries = [
             item["expanded_query"] if item["expand"] else item["subquery"]
             for item in subqueries
@@ -150,6 +150,7 @@ def run_rag(
             "model": model,
             "subqueries": subqueries,
             "retrieval_queries": retrieval_queries,
+            **validation_meta,
         }
         cost_decomposition_ms = round((time.perf_counter() - decomposition_started) * 1000, 3)
     else:

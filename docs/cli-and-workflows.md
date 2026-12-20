@@ -4,7 +4,7 @@ This guide collects the detailed CLI options, PowerShell orchestration flags, ex
 
 ## Interactive RAG queries (`scripts/rag_query.py`)
 
-`scripts/rag_query.py` retrieves evidence and generates an evidence-grounded LLM answer by default, streaming answer text to the terminal after retrieval completes and printing answer-generation latency after each answer.
+`scripts/rag_query.py` retrieves evidence and generates a quote-verified, cited LLM answer by default. During generation, `LocalAnswerer` buffers the full structured JSON output from the model, drops claims whose `exact_quote` does not match the cited retrieved text after whitespace normalization, rebuilds the final answer by joining verified `claim [source_id]` sentences, strips unknown bracketed citation IDs, and then emits the checked answer in a single `on_token` callback (or single SSE `token` event when using `--server`) before printing answer-generation latency.
 
 ```powershell
 uv run python scripts/rag_query.py "Why combine a parametric language model with an external non-parametric index for knowledge-intensive tasks instead of relying on model weights alone?" --mode text --text-mode hybrid --text-top-k 30
@@ -12,22 +12,25 @@ uv run python scripts/rag_query.py "Why combine a parametric language model with
 
 ### Providers, outputs, and flags
 
-- **Answer providers:** Supports NVIDIA, Gemini, and local generation providers. Set `GENERATION_PROVIDER` and corresponding API-key/model variables in the process environment (scripts do not load `.env` automatically). In `auto` mode, configured hosted providers are used when available; otherwise the default local model is `Qwen/Qwen3-VL-2B-Instruct` (requires CUDA). `--answer-model` overrides the model.
-- **Generation token cap:** The answer-generation cap is 550 new tokens across providers. It is a maximum, not a target; longer answers can take longer to generate.
-- **Outputs:** Answers include retrieved source IDs. Each run writes a full JSON record (including retrieved chunk text and metadata) to a unique file under `outputs/llm_generated_ans/` and prints that file's path. `outputs/rag_runs.jsonl` records compact latency and evidence-ID logs.
+- **Answer providers & fallback rules:** Supports `nvidia`, `gemini`, and `local` generation providers. Set `GENERATION_PROVIDER` and corresponding API-key/model variables in the process environment (core CLI, server, and main evaluator scripts do **not** load `.env` automatically; only batch runners under `evals/experiments/` call `load_dotenv`).
+  - In `auto` mode, if retrieved evidence contains a local visual crop and `GEMINI_API_KEY` (or `GOOGLE_API_KEY`) is set, `LocalAnswerer` tries **Gemini first**, then **NVIDIA**; otherwise it tries **NVIDIA first**, then **Gemini**. If any hosted API key is set and hosted requests fail, `auto` raises an error rather than falling back to `local`; `local` (`Qwen/Qwen3-VL-2B-Instruct`, requires CUDA) is selected in `auto` mode only when no hosted API keys are configured.
+  - Note: in current code, explicit `--answer-provider nvidia` also appends `gemini` as a fallback provider whenever `GEMINI_API_KEY` or `GOOGLE_API_KEY` is present in the environment. `--answer-model` overrides the selected provider's model.
+- **Generation token cap:** The answer-generation cap is 550 new tokens across providers (covering the full structured JSON `claims` + `answer` response). It is a maximum, not a target; responses truncated mid-JSON fail validation for that provider.
+- **Outputs:** Answers include retrieved source IDs. Each run writes a full JSON record (including retrieved chunk text, validated `claims`, `rejected_claims`, and metadata) to a unique file under `outputs/llm_generated_ans/` and prints that file's path. `outputs/rag_runs.jsonl` records compact latency and evidence-ID logs.
 - **Display and mode controls:**
-  - `--no-stream`: wait for the complete answer before printing.
+  - `--no-stream`: use a standard JSON response / print after completion instead of the `on_token` callback / SSE event transport (both modes emit output only after full JSON claim validation completes).
   - `--no-generate`: save and report retrieved evidence without generating an answer.
   - `--show-details`: print the full JSON record after the answer.
   - `scripts/query.py`: lower-level retrieval-only CLI with JSON output.
 
 ### Opt-in query decomposition (`--decompose`)
 
-Add `--decompose` to split a question into 2–3 focused subqueries, retrieve each independently, and fuse their results with reciprocal-rank fusion (RRF). Answer generation still receives the original question.
+`--decompose` is designed to split a question into 2–3 focused subqueries, retrieve each independently, and fuse their results with reciprocal-rank fusion (RRF) while passing the original question to answer generation.
 
+- **Current implementation caveat:** `evals/experiments/decomposed_retrieval_pipeline.py::generate_validated()` returns a 2-tuple `(subqueries, validation_metadata)`, whereas `retrieval/multimodal_rag.py` currently assigns `subqueries = generate_validated(...)` without tuple unpacking—so passing `--decompose` to `scripts/rag_query.py` or `scripts/rag_server.py` currently raises `TypeError: list indices must be integers or slices, not str` until unpacked. Batch evaluation via `evals/experiments/decomposed_retrieval_pipeline.py` unpacks the tuple and runs normally.
 - `DECOMPOSITION_PROVIDER=auto` uses NVIDIA when `NVIDIA_API_KEY` is set; otherwise it uses the cached local Qwen model (CUDA required).
 - Select a provider explicitly with `--decomposition-provider nvidia` or `--decomposition-provider local`.
-- Configure models with `NVIDIA_DECOMPOSITION_MODEL` or `LOCAL_DECOMPOSITION_MODEL`, or override with `--decomposition-model`.
+- Environment variables differ by entry point in current code: interactive `retrieval/multimodal_rag.py` reads `NVIDIA_DECOMPOSITION_MODEL` and `LOCAL_DECOMPOSITION_MODEL`, while batch `evals/experiments/decomposed_retrieval_pipeline.py` reads `NVIDIA_DECOMPOSITION_MODEL` and `QUERY_DECOMPOSITION_LOCAL_MODEL` (falling back to `GENERATION_MODEL`). Override either via `--decomposition-model` (interactive) or `--nvidia-model` / `--local-model` (batch).
 
 #### Example: Self-RAG vs. CRAG with local decomposition and local generation
 
@@ -101,6 +104,51 @@ Common options:
 
   Keep the server window open while it handles queries. After ingestion, `start.ps1` also prints retrieval and streamed-answer commands.
 
+## Chunking strategies, recursive 633-token pipeline, and diagnostics
+
+`preprocessing/chunking.py` and `scripts/ingest_corpus.py` keep the flat 1,900-token GROBID chunker (`--strategy baseline` / `--chunk-strategy baseline`, writing to `preprocessing/data/chunks/` and `qwen3_embeddings`) as the default so existing caches and v3 chunk IDs remain intact, and provide `recursive_grobid` (`633` max tokens, `75` intra-`<div>` `<s>` overlap tokens, `0` cross-section overlap, `120`-token same-major-section merge threshold, parent `<head>` breadcrumbs, `<p>` → `<s>` and `<table>` → `<row>` recursive splitting, and `<back><div type="annex">` appendix recovery):
+
+```powershell
+# 1. End-to-end chunking + Qwen3 4-bit embedding + Qdrant upload into an isolated collection
+#    (--skip-download reuses the 64 already-downloaded PDFs and cached GROBID TEI XMLs)
+$env:QDRANT_URL = "https://your-cluster-url"
+$env:QDRANT_API_KEY = "your-qdrant-key"
+uv run python -u scripts/ingest_corpus.py --chunk-strategy recursive_grobid --skip-download
+
+# 2. Point interactive queries (or server) at the recursive_grobid corpus & collection, and run with --decompose
+$env:RAG_CHUNKS_DIR = "preprocessing/data/chunks_grobid_633_recursive"
+$env:RAG_EMBEDDING_DIR = "preprocessing/data/embeddings/chunks_grobid_633_recursive"
+$env:QDRANT_COLLECTION = "qwen3_grobid_633_recursive"
+
+uv run python -u scripts/rag_query.py "Compare how Self-RAG and Corrective RAG address retrieval failures." --mode text --text-mode hybrid --dense-candidates 20 --bm25-candidates 5 --text-top-k 30 --decompose
+
+# 3. Audit multi-tokenizer lengths (Yuan, E5-Mistral, Qwen3) and per-paper section retention
+uv run python -u preprocessing/diagnostics.py --chunks-dir preprocessing/data/chunks_grobid_633_recursive
+```
+
+> **Important label-alignment note for batch evaluations (`decomposed_retrieval_pipeline.py` & `rrf_heatmap_qc44.py`):** Chunk-level metrics (`Recall@K`, `MRR`, `nDCG`) match exact `chunk_id` strings. `evals/datasets/golden_*_v3.jsonl` and `evals/reports/decomposed_retrieval_qc44_input/*_qc44.jsonl` contain baseline `1900/100` chunk IDs (`2005.11401::s002::rag-sequence-model::c000`), whereas `chunks_grobid_633_recursive` produces breadcrumb-qualified IDs (`2005.11401::s002::2-1-models-rag-sequence-model::c000`). Remap `gold_chunk_ids` to `chunks_grobid_633_recursive` before interpreting chunk-ID recall/nDCG on that collection (paper-level `evals/evaluate_golden_retrieval.py` scores `document_id` and works immediately across any chunking strategy).
+
+## Optional ColBERT multi-vector indexing, search, and evaluation
+
+Optional text late-interaction retrieval uses `colbert-ir/colbertv2.0` via FastEmbed (`LateInteractionTextEmbedding`), writing 128-dimensional per-token vectors into a separate `<QDRANT_COLLECTION>_colbert` collection (`MultiVectorComparator.MAX_SIM`, Cosine distance) so the dense/BM25 collection stays untouched. Long chunks are split into overlapping 900-character (`100`-character overlap) windows whose token vectors are concatenated per chunk; at query time, Qdrant `MAX_SIM` candidates are reranked with `BAAI/bge-reranker-v2-m3` (`2,048` tokens, fp16) like the other text modes.
+
+```powershell
+# 1. Install the optional FastEmbed dependency
+uv sync --extra colbert
+
+# 2. Build or resume the <QDRANT_COLLECTION>_colbert index (or pass --with-colbert to scripts/ingest_corpus.py)
+uv run python -u scripts/index_colbert.py --batch-size 16
+
+# 3. Query or run RAG with ColBERT + BGE-M3 reranking
+uv run python -u scripts/query.py "How does late interaction compute MaxSim?" --mode colbert --limit 15
+uv run python -u scripts/rag_query.py "How does late interaction compute MaxSim?" --mode text --text-mode colbert --text-top-k 15 --decompose
+
+# 4. Run paper-level golden evaluation in ColBERT mode
+uv run python -u evals/evaluate_golden_retrieval.py evals/datasets/golden_single_paper_v3.jsonl evals/datasets/golden_cross_paper_v3.jsonl --mode colbert --k 15 --output evals/reports/golden_colbert_v3.json
+```
+
+*(Note: ColBERT indexing and retrieval are implemented in code, but no saved ColBERT benchmark report exists under `evals/reports/` yet.)*
+
 ## Evaluation commands
 
 ### Golden retrieval evaluation (full v3 set)
@@ -121,9 +169,9 @@ uv run python evals/experiments/original_query_retrieval.py
 
 This checkpoints per-query results and writes a macro summary to `evals/reports/original_query_retrieval/summary.md` for direct comparison with `evals/reports/decomposed_retrieval_pipeline/summary.md` (same candidate depths, RRF settings, gold-label eligibility, and metric definitions; does not invoke a decomposition model).
 
-### Weighted RRF 2D grid tuning & heatmaps (QC44, fetch-once cached)
+### Weighted RRF 2D grid tuning & heatmaps (Verified Dev-44, fetch-once cached)
 
-Fetch raw `dense@40` and `bm25@20` candidates **once** for the 44 QC-verified queries, then run offline 5-fold CV sweeps (`k × alpha`) and render PNG heatmaps without re-querying Qdrant:
+Fetch raw `dense@40` and `bm25@20` candidates **once** for the Verified Dev-44 subset (44 strictly audited dev queries), then run offline 5-fold CV sweeps (`k × alpha`) and render PNG heatmaps without re-querying Qdrant:
 
 ```powershell
 # First run: fetches and caches raw candidates once, then generates heatmaps + summary
@@ -144,7 +192,7 @@ Outputs are written under `evals/reports/rrf_tuning_qc44/` (`raw_candidates_qc44
   uv run python evals/evaluate_multimodal_retrieval.py evals/datasets/golden_visual_retrieval_v1.jsonl --text-k 15 --visual-k 10 --dense-candidates 20 --bm25-candidates 5 --separate-only --include-retrieved-content --output evals/reports/golden_visual_retrieval_v1.json
   ```
 
-  The report keeps `RAG_hybrid` chunks and `ColPali` visual regions separate (ColPali retrieves page regions, not text chunks).
+  The report keeps `RAG_hybrid` chunks and `ColPali` visual regions separate (ColPali retrieves page regions, not text chunks). An earlier checked-in run on this six-query diagnostic set is stored at `evals/reports/colpali_formulas_v1.json`.
 
 - **Figure-only chart diagnostic (`evals/datasets/golden_visual_required_v1.jsonl`):** Three chart-reading questions also included in `golden_single_paper_v3.jsonl` (122 single-paper + 276 cross-paper = 398 total; earlier reports have different dataset hashes). These ask about values/comparisons visible in FlashAttention figures that are not stated at that detail in extracted text:
 

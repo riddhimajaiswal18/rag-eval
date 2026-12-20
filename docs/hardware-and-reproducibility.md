@@ -23,11 +23,21 @@ This scheduling adds latency from model loading, device transfers, and cache/mod
 
 Record the dataset hashes, corpus/index version, chunk configuration and IDs, embedding model and loading configuration, retrieval mode, candidate depths, final K, filters, reranker, visual model/pixel limit if used, software versions, hardware, cache state, and output path. Keep input datasets and source PDFs unchanged.
 
+### Content-addressed caching & provenance (SHA-256)
+
+> In ML pipelines, filenames and timestamps lie; content hashes (SHA-256) make caching and checkpoint resumption reproducible by tying every cached artifact to the exact bytes that produced it.
+
+| Pipeline Stage | What Gets Hashed | What Failure It Prevents |
+|---|---|---|
+| **1. Embedding Cache & Qdrant** ([`embeddings.py`](../preprocessing/embeddings.py), [`qdrant_setup.py`](../retrieval/qdrant_setup.py)) | Each chunk's `text` + full corpus → `corpus_version` (`3d64f850…`) | Lets unchanged chunks skip GPU re-encoding with Qwen3-8B, and prevents Qdrant from mixing old and new chunk versions in the same search. |
+| **2. Resumable Evaluators** ([`evaluate_golden_retrieval.py`](../evals/evaluate_golden_retrieval.py)) | Every golden `.jsonl` dataset file | If an evaluation stops partway through (e.g., query 200/398) and the dataset is edited before resuming, it prevents silently combining old and new scores in one report. |
+| **3. Candidate Cache** ([`rrf_heatmap_qc44.py`](../evals/experiments/rrf_heatmap_qc44.py)) | Verified Dev-44 (`single_paper_qc44.jsonl` + `cross_paper_qc44.jsonl`, or any passed `--datasets`) | Guarantees Phase 1 never re-queries Qdrant while inputs are unchanged, and immediately flags a mismatch if any query file changes. |
+
 The default report location is `evals/reports/`. Preserve JSON reports and their metadata; a report is historical unless its configuration matches the current experiment. Evaluator checkpoints can resume only when dataset contents and settings match.
 
 ## Setup and credentials
 
-Install dependencies with `uv sync`. Optional functionality uses extras such as `uv sync --extra colbert` or `uv sync --extra visual-fallback`. Set `QDRANT_URL` and `QDRANT_API_KEY` in the launching process. Some optional answer providers use `NVIDIA_API_KEY` or `GEMINI_API_KEY`/`GOOGLE_API_KEY`. The current application uses process environment variables; it does not automatically load `.env` files.
+Install dependencies with `uv sync`. Optional functionality uses extras such as `uv sync --extra colbert` or `uv sync --extra visual-fallback`. Set `QDRANT_URL` and `QDRANT_API_KEY` in the launching process, and also set `QDRANT_COLLECTION` (for example `qwen3_embeddings`) when running `scripts/ingest_corpus.py` or `retrieval/qdrant_setup.py` directly (`start.ps1` sets `QDRANT_COLLECTION=qwen3_embeddings` automatically when unset). Optional answer and decomposition providers use `NVIDIA_API_KEY` or `GEMINI_API_KEY`/`GOOGLE_API_KEY` (note that interactive `retrieval/multimodal_rag.py` reads `LOCAL_DECOMPOSITION_MODEL` while batch `evals/experiments/decomposed_retrieval_pipeline.py` reads `QUERY_DECOMPOSITION_LOCAL_MODEL`). Core CLI, ingestion, server, and main evaluation scripts read process environment variables only and do **not** automatically load `.env` files; however, eight batch experiment scripts under `evals/experiments/` call `load_dotenv(ROOT / ".env")` via `python-dotenv` (currently present transitively in `uv.lock` via `deepeval`, not declared directly in `pyproject.toml`).
 
 ## Precomputed artifacts
 

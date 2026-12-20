@@ -16,4 +16,4 @@ This repository is organized by pipeline stage and research artifact. Keep these
 - `models/`, `.venv/`, `.uv-cache/`, `.deepeval/`, and `.agents/`: local model, environment, cache, or agent state; these are not source modules.
 - `outputs/`: local workspace outputs. It is ignored by Git and is separate from reproducible evaluation reports.
 
-The chunk-retrieval experiment log is maintained in `docs/experiments/chunk-retrieval-investigations.md`. The old `debugging/chunk_retrieval/README.md` path remains as a compatibility pointer for historical links.
+Chunk-retrieval and query-decomposition experiment notes are currently split across two active files: `docs/experiments/chunk-retrieval-investigations.md` records Tests 1–11 (including the full 398-query runtime decomposition run) and the Verified Dev-44 633/75 comparison, while `debugging/chunk_retrieval/README.md` records the December 2026 Verified Dev-44 BGE-M3 reranking, Weighted RRF 2D grid tuning, and recursive GROBID 633/75 metric-audit entries.

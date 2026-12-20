@@ -40,8 +40,10 @@ MODEL_KWARGS = {
 }
 
 
-def load_chunks(chunks_dir: Path = CHUNKS_DIR) -> list[dict[str, Any]]:
+def load_chunks(chunks_dir: Path | None = None) -> list[dict[str, Any]]:
     """Load corpus chunks in deterministic file and source order."""
+    if chunks_dir is None:
+        chunks_dir = CHUNKS_DIR
     files = sorted(chunks_dir.glob("*_chunks.json"))
     if not files:
         raise FileNotFoundError(f"No chunk JSON files found in {chunks_dir}")

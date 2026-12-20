@@ -368,6 +368,56 @@ class RetrievalPipelineTests(unittest.TestCase):
             self.assertEqual(saved["completed"], completed)
             self.assertFalse(path.with_name(path.name + ".tmp").exists())
 
+    def test_qdrant_setup_honors_rag_chunks_dir_env_override(self):
+        with tempfile.TemporaryDirectory() as temp:
+            chunk_dir = Path(temp)
+            (chunk_dir / "2005.11401_chunks.json").write_text(
+                json.dumps({
+                    "document_id": "2005.11401",
+                    "chunks": [{"chunk_id": "2005.11401::s000::abstract::c000", "text": "hello world"}],
+                }),
+                encoding="utf-8",
+            )
+            with patch.dict("os.environ", {"RAG_CHUNKS_DIR": str(chunk_dir)}, clear=False):
+                loaded = qdrant_setup.load_chunks()
+            self.assertEqual(len(loaded), 1)
+            self.assertEqual(loaded[0]["chunk_id"], "2005.11401::s000::abstract::c000")
+
+    def test_run_rag_decompose_unpacks_validated_subqueries(self):
+        from unittest.mock import MagicMock
+        from evals.experiments import decomposed_retrieval_pipeline as drp
+        from retrieval import multimodal_rag
+
+        fake_subqueries = [
+            {"subquery": "first sub", "expand": False, "reason": "precise", "expanded_query": None},
+            {"subquery": "second sub", "expand": True, "reason": "broad", "expanded_query": "second sub expanded"},
+        ]
+        fake_retriever = MagicMock()
+        fake_retriever.encoder = None
+        fake_retriever.search.side_effect = [
+            [{"chunk_id": "c1", "document_id": "2005.11401", "text": "evidence 1"}],
+            [{"chunk_id": "c2", "document_id": "2310.11511", "text": "evidence 2"}],
+        ]
+        with (
+            patch.object(drp, "generate_validated", return_value=(fake_subqueries, {"validation_status": "valid"})),
+            patch.object(multimodal_rag.qdrant_setup, "load_and_validate_cache", return_value=([], np.zeros((0, 4)), {})),
+            patch.object(multimodal_rag.qdrant_setup, "corpus_version", return_value="ver123"),
+            patch.object(multimodal_rag, "_get_text_retriever", return_value=fake_retriever),
+        ):
+            result = multimodal_rag.run_rag(
+                "Compare X and Y",
+                mode="text",
+                text_mode="hybrid",
+                generate=False,
+                decompose_query=True,
+                decomposition_provider="nvidia",
+                log=False,
+            )
+
+        self.assertEqual(result["query_decomposition"]["retrieval_queries"], ["first sub", "second sub expanded"])
+        self.assertEqual(result["query_decomposition"]["validation_status"], "valid")
+        self.assertEqual(fake_retriever.search.call_count, 2)
+
 
 if __name__ == "__main__":
     unittest.main()

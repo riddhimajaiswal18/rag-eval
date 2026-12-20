@@ -1,21 +1,41 @@
 # Chunk Retrieval Debugging Log
 
-This folder tracks the query-decomposition and chunk-retrieval experiments, why each was run, what was learned, and which test should follow. The full ranked outputs remain in their established `evals/` paths; links below point to those source artifacts instead of keeping stale copies here.
+This folder tracks the query-decomposition and chunk-retrieval experiments (Tests 1–11) and the Verified Dev-44 633/75 comparison, why each was run, what was learned, and which test should follow. Newer December 2026 Verified Dev-44 cross-encoder reranking, Weighted RRF 2D grid tuning, and recursive GROBID 633/75 metric-audit entries are recorded in [`debugging/chunk_retrieval/README.md`](../../debugging/chunk_retrieval/README.md). The full ranked outputs remain in their established `evals/` paths; links below point to those source artifacts instead of keeping stale copies here.
 
-## QC44 comparison — previous chunking versus full-text 633/75 annotations
+## Verified Dev-44 comparison — previous chunking versus full-text 633/75 and recursive GROBID 633/75
 
-The saved QC44 RRF baseline was compared with the later 633-token/75-overlap full-text run after remapping the same 44 questions to exact chunk IDs in that run's derived chunk files. Both tables below use macro averages across 44 queries. The new-run metrics were computed offline from saved per-query retrieval lists and RRF rankings; no Qdrant calls were made for this comparison.
+The saved Verified Dev-44 RRF baseline (44 strictly audited dev queries; legacy `*qc44*` artifact paths) was compared with both the earlier 633-token/75-overlap full-text run (`--source extracted-text`, `3,283` chunks) and the follow-up tag-aware recursive GROBID 633/75 run (`--strategy recursive_grobid`, `2,519` chunks) after blind-annotating the same 44 questions to exact chunk IDs in each derived chunk set. All tables below use macro averages across the 44 queries (`BM25@5 + Dense@20` per subquery, local `Qwen/Qwen3-VL-2B-Instruct` decomposition, local unweighted `RRF(k=15)`, no cross-encoder reranker). Full-text 633/75 metrics were computed offline from saved per-query retrieval lists; recursive GROBID 633/75 metrics come directly from the completed live Qdrant run on `qwen3_grobid_633_recursive`.
 
-| RRF cutoff | Run and label set | Chunk precision | Chunk recall | Chunk F1 | MRR | Binary DCG |
-|---:|---|---:|---:|---:|---:|---:|
-| 25 | Previous QC44 baseline, original labels | 5.93% | 63.86% | 10.68% | 0.3250 | 0.6246 |
-| 25 | Full-text 633/75 run, remapped annotations | 4.94% | 69.70% | 9.11% | 0.3973 | 0.6159 |
-| 30 | Previous QC44 baseline, original labels | 5.27% | 66.33% | 9.64% | 0.3258 | 0.6387 |
-| 30 | Full-text 633/75 run, remapped annotations | 4.50% | 72.92% | 8.39% | 0.3990 | 0.6348 |
+| RRF cutoff | Run and label set | Corpus chunks | Total gold IDs (`mean/q`) | Chunk precision | Chunk recall (macro / micro) | Chunk F1 | Hit rate | Full-gold rate | MRR | Binary DCG (unnorm.) | nDCG |
+|---:|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 25 | Previous GROBID 1900/100 baseline, original labels | 1,707 | 108 (`2.45`) | 5.93% | 63.86% / — | 10.68% | 86.36% (38/44) | — | 0.3250 | 0.6246 | 0.3557 |
+| 25 | Full-text 633/75 run, remapped annotations | 3,283 | 85 (`1.93`) | 4.94% | 69.70% / 63.53% | 9.11% | 90.91% (40/44) | 52.27% (23/44) | 0.3973 | 0.6159 | 0.4228 |
+| 25 | **Recursive GROBID 633/75, blind annotations** | **2,519** | **91 (`2.07`)** | **5.59%** | **76.33% / 67.03%** | **10.25%** | **97.73% (43/44)** | **54.55% (24/44)** | **0.3443** | **0.6217** | **0.4075** |
+| 30 | Previous GROBID 1900/100 baseline, original labels | 1,707 | 108 (`2.45`) | 5.27% | 66.33% / 62.96% | 9.64% | 88.64% (39/44) | 43.18% (19/44) | 0.3258 | 0.6387 | 0.3627 |
+| 30 | Full-text 633/75 run, remapped annotations | 3,283 | 85 (`1.93`) | 4.50% | 72.92% / 68.24% | 8.39% | 93.18% (41/44) | 54.55% (24/44) | 0.3990 | 0.6348 | 0.4319 |
+| 30 | **Recursive GROBID 633/75, blind annotations** | **2,519** | **91 (`2.07`)** | **4.94%** | **77.65% / 69.23%** | **9.15%** | **97.73% (43/44)** | **56.82% (25/44)** | **0.3443** | **0.6310** | **0.4115** |
 
-**Interpretation limit:** These rows are descriptive, not a controlled chunking comparison. The previous report records corpus version `3d64f850…`; the full-text run records `0f24360e…`. They have different chunk boundaries and IDs, and the new annotations contain 85 gold chunk IDs across the 44 questions rather than reusing the previous label set. Decomposition was also generated again. Therefore, metric differences cannot be attributed to the chunking change alone. The old values come from the [QC44 saved-RRF summary](../../evals/reports/decomposed_retrieval_qc44_reranked/summary.md); the new values and per-query comparison are in the [offline annotation diff](../../evals/reports/decomposed_retrieval_633_overlap75_qc44_annotations/retrieval_annotation_diff.json).
+*(At `K=15`, Recursive GROBID 633/75 reached `70.27%` macro Recall / `59.34%` micro Recall (`54/91`), `8.18%` Precision, `14.27%` F1, `88.64%` Hit@15, `0.3393` MRR@15, `0.3891` nDCG@15 vs. `63.64%` macro Recall on Full-text 633/75. Paper-level Recall@30 for Recursive GROBID 633/75 was `93.56%` overall: `100.00%` single-paper and `86.51%` cross-paper.)*
 
-Precision and recall count exact chunk-ID matches; unlabelled retrieved chunks count as non-matches. MRR uses the first gold chunk rank. Binary DCG is `sum(1 / log2(rank + 1))` over gold hits and is not normalized. The annotation source is [`all_qc44_annotations.jsonl`](../../evals/reports/decomposed_retrieval_633_overlap75_qc44_annotations/all_qc44_annotations.jsonl).
+**Single-paper vs. cross-paper split:**
+
+| Subset | Run | Gold IDs (`mean/q`) | BM25@5 union R | Dense@20 union R | Candidate R | Fused R@30 (macro) | Hit@30 / Full@30 | MRR@30 | nDCG@30 |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Single-paper (`n = 23`) | Previous GROBID 1900/100 | 39 (`1.70`) | 57.2% | 63.8% | 72.5% | 72.5% | 87.0% / 56.5% | 0.284 | 0.379 |
+| Single-paper (`n = 23`) | Full-text 633/75 | 31 (`1.35`) | 58.7% | 87.0% | 91.3% | 87.0% (+14.5 pp) | 91.3% / 82.6% | 0.417 | 0.516 |
+| Single-paper (`n = 23`) | **Recursive GROBID 633/75** | **29 (`1.26`)** | **52.2%** | **91.3%** | **95.7%** | **95.7% (+23.2 pp)** | **100.0% / 91.3%** | **0.325** | **0.472** |
+| Cross-paper (`n = 21`) | Previous GROBID 1900/100 | 69 (`3.29`) | 30.2% | 62.0% | 67.9% | 59.6% | 90.5% / 28.6% | 0.371 | 0.345 |
+| Cross-paper (`n = 21`) | Full-text 633/75 | 54 (`2.57`) | 28.2% (-2.0 pp) | 62.3% | 63.9% (-4.0 pp) | 57.5% (-2.1 pp) | 95.2% / 23.8% | 0.380 | 0.340 |
+| Cross-paper (`n = 21`) | **Recursive GROBID 633/75** | **62 (`2.95`)** | **27.4%** | **61.9%** | **66.7% (+2.8 pp vs. ext)** | **57.9% (micro 58.1%)** | **95.2% / 19.1%** | **0.365** | **0.345** |
+
+**Interpretation limit and metric audit:** These rows compare three distinct corpus versions: GROBID `1900/100` (`3d64f850…`, 1,707 chunks), `--source extracted-text` `633/75` (`0f24360e…`, 3,283 chunks), and `--strategy recursive_grobid` `633/75` (`ec81753d…`, 2,519 chunks in `qwen3_grobid_633_recursive`). Six specific findings and caveats apply:
+
+1. **Unnormalized Binary DCG vs. IDCG-normalized `nDCG`:** Unnormalized Binary DCG (`sum(1 / log2(rank + 1))` over hits) dropped slightly on both 633/75 runs (`0.6387 → 0.6348 / 0.6310` at K=30) only because total gold chunk cardinality shrank from 108 (`2.45/query`) in the earlier audit labels to 85 (`1.93/query`, full-text) and 91 (`2.07/query`, recursive GROBID). True IDCG-normalized `nDCG@30` improved over baseline on both 633/75 runs (`0.3627 → 0.4319` full-text, `0.4115` recursive GROBID).
+2. **Precision@K ceiling and overlap adjacency:** Fewer gold labels per query lower the theoretical `Precision@30` ceiling (`8.18%` for 1900/100 vs. `6.44%` for full-text 633/75 and `6.89%` for recursive GROBID 633/75), and overlapping continuation chunks can surface adjacent non-gold chunks next to the minimal gold chunk.
+3. **Recursive GROBID combines highest recall with 23.3% fewer chunks than `extracted-text`:** Compared with `1900/100`, recursive GROBID `633/75` raised overall Dense@20 union recall by `+14.4 pp`, Candidate Recall by `+11.5 pp` (`70.3% → 81.8%`), macro R@30 by `+11.3 pp` (`66.3% → 77.7%`), and Hit@30 from `39/44` to `43/44` (reducing zero-recall queries from `5` to `1`; head-to-head R@30: `18` wins, `20` ties, `6` losses). On single-paper queries it hit `95.7%` R@15 and R@30 (`100%` Hit@30, `91.3%` Full@30), and on cross-paper queries it recovered `+2.8 pp` Candidate Recall over `extracted-text 633/75` (`63.9% → 66.7%`) while avoiding `extracted-text`'s `55.3%` broken line-wrap hyphenation and unstripped reference sections.
+4. **Unweighted RRF ranking loss (key next-step diagnostic):** On cross-paper queries, unweighted `RRF(k=15)` dropped `-8.7 pp` of candidate recall (`66.7%` candidate recall → `57.9%` R@30) while dropping `0.0 pp` on single-paper queries. In particular, **`cross_006`** (the sole zero-recall query at K=30) had `Candidate Recall = 1.000` (`2/2` gold chunks retrieved) yet `R@30 = 0.000`, and **`cross_008`** had `Candidate Recall = 1.000` (`4/4` gold chunks) yet `R@30 = 0.500`. Sibling subsections sharing section breadcrumbs also lowered unreranked `MRR@30` (`0.344` vs. `0.399` on full-text 633/75) despite higher recall—motivating Weighted RRF `(alpha, k)` tuning (`rrf_heatmap_qc44.py`) and cross-encoder reranking (`BAAI/bge-reranker-v2-m3`) over `qwen3_grobid_633_recursive` candidates.
+5. **Separate decompositions and no cross-encoder reranking:** Runtime decompositions were regenerated per run (mean unique candidate pool `38.80` for 1900/100, `41.09` for full-text 633/75, `39.50` for recursive GROBID 633/75), and neither 633/75 run has been cross-encoder reranked yet (`0.416` MRR@25 for BGE-M3 reranked 1900/100 baseline).
+6. **Artifacts and pre-annotation cleanup:** The pre-annotation retrieval output directory `evals/reports/decomposed_retrieval_633_overlap75_qc44_k25/` (whose inline `summary.md` reported `0.000` recall before remapped `633/75` annotations existed) was removed; its extracted ranks and metric diffs remain preserved in the [offline annotation diff](../../evals/reports/decomposed_retrieval_633_overlap75_qc44_annotations/retrieval_annotation_diff.json) alongside [`all_qc44_annotations.jsonl`](../../evals/reports/decomposed_retrieval_633_overlap75_qc44_annotations/all_qc44_annotations.jsonl). Recursive GROBID 633/75 blind annotations live in [`evals/reports/decomposed_retrieval_grobid_633_recursive_qc44_annotations/all_qc44_annotations.jsonl`](../../evals/reports/decomposed_retrieval_grobid_633_recursive_qc44_annotations/all_qc44_annotations.jsonl), pipeline-ready datasets in [`evals/reports/decomposed_retrieval_grobid_633_recursive_qc44_input/`](../../evals/reports/decomposed_retrieval_grobid_633_recursive_qc44_input/), and full retrieval results in [`evals/reports/decomposed_retrieval_grobid_633_recursive_qc44_k30/summary.md`](../../evals/reports/decomposed_retrieval_grobid_633_recursive_qc44_k30/summary.md). The old RRF values come from the [Verified Dev-44 saved-RRF summary](../../evals/reports/decomposed_retrieval_qc44_reranked/summary.md) and [decomposed_retrieval_qc44/summary.md](../../evals/reports/decomposed_retrieval_qc44/summary.md). See [design decisions](../design-decisions.md#chunk-size-paradox-and-tag-aware-recursive-grobid-rationale) for the `--strategy recursive_grobid` chunker rationale.
 
 ## Experiment rules
 
@@ -258,46 +278,32 @@ Subqueries and expansion decisions are in the JSON spec. Decisions were phrased 
 - Previous expanded-query baseline: [`expanded_query_retrieval.md`](../../evals/reports/expanded_query_retrieval.md)
 - Per-query reports: [`reports directory`](../../evals/reports/selective_query_decomposition/)
 
-## Test 9 — Selective query decomposition (completed run)
+*(Historical log note: an automated runner rerun previously appended an identical `Test 9` copy of `Test 8`; that duplicate copy was consolidated into `Test 8` above while preserving `Test 10` and `Test 11` numbering.)*
 
-**Why it was run:** Complete the selective-expansion retrieval run after the earlier attempt stopped because the configured Qdrant hostname did not resolve.
+## Test 10 — Runtime selective query decomposition across full v3 (completed)
 
-**Retrieval setup:** For each 2–3 subqueries, retrieve raw BM25@5 and dense@20. Run the expanded form only when selected in the frozen JSON spec; otherwise use the original subquery. Candidate Recall is the unique result union. Direct rank-only RRF (`k=15`) produces Recall@15 and Recall@30. No reranking, answer generation, or raw-score addition.
+**Why it was run:** Evaluate whether query-only decomposition with selective terminology expansion improves evidence retrieval across the full v3 query sets (`122` single-paper + `276` cross-paper = `398` total queries; `394` with reviewed, nonempty chunk labels). It followed the completed seven-query selective-decomposition run and makes the model/provider decision once at startup.
 
-**Results (expanded-query baseline → selective decomposition):**
+**Input and labels:** Full JSONL records from [`golden_single_paper_v3.jsonl`](../../evals/datasets/golden_single_paper_v3.jsonl) and [`golden_cross_paper_v3.jsonl`](../../evals/datasets/golden_cross_paper_v3.jsonl). Each original query is sent alone to the decomposer; all `gold_chunk_ids` from that exact row are retained and used only after generation for scoring. Empty lists for unanswerable (`single_134`) or visual-only (`single_138`–`single_140`) records remain in the run; chunk Recall is marked N/A for those four queries because there are no golden chunks in its denominator.
 
-| Query ID | Candidate Recall | Recall@15 | Recall@30 |
-| --- | ---: | ---: | ---: |
-| `cross_013` | 0.000 → 0.200 | 0.000 → 0.200 | 0.000 → 0.200 |
-| `unsup_vs_sup_retrieval` | 0.000 → 0.714 | 0.000 → 0.143 | 0.000 → 0.714 |
-| `single_022` | 1.000 → 1.000 | 1.000 → 0.667 | 1.000 → 1.000 |
-| `single_033` | 0.667 → 0.667 | 0.667 → 0.667 | 0.667 → 0.667 |
-| `single_061` | 0.600 → 1.000 | 0.600 → 0.200 | 0.600 → 1.000 |
-| `cross_001` | 0.333 → 0.667 | 0.333 → 0.500 | 0.333 → 0.667 |
-| `cross_009` | 0.600 → 0.600 | 0.400 → 0.600 | 0.600 → 0.600 |
+**Retrieval setup:** Raw BM25@5 and dense@20 for each effective subquery; direct rank-only RRF (`k=15`); unique candidate Recall, Recall@15, and Recall@30, plus macro Precision@30, MRR@30, binary DCG@30, and F1@30. Reranking and answer generation were disabled.
 
-Subqueries and expansion decisions are in the JSON spec. Decisions were phrased from query wording without consulting labels or retrieved documents; earlier experiment outcomes were already known, so this remains a development comparison rather than a fully blind evaluation. The completed run supersedes the failed retrieval status in Test 7; Test 7 is retained as a record of that failed attempt. Precision is unavailable in this report; the active v3 gold questions and evidence mappings have been verified.
+**Execution history & schema-repair hardening:** An initial launch stopped at `single_134` (zero-gold denominator, subsequently handled as `N/A`), and an early batch stopped after 28 queries at `single_036` when NVIDIA emitted duplicate subqueries and the local fallback violated the 2–3 subquery schema. `decomposed_retrieval_pipeline.py` was hardened with up to 3 error-guided JSON-schema repair retries (`format_feedback`), partial-subquery salvaging (`salvage_subqueries`), and an original-query fallback, plus per-query SHA-256 resumable checkpoints. Using those checkpoints, all **398** v3 queries completed on corpus `3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c`, and a matched no-decomposition single-query baseline (`original_query_retrieval.py`) was run under identical candidate depths and RRF settings:
 
-**Artifacts:**
+| Metric (`n = 394` chunk-labeled v3 queries) | Original query (`1×` retrieval) | Decomposed (`2–3` subqueries) |
+| --- | ---: | ---: |
+| BM25@5 union Recall | 31.5% | 40.7% |
+| Dense@20 union Recall | 61.6% | 70.1% |
+| Candidate Recall | 64.8% | 73.3% (+8.5 pp) |
+| Chunk Recall@30 | 64.8% | 67.3% (+2.5 pp) |
+| Chunk Precision@30 | 13.4% | 10.2% |
+| MRR@30 | 0.594 | 0.582 |
+| Binary DCG@30 | 1.358 | 1.363 |
+| F1@30 | 0.217 | 0.174 |
 
-- Frozen structured specification: [`selective_query_decomposition.json`](../../evals/experiments/selective_query_decomposition.json)
-- Runner: [`selective_query_decomposition.py`](../../evals/experiments/selective_query_decomposition.py)
-- Combined report: [`selective_query_decomposition.md`](../../evals/reports/selective_query_decomposition.md)
-- Run status/history: [`selective_query_decomposition_status.md`](../../evals/reports/selective_query_decomposition_status.md)
-- Previous expanded-query baseline: [`expanded_query_retrieval.md`](../../evals/reports/expanded_query_retrieval.md)
-- Per-query reports: [`reports directory`](../../evals/reports/selective_query_decomposition/)
+**Takeaway:** Runtime decomposition lifts candidate recall by `+8.5 pp` (`64.8% → 73.3%`) across the full 394-query set at the cost of `2–3×` retrieval calls and slight unreranked MRR dilution (`0.594 → 0.582`), motivating second-stage long-context cross-encoder reranking over pooled candidates (evaluated on Verified Dev-44 in [`debugging/chunk_retrieval/README.md`](../../debugging/chunk_retrieval/README.md)). Interactive `--decompose` is also wired in `scripts/rag_query.py`, though `retrieval/multimodal_rag.py` currently needs tuple unpacking for `generate_validated()`'s `(subqueries, validation)` return value.
 
-## Test 10 — Runtime selective query decomposition (planned)
-
-**Why it is planned:** Evaluate whether query-only decomposition with selective terminology expansion improves evidence retrieval across the full v3 query sets. It follows the completed seven-query selective-decomposition run and makes the model/provider decision once at startup.
-
-**Input and labels:** Full JSONL records from [`golden_single_paper_v3.jsonl`](../../evals/datasets/golden_single_paper_v3.jsonl) and [`golden_cross_paper_v3.jsonl`](../../evals/datasets/golden_cross_paper_v3.jsonl). Each original query is sent alone to the decomposer; all `gold_chunk_ids` from that exact row are retained and used only after generation for scoring. No label subset is selected. Empty lists for unanswerable or visual-only records remain in the run; chunk Recall is marked N/A for those queries because there are no golden chunks in its denominator.
-
-**Planned retrieval:** Raw BM25@5 and dense@20 for each effective subquery; direct rank-only RRF (`k=15`); unique candidate Recall, Recall@15, and Recall@30. No reranking or answer generation. Reports record the dataset filename, query ID, golden chunk count, corpus version, decomposition output/provider, retrieved evidence, and metrics.
-
-**Status:** The first launch stopped at `golden_single_paper_v3.jsonl` line 116 (`single_134`): this unanswerable record correctly has an empty `gold_chunk_ids` list. The runner now preserves and processes such records while marking chunk Recall N/A for a zero-gold denominator. Dataset validation confirmed 122 single-paper rows (4 empty gold lists) and 276 cross-paper rows (0 empty gold lists). Per-query reports act as resumable checkpoints: a rerun skips a report only when its query, labels, corpus version, model/provider settings, prompt, and retrieval settings match; stale or incomplete reports are recomputed. The latest run saved 28 query reports before stopping at `single_036`: NVIDIA produced duplicate subqueries, then the local fallback failed the 2–3 subquery schema. The runner now retries one malformed decomposition with focused schema feedback before switching to or failing on the local provider. The 28 completed reports have been updated offline from their saved retrieval lists with per-subquery BM25@5/dense@20 metrics, unique candidate union recall, and fused chunk precision@30, recall@30, MRR@30, binary DCG@30, and F1@30. No retrieval was rerun for those reports. Resume should reuse them and retry `single_036`. Provider selection is made once at startup; if NVIDIA fails during processing, the current query and all remaining queries use the configured local fallback. This remains a partial run, not a completed experiment.
-
-**Artifacts:** Runner [`decomposed_retrieval_pipeline.py`](../../evals/experiments/decomposed_retrieval_pipeline.py); future summary [`summary.md`](../../evals/reports/decomposed_retrieval_pipeline/summary.md).
+**Artifacts:** Runner [`decomposed_retrieval_pipeline.py`](../../evals/experiments/decomposed_retrieval_pipeline.py); completed summary [`evals/reports/decomposed_retrieval_pipeline/summary.md`](../../evals/reports/decomposed_retrieval_pipeline/summary.md); matched no-decomposition baseline [`original_query_retrieval.py`](../../evals/experiments/original_query_retrieval.py) and [`evals/reports/original_query_retrieval/summary.md`](../../evals/reports/original_query_retrieval/summary.md).
 
 ## Test 11 — Blind-written decompositions for four recall bands (completed)
 

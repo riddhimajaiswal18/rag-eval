@@ -194,6 +194,9 @@ def ensure_candidate_cache(
     encode_batch_size: int = 8,
     refresh: bool = False,
     version_override: str | None = None,
+    chunks_dir: Path | None = None,
+    embedding_dir: Path | None = None,
+    collection_override: str | None = None,
 ) -> dict[str, Any]:
     """Fetch raw dense@D and bm25@B candidates once; reuse cache on all future runs."""
     hashes = dataset_hashes(dataset_paths)
@@ -236,9 +239,9 @@ def ensure_candidate_cache(
 
     corpus_version = version_override or (existing_cache.get("corpus_version") if existing_cache else None)
     if not corpus_version:
-        chunks, _vectors, metadata = qdrant_setup.load_and_validate_cache()
+        chunks, _vectors, metadata = qdrant_setup.load_and_validate_cache(chunks_dir, embedding_dir)
         corpus_version = qdrant_setup.corpus_version(chunks, metadata)
-    collection = qdrant_setup.collection_name_for()
+    collection = collection_override or qdrant_setup.collection_name_for()
 
     saved_queries: dict[str, dict[str, Any]] = {}
     if existing_cache and existing_cache.get("corpus_version") == corpus_version:
@@ -987,6 +990,9 @@ def main() -> None:
     parser.add_argument("--folds", type=int, default=DEFAULT_FOLDS)
     parser.add_argument("--seed", type=int, default=DEFAULT_SEED)
     parser.add_argument("--encode-batch-size", type=int, default=8)
+    parser.add_argument("--chunks-dir", type=Path, help="Optional chunk directory override for corpus validation")
+    parser.add_argument("--embedding-dir", type=Path, help="Optional embedding cache directory override")
+    parser.add_argument("--collection", help="Optional Qdrant collection override")
     parser.add_argument("--version", help="Optional corpus_version override")
     parser.add_argument("--fetch-only", action="store_true", help="Only fetch/resume the raw candidate cache")
     parser.add_argument("--analyze-only", action="store_true", help="Strictly offline analysis using existing cache")
@@ -1030,6 +1036,9 @@ def main() -> None:
             encode_batch_size=args.encode_batch_size,
             refresh=args.refresh_cache,
             version_override=args.version,
+            chunks_dir=args.chunks_dir,
+            embedding_dir=args.embedding_dir,
+            collection_override=args.collection,
         )
 
     if args.fetch_only:

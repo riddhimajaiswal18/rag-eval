@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
 """
-chunking.py - RagAndEval V1 preprocessing: PDF -> GROBID TEI -> flat sections
--> sentence-aware chunks (<= one-third of the configured baseline under every
-benchmark tokenizer, with 75-token sentence overlap) -> JSON.
+chunking.py - RagAndEval preprocessing: PDF -> GROBID TEI -> baseline flat-section
+chunks (<=1900 tokens, 100-token overlap) or selectable tag-aware recursive GROBID
+chunks (<=633 tokens, 75-token intra-div <s> overlap, breadcrumb headings, annex recovery).
 
 INPUT:    download_corpus/rag_corpus/pdfs/   (metadata: .../extracted_text/)
-          or .../extracted_text/*.json with --source extracted-text
-OUTPUT:   preprocessing/data/grobid_tei/, preprocessing/data/chunks/
+          or .../extracted_text/*.json with --source extracted-text (baseline mode)
+OUTPUT:   preprocessing/data/grobid_tei/, preprocessing/data/chunks/ (baseline)
+          or preprocessing/data/chunks_grobid_633_recursive/ (--strategy recursive_grobid)
 GROBID:   http://localhost:8070
 
     uv run python preprocessing/chunking.py --ids 2005.11401 2310.11511 --overwrite
-    uv run python preprocessing/chunking.py --overwrite
-    uv run python preprocessing/chunking.py --source extracted-text
+    uv run python preprocessing/chunking.py --strategy recursive_grobid
+    uv run python preprocessing/chunking.py --source extracted-text --output-dir preprocessing/data/chunks_fulltext
 """
 from __future__ import annotations
 
@@ -22,18 +23,30 @@ import re
 import time
 from functools import lru_cache
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 from xml.etree import ElementTree as ET
 
 import requests
 from transformers import AutoTokenizer
 
 try:  # Support both package imports and ``python preprocessing/chunking.py``.
-    from .config import EXPERIMENT_CHUNK_SIZE_TOKENS, MAX_SEQ_LENGTH, OVERLAP_TOKENS
+    from .config import (
+        CHUNK_SIZE_TOKENS,
+        EXPERIMENT_CHUNK_SIZE_TOKENS,
+        EXPERIMENT_OVERLAP_TOKENS,
+        MAX_SEQ_LENGTH,
+        MIN_CHUNK_TOKENS,
+        OVERLAP_TOKENS,
+    )
 except ImportError:
-    from config import EXPERIMENT_CHUNK_SIZE_TOKENS, MAX_SEQ_LENGTH, OVERLAP_TOKENS
-
-CHUNK_SIZE_TOKENS = EXPERIMENT_CHUNK_SIZE_TOKENS
+    from config import (
+        CHUNK_SIZE_TOKENS,
+        EXPERIMENT_CHUNK_SIZE_TOKENS,
+        EXPERIMENT_OVERLAP_TOKENS,
+        MAX_SEQ_LENGTH,
+        MIN_CHUNK_TOKENS,
+        OVERLAP_TOKENS,
+    )
 
 # ---------------------------------------------------------------- config/paths
 ROOT = Path(__file__).resolve().parent.parent
@@ -43,6 +56,7 @@ METADATA_DIR = CORPUS_DIR / "extracted_text"
 DATA_DIR = ROOT / "preprocessing" / "data"
 TEI_DIR = DATA_DIR / "grobid_tei"
 CHUNKS_DIR = DATA_DIR / "chunks"
+RECURSIVE_GROBID_CHUNKS_DIR = DATA_DIR / "chunks_grobid_633_recursive"
 TEI_DIR.mkdir(parents=True, exist_ok=True)
 CHUNKS_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -52,8 +66,14 @@ TOKENIZER_MODELS = {
     "e5-mistral-7B-4bit": "intfloat/e5-mistral-7b-instruct",
     "qwen3-8B-4bit": "Qwen/Qwen3-Embedding-8B",
 }
-HIERARCHY_ENABLED = False  # V1: flat sections only
+HIERARCHY_ENABLED = False  # V1 baseline: flat sections only
 REFERENCE_HEADINGS = {"references", "bibliography", "works cited", "literature cited"}
+SKIP_SECTION_HEADINGS = REFERENCE_HEADINGS | {
+    "acknowledgement",
+    "acknowledgements",
+    "acknowledgment",
+    "acknowledgments",
+}
 NS = {"tei": "http://www.tei-c.org/ns/1.0"}
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(levelname)s - %(message)s")
@@ -520,45 +540,756 @@ def chunk_section(section: Dict, budget: TokenBudget, chunk_size: int = CHUNK_SI
     return chunks
 
 
-def build_chunk_document(structured: Dict, budget: TokenBudget) -> Dict:
+def build_chunk_document(
+    structured: Dict,
+    budget: TokenBudget,
+    strategy: str = "baseline",
+    chunk_size: Optional[int] = None,
+    overlap_size: Optional[int] = None,
+    min_chunk_tokens: int = MIN_CHUNK_TOKENS,
+) -> Dict:
     doc_id = structured["document_id"]
+    if strategy == "recursive_grobid":
+        eff_chunk_size = EXPERIMENT_CHUNK_SIZE_TOKENS if chunk_size is None else chunk_size
+        eff_overlap = EXPERIMENT_OVERLAP_TOKENS if overlap_size is None else overlap_size
+    elif strategy == "baseline":
+        eff_chunk_size = CHUNK_SIZE_TOKENS if chunk_size is None else chunk_size
+        eff_overlap = OVERLAP_TOKENS if overlap_size is None else overlap_size
+    else:
+        raise ValueError(f"Unknown chunking strategy: {strategy!r}")
+
+    sections = structured["sections"]
+    if strategy == "recursive_grobid" and min_chunk_tokens > 0:
+        sections = merge_small_subsections(sections, budget, min_chunk_tokens, eff_chunk_size)
 
     all_chunks: List[Dict] = []
 
-    for section in structured["sections"]:
+    for sec_idx, section in enumerate(sections):
+        section_index = sec_idx if strategy == "recursive_grobid" else section["section_index"]
         title = section["section_title"] or "Body"
         slug = slugify(title)
 
-        for i, chunk in enumerate(
-            chunk_section(section, budget)
-        ):
-            all_chunks.append({
-                "chunk_id": f"{doc_id}::s{section['section_index']:03d}::{slug}::c{i:03d}",
+        section_chunks = (
+            chunk_tagged_section(
+                section,
+                budget,
+                chunk_size=eff_chunk_size,
+                overlap_size=eff_overlap,
+                min_chunk_tokens=min_chunk_tokens,
+            )
+            if strategy == "recursive_grobid"
+            else chunk_section(section, budget, chunk_size=eff_chunk_size, overlap_size=eff_overlap)
+        )
+        for i, chunk in enumerate(section_chunks):
+            record = {
+                "chunk_id": f"{doc_id}::s{section_index:03d}::{slug}::c{i:03d}",
                 "section_title": title,
-                "section_index": section["section_index"],
+                "section_index": section_index,
                 "chunk_index": i,
                 "text": chunk["text"],
                 "token_count": chunk["token_count"],
                 "overlap_prev_tokens": chunk["overlap_prev_tokens"],
-            })
+            }
+            if strategy == "recursive_grobid":
+                record["section_breadcrumb"] = section.get("breadcrumb", title)
+                record["is_annex"] = bool(section.get("is_annex", False))
+            all_chunks.append(record)
+
+    config_meta: Dict = {
+        "strategy": strategy,
+        "chunk_size_tokens": eff_chunk_size,
+        "overlap_tokens": eff_overlap,
+        "new_content_limit_tokens": eff_chunk_size - eff_overlap,
+        "tokenizer": "maximum count across benchmark model tokenizers",
+        "tokenizers": TOKENIZER_MODELS,
+        "max_sequence_length": MAX_SEQ_LENGTH,
+        "overlap_unit": "grobid_s_tag_within_div" if strategy == "recursive_grobid" else "sentence",
+    }
+    if strategy == "recursive_grobid":
+        config_meta["min_chunk_tokens"] = min_chunk_tokens
+        config_meta["cross_section_overlap"] = False
+        config_meta["includes_back_annex"] = True
+        config_meta["breadcrumb_prefix"] = True
 
     return {
         "document_id": doc_id,
-        "num_sections": len(structured["sections"]),
+        "num_sections": len(sections),
         "num_chunks": len(all_chunks),
-
-        "chunking_config": {
-            "chunk_size_tokens": CHUNK_SIZE_TOKENS,
-            "overlap_tokens": OVERLAP_TOKENS,
-            "new_content_limit_tokens": CHUNK_SIZE_TOKENS - OVERLAP_TOKENS,
-            "tokenizer": "maximum count across benchmark model tokenizers",
-            "tokenizers": TOKENIZER_MODELS,
-            "max_sequence_length": MAX_SEQ_LENGTH,
-            "overlap_unit": "sentence",
-        },
-
+        "chunking_config": config_meta,
         "chunks": all_chunks,
     }
+
+
+# -------------------------------------------- tag-aware recursive GROBID mode
+def _extract_paragraph_sentences(p_el: ET.Element) -> List[str]:
+    """Extract GROBID native <s> tags when present; fall back to regex sentences."""
+    s_nodes = [child for child in p_el if local_name(child.tag) == "s"]
+    if not s_nodes:
+        full = clean_inline_text(p_el)
+        return split_sentences(full) or ([full] if full else [])
+
+    sentences: List[str] = []
+    if p_el.text and normalize_space(p_el.text):
+        sentences.append(normalize_space(p_el.text))
+    for s_node in s_nodes:
+        s_txt = clean_inline_text(s_node)
+        if s_txt:
+            sentences.append(s_txt)
+        if s_node.tail and normalize_space(s_node.tail):
+            if sentences:
+                sentences[-1] = normalize_space(f"{sentences[-1]} {s_node.tail}")
+            else:
+                sentences.append(normalize_space(s_node.tail))
+    return sentences
+
+
+def extract_tagged_blocks(div: ET.Element) -> List[Dict]:
+    """Preserve GROBID tag hierarchy (<p>/<s>, <formula>, <figure>, <table>) inside a div."""
+    blocks: List[Dict] = []
+
+    def visit(parent: ET.Element, include_head: bool = False) -> None:
+        for child in parent:
+            name = local_name(child.tag)
+            if name == "listBibl":
+                continue
+            if name == "div":
+                head = child.find("tei:head", NS)
+                head_title = clean_inline_text(head) if head is not None else ""
+                if head_title.lower() in SKIP_SECTION_HEADINGS:
+                    continue
+                visit(child, include_head=True)
+            elif name == "head" and include_head:
+                n_attr = (child.attrib.get("n") or "").strip().rstrip(".")
+                val = clean_inline_text(child)
+                label = f"{n_attr} {val}".strip() if (n_attr and val and not val.startswith(n_attr)) else (val or n_attr)
+                if label:
+                    blocks.append({"type": "subheading", "text": label, "sentences": [label]})
+            elif name == "p":
+                sents = _extract_paragraph_sentences(child)
+                if sents:
+                    blocks.append({"type": "paragraph", "text": " ".join(sents), "sentences": sents})
+            elif name == "formula":
+                val = clean_inline_text(child)
+                if val:
+                    blocks.append({"type": "formula", "text": val, "sentences": [val]})
+            elif name == "figure":
+                cap = caption_text(child)
+                desc = " ".join(clean_inline_text(c) for c in child if local_name(c.tag) == "figDesc")
+                tables = [c for c in child if local_name(c.tag) == "table"]
+                if tables:
+                    for tbl in tables:
+                        tp = table_parts(tbl, cap, desc)
+                        if tp.get("rows") or tp.get("caption"):
+                            blocks.append(tp)
+                else:
+                    val = figure_text(child)
+                    if val:
+                        blocks.append({"type": "figure", "text": val, "sentences": [val]})
+            elif name == "table":
+                tp = table_parts(child)
+                if tp.get("rows") or tp.get("caption"):
+                    blocks.append(tp)
+            elif name in {"note", "item"}:
+                sents = _extract_paragraph_sentences(child)
+                if sents:
+                    blocks.append({"type": "paragraph", "text": " ".join(sents), "sentences": sents})
+            elif name == "list":
+                for item in child:
+                    if local_name(item.tag) in {"item", "p"}:
+                        sents = _extract_paragraph_sentences(item)
+                        if sents:
+                            blocks.append({"type": "paragraph", "text": " ".join(sents), "sentences": sents})
+
+    visit(div)
+    return blocks
+
+
+def _parse_section_heading(head: Optional[ET.Element], in_annex: bool = False) -> Tuple[Optional[str], Optional[int], str, Optional[str]]:
+    """Return (sec_num, depth, display_title, major_key) from a TEI <head>."""
+    raw_n = (head.attrib.get("n") or "").strip().rstrip(".") if head is not None else ""
+    raw_title = clean_inline_text(head) if head is not None else ""
+
+    sec_num: Optional[str] = None
+    if raw_n and re.match(r"^(?:\d+|[A-Z])(?:\.\d+)*$", raw_n):
+        sec_num = raw_n
+    else:
+        num_match = re.match(r"^(\d+(?:\.\d+)*)(?:[.:])?\s+\S", raw_title)
+        if num_match:
+            sec_num = num_match.group(1)
+        else:
+            alpha_match = re.match(r"^(?:Appendix\s+)?([A-Z](?:\.\d+)*)(?:[.:]\s+|\s+[A-Z])", raw_title)
+            if alpha_match and (in_annex or "." in alpha_match.group(1) or raw_title.startswith(("Appendix ", f"{alpha_match.group(1)}."))):
+                sec_num = alpha_match.group(1)
+
+    if raw_n and raw_title and not raw_title.startswith(raw_n):
+        display = f"{raw_n} {raw_title}".strip()
+    else:
+        display = raw_title or raw_n
+
+    depth = len(sec_num.split(".")) if sec_num else None
+    prefix = "annex" if in_annex else "body"
+    major_key = f"{prefix}:{sec_num.split('.')[0]}" if sec_num else ("annex:root" if in_annex else None)
+    return sec_num, depth, display, major_key
+
+
+def extract_recursive_grobid_sections(root: ET.Element) -> List[Dict]:
+    """Extract tag-structured sections from <abstract>, <body>, and <back><div type='annex'>,
+    attaching empty parent heading <div>s as breadcrumbs instead of micro-chunks."""
+    sections: List[Dict] = []
+
+    abstract_el = root.find(".//tei:text/tei:front/tei:abstract", NS)
+    if abstract_el is None:
+        abstract_el = root.find(".//tei:abstract", NS)
+    if abstract_el is not None:
+        abs_blocks: List[Dict] = []
+        p_els = abstract_el.findall(".//tei:p", NS)
+        if p_els:
+            for p_el in p_els:
+                sents = _extract_paragraph_sentences(p_el)
+                if sents:
+                    abs_blocks.append({"type": "paragraph", "text": " ".join(sents), "sentences": sents})
+        else:
+            sents = _extract_paragraph_sentences(abstract_el)
+            if sents:
+                abs_blocks.append({"type": "paragraph", "text": " ".join(sents), "sentences": sents})
+        if abs_blocks:
+            sections.append({
+                "section_title": "Abstract",
+                "breadcrumb": "Abstract",
+                "section_index": len(sections),
+                "major_key": "abstract",
+                "is_annex": False,
+                "blocks": abs_blocks,
+            })
+
+    body = root.find(".//tei:text/tei:body", NS)
+    if body is None:
+        raise RuntimeError("GROBID TEI contains no <body> element.")
+
+    def collect_divs(div_elements: List[ET.Element], in_annex: bool = False) -> None:
+        # Stack entries: (depth, display_title, major_key)
+        stack: List[Tuple[Optional[int], str, Optional[str]]] = []
+        for div in div_elements:
+            div_type = (div.attrib.get("type") or "").lower()
+            if div_type and div_type != "annex":
+                continue
+            head = div.find("tei:head", NS)
+            raw_title = clean_inline_text(head) if head is not None else ""
+            if raw_title.lower().strip("0123456789. :") in SKIP_SECTION_HEADINGS or raw_title.lower() in SKIP_SECTION_HEADINGS:
+                logger.info("Skipping non-content section: %s", raw_title)
+                continue
+
+            # If this is an outer <div type="annex"> wrapper holding child <div>s, recurse into its children.
+            child_divs = [c for c in div if local_name(c.tag) == "div"]
+            direct_non_div = [c for c in div if local_name(c.tag) not in {"head", "div", "listBibl"}]
+            if in_annex and child_divs and not direct_non_div:
+                collect_divs(child_divs, in_annex=True)
+                continue
+
+            sec_num, depth, display, major_key = _parse_section_heading(head, in_annex=in_annex)
+
+            if depth is not None:
+                while stack and (stack[-1][0] is None or stack[-1][0] >= depth):
+                    stack.pop()
+                if depth > 1 and stack and stack[-1][2] and major_key and stack[-1][2] != major_key:
+                    stack.clear()
+                label = display or (f"Appendix {sec_num}" if in_annex else sec_num or "Section")
+                stack.append((depth, label, major_key))
+            else:
+                while stack and stack[-1][0] is None:
+                    stack.pop()
+                inherited_major = stack[-1][2] if stack else ("annex:root" if in_annex else None)
+                if display:
+                    stack.append((None, display, inherited_major))
+                major_key = inherited_major
+
+            blocks = extract_tagged_blocks(div)
+            if not blocks:
+                # Empty parent heading <div>: leave on stack as breadcrumb for following subsection(s).
+                continue
+
+            crumbs = [item[1] for item in stack if item[1]]
+            if in_annex and (not crumbs or not crumbs[0].lower().startswith(("appendix", "annex"))):
+                crumbs = ["Appendix", *crumbs]
+            if not crumbs:
+                crumbs = ["Appendix" if in_annex else "Body"]
+
+            breadcrumb = " > ".join(crumbs)
+            leaf_title = crumbs[-1] if len(crumbs) == 1 else breadcrumb
+            sections.append({
+                "section_title": leaf_title,
+                "breadcrumb": breadcrumb,
+                "section_index": len(sections),
+                "major_key": major_key,
+                "is_annex": in_annex,
+                "blocks": blocks,
+            })
+
+    collect_divs(body.findall("tei:div", NS), in_annex=False)
+
+    # Recover <back><div type="annex"> appendices while excluding references/acknowledgements.
+    back = root.find(".//tei:text/tei:back", NS)
+    if back is not None:
+        annex_divs = [
+            d for d in back.findall("tei:div", NS)
+            if (d.attrib.get("type") or "").lower() == "annex"
+        ]
+        if annex_divs:
+            collect_divs(annex_divs, in_annex=True)
+
+    if not sections:
+        paras = [_extract_paragraph_sentences(p) for p in body.findall("tei:p", NS)]
+        abs_blocks = [{"type": "paragraph", "text": " ".join(s), "sentences": s} for s in paras if s]
+        if abs_blocks:
+            sections.append({
+                "section_title": "Body",
+                "breadcrumb": "Body",
+                "section_index": 0,
+                "major_key": "body:root",
+                "is_annex": False,
+                "blocks": abs_blocks,
+            })
+
+    if not sections:
+        raise RuntimeError("No usable sections could be extracted from TEI.")
+    return sections
+
+
+def _estimate_section_tokens(section: Dict, budget: TokenBudget) -> int:
+    prefix = f"Section: {section.get('breadcrumb') or section.get('section_title') or 'Body'}\n"
+    parts = [
+        serialize_table(b) if b.get("type") == "table" else b.get("text", "")
+        for b in section.get("blocks", [])
+    ]
+    return budget.count(prefix + "\n\n".join(p for p in parts if p))
+
+
+def _common_breadcrumb_title(left: str, right: str) -> str:
+    left_parts = [p.strip() for p in left.split(">") if p.strip()]
+    right_parts = [p.strip() for p in right.split(">") if p.strip()]
+    shared: List[str] = []
+    for a, b in zip(left_parts, right_parts):
+        if a == b:
+            shared.append(a)
+        else:
+            break
+    if shared:
+        return " > ".join(shared)
+    return f"{left} / {right}"
+
+
+def merge_small_subsections(
+    sections: List[Dict],
+    budget: TokenBudget,
+    min_chunk_tokens: int = MIN_CHUNK_TOKENS,
+    max_chunk_tokens: int = EXPERIMENT_CHUNK_SIZE_TOKENS,
+) -> List[Dict]:
+    """Merge micro-subsections (< min_chunk_tokens) only within the same major section (e.g., n='2.*')."""
+    if len(sections) <= 1 or min_chunk_tokens <= 0:
+        return sections
+
+    merged: List[Dict] = []
+    idx = 0
+    while idx < len(sections):
+        curr = dict(sections[idx])
+        curr["blocks"] = list(curr.get("blocks", []))
+        curr_major = curr.get("major_key")
+        curr_tokens = _estimate_section_tokens(curr, budget)
+
+        # Forward-merge a short subsection into the next subsection when they share the same major section.
+        if (
+            curr_major
+            and curr_major != "abstract"
+            and curr_tokens < min_chunk_tokens
+            and idx + 1 < len(sections)
+            and sections[idx + 1].get("major_key") == curr_major
+        ):
+            nxt = dict(sections[idx + 1])
+            curr_crumb = curr.get("breadcrumb") or curr["section_title"]
+            nxt_crumb = nxt.get("breadcrumb") or nxt["section_title"]
+            combined_blocks = [
+                {"type": "subheading", "text": curr_crumb, "sentences": [curr_crumb]},
+                *curr["blocks"],
+                {"type": "subheading", "text": nxt_crumb, "sentences": [nxt_crumb]},
+                *list(nxt.get("blocks", [])),
+            ]
+            shared_crumb = _common_breadcrumb_title(curr_crumb, nxt_crumb)
+            nxt["breadcrumb"] = shared_crumb
+            nxt["section_title"] = shared_crumb
+            nxt["blocks"] = combined_blocks
+            sections = [*sections[:idx], nxt, *sections[idx + 2:]]
+            continue
+
+        # Backward-merge a trailing micro-subsection into the preceding subsection of the same major section
+        # if the combined chunk fits within max_chunk_tokens.
+        if (
+            curr_major
+            and curr_major != "abstract"
+            and curr_tokens < min_chunk_tokens
+            and merged
+            and merged[-1].get("major_key") == curr_major
+        ):
+            prev = dict(merged[-1])
+            prev_crumb = prev.get("breadcrumb") or prev["section_title"]
+            curr_crumb = curr.get("breadcrumb") or curr["section_title"]
+            candidate_section = {
+                **prev,
+                "breadcrumb": _common_breadcrumb_title(prev_crumb, curr_crumb),
+                "section_title": _common_breadcrumb_title(prev_crumb, curr_crumb),
+                "blocks": [
+                    *list(prev.get("blocks", [])),
+                    {"type": "subheading", "text": curr_crumb, "sentences": [curr_crumb]},
+                    *curr["blocks"],
+                ],
+            }
+            if _estimate_section_tokens(candidate_section, budget) <= max_chunk_tokens:
+                merged[-1] = candidate_section
+                idx += 1
+                continue
+
+        merged.append(curr)
+        idx += 1
+
+    for new_i, sec in enumerate(merged):
+        sec["section_index"] = new_i
+    return merged
+
+
+def _recursive_split_text(
+    text: str,
+    budget: TokenBudget,
+    limit: int,
+    prefix: str = "",
+    separators: Tuple[str, ...] = ("\n\n", "\n", "; ", ", ", " "),
+) -> List[str]:
+    """Recursively split an oversized sentence/formula along syntactic separators down to whitespace."""
+    cleaned = text.strip()
+    if not cleaned:
+        return []
+    if budget.count(prefix + cleaned) <= limit:
+        return [cleaned]
+
+    for sep_idx, sep in enumerate(separators):
+        if sep != " " and sep in cleaned:
+            raw_parts = [p.strip() for p in cleaned.split(sep) if p.strip()]
+            if len(raw_parts) > 1:
+                joiner = sep if sep.startswith("\n") else f"{sep.rstrip()} "
+                packed: List[str] = []
+                current = ""
+                for part in raw_parts:
+                    cand = f"{current}{joiner}{part}".strip() if current else part
+                    if current and budget.count(prefix + cand) > limit:
+                        packed.extend(_recursive_split_text(current, budget, limit, prefix, separators[sep_idx + 1:]))
+                        current = part
+                    else:
+                        current = cand
+                if current:
+                    packed.extend(_recursive_split_text(current, budget, limit, prefix, separators[sep_idx + 1:]))
+                return packed
+
+    # Leaf fallback: binary search on character length aligned to whitespace while respecting prefix.
+    remaining = cleaned
+    pieces: List[str] = []
+    while remaining:
+        if budget.count(prefix + remaining) <= limit:
+            pieces.append(remaining)
+            break
+        low, high, best = 1, len(remaining), 0
+        while low <= high:
+            mid = (low + high) // 2
+            if budget.count(prefix + remaining[:mid].strip()) <= limit:
+                best = mid
+                low = mid + 1
+            else:
+                high = mid - 1
+        if best == 0:
+            raise ValueError("Breadcrumb prefix + single character exceeds configured chunk token budget.")
+        boundary = remaining.rfind(" ", 0, best + 1)
+        if boundary > 0:
+            best = boundary
+        piece = remaining[:best].strip()
+        pieces.append(piece)
+        remaining = remaining[best:].strip()
+    return pieces
+
+
+def _split_table_units(table: Dict, budget: TokenBudget, limit: int, prefix: str) -> List[Tuple[str, List[str]]]:
+    """Pack as many table <row>s per unit as fit under one repeated caption+header block."""
+    serialized = serialize_table(table)
+    if budget.count(prefix + serialized) <= limit:
+        return [(serialized, [serialized])]
+
+    ctx_lines = [table["caption"]] if table.get("caption") else []
+    if table.get("context"):
+        ctx_lines.append("Description: " + table["context"])
+    if table.get("headers"):
+        ctx_lines.append("Headers: " + " | ".join(table["headers"]))
+    context_text = "\n".join(ctx_lines)
+
+    rows = table.get("rows", [])
+    if not rows:
+        pieces = _recursive_split_text(context_text, budget, limit, prefix)
+        return [(p, [p]) for p in pieces]
+
+    units: List[Tuple[str, List[str]]] = []
+    current_rows: List[str] = []
+    for row in rows:
+        row_line = "Row: " + " | ".join(row) if isinstance(row, list) else f"Row: {row}"
+        candidate_lines = [p for p in (context_text, *current_rows, row_line) if p]
+        candidate_text = "\n".join(candidate_lines)
+        if current_rows and budget.count(prefix + candidate_text) > limit:
+            flushed = "\n".join(p for p in (context_text, *current_rows) if p)
+            units.append((flushed, [flushed]))
+            current_rows = [row_line]
+            single_cand = "\n".join(p for p in (context_text, row_line) if p)
+            if budget.count(prefix + single_cand) > limit:
+                for p in _recursive_split_text(single_cand, budget, limit, prefix):
+                    units.append((p, [p]))
+                current_rows = []
+        else:
+            single_cand = "\n".join(p for p in (context_text, row_line) if p)
+            if not current_rows and budget.count(prefix + single_cand) > limit:
+                for p in _recursive_split_text(single_cand, budget, limit, prefix):
+                    units.append((p, [p]))
+            else:
+                current_rows.append(row_line)
+
+    if current_rows:
+        flushed = "\n".join(p for p in (context_text, *current_rows) if p)
+        units.append((flushed, [flushed]))
+    return units
+
+
+def _decompose_tagged_block(
+    block: Dict,
+    budget: TokenBudget,
+    limit: int,
+    prefix: str,
+) -> List[Tuple[str, List[str], str]]:
+    """Decompose a single GROBID block into (text, sentence_units, join_sep) tuples."""
+    btype = block.get("type", "paragraph")
+    if btype == "table":
+        return [(txt, sents, "\n\n") for txt, sents in _split_table_units(block, budget, limit, prefix)]
+
+    full_text = (block.get("text") or "").strip()
+    if not full_text:
+        return []
+    sents = [s.strip() for s in (block.get("sentences") or [full_text]) if s.strip()]
+
+    # Level 1: whole block (<p>, <formula>, <figure>, subheading) fits intact.
+    if budget.count(prefix + full_text) <= limit:
+        return [(full_text, sents, "\n\n")]
+
+    # Level 2: split oversized <p> along GROBID's native <s> sentence tags.
+    units: List[Tuple[str, List[str], str]] = []
+    for sent in sents:
+        if budget.count(prefix + sent) <= limit:
+            units.append((sent, [sent], " "))
+        else:
+            # Level 3: recursive clause -> whitespace fallback for a single oversized <s>/<formula>.
+            for piece in _recursive_split_text(sent, budget, limit, prefix):
+                units.append((piece, [piece], " "))
+    return units
+
+
+def _select_s_tag_overlap(
+    prev_sentences: List[str],
+    budget: TokenBudget,
+    overlap_budget: int,
+    prefix: str,
+    next_body: str,
+    chunk_size: int,
+) -> str:
+    """Select trailing whole GROBID <s> sentences (<= overlap_budget) that fit with prefix + next_body."""
+    if overlap_budget <= 0 or not prev_sentences:
+        return ""
+
+    selected: List[str] = []
+    for sent in reversed(prev_sentences):
+        cand_overlap = " ".join([sent, *selected]).strip()
+        if budget.count(cand_overlap) > overlap_budget:
+            break
+        if budget.count(f"{prefix}{cand_overlap}\n{next_body}") > chunk_size:
+            break
+        selected.insert(0, sent)
+
+    if selected:
+        return " ".join(selected)
+
+    # Fallback when the final <s> sentence alone exceeds overlap_budget: take clause/word tail that fits.
+    tail_source = prev_sentences[-1]
+    low, high, best = 1, len(tail_source), 0
+    while low <= high:
+        mid = (low + high) // 2
+        suffix = tail_source[-mid:].strip()
+        if budget.count(suffix) <= overlap_budget and budget.count(f"{prefix}{suffix}\n{next_body}") <= chunk_size:
+            best = mid
+            low = mid + 1
+        else:
+            high = mid - 1
+    if best:
+        suffix = tail_source[-best:].strip()
+        space_pos = suffix.find(" ")
+        trimmed = suffix[space_pos + 1:].strip() if space_pos >= 0 else suffix
+        while trimmed and budget.count(trimmed) > overlap_budget:
+            next_space = trimmed.find(" ")
+            if next_space < 0:
+                trimmed = ""
+                break
+            trimmed = trimmed[next_space + 1:].strip()
+        if trimmed and budget.count(f"{prefix}{trimmed}\n{next_body}") <= chunk_size:
+            return trimmed
+    return ""
+
+
+def chunk_tagged_section(
+    section: Dict,
+    budget: TokenBudget,
+    chunk_size: int = EXPERIMENT_CHUNK_SIZE_TOKENS,
+    overlap_size: int = EXPERIMENT_OVERLAP_TOKENS,
+    min_chunk_tokens: int = MIN_CHUNK_TOKENS,
+) -> List[Dict]:
+    """Recursively chunk a GROBID-tagged section with breadcrumb prefix and intra-div-only <s> overlap."""
+    if chunk_size > MAX_SEQ_LENGTH:
+        raise ValueError(
+            f"chunk_size ({chunk_size}) must not exceed MAX_SEQ_LENGTH ({MAX_SEQ_LENGTH})."
+        )
+    if chunk_size <= 0 or overlap_size < 0 or overlap_size >= chunk_size:
+        raise ValueError("chunk_size must be positive and overlap_size must be smaller than chunk_size.")
+
+    breadcrumb = section.get("breadcrumb") or section.get("section_title") or "Body"
+    prefix = f"Section: {breadcrumb}\n"
+    if budget.count(prefix) >= chunk_size - overlap_size:
+        breadcrumb = breadcrumb[-120:]
+        prefix = f"Section: {breadcrumb}\n"
+
+    content_limit = chunk_size - overlap_size
+    blocks = section.get("blocks") or []
+
+    # Pair a standalone figure caption with the following short text block when combined fits content_limit.
+    normalized_blocks: List[Dict] = []
+    b_idx = 0
+    while b_idx < len(blocks):
+        blk = blocks[b_idx]
+        if (
+            blk.get("type") == "figure"
+            and b_idx + 1 < len(blocks)
+            and blocks[b_idx + 1].get("type") == "paragraph"
+        ):
+            nxt = blocks[b_idx + 1]
+            combined_txt = f"{blk['text']}\n\n{nxt['text']}".strip()
+            if budget.count(prefix + combined_txt) <= content_limit:
+                normalized_blocks.append({
+                    "type": "paragraph",
+                    "text": combined_txt,
+                    "sentences": [*blk.get("sentences", [blk["text"]]), *nxt.get("sentences", [nxt["text"]])],
+                })
+                b_idx += 2
+                continue
+        normalized_blocks.append(blk)
+        b_idx += 1
+
+    base_chunks: List[Tuple[str, List[str]]] = []
+    cur_text = ""
+    cur_sents: List[str] = []
+    cur_limit = chunk_size  # First chunk in a div has 0 cross-section overlap, so full chunk_size is available.
+
+    def flush_current() -> None:
+        nonlocal cur_text, cur_sents, cur_limit
+        if cur_text:
+            base_chunks.append((cur_text, cur_sents))
+            cur_text = ""
+            cur_sents = []
+            cur_limit = content_limit
+
+    for blk in normalized_blocks:
+        # Check if the whole block can append directly to the open chunk.
+        whole_txt = serialize_table(blk) if blk.get("type") == "table" else (blk.get("text") or "").strip()
+        if not whole_txt:
+            continue
+        whole_sents = [whole_txt] if blk.get("type") == "table" else [
+            s.strip() for s in (blk.get("sentences") or [whole_txt]) if s.strip()
+        ]
+        cand_whole = f"{cur_text}\n\n{whole_txt}".strip() if cur_text else whole_txt
+        if budget.count(prefix + cand_whole) <= cur_limit:
+            cur_text = cand_whole
+            cur_sents.extend(whole_sents)
+            continue
+
+        # If current chunk is still very small (< min_chunk_tokens) and blk is a multi-sentence paragraph,
+        # pack native <s> sentences into the remaining space before flushing to avoid a micro-chunk stub.
+        if (
+            cur_text
+            and min_chunk_tokens > 0
+            and budget.count(prefix + cur_text) < min_chunk_tokens
+            and blk.get("type") == "paragraph"
+            and len(whole_sents) > 1
+        ):
+            for unit_txt, unit_sents, sep in _decompose_tagged_block(blk, budget, content_limit, prefix):
+                joiner = "\n\n" if not cur_text else sep
+                cand = f"{cur_text}{joiner}{unit_txt}".strip() if cur_text else unit_txt
+                if cur_text and budget.count(prefix + cand) > cur_limit:
+                    flush_current()
+                    cur_text = unit_txt
+                    cur_sents = list(unit_sents)
+                else:
+                    cur_text = cand
+                    cur_sents.extend(unit_sents)
+            continue
+
+        # Otherwise preserve tag boundary: close current chunk at the tag boundary and decompose blk for the new chunk.
+        flush_current()
+        if budget.count(prefix + whole_txt) <= cur_limit:
+            cur_text = whole_txt
+            cur_sents = list(whole_sents)
+        else:
+            for unit_txt, unit_sents, sep in _decompose_tagged_block(blk, budget, cur_limit, prefix):
+                cand = f"{cur_text}{sep}{unit_txt}".strip() if cur_text else unit_txt
+                if cur_text and budget.count(prefix + cand) > cur_limit:
+                    flush_current()
+                    # Re-check unit against content_limit in case cur_limit shrank from chunk_size to content_limit.
+                    if budget.count(prefix + unit_txt) <= cur_limit:
+                        cur_text = unit_txt
+                        cur_sents = list(unit_sents)
+                    else:
+                        for sub in _recursive_split_text(unit_txt, budget, cur_limit, prefix):
+                            if cur_text and budget.count(prefix + f"{cur_text} {sub}") > cur_limit:
+                                flush_current()
+                            cur_text = f"{cur_text} {sub}".strip() if cur_text else sub
+                            cur_sents.append(sub)
+                else:
+                    cur_text = cand
+                    cur_sents.extend(unit_sents)
+
+    flush_current()
+
+    chunks: List[Dict] = []
+    for idx, (body_text, _body_sents) in enumerate(base_chunks):
+        # Overlap ONLY within the same <div>; c000 gets 0 overlap from prior unrelated sections.
+        overlap = (
+            _select_s_tag_overlap(
+                base_chunks[idx - 1][1],
+                budget,
+                overlap_size,
+                prefix,
+                body_text,
+                chunk_size,
+            )
+            if idx > 0
+            else ""
+        )
+        without_overlap_text = f"{prefix}{body_text}"
+        full_text = f"{prefix}{overlap}\n{body_text}" if overlap else without_overlap_text
+        total_tokens = budget.count(full_text)
+        if total_tokens > chunk_size:
+            raise ValueError(f"Chunk contains {total_tokens} tokens; configured maximum is {chunk_size}.")
+        overlap_tokens = max(0, total_tokens - budget.count(without_overlap_text)) if overlap else 0
+        chunks.append({
+            "text": full_text,
+            "token_count": total_tokens,
+            "overlap_prev_tokens": overlap_tokens,
+        })
+    return chunks
 
 
 # ------------------------------------------------------------------- pipeline
@@ -569,7 +1300,14 @@ def process_paper(
     overwrite: bool,
     source: str = "grobid",
     output_dir: Path = CHUNKS_DIR,
+    strategy: str = "baseline",
+    chunk_size: Optional[int] = None,
+    overlap_size: Optional[int] = None,
+    min_chunk_tokens: int = MIN_CHUNK_TOKENS,
 ) -> Dict:
+    if strategy == "recursive_grobid" and source != "grobid":
+        raise ValueError("recursive_grobid strategy requires --source grobid so GROBID TEI XML tags are available.")
+
     if source == "extracted-text":
         metadata = load_extracted_text(document_id)
         structured = {
@@ -582,21 +1320,46 @@ def process_paper(
             }],
         }
     else:
-        pdf_path = find_pdf(document_id)
-        logger.info("PDF: %s", pdf_path.name)
-        metadata = load_metadata(document_id, pdf_path)
-        tei_path = generate_tei(document_id, pdf_path, grobid_url, overwrite)
+        tei_path = TEI_DIR / f"{document_id}.tei.xml"
+        if tei_path.exists() and not overwrite:
+            logger.info("Using cached TEI: %s", tei_path.name)
+            pdf_name = f"{document_id}.pdf"
+            meta_path = METADATA_DIR / f"{document_id}.json"
+            if meta_path.exists():
+                raw_meta = json.loads(meta_path.read_text(encoding="utf-8"))
+                doc_ident = raw_meta.get("document_id", document_id)
+            else:
+                doc_ident = document_id
+        else:
+            pdf_path = find_pdf(document_id)
+            logger.info("PDF: %s", pdf_path.name)
+            pdf_name = pdf_path.name
+            metadata = load_metadata(document_id, pdf_path)
+            doc_ident = metadata.get("document_id", document_id)
+            tei_path = generate_tei(document_id, pdf_path, grobid_url, overwrite)
 
         try:
             root = ET.fromstring(tei_path.read_bytes())
         except ET.ParseError as exc:
             raise RuntimeError(f"Invalid TEI XML:\n{tei_path}") from exc
 
+        sections = (
+            extract_recursive_grobid_sections(root)
+            if strategy == "recursive_grobid"
+            else extract_flat_sections(root)
+        )
         structured = {
-            "document_id": metadata.get("document_id", document_id),
-            "sections": extract_flat_sections(root),
+            "document_id": doc_ident,
+            "sections": sections,
         }
-    result = build_chunk_document(structured, budget)
+    result = build_chunk_document(
+        structured,
+        budget,
+        strategy=strategy,
+        chunk_size=chunk_size,
+        overlap_size=overlap_size,
+        min_chunk_tokens=min_chunk_tokens,
+    )
 
     output_dir.mkdir(parents=True, exist_ok=True)
     (output_dir / f"{document_id}_chunks.json").write_text(
@@ -606,7 +1369,11 @@ def process_paper(
 
 
 def available_ids() -> List[str]:
-    return [p.stem for p in sorted(PDF_DIR.glob("*.pdf"))]
+    if PDF_DIR.exists():
+        pdf_ids = [p.stem for p in sorted(PDF_DIR.glob("*.pdf"))]
+        if pdf_ids:
+            return pdf_ids
+    return [p.name[:-len(".tei.xml")] for p in sorted(TEI_DIR.glob("*.tei.xml"))]
 
 
 def available_extracted_text_ids() -> List[str]:
@@ -621,15 +1388,39 @@ def parse_args() -> argparse.Namespace:
                     help="Re-run GROBID and overwrite existing TEI and chunk files.")
     ap.add_argument("--source", choices=("grobid", "extracted-text"), default="grobid",
                     help="Read source text from GROBID/PDF (default) or downloader extracted-text JSON.")
-    ap.add_argument("--output-dir", type=Path, default=CHUNKS_DIR,
-                    help="Chunk output directory (default preserves the baseline path).")
+    ap.add_argument("--strategy", choices=("baseline", "recursive_grobid"), default="baseline",
+                    help="Chunking strategy: 'baseline' (1900/100 flat sections) or 'recursive_grobid' (633/75 tag-aware recursive).")
+    ap.add_argument("--chunk-size", type=int, default=None,
+                    help="Optional token budget override (defaults to canonical config for the chosen strategy).")
+    ap.add_argument("--overlap", type=int, default=None,
+                    help="Optional token overlap override (defaults to canonical config for the chosen strategy).")
+    ap.add_argument("--min-chunk-tokens", type=int, default=MIN_CHUNK_TOKENS,
+                    help=f"Minimum token threshold for merging micro-subsections within the same major section in recursive_grobid mode (default: {MIN_CHUNK_TOKENS}).")
+    ap.add_argument("--output-dir", type=Path, default=None,
+                    help="Chunk output directory (defaults to preprocessing/data/chunks for baseline, preprocessing/data/chunks_grobid_633_recursive for recursive_grobid).")
     return ap.parse_args()
 
 
 def main() -> None:
     args = parse_args()
-    if args.source == "grobid" and not PDF_DIR.exists():
-        raise FileNotFoundError(f"PDF directory does not exist:\n{PDF_DIR}")
+    if args.strategy == "recursive_grobid" and args.source != "grobid":
+        raise ValueError("--strategy recursive_grobid requires --source grobid.")
+    output_dir = args.output_dir or (
+        RECURSIVE_GROBID_CHUNKS_DIR if args.strategy == "recursive_grobid" else CHUNKS_DIR
+    )
+    eff_chunk_size = (
+        args.chunk_size
+        if args.chunk_size is not None
+        else (EXPERIMENT_CHUNK_SIZE_TOKENS if args.strategy == "recursive_grobid" else CHUNK_SIZE_TOKENS)
+    )
+    eff_overlap = (
+        args.overlap
+        if args.overlap is not None
+        else (EXPERIMENT_OVERLAP_TOKENS if args.strategy == "recursive_grobid" else OVERLAP_TOKENS)
+    )
+
+    if args.source == "grobid" and not PDF_DIR.exists() and not any(TEI_DIR.glob("*.tei.xml")):
+        raise FileNotFoundError(f"Neither PDF directory nor cached TEI exists:\n{PDF_DIR}\n{TEI_DIR}")
     if args.source == "extracted-text" and not METADATA_DIR.exists():
         raise FileNotFoundError(f"Extracted-text directory does not exist:\n{METADATA_DIR}")
     document_ids = args.ids or (
@@ -642,15 +1433,17 @@ def main() -> None:
     budget = TokenBudget(load_tokenizers())
     bar = "=" * 70
     for line in (bar, "RAG CHUNKING", bar,
+                 f"Strategy: {args.strategy}",
                  f"Source: {args.source}",
                  f"Input directory: {METADATA_DIR if args.source == 'extracted-text' else PDF_DIR}",
                  f"TEI directory: {TEI_DIR}",
-                 f"Output directory: {args.output_dir}", f"Papers: {len(document_ids)}",
-                 f"Chunk size: at most {CHUNK_SIZE_TOKENS} tokens under all benchmark tokenizers",
-                 f"Overlap: up to {OVERLAP_TOKENS} tokens (reserved while packing content)",
-                 f"New content limit: {CHUNK_SIZE_TOKENS - OVERLAP_TOKENS} tokens",
+                 f"Output directory: {output_dir}", f"Papers: {len(document_ids)}",
+                 f"Chunk size: at most {eff_chunk_size} tokens under all benchmark tokenizers",
+                 f"Overlap: up to {eff_overlap} tokens ({'intra-div <s> only' if args.strategy == 'recursive_grobid' else 'reserved while packing content'})",
+                 f"New content limit: {eff_chunk_size - eff_overlap} tokens",
+                 f"Min subsection merge threshold: {args.min_chunk_tokens if args.strategy == 'recursive_grobid' else 'disabled (baseline)'}",
                  f"Embedding input limit: {MAX_SEQ_LENGTH}",
-                 "Hierarchy: disabled (V1)", "Embeddings: not generated here", ""):
+                 "Embeddings: not generated here", ""):
         logger.info(line)
 
     needs_grobid = args.source == "grobid" and (
@@ -664,7 +1457,18 @@ def main() -> None:
     failures: List[tuple] = []
     for doc_id in document_ids:
         try:
-            r = process_paper(doc_id, budget, args.grobid_url, args.overwrite, args.source, args.output_dir)
+            r = process_paper(
+                doc_id,
+                budget,
+                args.grobid_url,
+                args.overwrite,
+                args.source,
+                output_dir,
+                strategy=args.strategy,
+                chunk_size=eff_chunk_size,
+                overlap_size=eff_overlap,
+                min_chunk_tokens=args.min_chunk_tokens,
+            )
             ok += 1
             total_sections += r["num_sections"]
             total_chunks += r["num_chunks"]
@@ -674,7 +1478,7 @@ def main() -> None:
 
     for line in ("", bar, "CHUNKING COMPLETE", bar, f"Successful: {ok}", f"Failed: {len(failures)}",
                  f"Total sections: {total_sections}", f"Total chunks: {total_chunks}",
-                 f"TEI output: {TEI_DIR}", f"Chunk output: {args.output_dir}"):
+                 f"TEI output: {TEI_DIR}", f"Chunk output: {output_dir}"):
         logger.info(line)
 
     if failures:

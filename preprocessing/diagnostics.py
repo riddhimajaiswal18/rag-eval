@@ -71,11 +71,16 @@ def load_tokenizers():
     }
 
 
-def audit(tokenizers) -> dict[str, Any]:
+def audit(tokenizers, chunks_dir: Path = CHUNKS_DIR, chunk_limit: int | None = None) -> dict[str, Any]:
     reports = []
     lengths = {label: [] for label in tokenizers}
-    for chunk_path in sorted(CHUNKS_DIR.glob("*_chunks.json")):
+    detected_limit: int | None = None
+    for chunk_path in sorted(chunks_dir.glob("*_chunks.json")):
         data = json.loads(chunk_path.read_text(encoding="utf-8"))
+        if detected_limit is None:
+            cfg_limit = (data.get("chunking_config") or {}).get("chunk_size_tokens")
+            if isinstance(cfg_limit, int):
+                detected_limit = cfg_limit
         tei_path = TEI_DIR / f"{data['document_id']}.tei.xml"
         inventory = tei_inventory(tei_path) if tei_path.exists() else None
         chunks = data.get("chunks", [])
@@ -92,10 +97,12 @@ def audit(tokenizers) -> dict[str, Any]:
             "characters": sum(len(c.get("text", "")) for c in chunks),
         }
         reports.append({"paper": data["document_id"], **(inventory or {"tei": "missing"}), "retained_by_chunking": retained})
+    effective_chunk_limit = chunk_limit if chunk_limit is not None else (detected_limit or CHUNK_SIZE_TOKENS)
     distributions = {}
     for label, values in lengths.items():
         distributions[label] = {
             "checkpoint": MODELS[label],
+            "chunk_limit": effective_chunk_limit,
             "effective_limit": MAX_SEQ_LENGTH,
             "chunks": len(values),
             "min": min(values) if values else None,
@@ -103,24 +110,28 @@ def audit(tokenizers) -> dict[str, Any]:
             "p95": quantile(values, .95) if values else None,
             "p99": quantile(values, .99) if values else None,
             "max": max(values) if values else None,
-            ">chunk_limit": sum(n > CHUNK_SIZE_TOKENS for n in values),
-            ">chunk_limit-32": sum(n > CHUNK_SIZE_TOKENS - 32 for n in values),
+            ">chunk_limit": sum(n > effective_chunk_limit for n in values),
+            ">chunk_limit-32": sum(n > effective_chunk_limit - 32 for n in values),
             ">limit-32": sum(n > MAX_SEQ_LENGTH - 32 for n in values),
             ">limit": sum(n > MAX_SEQ_LENGTH for n in values),
         }
     return {"token_counts_include_special_tokens": True,
+            "chunks_dir": str(chunks_dir),
+            "chunk_limit": effective_chunk_limit,
             "corpus_prefixes": "none for all three benchmark configurations",
             "distributions": distributions, "papers": reports}
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--chunks-dir", type=Path, default=CHUNKS_DIR, help="Chunk JSON directory to audit.")
+    parser.add_argument("--chunk-limit", type=int, default=None, help="Optional chunk-size budget override.")
     parser.add_argument("--output", type=Path, help="Also write the complete report as JSON.")
     args = parser.parse_args()
-    report = audit(load_tokenizers())
+    report = audit(load_tokenizers(), chunks_dir=args.chunks_dir, chunk_limit=args.chunk_limit)
     print(
         "Benchmark tokenizer audit (counts include special tokens; "
-        f"chunk limit {CHUNK_SIZE_TOKENS}, input limit {MAX_SEQ_LENGTH})"
+        f"chunk limit {report['chunk_limit']}, input limit {MAX_SEQ_LENGTH})"
     )
     for label, stats in report["distributions"].items():
         print(f"\n{label}: {stats['checkpoint']}")

@@ -4,37 +4,43 @@
 
 ```mermaid
 flowchart LR
-  PDF[arXiv PDFs] --> EX[PDF text extraction]
-  EX --> TEI[GROBID TEI, optional]
-  TEI --> CH[Section-aware chunks]
+  PDF[arXiv PDFs] --> TEI[GROBID TEI XML, default]
+  PDF -. --source extracted-text .-> EX[pypdf extracted text]
+  TEI --> CH[Baseline 1900/100 or Recursive GROBID 633/75 chunks]
+  EX -.-> CH
   CH --> EM[Qwen embeddings and cache]
   EM --> Q[Qdrant text collection]
-  Q --> RET[Dense / BM25 / hybrid]
+  Q --> RET[Dense / BM25 / hybrid / optional ColBERT]
   RET --> RR[Cross-encoder reranker]
   RR --> EV[Retrieved evidence]
   EV --> EVAL[Retrieval evaluation]
-  EV --> GEN[Evidence-grounded answer generation, streamed in rag_query]
+  EV --> GEN[Quote-verified answer generation, emitted after validation]
   PDF --> VR[Optional visual-region crops]
   VR --> VE[ColQwen3 visual vectors]
   VE --> VQ[Separate Qdrant visual collection]
   VQ --> FUSE[Optional RRF with text results]
   RR --> FUSE
+  FUSE --> GEN
   QX[Optional query decomposition] -. opt-in .-> RET
 ```
 
 ## Pipeline stages
 
 1. **Acquire:** `download_corpus/download_pdfs.py` downloads the configured arXiv PDFs, extracts text, and writes per-paper records. PDFs and records are source inputs for later stages.
-2. **Extract structure:** `preprocessing/chunking.py` can parse GROBID's TEI XML or use extracted text. In the TEI path, XML structure exposes sections, headings, paragraphs, figures, and tables before chunking, rather than treating the full paper as undifferentiated text. TEI is cached; uncached GROBID mode requires a reachable service. The extracted-text fallback has less structural information.
-3. **Chunk:** chunks are built within flat sections and retain document and section metadata. Token counts are measured with the native tokenizers for Yuan, E5-Mistral, and Qwen3; the maximum of the three counts enforces one shared chunk-size budget, accounting for tokenizer-specific differences. This is intended to keep shared chunks within model input limits when comparing these embedding models. It does not guarantee semantic completeness: for example, an equation and its explanation may be separated, and current chunks do not include source sentence IDs or offsets. The current splitter is sentence/block-aware. Hierarchical parent-child chunking and coarse-to-fine retrieval are planned for comparison, but are not implemented or measured; see the [roadmap](roadmap-and-limitations.md).
+2. **Extract structure:** `preprocessing/chunking.py` can parse GROBID's TEI XML or use extracted text. In the TEI path, XML structure exposes sections, headings, paragraphs (`<p>`/`<s>`), formulas, figures, tables (`<row>`), and `<back><div type="annex">` appendices before chunking, rather than treating the full paper as undifferentiated text. All 64 corpus TEI files are cached in `preprocessing/data/grobid_tei/`; uncached GROBID mode requires a reachable service. The extracted-text fallback has less structural information and retains raw PDF line-wrap hyphenation and reference lists.
+3. **Chunk:** `preprocessing/chunking.py` supports two GROBID strategies configured via `preprocessing/config.py`:
+   - `--strategy baseline` (default, writing to `preprocessing/data/chunks/`): flat top-level `<abstract>` and `<body>` `<div>` sections with `CHUNK_SIZE_TOKENS = 1900` and `OVERLAP_TOKENS = 100`, preserving compatibility with the active v3 golden labels and embedding cache.
+   - `--strategy recursive_grobid` (writing to `preprocessing/data/chunks_grobid_633_recursive/`): tag-aware recursive GROBID chunking with `EXPERIMENT_CHUNK_SIZE_TOKENS = 633`, `EXPERIMENT_OVERLAP_TOKENS = 75`, and `MIN_CHUNK_TOKENS = 120`. It attaches empty parent `<head>` `<div>`s as `Section: <breadcrumb>` prefixes, merges micro-subsections only within the same major section (`n="2.*"`), packs sibling XML blocks and recursively splits oversized `<p>` along native GROBID `<s>` tags (and `<table>` into multi-`<row>` groups with repeated caption/headers), applies `<= 75`-token `<s>` overlap strictly within a split `<div>` (`0` cross-section overlap), and recovers `<back><div type="annex">` appendices while still filtering `<listBibl>` and acknowledgements.
+
+   In all modes, token counts are measured with the native tokenizers for Yuan, E5-Mistral, and Qwen3; the maximum of the three counts enforces one shared chunk-size budget (`<= MAX_SEQ_LENGTH = 2000`). Chunks do not include source sentence IDs or character offsets. Two-stage hierarchical parent-child indexing and coarse-to-fine retrieval remain planned for comparison, not yet implemented or measured; see [design decisions](design-decisions.md) and the [roadmap](roadmap-and-limitations.md).
 4. **Embed:** `preprocessing/embeddings.py` maintains a resumable Qwen3-Embedding-8B cache. The model is loaded in 4-bit mode; saved vectors are float32. Document embeddings are L2-normalized when encoded (`normalize_embeddings=True`), and query embeddings use the same normalization. This gives vectors unit length, so their dot product equals cosine similarity; vector magnitude does not independently affect dense ranking. Qdrant defaults to cosine distance (`QDRANT_DISTANCE=Cosine`), which also compares vector direction rather than raw magnitude.
-5. **Index:** `retrieval/qdrant_setup.py` validates cache alignment and uploads dense vectors and payloads to Qdrant. A text payload index supports BM25 queries. Current dense vectors are unquantized float32.
-6. **Retrieve and rerank:** `retrieval/search.py` supports dense, BM25, and hybrid retrieval; each mode reranks its candidates with a cross-encoder. Optional ColBERT uses its own collection. Optional visual retrieval uses a separate collection and MAX_SIM scoring.
-7. **Retrieve, move models, fuse, and generate:** `scripts/rag_query.py` can select text, visual, or both; the both mode fuses text and visual rankings with reciprocal-rank fusion (RRF). `--decompose` optionally splits the original question into 2–3 evidence-neutral subqueries, retrieves each independently, and fuses the subquery rankings within each modality. The answer model receives the original question with the resulting evidence. `DECOMPOSITION_PROVIDER=auto` uses NVIDIA when `NVIDIA_API_KEY` is set, otherwise the cached local Qwen model; `--decomposition-provider` can select either explicitly. Use `NVIDIA_DECOMPOSITION_MODEL` or `LOCAL_DECOMPOSITION_MODEL` to configure the model, or override it with `--decomposition-model`. Local decomposition requires CUDA and model weights already cached. Decomposition stays off by default.
+5. **Index:** `retrieval/qdrant_setup.py` validates cache alignment and uploads dense vectors and payloads (`vectors_config={"dense": ...}`) to Qdrant; no sparse-vector slot is created. A scored `text` payload index supports BM25 queries. Current dense vectors are unquantized float32. Direct execution of `qdrant_setup.py` (and `scripts/ingest_corpus.py`) requires `QDRANT_URL`, `QDRANT_API_KEY`, and `QDRANT_COLLECTION` in the process environment (`start.ps1` sets `QDRANT_COLLECTION=qwen3_embeddings` when unset).
+6. **Retrieve and rerank:** `retrieval/search.py` supports `dense`, `bm25`, `hybrid`, and optional `colbert` retrieval; each mode reranks its candidates with a cross-encoder (`BAAI/bge-reranker-v2-m3`, 2,048 max pair tokens, float16, batch size 1 by default). Optional ColBERT (`colbert-ir/colbertv2.0` via FastEmbed `LateInteractionTextEmbedding`) writes 128-dimensional per-token vectors to a separate `<QDRANT_COLLECTION>_colbert` collection (`retrieval/colbert_index.py`, `MultiVectorComparator.MAX_SIM`), splitting long chunks into overlapping 900-character / 100-character windows and concatenating their token vectors before Qdrant `MAX_SIM` retrieval and BGE-M3 cross-encoder reranking. Optional visual retrieval (`retrieval/visual_search.py`) uses a separate collection (`colpali_visual_regions`) and MAX_SIM scoring.
+7. **Retrieve, move models, fuse, and generate:** `scripts/rag_query.py` and `retrieval/multimodal_rag.py` select `text`, `visual`, or `both` (`both` fuses text and visual rankings with RRF, `constant=60`). `--decompose` splits the original question into 2–3 evidence-neutral subqueries via `evals/experiments/decomposed_retrieval_pipeline.py::generate_validated` (unpacking `(subqueries, validation_meta)`), retrieves each independently, and fuses subquery rankings within each modality (`DECOMPOSITION_PROVIDER=auto` chooses NVIDIA when `NVIDIA_API_KEY` is set, otherwise local Qwen on CUDA; interactive `multimodal_rag.py` reads `LOCAL_DECOMPOSITION_MODEL`, whereas batch `decomposed_retrieval_pipeline.py` reads `QUERY_DECOMPOSITION_LOCAL_MODEL` with fallback to `GENERATION_MODEL`). Decomposition stays off by default.
 
    To manage limited GPU VRAM, the live path runs local models in stages and offloads them between stages: local decomposition uses CUDA, then its model is moved to CPU; dense/hybrid text query encoding uses CUDA, and the reranker is released from CUDA when it is resident there; after text retrieval, the encoder and reranker are moved to CPU; optional visual retrieval runs on its configured device and its encoder is then moved to CPU; local answer generation runs last and its model is moved to CPU after successful generation. The code uses `.to("cuda")` / `.to("cpu")` for model movement; `torch.cuda.empty_cache()` releases unused PyTorch allocator blocks after offloading, but does not free live model memory. This lowers simultaneous VRAM use at the cost of model loading and device-transfer latency. The local answer cleanup is best-effort and is not guaranteed if generation raises an exception. See [hardware and reproducibility](hardware-and-reproducibility.md) for model-loading details and limitations.
 
-   The command generates an evidence-grounded answer by default and streams generated text to the terminal. `--retrieval-report` with `--query-id` instead loads saved ranked chunk IDs and hydrates their text from the local chunk cache, skipping fresh retrieval. `--no-generate` returns live-retrieval evidence without loading the answer model; `--no-stream` waits for the complete answer before printing the result. The lower-level `scripts/query.py` remains retrieval-only.
+   The command generates an evidence-grounded answer by default via `generation/local_answer.py::LocalAnswerer`. In `auto` mode, `LocalAnswerer` tries Gemini before NVIDIA when retrieved evidence includes local visual crop files and a Gemini key (`GEMINI_API_KEY` or `GOOGLE_API_KEY`) is configured; otherwise it tries NVIDIA then Gemini, and uses local `Qwen/Qwen3-VL-2B-Instruct` only when no hosted API keys are set (explicit `provider="nvidia"` also appends Gemini as a fallback when a Gemini key is set). Generation requests mandatory JSON (`claims` with `source_id` and `exact_quote`, plus `answer` and `evidence_gap`), buffers the full model output without passing `on_token` during inference, drops claims whose `exact_quote` does not match retrieved text after whitespace normalization, rebuilds the final answer string by concatenating verified `claim [source_id]` items (discarding the model's free-form `answer` field), validates bracketed citation IDs, and emits the checked answer in one `on_token` callback / SSE `token` event after validation completes. `--retrieval-report` with `--query-id` loads saved ranked chunk IDs (`rrf_ranking_top30`) and hydrates their text from `preprocessing/data/chunks/`, skipping fresh Qdrant retrieval. `--no-generate` returns retrieved evidence without loading the answer model; `--no-stream` skips the callback/SSE transport and returns plain JSON. The lower-level `scripts/query.py` remains retrieval-only.
 8. **Evaluate:** retrieval evaluators score paper/chunk/visual evidence according to eligible labels. They do not validate generated answer faithfulness.
 
 ### Query transformation experiments
@@ -55,10 +61,16 @@ The current query path takes an explicit `text`, `visual`, or `both` selection; 
 
 | Task | Entry point |
 |---|---|
-| Full text ingestion | `scripts/ingest_corpus.py` |
-| Query retrieval | `scripts/query.py` |
-| RAG query with streamed answer generation | `scripts/rag_query.py` |
-| Golden retrieval evaluation | `evals/evaluate_golden_retrieval.py` |
+| PowerShell end-to-end orchestration / server / eval | `start.ps1` |
+| Full text (+ optional visual / ColBERT) ingestion | `scripts/ingest_corpus.py` |
+| Local corpus & chunk count summary | `scripts/corpus_status.py` |
+| Optional archival int8 embedding cache export | `scripts/export_quantized_embeddings.py` |
+| Query retrieval (JSON output) | `scripts/query.py` |
+| RAG query with quote-verified answer generation | `scripts/rag_query.py` |
+| Persistent loopback HTTP / SSE RAG server | `scripts/rag_server.py` |
+| Golden text retrieval evaluation | `evals/evaluate_golden_retrieval.py` |
+| Multimodal (`RAG_hybrid` / `ColPali` / RRF) evaluation | `evals/evaluate_multimodal_retrieval.py` |
+| LLM-assisted golden evidence screening audit | `evals/audit_golden_evidence.py` |
 | Visual region extraction/indexing | `scripts/extract_visual_regions.py`, `scripts/index_visual_regions.py` |
 | ColBERT index | `scripts/index_colbert.py` |
 

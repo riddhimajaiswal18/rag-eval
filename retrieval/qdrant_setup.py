@@ -44,8 +44,11 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def load_chunks(chunks_dir: Path = CHUNKS_DIR) -> list[dict[str, Any]]:
+def load_chunks(chunks_dir: Path | None = None) -> list[dict[str, Any]]:
     """Load chunks in the same deterministic order used by embeddings.py."""
+    if chunks_dir is None:
+        env_chunks = os.getenv("RAG_CHUNKS_DIR", "").strip()
+        chunks_dir = Path(env_chunks) if env_chunks else CHUNKS_DIR
     files = sorted(chunks_dir.glob("*_chunks.json"))
     if not files:
         raise FileNotFoundError(f"No chunk files found in {chunks_dir}")
@@ -81,7 +84,16 @@ def load_chunks(chunks_dir: Path = CHUNKS_DIR) -> list[dict[str, Any]]:
     return chunks
 
 
-def load_and_validate_cache(chunks_dir: Path = CHUNKS_DIR, embedding_dir: Path = EMBEDDING_DIR) -> tuple[list[dict[str, Any]], np.ndarray, dict[str, Any]]:
+def load_and_validate_cache(
+    chunks_dir: Path | None = None,
+    embedding_dir: Path | None = None,
+) -> tuple[list[dict[str, Any]], np.ndarray, dict[str, Any]]:
+    if chunks_dir is None:
+        env_chunks = os.getenv("RAG_CHUNKS_DIR", "").strip()
+        chunks_dir = Path(env_chunks) if env_chunks else CHUNKS_DIR
+    if embedding_dir is None:
+        env_emb = os.getenv("RAG_EMBEDDING_DIR", "").strip()
+        embedding_dir = Path(env_emb) if env_emb else EMBEDDING_DIR
     chunks = load_chunks(chunks_dir)
     embeddings_file = embedding_dir / "embeddings.npy"
     metadata_file = embedding_dir / "metadata.json"

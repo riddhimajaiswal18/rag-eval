@@ -1,6 +1,6 @@
 # Qdrant ingestion status
 
-Last updated: 2026-10-29
+Last updated: 2026-10-29 *(Historical ingestion milestone snapshot — query-time dense/BM25/hybrid/ColBERT retrieval, visual indexing, and evaluation were subsequently implemented; current `retrieval/qdrant_setup.py` creates only the named `dense` vector plus a scored `text` payload index without a sparse-vector slot.)*
 
 ## Completed
 

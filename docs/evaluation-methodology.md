@@ -30,7 +30,7 @@ Future corpus-aware routing should be compared against these explicit paths usin
 
 Active v3 datasets are `evals/datasets/golden_single_paper_v3.jsonl` and `golden_cross_paper_v3.jsonl`; v2 files are retained. The single-paper file contains 122 rows, including three visual-only chart-reading queries; the cross-paper file contains 276, for 398 total. The active v3 questions and evidence mappings have been verified. This extends the prior 395-query set, so reports generated before the extension have different dataset hashes and should be treated as the old baseline. Annotation eligibility is explicit: only a status of `reviewed` is scored for that annotation type. Unknown visual requirements are not equivalent to “no visual evidence.”
 
-For chunk labels, only `gold_chunk_annotation_status: reviewed` with a nonempty `gold_chunk_ids` list is eligible for chunk metrics. `needs_manual_evidence_review` is ineligible; an empty list is reserved for unanswerable queries. Report scored-query counts and label provenance with metrics.
+For chunk labels, only `gold_chunk_annotation_status: reviewed` with a nonempty `gold_chunk_ids` list is eligible for chunk metrics. `needs_manual_evidence_review` is ineligible; an empty list is reserved for unanswerable queries. Report scored-query counts and label provenance with metrics. For fast iterative ablations (reranking, chunk-size analysis, and RRF weight tuning), **Verified Dev-44** designates the 44-query strictly audited development/tuning subset (23 single-paper and 21 cross-paper queries whose redundant chunk labels were pruned during a 50-query audit; saved report and input paths retain `*qc44*` filenames for checkpoint hash compatibility).
 
 ## Comparison controls
 
