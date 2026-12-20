@@ -60,3 +60,12 @@ Use report telemetry only for the stages and definitions it records. Separate mo
 `evals/datasets/golden_visual_required_v1.jsonl` is a focused copy of the three chart-reading queries also included in `golden_single_paper_v3.jsonl` as `single_138`–`single_140`. Their answers require reading approximate bar heights or comparing bars in FlashAttention figures; the associated text chunk discusses overall trends but does not give those individual plotted values. These rows have reviewed visual-region labels and `gold_chunk_annotation_status: not_applicable_visual_only`, so score region recall for ColPali and treat text chunk recall as not applicable. The set is a small targeted diagnostic, not a broad estimate of ColPali quality.
 
 Historical reports and embedding comparisons are evidence about their recorded run only. Check their dataset/chunk versions before comparing them with current runs. Retrieval metrics do not establish that a generated answer is correct or supported by its cited evidence.
+
+### Separating signal from noise on small development subsets
+
+On compact development cohorts such as Verified Dev-44 (`n = 44`), a single chunk changing rank moves macro recall by `~1–2 pp`, so small mean differences should not be treated as decisive wins. Follow a four-step decision rule (applied in [02-hybrid-vs-dense.md](experiments/02-hybrid-vs-dense.md#paired-statistical-significance-analysis-n--44-dense40--bm2520)):
+
+1. **Paired significance testing:** Compare systems query-by-query using paired permutation tests, 95% paired bootstrap confidence intervals, and win/tie/loss counts rather than aggregate means alone. Require the 95% CI to exclude `0` (and `p < 0.05`) before claiming a statistically significant improvement.
+2. **Primary downstream metric first:** Pre-commit to the metric aligned with the downstream stage (`Recall@30` when feeding a cross-encoder reranker; `nDCG@10` / `MRR@10` when no reranker runs) instead of cherry-picking across cutoffs.
+3. **Held-out scale for small effects:** Detect `1–2 pp` differences only by freezing hyperparameters and evaluating on larger unseen query sets (`N >= 150–350`, such as the remaining held-out v3 queries).
+4. **Robustness tie-breaker:** When two methods are statistically tied (`p >= 0.05`), prefer broad hyperparameter plateaus over sharp single-cell peaks and favor scale-invariant mechanisms (e.g., rank-only Weighted RRF over raw-score Min-Max normalization, which degrades under single-query BM25 score outliers).
