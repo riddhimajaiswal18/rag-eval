@@ -11,7 +11,7 @@ Most RAG projects stop at vector search and vibe checks. `rag-eval` is a control
 
 - **Benchmark Scale:** 64 arXiv ML/IR papers · 398 verified single- & cross-paper queries (394 chunk-labeled + 3 figure-only visual queries)
 - **Retrieval & Multimodal Stack:** 4-bit `Qwen3-Embedding-8B` · Qdrant Hybrid (`Dense + Native BM25 + RRF`) · `BAAI/bge-reranker-v2-m3` · `ColQwen3` visual-region retrieval (`MAX_SIM`) · optional `ColBERT`
-- **Systems Engineering:** GROBID TEI XML structured parsing · SHA-256 crash-resumable embedding cache · staged CUDA↔CPU VRAM offloading (6 GB RTX 3050) · persistent HTTP SSE streaming server with citation-ID validation
+- **Systems Engineering:** GROBID TEI XML structured parsing · SHA-256 crash-resumable embedding cache · staged CUDA↔CPU VRAM offloading (6 GB RTX 3050) · JSON-schema repair loop with graceful fallback · persistent HTTP SSE streaming server with citation-ID validation
 - **Headline Measured Gains:** **+8.5 pp** candidate recall via query decomposition (`n=394`) · **+28% relative MRR lift** (`0.325 → 0.416`) via long-context BGE-M3 reranking (`n=44`) · **87.4%** paper Recall@15 (`n=398`) · **100% (3/3)** visual recall on chart-only questions
 
 ```mermaid
@@ -55,6 +55,7 @@ Macro averages over the 394 v3 queries with reviewed, nonempty chunk labels (cor
 | **Hybrid Text vs. ColPali** (`n = 398` v3; 394 chunk-labeled) | `RAG_hybrid` (`dense@20`, `bm25@5`, K=15) | **87.4%** Paper R@15 · **77.1%** Req-Doc-Set Cov · **59.0%** Chunk R@15 | [multimodal v3 report](evals/reports/golden_text_visual_v3_k15_dense20_bm25_5.json) |
 | **Figure-only chart diagnostic** (`n = 3`, FlashAttention charts) | `ColPali` (`ColQwen3`, K=10) | **100%** Visual Region R@10 (3/3); text chunk recall N/A | [visual-required v1](evals/reports/golden_visual_required_v1.json) |
 | **Cross-encoder reranking** (`n = 44` QC-complete dev subset, K=25) | `BAAI/bge-reranker-v2-m3` vs. saved RRF | **0.416** MRR / **0.426** nDCG / **65.2%** R@25 vs. 0.325 / 0.356 / 63.9% | [QC44 rerank summary](evals/reports/decomposed_retrieval_qc44_reranked/summary.md) |
+| **QC44 full-text chunk annotation comparison** (`n = 44`, K=25/30) | Previous QC44 saved RRF vs. full-text 633/75 run, exact remapped chunk IDs | New run: **69.7% R@25** / **72.9% R@30**, **0.397** MRR@25; descriptive only because corpus versions and label sets differ | [comparison and caveats](docs/experiments/chunk-retrieval-investigations.md#qc44-comparison--previous-chunking-versus-full-text-63375-annotations) |
 
 *(Historical note: the 3-model embedding comparison in [experiment 01](docs/experiments/01-embedding-model-comparison.md) predates section-qualified chunk IDs and is retained as a historical run pending aligned reproduction.)*
 
@@ -64,6 +65,7 @@ Macro averages over the 394 v3 queries with reviewed, nonempty chunk labels (cor
 - **6 GB VRAM Bottleneck Across 4 Models:** Engineered sequential CUDA↔CPU offloading + atomic crash-resumable caches so 8B embeddings, BGE-M3, ColQwen3, and a 2B VLM run reliably on a single laptop RTX 3050 without OOMs ([hardware & reproducibility](docs/hardware-and-reproducibility.md)).
 - **Synthetic Benchmark Bias:** Spotted that synthetic queries explicitly naming tables/figures inflated recall → built an LLM-assisted quote-verifying dataset auditor ([`audit_golden_evidence.py`](evals/audit_golden_evidence.py)) and verified all 398 v3 labels ([learnings](docs/learnings.md), [evaluation methodology](docs/evaluation-methodology.md)).
 - **Why Naive Modality Routing Failed:** Removed a keyword-based visual router after observing it miss implicit visual queries → pivoted to explicit `text`/`visual`/`both` modes and scoped corpus-aware routing ([design decisions](docs/design-decisions.md)).
+- **Resilient Structured Output for Query Decomposition:** LLMs occasionally violate JSON schemas during 398-query batch runs → built strict JSON-schema validation (`2–3` distinct subqueries, conditional `expanded_query` nullability) with up to 3 error-guided repair retries (`format_feedback`), partial-subquery salvaging, and an original-query fallback so a single malformed response never aborts an evaluation batch ([`decomposed_retrieval_pipeline.py`](evals/experiments/decomposed_retrieval_pipeline.py)).
 
 ## Quickstart
 
@@ -97,8 +99,9 @@ Default embedding (`Qwen3-Embedding-8B`, 4-bit NF4) and local generation (`Qwen3
 
 ## Scope, limitations & planned roadmap
 
-- **Evaluation boundary:** Implemented evaluators measure retrieval evidence relevance (paper, chunk, and visual-region metrics) on verified v3 labels. Streamed answer generation (`scripts/rag_query.py`) validates citation IDs, but **end-to-end answer-quality and faithfulness evaluation is not yet validated**.
-- **Configuration & artifact scope:** `BAAI/bge-reranker-v2-m3` (2,048 tokens, fp16, batch size 1) is a memory-conscious default pending full-corpus reranker ablations; Qdrant currently stores unquantized `float32` vectors (quantization is planned); saved benchmark reports are run-specific artifacts tied to their dataset hashes and settings.
+- **Evaluation boundary:** Implemented evaluators measure retrieval evidence relevance (paper, chunk, and visual-region metrics) on verified v3 labels. Answer generation requests structured claims with exact evidence quotes, drops claims whose quotes do not match retrieved text after whitespace normalization, and validates citation IDs. Streaming emits the checked answer after generation completes. **End-to-end answer-quality and faithfulness evaluation is not yet validated**.
+- **Configuration & artifact scope:** `BAAI/bge-reranker-v2-m3` (2,048 tokens, fp16, batch size 1) is a memory-conscious default pending full-corpus reranker ablations; Qdrant currently stores unquantized `float32` vectors. Planned quantization sweeps will measure storage savings against candidate retrieval and post-cross-encoder ranking quality; reranking cannot recover candidates missed by quantized retrieval ([experiment 04](docs/experiments/04-qdrant-quantization.md)). Saved benchmark reports are run-specific artifacts tied to their dataset hashes and settings.
+- **Chunking roadmap:** Current chunks are flat and section-aware. Hierarchical parent-child chunking with coarse-to-fine retrieval is planned for comparison against this baseline; it is not implemented or evaluated yet ([roadmap](docs/roadmap-and-limitations.md)).
 - **Planned next steps:**
   1. Controlled full-corpus reranker (`BAAI/bge-reranker-v2-m3` vs. no-reranker) and chunking-strategy ablations under fixed settings.
   2. Qdrant quantization comparison against the `float32` baseline with server-reported storage and steady-state latency ([experiment 04](docs/experiments/04-qdrant-quantization.md)).

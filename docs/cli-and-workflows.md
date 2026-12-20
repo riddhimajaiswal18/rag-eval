@@ -121,6 +121,21 @@ uv run python evals/experiments/original_query_retrieval.py
 
 This checkpoints per-query results and writes a macro summary to `evals/reports/original_query_retrieval/summary.md` for direct comparison with `evals/reports/decomposed_retrieval_pipeline/summary.md` (same candidate depths, RRF settings, gold-label eligibility, and metric definitions; does not invoke a decomposition model).
 
+### Weighted RRF 2D grid tuning & heatmaps (QC44, fetch-once cached)
+
+Fetch raw `dense@40` and `bm25@20` candidates **once** for the 44 QC-verified queries, then run offline 5-fold CV sweeps (`k × alpha`) and render PNG heatmaps without re-querying Qdrant:
+
+```powershell
+# First run: fetches and caches raw candidates once, then generates heatmaps + summary
+uv run python -u evals/experiments/rrf_heatmap_qc44.py
+
+# Subsequent offline experiments on the exact same cache (<1s, zero Qdrant/GPU calls):
+uv run python -u evals/experiments/rrf_heatmap_qc44.py --analyze-only --dense-k 20 --bm25-k 5
+uv run python -u evals/experiments/rrf_heatmap_qc44.py --analyze-only --dense-k 40 --bm25-k 20
+```
+
+Outputs are written under `evals/reports/rrf_tuning_qc44/` (`raw_candidates_qc44.json`, `rrf_heatmap_ndcg10.png`, `rrf_heatmap_recall30.png`, `summary.json`, `summary.md`). Pass `--refresh-cache` only if you intentionally want to re-fetch candidates from Qdrant.
+
 ### Focused formula, table, and chart visual retrieval
 
 - **Formula and table diagnostic (`evals/datasets/golden_visual_retrieval_v1.jsonl`):** Six-query set (three formula questions, three table questions) with reviewed text-chunk and visual-region labels. Run standalone hybrid RAG and ColPali without fusion, saving retrieved content in the report:

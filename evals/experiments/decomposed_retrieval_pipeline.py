@@ -653,6 +653,7 @@ def run_record(record: dict[str, Any], retriever: Retriever, provider: str,
         ],
         "recall_at_15": metrics["15"],
         "recall_at_30": metrics["30"],
+        **{f"recall_at_{k}": metrics[str(k)] for k in FINAL_KS if k not in (15, 30)},
     }
     return enrich_report_metrics(report, record["gold_chunk_ids"])
 
@@ -744,10 +745,23 @@ def main() -> None:
     parser.add_argument("--local-model", default=os.getenv("QUERY_DECOMPOSITION_LOCAL_MODEL",
                                                               os.getenv("GENERATION_MODEL", DEFAULT_LOCAL_MODEL)))
     parser.add_argument("--timeout", type=float, default=90.0)
+    parser.add_argument("--final-k", type=int, default=30,
+                        help="Final RRF cutoff to report in addition to the standard K=15 and K=30 metrics")
     parser.add_argument("--output-dir", type=Path, default=REPORT_DIR)
+    parser.add_argument("--chunks-dir", type=Path, default=ROOT / "preprocessing/data/chunks",
+                        help="Chunk directory used to validate the selected corpus cache")
+    parser.add_argument("--embedding-dir", type=Path,
+                        default=ROOT / "preprocessing/data/embeddings/qwen3-8B-4bit",
+                        help="Embedding cache directory for this corpus")
+    parser.add_argument("--collection", default=os.getenv("QDRANT_COLLECTION", "qwen3_embeddings"),
+                        help="Qdrant collection containing this corpus")
     parser.add_argument("--rerun-completed", action="store_true",
                         help="Ignore matching completed checkpoints and recompute all selected queries")
     args = parser.parse_args()
+    if args.final_k < 1:
+        parser.error("--final-k must be positive")
+    global FINAL_KS
+    FINAL_KS = tuple(sorted({15, args.final_k, 30}))
     dataset_paths = [path.resolve() for path in args.dataset] if args.dataset else list(DEFAULT_DATASETS)
     datasets: list[tuple[Path, list[dict[str, Any]]]] = []
     identifiers: set[str] = set()
@@ -779,9 +793,9 @@ def main() -> None:
     from retrieval import qdrant_setup
     from retrieval.search import Retriever
 
-    chunks, _vectors, metadata = qdrant_setup.load_and_validate_cache()
+    chunks, _vectors, metadata = qdrant_setup.load_and_validate_cache(args.chunks_dir, args.embedding_dir)
     corpus_version = qdrant_setup.corpus_version(chunks, metadata)
-    retriever = Retriever(qdrant_setup.collection_name_for(), corpus_version)
+    retriever = Retriever(args.collection, corpus_version)
     reports: list[dict[str, Any]] = []
     skipped = 0
     try:

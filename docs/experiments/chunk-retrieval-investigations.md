@@ -2,6 +2,21 @@
 
 This folder tracks the query-decomposition and chunk-retrieval experiments, why each was run, what was learned, and which test should follow. The full ranked outputs remain in their established `evals/` paths; links below point to those source artifacts instead of keeping stale copies here.
 
+## QC44 comparison — previous chunking versus full-text 633/75 annotations
+
+The saved QC44 RRF baseline was compared with the later 633-token/75-overlap full-text run after remapping the same 44 questions to exact chunk IDs in that run's derived chunk files. Both tables below use macro averages across 44 queries. The new-run metrics were computed offline from saved per-query retrieval lists and RRF rankings; no Qdrant calls were made for this comparison.
+
+| RRF cutoff | Run and label set | Chunk precision | Chunk recall | Chunk F1 | MRR | Binary DCG |
+|---:|---|---:|---:|---:|---:|---:|
+| 25 | Previous QC44 baseline, original labels | 5.93% | 63.86% | 10.68% | 0.3250 | 0.6246 |
+| 25 | Full-text 633/75 run, remapped annotations | 4.94% | 69.70% | 9.11% | 0.3973 | 0.6159 |
+| 30 | Previous QC44 baseline, original labels | 5.27% | 66.33% | 9.64% | 0.3258 | 0.6387 |
+| 30 | Full-text 633/75 run, remapped annotations | 4.50% | 72.92% | 8.39% | 0.3990 | 0.6348 |
+
+**Interpretation limit:** These rows are descriptive, not a controlled chunking comparison. The previous report records corpus version `3d64f850…`; the full-text run records `0f24360e…`. They have different chunk boundaries and IDs, and the new annotations contain 85 gold chunk IDs across the 44 questions rather than reusing the previous label set. Decomposition was also generated again. Therefore, metric differences cannot be attributed to the chunking change alone. The old values come from the [QC44 saved-RRF summary](../../evals/reports/decomposed_retrieval_qc44_reranked/summary.md); the new values and per-query comparison are in the [offline annotation diff](../../evals/reports/decomposed_retrieval_633_overlap75_qc44_annotations/retrieval_annotation_diff.json).
+
+Precision and recall count exact chunk-ID matches; unlabelled retrieved chunks count as non-matches. MRR uses the first gold chunk rank. Binary DCG is `sum(1 / log2(rank + 1))` over gold hits and is not normalized. The annotation source is [`all_qc44_annotations.jsonl`](../../evals/reports/decomposed_retrieval_633_overlap75_qc44_annotations/all_qc44_annotations.jsonl).
+
 ## Experiment rules
 
 - Keep the original query, decomposed queries, corpus version, retrieval settings, and gold chunk IDs together for each run.

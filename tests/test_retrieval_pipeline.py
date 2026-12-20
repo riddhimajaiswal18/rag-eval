@@ -12,9 +12,23 @@ from preprocessing import embeddings
 from retrieval import qdrant_setup, search
 from evals import evaluate_golden_retrieval
 from evals.experiments import query_decomposition_rrf
+from generation.local_answer import LocalAnswerer
 
 
 class RetrievalPipelineTests(unittest.TestCase):
+    def test_answer_claim_quotes_are_whitespace_normalized_and_invalid_claims_dropped(self):
+        evidence = [{"chunk_id": "paper::s001::section::c000", "text": "A claim is supported\nby this exact passage."}]
+        sources = [{"source_id": evidence[0]["chunk_id"]}]
+        raw = json.dumps({"claims": [
+            {"claim": "Supported.", "source_id": sources[0]["source_id"], "exact_quote": "supported by this exact passage."},
+            {"claim": "Unsupported.", "source_id": sources[0]["source_id"], "exact_quote": "invented passage"},
+        ], "answer": "Unsupported prose", "evidence_gap": None})
+        answer, claims, rejected, gap = LocalAnswerer._validate_grounded_output(raw, evidence, sources)
+        self.assertEqual(answer, f"Supported. [{sources[0]['source_id']}]")
+        self.assertEqual(len(claims), 1)
+        self.assertEqual(rejected[0]["reason"], "quote_not_found")
+        self.assertIsNone(gap)
+
     def test_hierarchical_rrf_inspection_matches_fusion_scores_ranks_and_provenance(self):
         raw = {
             ("subquery_1", "bm25"): [{"chunk_id": "gold", "score": 9.0}, {"chunk_id": "other"}],

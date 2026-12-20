@@ -40,11 +40,11 @@ MODEL_KWARGS = {
 }
 
 
-def load_chunks() -> list[dict[str, Any]]:
+def load_chunks(chunks_dir: Path = CHUNKS_DIR) -> list[dict[str, Any]]:
     """Load corpus chunks in deterministic file and source order."""
-    files = sorted(CHUNKS_DIR.glob("*_chunks.json"))
+    files = sorted(chunks_dir.glob("*_chunks.json"))
     if not files:
-        raise FileNotFoundError(f"No chunk JSON files found in {CHUNKS_DIR}")
+        raise FileNotFoundError(f"No chunk JSON files found in {chunks_dir}")
 
     chunks = []
     for path in files:
@@ -428,16 +428,27 @@ def load_model():
 
 
 def main() -> None:
-    global BATCH_SIZE
+    global BATCH_SIZE, CACHE_DIR, EMBEDDINGS_FILE, METADATA_FILE, PROGRESS_FILE
+    global PARTIAL_EMBEDDINGS_FILE, PARTIAL_METADATA_FILE, PENDING_BATCH_FILE
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--batch-size", type=int, default=BATCH_SIZE, help="Chunks per checkpoint batch")
+    parser.add_argument("--chunks-dir", type=Path, default=CHUNKS_DIR, help="Input chunk directory")
+    parser.add_argument("--cache-dir", type=Path, help="Embedding cache directory; defaults to a sibling cache named after the chunk directory")
     args = parser.parse_args()
     if args.batch_size < 1:
         parser.error("--batch-size must be positive")
     BATCH_SIZE = args.batch_size
+    if args.chunks_dir != CHUNKS_DIR or args.cache_dir is not None:
+        CACHE_DIR = args.cache_dir or (ROOT / "preprocessing" / "data" / "embeddings" / args.chunks_dir.name)
+        EMBEDDINGS_FILE = CACHE_DIR / "embeddings.npy"
+        METADATA_FILE = CACHE_DIR / "metadata.json"
+        PROGRESS_FILE = CACHE_DIR / "progress.json"
+        PARTIAL_EMBEDDINGS_FILE = CACHE_DIR / "embeddings.partial.npy"
+        PARTIAL_METADATA_FILE = CACHE_DIR / "metadata.partial.json"
+        PENDING_BATCH_FILE = CACHE_DIR / "pending_batch.npz"
 
-    chunks = load_chunks()
-    print(f"Loaded {len(chunks):,} chunks from {CHUNKS_DIR}.")
+    chunks = load_chunks(args.chunks_dir)
+    print(f"Loaded {len(chunks):,} chunks from {args.chunks_dir}.")
     model, dimension = load_model()
     embeddings = encode_corpus(
         chunks,

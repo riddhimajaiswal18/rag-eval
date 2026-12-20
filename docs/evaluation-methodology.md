@@ -38,6 +38,7 @@ For each run, record and hold fixed where applicable:
 
 - Dataset paths, content hashes, annotation provenance, and eligible query counts.
 - Corpus and index version, collection, document filters, chunk artifacts, and embedding model/configuration.
+- Chunking strategy and hierarchy configuration (parent/child sizes, overlap, and parent-to-child retrieval policy) when comparing hierarchical chunking with the flat baseline.
 - Embedding normalization and Qdrant distance metric. In the current pipeline, document and query vectors are L2-normalized and the collection defaults to cosine distance; if either setting changes, record it because it changes how dense similarity scores are computed.
 - Retrieval mode, candidate depths, final K, reranking model/policy, and diversity options.
 - Hardware, software versions, cache state, and whether model load is included in timing.

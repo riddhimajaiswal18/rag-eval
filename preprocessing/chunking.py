@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 chunking.py - RagAndEval V1 preprocessing: PDF -> GROBID TEI -> flat sections
--> sentence-aware chunks (<=1900 tokens under every benchmark tokenizer,
-with 100-token sentence overlap) -> JSON.
+-> sentence-aware chunks (<= one-third of the configured baseline under every
+benchmark tokenizer, with 75-token sentence overlap) -> JSON.
 
 INPUT:    download_corpus/rag_corpus/pdfs/   (metadata: .../extracted_text/)
           or .../extracted_text/*.json with --source extracted-text
@@ -29,9 +29,11 @@ import requests
 from transformers import AutoTokenizer
 
 try:  # Support both package imports and ``python preprocessing/chunking.py``.
-    from .config import CHUNK_SIZE_TOKENS, MAX_SEQ_LENGTH, OVERLAP_TOKENS
+    from .config import EXPERIMENT_CHUNK_SIZE_TOKENS, MAX_SEQ_LENGTH, OVERLAP_TOKENS
 except ImportError:
-    from config import CHUNK_SIZE_TOKENS, MAX_SEQ_LENGTH, OVERLAP_TOKENS
+    from config import EXPERIMENT_CHUNK_SIZE_TOKENS, MAX_SEQ_LENGTH, OVERLAP_TOKENS
+
+CHUNK_SIZE_TOKENS = EXPERIMENT_CHUNK_SIZE_TOKENS
 
 # ---------------------------------------------------------------- config/paths
 ROOT = Path(__file__).resolve().parent.parent
@@ -566,6 +568,7 @@ def process_paper(
     grobid_url: str,
     overwrite: bool,
     source: str = "grobid",
+    output_dir: Path = CHUNKS_DIR,
 ) -> Dict:
     if source == "extracted-text":
         metadata = load_extracted_text(document_id)
@@ -595,7 +598,8 @@ def process_paper(
         }
     result = build_chunk_document(structured, budget)
 
-    (CHUNKS_DIR / f"{document_id}_chunks.json").write_text(
+    output_dir.mkdir(parents=True, exist_ok=True)
+    (output_dir / f"{document_id}_chunks.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     logger.info("✓ %s: %d sections → %d chunks", document_id, result["num_sections"], result["num_chunks"])
     return result
@@ -617,6 +621,8 @@ def parse_args() -> argparse.Namespace:
                     help="Re-run GROBID and overwrite existing TEI and chunk files.")
     ap.add_argument("--source", choices=("grobid", "extracted-text"), default="grobid",
                     help="Read source text from GROBID/PDF (default) or downloader extracted-text JSON.")
+    ap.add_argument("--output-dir", type=Path, default=CHUNKS_DIR,
+                    help="Chunk output directory (default preserves the baseline path).")
     return ap.parse_args()
 
 
@@ -639,7 +645,7 @@ def main() -> None:
                  f"Source: {args.source}",
                  f"Input directory: {METADATA_DIR if args.source == 'extracted-text' else PDF_DIR}",
                  f"TEI directory: {TEI_DIR}",
-                 f"Output directory: {CHUNKS_DIR}", f"Papers: {len(document_ids)}",
+                 f"Output directory: {args.output_dir}", f"Papers: {len(document_ids)}",
                  f"Chunk size: at most {CHUNK_SIZE_TOKENS} tokens under all benchmark tokenizers",
                  f"Overlap: up to {OVERLAP_TOKENS} tokens (reserved while packing content)",
                  f"New content limit: {CHUNK_SIZE_TOKENS - OVERLAP_TOKENS} tokens",
@@ -658,7 +664,7 @@ def main() -> None:
     failures: List[tuple] = []
     for doc_id in document_ids:
         try:
-            r = process_paper(doc_id, budget, args.grobid_url, args.overwrite, args.source)
+            r = process_paper(doc_id, budget, args.grobid_url, args.overwrite, args.source, args.output_dir)
             ok += 1
             total_sections += r["num_sections"]
             total_chunks += r["num_chunks"]
@@ -668,7 +674,7 @@ def main() -> None:
 
     for line in ("", bar, "CHUNKING COMPLETE", bar, f"Successful: {ok}", f"Failed: {len(failures)}",
                  f"Total sections: {total_sections}", f"Total chunks: {total_chunks}",
-                 f"TEI output: {TEI_DIR}", f"Chunk output: {CHUNKS_DIR}"):
+                 f"TEI output: {TEI_DIR}", f"Chunk output: {args.output_dir}"):
         logger.info(line)
 
     if failures:

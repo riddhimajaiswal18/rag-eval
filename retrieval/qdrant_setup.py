@@ -44,11 +44,11 @@ def sha256_text(text: str) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-def load_chunks() -> list[dict[str, Any]]:
+def load_chunks(chunks_dir: Path = CHUNKS_DIR) -> list[dict[str, Any]]:
     """Load chunks in the same deterministic order used by embeddings.py."""
-    files = sorted(CHUNKS_DIR.glob("*_chunks.json"))
+    files = sorted(chunks_dir.glob("*_chunks.json"))
     if not files:
-        raise FileNotFoundError(f"No chunk files found in {CHUNKS_DIR}")
+        raise FileNotFoundError(f"No chunk files found in {chunks_dir}")
 
     chunks = []
     for path in files:
@@ -81,16 +81,18 @@ def load_chunks() -> list[dict[str, Any]]:
     return chunks
 
 
-def load_and_validate_cache() -> tuple[list[dict[str, Any]], np.ndarray, dict[str, Any]]:
-    chunks = load_chunks()
-    if not EMBEDDINGS_FILE.exists() or not EMBEDDING_METADATA_FILE.exists():
+def load_and_validate_cache(chunks_dir: Path = CHUNKS_DIR, embedding_dir: Path = EMBEDDING_DIR) -> tuple[list[dict[str, Any]], np.ndarray, dict[str, Any]]:
+    chunks = load_chunks(chunks_dir)
+    embeddings_file = embedding_dir / "embeddings.npy"
+    metadata_file = embedding_dir / "metadata.json"
+    if not embeddings_file.exists() or not metadata_file.exists():
         raise FileNotFoundError(
-            f"Expected Qwen embeddings and metadata under {EMBEDDING_DIR}. "
+            f"Expected Qwen embeddings and metadata under {embedding_dir}. "
             "Generate or repair the embedding cache before uploading."
         )
 
-    metadata = json.loads(EMBEDDING_METADATA_FILE.read_text(encoding="utf-8"))
-    vectors = np.load(EMBEDDINGS_FILE, mmap_mode="r", allow_pickle=False)
+    metadata = json.loads(metadata_file.read_text(encoding="utf-8"))
+    vectors = np.load(embeddings_file, mmap_mode="r", allow_pickle=False)
     if metadata.get("model") != "Qwen/Qwen3-Embedding-8B":
         raise ValueError(f"Unexpected embedding model in cache: {metadata.get('model')!r}.")
     if metadata.get("max_seq_length") != MAX_SEQ_LENGTH:
@@ -332,7 +334,12 @@ def main() -> None:
         help="Create/validate the collection index and verify an existing upload without upserting vectors.",
     )
     parser.add_argument("--batch-size", type=int, default=DEFAULT_BATCH_SIZE)
+    parser.add_argument("--chunks-dir", type=Path, default=CHUNKS_DIR)
+    parser.add_argument("--embedding-dir", type=Path, default=EMBEDDING_DIR)
+    parser.add_argument("--collection", help="Qdrant collection; defaults to QDRANT_COLLECTION/current default")
     args = parser.parse_args()
+    if args.collection:
+        os.environ["QDRANT_COLLECTION"] = args.collection
     if args.batch_size < 1:
         parser.error("--batch-size must be positive")
     if args.setup_only and args.verify_only:
@@ -351,7 +358,7 @@ def main() -> None:
         print(f"Qdrant collection setup complete: {collection_name!r}.")
         return
 
-    chunks, vectors, metadata = load_and_validate_cache()
+    chunks, vectors, metadata = load_and_validate_cache(args.chunks_dir, args.embedding_dir)
     dimension = int(metadata["embedding_dimension"])
     print(f"Validated {len(chunks)} chunks and a {dimension}-dimensional Qwen embedding matrix.")
     version = corpus_version(chunks, metadata)
