@@ -115,41 +115,72 @@ def run_rag(
     decomposition: dict[str, Any] | None = None
     if decompose_query:
         from evals.experiments.decomposed_retrieval_pipeline import (
-            DEFAULT_NVIDIA_MODEL,
+            DEFAULT_GEMINI_MODEL,
             DEFAULT_LOCAL_MODEL,
+            DEFAULT_NVIDIA_MODEL,
+            DEFAULT_OPENAI_MODEL,
             LocalDecomposer,
-            generate_validated,
-            nvidia_generate,
+            decompose_with_chain,
+            resolve_provider_chain,
         )
 
         decomposition_started = time.perf_counter()
-        provider = (decomposition_provider or os.getenv("DECOMPOSITION_PROVIDER", "auto")).lower()
-        if provider not in {"auto", "nvidia", "local"}:
-            raise ValueError("DECOMPOSITION_PROVIDER must be auto, nvidia, or local")
-        if provider == "auto":
-            provider = "nvidia" if os.getenv("NVIDIA_API_KEY") else "local"
-        if provider == "nvidia":
-            model = decomposition_model or os.getenv("NVIDIA_DECOMPOSITION_MODEL", DEFAULT_NVIDIA_MODEL)
-            subqueries, validation_meta = generate_validated(
-                lambda current_query, feedback: nvidia_generate(
-                    current_query, model, 120.0, feedback,
-                ),
-                query,
-                "NVIDIA",
-            )
-        else:
-            model = decomposition_model or os.getenv("LOCAL_DECOMPOSITION_MODEL", DEFAULT_LOCAL_MODEL)
-            decomposer = LocalDecomposer(model)
-            subqueries, validation_meta = generate_validated(decomposer.generate, query, "Local model")
+        requested_provider = (decomposition_provider or os.getenv("DECOMPOSITION_PROVIDER", "auto")).lower()
+        chain = resolve_provider_chain(
+            requested_provider,
+            allow_fallback=(requested_provider == "auto"),
+        )
+        models_by_provider = {
+            "openai": (
+                decomposition_model
+                if requested_provider == "openai" and decomposition_model
+                else os.getenv("OPENAI_DECOMPOSITION_MODEL", DEFAULT_OPENAI_MODEL)
+            ),
+            "nvidia": (
+                decomposition_model
+                if requested_provider == "nvidia" and decomposition_model
+                else os.getenv("NVIDIA_DECOMPOSITION_MODEL", DEFAULT_NVIDIA_MODEL)
+            ),
+            "gemini": (
+                decomposition_model
+                if requested_provider == "gemini" and decomposition_model
+                else os.getenv(
+                    "GEMINI_DECOMPOSITION_MODEL",
+                    os.getenv("GEMINI_GENERATION_MODEL", DEFAULT_GEMINI_MODEL),
+                )
+            ),
+            "local": (
+                decomposition_model
+                if requested_provider == "local" and decomposition_model
+                else os.getenv(
+                    "LOCAL_DECOMPOSITION_MODEL",
+                    os.getenv("QUERY_DECOMPOSITION_LOCAL_MODEL", DEFAULT_LOCAL_MODEL),
+                )
+            ),
+        }
+        if requested_provider == "auto" and decomposition_model:
+            for key in models_by_provider:
+                models_by_provider[key] = decomposition_model
+
+        local_decomposer = LocalDecomposer(models_by_provider["local"]) if "local" in chain else None
+        subqueries, used_provider, used_model, validation_meta, fallbacks = decompose_with_chain(
+            query=query,
+            providers=chain,
+            models_by_provider=models_by_provider,
+            local=local_decomposer,
+            timeout=120.0,
+        )
         retrieval_queries = [
             item["expanded_query"] if item["expand"] else item["subquery"]
             for item in subqueries
         ]
         decomposition = {
-            "provider": provider,
-            "model": model,
+            "provider": used_provider.split("_after_", 1)[0],
+            "provider_resolution": used_provider,
+            "model": used_model,
             "subqueries": subqueries,
             "retrieval_queries": retrieval_queries,
+            "provider_fallbacks": fallbacks,
             **validation_meta,
         }
         cost_decomposition_ms = round((time.perf_counter() - decomposition_started) * 1000, 3)

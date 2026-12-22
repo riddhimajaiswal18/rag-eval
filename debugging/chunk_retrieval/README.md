@@ -82,3 +82,61 @@ Chunk and paper precision/recall, F1, MRR, DCG, and nDCG are macro-averaged per 
 - **Caveats:** As before, gold-set cardinality shifts (`108` vs. `85` vs. `91`) shift the raw `P@30` ceiling and unnormalized `DCG@30`, each run generated independent local runtime decompositions, and no cross-encoder reranker was applied.
 
 **Artifacts.** Chunker & config: [chunking.py](../../preprocessing/chunking.py), [config.py](../../preprocessing/config.py). Unit tests: [test_recursive_grobid_chunking.py](../../tests/test_recursive_grobid_chunking.py). Blind annotations: [all_qc44_annotations.jsonl](../../evals/reports/decomposed_retrieval_grobid_633_recursive_qc44_annotations/all_qc44_annotations.jsonl) (`single_paper/`, `cross_paper/`). Pipeline-ready inputs: [single_paper_qc44_grobid633.jsonl](../../evals/reports/decomposed_retrieval_grobid_633_recursive_qc44_input/single_paper_qc44_grobid633.jsonl), [cross_paper_qc44_grobid633.jsonl](../../evals/reports/decomposed_retrieval_grobid_633_recursive_qc44_input/cross_paper_qc44_grobid633.jsonl). Retrieval report: [summary.md](../../evals/reports/decomposed_retrieval_grobid_633_recursive_qc44_k30/summary.md) and 44 per-query JSONs in [decomposed_retrieval_grobid_633_recursive_qc44_k30](../../evals/reports/decomposed_retrieval_grobid_633_recursive_qc44_k30). Design rationale: [design-decisions.md](../../docs/design-decisions.md#chunk-size-paradox-and-tag-aware-recursive-grobid-rationale). Full Verified Dev-44 breakdown: [chunk-retrieval-investigations.md](../../docs/experiments/chunk-retrieval-investigations.md#verified-dev-44-comparison--previous-chunking-versus-full-text-63375-and-recursive-grobid-63375).
+
+## 2026-12-21 — Live local 2B LLM decomposition diagnostic on `unsup_vs_sup_retrieval`
+
+**Question and motivation.** Test whether the live interactive runtime decomposer (`scripts/rag_query.py --decompose --decomposition-provider local`) recovers the 7 REALM/DPR gold chunks on the standalone `unsup_vs_sup_retrieval` query without hand-written subqueries.
+
+**Original query and exact generated subqueries (`Qwen/Qwen3-VL-2B-Instruct`, 1 attempt, 0 repair retries):**
+- Original query: *"Unsupervised versus supervised training of dense retrievers: how does learning from a masked-LM signal differ from learning from question-passage pairs?"*
+- Subquery 1 (`expand: true`, identical `expanded_query`): *"How does unsupervised training of dense retrievers differ from supervised training?"*
+- Subquery 2 (`expand: true`, identical `expanded_query`): *"How does learning from a masked-LM signal compare to learning from question-passage pairs?"*
+- Subquery 3 (`expand: false`): *"What are the differences in training paradigms between masked-LM signals and question-passage pairs in dense retrievers?"*
+
+**Label timing and setup.** Standalone diagnostic query using the 7 post-run gold chunk IDs recorded in Test 2 (`2002.08909` `s000/s001/s003/s009`, `2004.04906` `s000/s001/s005`); because those IDs and earlier Test 2 outcomes were already known, treat this as a development diagnostic. Active corpus version `3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c`, Qdrant collection `qwen3_embeddings`, `--mode text --text-mode hybrid --dense-candidates 20 --bm25-candidates 5 --text-top-k 30 --decompose --decomposition-provider local --no-generate`. In `retrieval/multimodal_rag.py`, each subquery runs `Retriever.search()` (including `BAAI/bge-reranker-v2-m3`, `2048` max pair tokens, `fp16`, batch size 1) and the three subquery hit lists are then merged with RRF (`k = 60`, top 30). No answer generation was run.
+
+**Measured results (out of 7 gold chunks):**
+- **Final Top-15 chunk recall:** **1 / 7 (`14.3%`)** — `2004.04906::s005::training::c000` (rank #7, in subqueries 2 & 3).
+- **Final Top-30 chunk recall:** **3 / 7 (`42.9%`)** — adds `2002.08909::s000::abstract::c000` (rank #17, subquery 2 only) and `2004.04906::s001::introduction::c000` (rank #19, subquery 3 only).
+- **Missed (4 / 7):** `2002.08909::s001::introduction::c000`, `2002.08909::s003::approach::c000`, `2002.08909::s009::injecting-inductive-biases-into-pre-training::c000`, `2004.04906::s000::abstract::c000`. Raw pre-fusion candidate union count is not logged separately by `rag_query.py`.
+
+**What was learned and next test.** (1) Unlike a clean single-side split, the local 2B model kept all three subqueries as two-sided comparisons and twice emitted `expand: true` with an unchanged `expanded_query` string (motivating a validator check requiring `expanded_query != subquery` when `expand` is true); (2) Subquery 2 still surfaced REALM (`s006` #6, `s017` #8, `s002` #16, gold `s000` #17) by dropping `"unsupervised / supervised dense retrievers"` and focusing on `"masked-LM signal"` vs. `"question-passage pairs"`; (3) running RRF *after* per-subquery cross-encoder reranking in `multimodal_rag.py` placed every 2–3-subquery chunk in ranks #1–#14 (`Contriever` #1/#4, `Atlas` #2/#3) and pushed single-subquery gold chunks (`REALM s000` #17, `DPR s001` #19) below rank #14—motivating pooling raw subquery candidates first and applying cross-encoder reranking once at the end, plus comparing against the cloud NVIDIA decomposer.
+
+**Artifacts.** Entry point: [rag_query.py](../../scripts/rag_query.py), [multimodal_rag.py](../../retrieval/multimodal_rag.py). Local run output (gitignored under `outputs/`): `outputs/llm_generated_ans/20261221T031227_739590Z_e4a2ba79e0.json`. Baseline comparison: [Test 2 in chunk-retrieval-investigations.md](../../docs/experiments/chunk-retrieval-investigations.md#test-2--unsupervised-versus-supervised-retriever-query).
+
+## 2026-12-22 — Blind frontier-LLM decomposition ablation on Verified Dev-44 4-query failure cohort
+
+**Question and motivation.** Why did single-query `dense@40 + bm25@20` Weighted RRF (`α = 0.65, k = 30`, `R@30 = 0.845`) outperform `Qwen/Qwen3-VL-2B-Instruct` decomposed retrieval (`R@30 = 0.777`) on `qwen3_grobid_633_recursive`—is query decomposition harmful on 633-token recursive chunks, or was the 2B local decomposer the bottleneck?
+
+**Queries, setup, and un-truncated RRF methodology.** Tested the 4 Verified Dev-44 cross-paper queries (`cross_006`, `cross_025`, `cross_008`, `cross_011`; `12` gold chunks total in `cross_paper_qc44_grobid633.jsonl`) where single-query `40/20` Weighted RRF scored `1.000` `R@30` while 2B local decomposition scored `0.000`, `0.333`, `0.500`, and `0.667` (`macro R@30 = 0.375`). Blind subqueries (`3` per query, [custom_4query_decompositions_qc44.json](../../evals/experiments/custom_4query_decompositions_qc44.json)) were generated by a stronger frontier LLM from the original query text alone under evidence-neutral rules without viewing gold chunks or corpus documents. Using [compare_custom_decompositions_qc44.py](../../evals/experiments/compare_custom_decompositions_qc44.py), all `2,519` chunks in `qwen3_grobid_633_recursive` (`ec81753db989…`) were ranked per subquery (`Qwen3-Embedding-8B` dense + Qdrant BM25) and fused with **un-truncated RRF (`limit = None`)** so every gold chunk received an exact rank across matched slices (`20/5`, `40/20`) and a full-corpus (`2,519`-chunk) diagnostic ceiling.
+
+**Measured results (`n = 4` failure cohort, `12` gold chunks, no cross-encoder reranker):**
+- **Strict 1:1 controlled match (`dense@20 + bm25@5`, unweighted `RRF k=15`):** Upgrading only the decomposer lifted `Pool Recall` from `0.750 → 0.917` (`9/12 → 11/12`), `R@15` from **`0.208 → 0.708` (`+50.0 pp`)**, `R@30` from **`0.375 → 0.854` (`+47.9 pp`)**, `MRR@10` from `0.167 → 0.404` (`0.553` under `wRRF α=0.65, k=30`), and `nDCG@30` from **`0.190 → 0.439` (`+24.9 pp`)** (`4` wins, `0` ties, `0` losses). On `cross_006`, gold ranks improved from `#42, #45` (`R@30 = 0.00`) to **`#4, #10`** (`#1, #5` under `wRRF`, `nDCG@30 = 0.85`).
+- **Vs. Single-Query `40/20` (`unwt RRF15` `R@30 = 0.729`, `wRRF .65/30` `R@30 = 1.000`, `nDCG@30 = 0.458`):** Frontier decomposition at `40/20` captured `12/12` gold chunks in its candidate pool and beat Single-Query `40/20 wRRF` on early ranks (`R@10 = 0.625` vs. `0.458`; `MRR@10 = 0.463` vs. `0.312`; `nDCG@10 = 0.388` vs. `0.295`). Adding the **Original Query** alongside the 3 subqueries (`New+Orig 40/20 wRRF`) reached **`R@15 = 0.771`** (vs. `0.583`), **`R@20 = 0.854`** (vs. `0.646`), **`R@30 = 0.938`** (`11/12`, 12th chunk at `#33`), and **`nDCG@30 = 0.473`** (vs. `0.458`).
+
+**Takeaway & code update.** Small-model cue stripping and generic 3rd comparison subqueries caused the 2B decomposition regression. Runtime and batch providers (`DECOMPOSITION_PROVIDER` and `GENERATION_PROVIDER` in `auto` mode) now cascade **`OpenAI → NVIDIA → Gemini → local Qwen`**. Full report: [summary.md](../../evals/reports/custom_4query_decomposition_comparison/summary.md).
+
+## Candidate pool and indexing follow-up — documentation only
+
+The [candidate pool cost and indexing analysis](../../docs/experiments/candidate-pool-cost-and-indexing.md) records the four-query development metrics, corpus percentages and proposed efficiency experiments. Pool size measures unique candidates, not database comparisons or reranker pairs. No new retrieval or held-out run was performed. Exact queries, gold IDs and decompositions are in the [comparison report](../../evals/reports/custom_4query_decomposition_comparison/summary.md) and [specification](../../evals/experiments/custom_4query_decompositions_qc44.json).
+## QC44 single-query versus full-corpus decomposition — planned
+
+[Comparison runner](../../evals/experiments/compare_full_corpus_qc44.py) compares original-query 40/20 wRRF with full-corpus wRRF over blind LLM subqueries. Both use alpha 0.65 and k 30, without cross-encoder reranking. The [blind prompt](../../evals/experiments/qc44_blind_decomposition_prompt.md) contains all 44 original questions and no labels or retrieval results. QC44 has already been used for tuning, so this is development evaluation. Keep Held-Out Test-30 untouched until the winner is locked.
+
+The runner reports macro recall, precision, F1, MRR, DCG and nDCG at 10, 15, 20, 30, 50 and all, plus pool sizes and gold counts. Full-corpus fetching can be expensive. No live comparison was run for this entry.
+## QC44 bounded LLM 30/10 comparison — planned
+
+Following the full-corpus comparison, the [runner](../../evals/experiments/compare_full_corpus_qc44.py) now supports `--bounded-llm`. It retains single-query B2 at dense@40/BM25@20 and requests dense@30/BM25@10 per blind LLM subquery. It fuses subquery rankings with alpha 0.65 and k 30. No original query is added to the decomposed arm. The [blind subqueries](../../evals/experiments/qc44_blind_subqueries.json) remain fixed.
+
+Compare macro Recall@30 and other reported metrics on QC44. Record latency separately before choosing a production configuration. The bounded comparison has not been run against live Qdrant in this update.
+
+## Retrieval objective clarification
+
+The [candidate pool analysis](../../docs/experiments/candidate-pool-cost-and-indexing.md) now states the current priority of maximizing evidence recall before reranking while monitoring reranker cost. Correct answers are the goal, and answer quality remains unevaluated. No new experiment was run.
+## QC44 cross-encoder follow-up — planned
+
+The [comparison runner](../../evals/experiments/compare_full_corpus_qc44.py) now accepts `--rerank-candidates` to score the fused top candidates for each arm against the original query using the runtime BGE cross-encoder. Compare single-query 40/20 with blind LLM 30/10 using the same input K. The output includes pre-reranking summaries and post-reranking metrics. No live reranking run was performed for this change.
+
+## QC44 retrieval selection
+
+The [selection and comparison tables](../../docs/experiments/qc44-retrieval-selection.md) record the locked original-plus-subqueries design and measured QC44 results for the earlier decomposed-only runs. The selected design uses dense@30, BM25@10, wRRF alpha 0.65/k 30, BGE input 30 and final output 25. Original-plus-subqueries remains unmeasured. The primary selection metric is macro Recall@25.

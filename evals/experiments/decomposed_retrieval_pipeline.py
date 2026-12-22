@@ -30,8 +30,11 @@ DEFAULT_DATASETS = (
     ROOT / "evals/datasets/golden_cross_paper_v3.jsonl",
 )
 REPORT_DIR = ROOT / "evals/reports/decomposed_retrieval_pipeline"
+DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3.5-bolt-e4b"
+DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 DEFAULT_LOCAL_MODEL = "Qwen/Qwen3-VL-2B-Instruct"
+PROVIDER_ORDER = ("openai", "nvidia", "gemini", "local")
 BM25_K = 5
 DENSE_K = 20
 RRF_K = 15
@@ -117,6 +120,38 @@ def validate_decomposition(value: dict[str, Any]) -> list[dict[str, Any]]:
         if not row["expand"] and expanded is not None:
             raise ValueError("expanded_query must be null when expand is false")
     return rows
+
+
+def openai_generate(query: str, model: str, timeout: float,
+                    repair_feedback: str | None = None) -> dict[str, Any]:
+    key = os.getenv("OPENAI_API_KEY")
+    if not key:
+        raise RuntimeError("OPENAI_API_KEY is not configured")
+    base_url = os.getenv("OPENAI_API_BASE", "https://api.openai.com/v1").rstrip("/")
+    response = httpx.post(
+        base_url + "/chat/completions",
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+        json={
+            "model": model,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": json.dumps(
+                    {"query": query, **({"format_feedback": repair_feedback} if repair_feedback else {})},
+                    ensure_ascii=False,
+                )},
+            ],
+            "temperature": 0,
+            "max_completion_tokens": DECOMPOSITION_MAX_NEW_TOKENS,
+            "stream": False,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {"name": "query_decomposition", "strict": True, "schema": OUTPUT_SCHEMA},
+            },
+        },
+        timeout=timeout,
+    )
+    response.raise_for_status()
+    return parse_json_object(response.json()["choices"][0]["message"]["content"])
 
 
 def nvidia_generate(query: str, model: str, timeout: float,
@@ -218,6 +253,97 @@ class LocalDecomposer:
                 self.model = None
             gc.collect()
             torch.cuda.empty_cache()
+
+
+def gemini_generate(query: str, model: str, timeout: float,
+                    repair_feedback: str | None = None) -> dict[str, Any]:
+    key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+    if not key:
+        raise RuntimeError("GEMINI_API_KEY (or GOOGLE_API_KEY) is not configured")
+    endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    user_payload = json.dumps(
+        {"query": query, **({"format_feedback": repair_feedback} if repair_feedback else {})},
+        ensure_ascii=False,
+    )
+    response = httpx.post(
+        endpoint,
+        headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+        json={
+            "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+            "contents": [{"role": "user", "parts": [{"text": user_payload}]}],
+            "generationConfig": {
+                "temperature": 0,
+                "maxOutputTokens": DECOMPOSITION_MAX_NEW_TOKENS,
+                "responseMimeType": "application/json",
+            },
+        },
+        timeout=timeout,
+    )
+    response.raise_for_status()
+    parts = response.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
+    content = "".join(part.get("text", "") for part in parts).strip()
+    return parse_json_object(content)
+
+
+def probe_openai(model: str, timeout: float) -> tuple[bool, str]:
+    """Probe OpenAI once before any query so provider choice applies cleanly."""
+    try:
+        key = os.getenv("OPENAI_API_KEY")
+        if not key:
+            return False, "OPENAI_API_KEY is not set"
+        base_url = os.getenv("OPENAI_API_BASE", "https://api.openai.com/v1").rstrip("/")
+        response = httpx.post(
+            base_url + "/chat/completions",
+            headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"},
+            json={
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": "Return the requested JSON health check."},
+                    {"role": "user", "content": "Return {\"ok\":true}."},
+                ],
+                "temperature": 0,
+                "max_completion_tokens": 16,
+                "stream": False,
+                "response_format": {"type": "json_object"},
+            },
+            timeout=timeout,
+        )
+        response.raise_for_status()
+        if parse_json_object(response.json()["choices"][0]["message"]["content"]).get("ok") is True:
+            return True, "OpenAI provider passed startup check"
+        return False, "OpenAI startup check returned unexpected JSON"
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+        return False, f"{type(exc).__name__}: {exc}"
+
+
+def probe_gemini(model: str, timeout: float) -> tuple[bool, str]:
+    """Probe Gemini once before any query."""
+    try:
+        key = os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")
+        if not key:
+            return False, "GEMINI_API_KEY (or GOOGLE_API_KEY) is not set"
+        endpoint = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        response = httpx.post(
+            endpoint,
+            headers={"x-goog-api-key": key, "Content-Type": "application/json"},
+            json={
+                "contents": [{"role": "user", "parts": [{"text": "Return JSON {\"ok\":true}."}]}],
+                "generationConfig": {
+                    "temperature": 0,
+                    "maxOutputTokens": 16,
+                    "responseMimeType": "application/json",
+                },
+            },
+            timeout=timeout,
+        )
+        response.raise_for_status()
+        parts = response.json().get("candidates", [{}])[0].get("content", {}).get("parts", [])
+        content = "".join(part.get("text", "") for part in parts).strip()
+        if parse_json_object(content).get("ok") is True:
+            return True, "Gemini provider passed startup check"
+        return False, "Gemini startup check returned unexpected JSON"
+    except (httpx.HTTPError, KeyError, IndexError, TypeError, ValueError) as exc:
+        return False, f"{type(exc).__name__}: {exc}"
 
 
 def probe_nvidia(model: str, timeout: float) -> tuple[bool, str]:
@@ -371,29 +497,115 @@ def generate_validated(generator: Any, query: str, provider_name: str
     }
 
 
-def decompose(query: str, provider: str, nvidia_model: str, local: LocalDecomposer,
-              timeout: float, retriever: Retriever
-              ) -> tuple[list[dict[str, Any]], str, dict[str, Any]]:
-    if provider == "nvidia":
+def resolve_provider_chain(provider: str, allow_fallback: bool = True) -> list[str]:
+    """Return ordered decomposition providers; `auto` cascades OpenAI -> NVIDIA -> Gemini -> local Qwen."""
+    normalized = (provider or "auto").lower()
+    if normalized not in {"auto", *PROVIDER_ORDER}:
+        raise ValueError("DECOMPOSITION_PROVIDER must be auto, openai, nvidia, gemini, or local")
+    if normalized == "auto":
+        chain: list[str] = []
+        if os.getenv("OPENAI_API_KEY"):
+            chain.append("openai")
+        if os.getenv("NVIDIA_API_KEY"):
+            chain.append("nvidia")
+        if os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"):
+            chain.append("gemini")
+        chain.append("local")
+        return chain
+    if not allow_fallback or normalized == "local":
+        return [normalized]
+    start_idx = PROVIDER_ORDER.index(normalized)
+    tail: list[str] = [normalized]
+    for cand in PROVIDER_ORDER[start_idx + 1:]:
+        if cand == "nvidia" and not os.getenv("NVIDIA_API_KEY"):
+            continue
+        if cand == "gemini" and not (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
+            continue
+        tail.append(cand)
+    return tail
+
+
+def decompose_with_chain(
+    query: str,
+    providers: list[str],
+    models_by_provider: dict[str, str],
+    local: LocalDecomposer | None,
+    timeout: float,
+    on_before_local: Any | None = None,
+) -> tuple[list[dict[str, Any]], str, str, dict[str, Any], list[dict[str, str]]]:
+    """Try ordered providers (OpenAI -> NVIDIA -> Gemini -> local Qwen) until one succeeds."""
+    failures: list[dict[str, str]] = []
+    for idx, current in enumerate(providers):
+        model = models_by_provider[current]
         try:
-            rows, validation = generate_validated(
-                lambda current_query, feedback: nvidia_generate(
-                    current_query, nvidia_model, timeout, feedback,
-                ),
-                query,
-                "NVIDIA",
-            )
-            return rows, "nvidia", validation
+            if current == "openai":
+                rows, validation = generate_validated(
+                    lambda q, fb, m=model: openai_generate(q, m, timeout, fb),
+                    query,
+                    "OpenAI",
+                )
+            elif current == "nvidia":
+                rows, validation = generate_validated(
+                    lambda q, fb, m=model: nvidia_generate(q, m, timeout, fb),
+                    query,
+                    "NVIDIA",
+                )
+            elif current == "gemini":
+                rows, validation = generate_validated(
+                    lambda q, fb, m=model: gemini_generate(q, m, timeout, fb),
+                    query,
+                    "Gemini",
+                )
+            elif current == "local":
+                if on_before_local is not None:
+                    on_before_local()
+                active_local = local or LocalDecomposer(model)
+                rows, validation = generate_validated(active_local.generate, query, "Local model")
+            else:
+                raise ValueError(f"Unsupported provider: {current}")
+            used_label = current if idx == 0 else f"{current}_after_{providers[0]}_failure"
+            return rows, used_label, model, validation, failures
         except Exception as exc:
-            if local is None:
-                raise
-            print(f"NVIDIA failed; switching the rest of this run to local ({type(exc).__name__}).", flush=True)
-            offload_retriever_encoder(retriever)
-            rows, validation = generate_validated(local.generate, query, "Local model")
-            return rows, "local_after_nvidia_failure", validation
-    offload_retriever_encoder(retriever)
-    rows, validation = generate_validated(local.generate, query, "Local model")
-    return rows, "local", validation
+            failures.append({"provider": current, "error": f"{type(exc).__name__}: {exc}"})
+            if idx + 1 < len(providers):
+                print(
+                    f"Decomposition provider {current!r} failed ({type(exc).__name__}); "
+                    f"falling back to {providers[idx + 1]!r}.",
+                    flush=True,
+                )
+    details = "; ".join(f"{item['provider']}: {item['error']}" for item in failures)
+    raise RuntimeError(f"All configured decomposition providers failed ({details})")
+
+
+def decompose(query: str, provider: str, nvidia_model: str, local: LocalDecomposer | None,
+              timeout: float, retriever: Retriever | None = None,
+              openai_model: str | None = None, gemini_model: str | None = None,
+              allow_fallback: bool = True
+              ) -> tuple[list[dict[str, Any]], str, dict[str, Any]]:
+    chain = resolve_provider_chain(provider, allow_fallback=allow_fallback and (local is not None or provider == "auto"))
+    if local is None and "local" in chain and provider != "local":
+        chain = [p for p in chain if p != "local"]
+    models = {
+        "openai": openai_model or os.getenv("OPENAI_DECOMPOSITION_MODEL", DEFAULT_OPENAI_MODEL),
+        "nvidia": nvidia_model or os.getenv("NVIDIA_DECOMPOSITION_MODEL", DEFAULT_NVIDIA_MODEL),
+        "gemini": gemini_model or os.getenv(
+            "GEMINI_DECOMPOSITION_MODEL",
+            os.getenv("GEMINI_GENERATION_MODEL", DEFAULT_GEMINI_MODEL),
+        ),
+        "local": local.model_name if local is not None else os.getenv(
+            "QUERY_DECOMPOSITION_LOCAL_MODEL",
+            os.getenv("LOCAL_DECOMPOSITION_MODEL", os.getenv("GENERATION_MODEL", DEFAULT_LOCAL_MODEL)),
+        ),
+    }
+    rows, used_label, _used_model, validation, _failures = decompose_with_chain(
+        query=query,
+        providers=chain,
+        models_by_provider=models,
+        local=local,
+        timeout=timeout,
+        on_before_local=(lambda: offload_retriever_encoder(retriever)) if retriever is not None else None,
+    )
+    return rows, used_label, validation
 
 
 def read_dataset(path: Path) -> list[dict[str, Any]]:
@@ -581,10 +793,13 @@ def enrich_report_metrics(report: dict[str, Any], gold_ids: list[str]) -> dict[s
 
 
 def run_record(record: dict[str, Any], retriever: Retriever, provider: str,
-               nvidia_model: str, local: LocalDecomposer, timeout: float) -> dict[str, Any]:
+               nvidia_model: str, local: LocalDecomposer | None, timeout: float,
+               openai_model: str | None = None, gemini_model: str | None = None,
+               allow_fallback: bool = True) -> dict[str, Any]:
     query = record["query"]
     decomposed, used_provider, decomposition_validation = decompose(
         query, provider, nvidia_model, local, timeout, retriever,
+        openai_model=openai_model, gemini_model=gemini_model, allow_fallback=allow_fallback,
     )
     lists: list[tuple[str, list[dict[str, Any]]]] = []
     subquery_reports = []
@@ -737,13 +952,20 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--dataset", action="append", type=Path,
                         help="JSONL dataset; repeat to process multiple files (defaults to both v3 datasets)")
-    parser.add_argument("--provider", choices=("nvidia", "local"), default="nvidia",
-                        help="Choose once for the run; NVIDIA is preflighted once before processing")
-    parser.add_argument("--fallback-provider", choices=("local", "none"), default="local",
-                        help="Whole-run fallback if NVIDIA is unavailable at startup or during the batch")
+    parser.add_argument("--provider", choices=("auto", "openai", "nvidia", "gemini", "local"),
+                        default=os.getenv("DECOMPOSITION_PROVIDER", "auto"),
+                        help="Default 'auto' tries OpenAI -> NVIDIA -> Gemini -> local Qwen")
+    parser.add_argument("--fallback-provider", choices=("auto", "local", "none"), default="auto",
+                        help="Cascade down OpenAI -> NVIDIA -> Gemini -> local on unavailable provider (or 'none' to disable)")
+    parser.add_argument("--openai-model", default=os.getenv("OPENAI_DECOMPOSITION_MODEL", DEFAULT_OPENAI_MODEL))
     parser.add_argument("--nvidia-model", default=os.getenv("NVIDIA_DECOMPOSITION_MODEL", DEFAULT_NVIDIA_MODEL))
-    parser.add_argument("--local-model", default=os.getenv("QUERY_DECOMPOSITION_LOCAL_MODEL",
-                                                              os.getenv("GENERATION_MODEL", DEFAULT_LOCAL_MODEL)))
+    parser.add_argument("--gemini-model", default=os.getenv(
+        "GEMINI_DECOMPOSITION_MODEL", os.getenv("GEMINI_GENERATION_MODEL", DEFAULT_GEMINI_MODEL)
+    ))
+    parser.add_argument("--local-model", default=os.getenv(
+        "QUERY_DECOMPOSITION_LOCAL_MODEL",
+        os.getenv("LOCAL_DECOMPOSITION_MODEL", os.getenv("GENERATION_MODEL", DEFAULT_LOCAL_MODEL)),
+    ))
     parser.add_argument("--timeout", type=float, default=90.0)
     parser.add_argument("--final-k", type=int, default=30,
                         help="Final RRF cutoff to report in addition to the standard K=15 and K=30 metrics")
@@ -774,19 +996,31 @@ def main() -> None:
         datasets.append((path, rows))
     print(f"Validated {len(identifiers)} queries across {len(datasets)} dataset(s).", flush=True)
 
-    provider = args.provider
-    local = LocalDecomposer(args.local_model) if args.fallback_provider == "local" or provider == "local" else None
-    if provider == "nvidia":
-        ok, status = probe_nvidia(args.nvidia_model, args.timeout)
-        print(f"NVIDIA startup check: {status}", flush=True)
-        if not ok:
-            if args.fallback_provider == "local":
-                provider = "local"
-                print(f"Selected local model {args.local_model} for the entire run.", flush=True)
-            else:
-                parser.error("NVIDIA is unavailable and --fallback-provider is none")
-    else:
-        print(f"Selected local model {args.local_model} for the entire run.", flush=True)
+    allow_fallback = args.fallback_provider != "none"
+    candidates = resolve_provider_chain(args.provider, allow_fallback=allow_fallback)
+    if args.fallback_provider == "local" and args.provider != "local":
+        candidates = [args.provider, "local"] if args.provider != "auto" else candidates
+    local = LocalDecomposer(args.local_model) if ("local" in candidates) else None
+
+    probes = {
+        "openai": lambda: probe_openai(args.openai_model, args.timeout),
+        "nvidia": lambda: probe_nvidia(args.nvidia_model, args.timeout),
+        "gemini": lambda: probe_gemini(args.gemini_model, args.timeout),
+    }
+    provider: str | None = None
+    for cand in candidates:
+        if cand == "local":
+            provider = "local"
+            print(f"Selected local model {args.local_model} for the entire run.", flush=True)
+            break
+        ok, status = probes[cand]()
+        print(f"{cand.upper()} startup check: {status}", flush=True)
+        if ok:
+            provider = cand
+            print(f"Selected {cand} for the run.", flush=True)
+            break
+    if provider is None:
+        parser.error(f"Requested provider {args.provider!r} is unavailable and --fallback-provider is none")
     run_provider = provider
 
     print("Loading validated corpus cache metadata...", flush=True)
@@ -814,15 +1048,20 @@ def main() -> None:
                     print(f"Skipping {record['query_id']}: matching completed checkpoint.", flush=True)
                     continue
                 print(f"Processing {record['query_id']} ({record['dataset_filename']})", flush=True)
-                report = run_record(record, retriever, provider, args.nvidia_model, local, args.timeout)
+                report = run_record(
+                    record, retriever, provider, args.nvidia_model, local, args.timeout,
+                    openai_model=args.openai_model, gemini_model=args.gemini_model,
+                    allow_fallback=allow_fallback,
+                )
                 report["run_provider"] = run_provider
                 report["checkpoint_signature"] = signature
                 report["checkpoint_status"] = "complete"
                 reports.append(report)
                 args.output_dir.mkdir(parents=True, exist_ok=True)
                 save_checkpoint(output, report)
-                if report["decomposition_provider"] == "local_after_nvidia_failure":
-                    provider = "local"
+                used_base = str(report["decomposition_provider"]).split("_after_", 1)[0]
+                if used_base in PROVIDER_ORDER and used_base != provider:
+                    provider = used_base
     finally:
         retriever.close()
 

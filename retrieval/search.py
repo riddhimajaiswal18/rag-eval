@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import sys
 import time
@@ -268,6 +269,14 @@ def _load_reranker(model_name: str, max_length: int | None = RERANKER_MAX_LENGTH
     )
 
 
+def _sigmoid(logit: float) -> float:
+    """Numerically stable sigmoid mapping an unbounded cross-encoder logit to (0, 1)."""
+    if logit >= 0.0:
+        return 1.0 / (1.0 + math.exp(-logit))
+    exp_val = math.exp(logit)
+    return exp_val / (1.0 + exp_val)
+
+
 def rerank(
     query: str,
     candidates: list[dict[str, Any]],
@@ -275,7 +284,7 @@ def rerank(
     max_length: int | None = RERANKER_MAX_LENGTH,
     batch_size: int = RERANKER_BATCH_SIZE,
 ) -> list[dict[str, Any]]:
-    """Always cross-encoder rerank the retrieved candidate set."""
+    """Always cross-encoder rerank the retrieved candidate set and retain logits."""
     if not candidates:
         return []
     model = _load_reranker(model_name, max_length)
@@ -283,7 +292,11 @@ def rerank(
         model.to("cuda")
     pairs = [(query, item["text"]) for item in candidates]
     scores = model.predict(pairs, batch_size=batch_size)
-    return [item for _, item in sorted(zip(scores, candidates), key=lambda pair: float(pair[0]), reverse=True)]
+    ranked: list[dict[str, Any]] = []
+    for raw_score, item in sorted(zip(scores, candidates), key=lambda pair: float(pair[0]), reverse=True):
+        logit = float(raw_score)
+        ranked.append({**item, "rerank_score": logit, "rerank_prob": _sigmoid(logit)})
+    return ranked
 
 
 @lru_cache(maxsize=1)

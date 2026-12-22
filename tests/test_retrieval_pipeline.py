@@ -418,6 +418,105 @@ class RetrievalPipelineTests(unittest.TestCase):
         self.assertEqual(result["query_decomposition"]["validation_status"], "valid")
         self.assertEqual(fake_retriever.search.call_count, 2)
 
+    def test_rerank_preserves_logit_and_sigmoid_without_mutating_inputs(self):
+        from unittest.mock import MagicMock
+
+        fake_model = MagicMock()
+        fake_model.device.type = "cuda"
+        fake_model.predict.return_value = [-1000.0, 2.0, 0.0]
+
+        inputs = [
+            {"chunk_id": "c_low", "score": 0.91, "text": "irrelevant"},
+            {"chunk_id": "c_high", "score": 0.42, "text": "best match"},
+            {"chunk_id": "c_mid", "score": 0.65, "text": "borderline"},
+        ]
+        with patch.object(search, "_load_reranker", return_value=fake_model):
+            ranked = search.rerank("test query", inputs)
+
+        self.assertEqual([r["chunk_id"] for r in ranked], ["c_high", "c_mid", "c_low"])
+        self.assertEqual(ranked[0]["score"], 0.42)
+        self.assertAlmostEqual(ranked[0]["rerank_score"], 2.0)
+        self.assertAlmostEqual(ranked[0]["rerank_prob"], 1.0 / (1.0 + np.exp(-2.0)), places=6)
+        self.assertAlmostEqual(ranked[1]["rerank_score"], 0.0)
+        self.assertAlmostEqual(ranked[1]["rerank_prob"], 0.5, places=6)
+        self.assertAlmostEqual(ranked[2]["rerank_score"], -1000.0)
+        self.assertEqual(ranked[2]["rerank_prob"], 0.0)
+        self.assertNotIn("rerank_score", inputs[0])
+
+    def test_decomposition_auto_cascades_openai_nvidia_gemini_local(self):
+        from evals.experiments import decomposed_retrieval_pipeline as drp
+
+        valid_payload = {
+            "subqueries": [
+                {"subquery": "sub 1", "expand": False, "reason": "ok", "expanded_query": None},
+                {"subquery": "sub 2", "expand": False, "reason": "ok", "expanded_query": None},
+            ]
+        }
+        env = {
+            "OPENAI_API_KEY": "sk-test",
+            "NVIDIA_API_KEY": "nvapi-test",
+            "GEMINI_API_KEY": "gem-test",
+        }
+        with patch.dict("os.environ", env, clear=True):
+            chain = drp.resolve_provider_chain("auto")
+            self.assertEqual(chain, ["openai", "nvidia", "gemini", "local"])
+
+            with (
+                patch.object(drp, "openai_generate", side_effect=RuntimeError("openai 503")),
+                patch.object(drp, "nvidia_generate", side_effect=RuntimeError("nvidia 429")),
+                patch.object(drp, "gemini_generate", return_value=valid_payload) as gem_mock,
+            ):
+                rows, used_label, used_model, validation, failures = drp.decompose_with_chain(
+                    query="Compare Self-RAG and CRAG",
+                    providers=chain,
+                    models_by_provider={
+                        "openai": "gpt-4o-mini",
+                        "nvidia": "nvidia/nemotron-3.5-bolt-e4b",
+                        "gemini": "gemini-3.8-flash",
+                        "local": "Qwen/Qwen3-VL-2B-Instruct",
+                    },
+                    local=None,
+                    timeout=5.0,
+                )
+        self.assertEqual(len(rows), 2)
+        self.assertEqual(used_label, "gemini_after_openai_failure")
+        self.assertEqual(used_model, "gemini-3.8-flash")
+        self.assertEqual(validation["validation_status"], "valid")
+        self.assertEqual([f["provider"] for f in failures], ["openai", "nvidia"])
+        gem_mock.assert_called_once()
+
+    def test_local_answerer_auto_cascades_openai_nvidia_gemini_local(self):
+        evidence = [{"chunk_id": "2005.11401::s000::abstract::c000", "text": "RAG combines parametric and non-parametric memory."}]
+        grounded_json = json.dumps({
+            "claims": [{
+                "claim": "RAG combines memories.",
+                "source_id": "2005.11401::s000::abstract::c000",
+                "exact_quote": "combines parametric and non-parametric memory.",
+            }],
+            "answer": "RAG combines memories. [2005.11401::s000::abstract::c000]",
+            "evidence_gap": None,
+        })
+        env = {
+            "OPENAI_API_KEY": "sk-test",
+            "NVIDIA_API_KEY": "nvapi-test",
+            "GEMINI_API_KEY": "gem-test",
+        }
+        answerer = LocalAnswerer(provider="auto")
+        with (
+            patch.dict("os.environ", env, clear=True),
+            patch.object(answerer, "_openai", side_effect=RuntimeError("openai unavailable")),
+            patch.object(answerer, "_nvidia", side_effect=RuntimeError("nvidia unavailable")),
+            patch.object(answerer, "_gemini", return_value=(grounded_json, "gemini-3.8-flash", 0)),
+        ):
+            res = answerer.answer("What does RAG combine?", evidence)
+
+        self.assertEqual(res["generation_provider"], "gemini")
+        self.assertEqual(
+            [item["provider"] for item in res["generation_provider_fallbacks"]],
+            ["openai", "nvidia"],
+        )
+        self.assertIn("[2005.11401::s000::abstract::c000]", res["answer"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,0 +1,243 @@
+{
+  "timestamp_utc": "2026-12-08T16:09:13.068Z",
+  "retrieval_source": "qdrant",
+  "query": "How does increasing HNSW's efSearch parameter change the trade-off between query latency and nearest-neighbor recall?",
+  "mode": "text",
+  "text_mode": "hybrid",
+  "top_k": 30,
+  "text_top_k": 30,
+  "visual_top_k": 5,
+  "fused_top_k": 10,
+  "dense_candidate_limit": 5,
+  "bm25_candidate_limit": 5,
+  "evidence_count": 9,
+  "evidence": [
+    {
+      "id": "9cb407d2-f93a-5109-be58-c09873fa1c48",
+      "score": 0.36666667,
+      "chunk_id": "1603.09320::s006::algorithm-description::c000",
+      "document_id": "1603.09320",
+      "section_title": "ALGORITHM DESCRIPTION",
+      "section_index": 6,
+      "chunk_index": 0,
+      "token_count": 1765,
+      "overlap_prev_tokens": 0,
+      "text": "Network construction algorithm (alg. 1) is organized via consecutive insertions of the stored elements into the graph structure.For every inserted element an integer maximum layer l is randomly selected with an exponentially decaying probability distribution (normalized by the m L parameter, see line 4 in alg.1). The first phase of the insertion process starts from the top layer by greedily traversing the graph in order to find the ef closest neighbors to the inserted element q in the layer.After that, the algorithm continues the search from the next layer using the found closest neighbors from the previous layer as enter points, and the process repeats.Closest neighbors at each layer are found by a variant of the greedy search algorithm described in alg.2, which is an updated version of the algorithm from [26].To obtain the approximate ef nearest neighbors in some layer l с , a dynamic list W of ef closest found elements (initially filled with enter points) is kept during the search.The list is updated at each step by evaluating the neighborhood of the closest previously non-evaluated element in the list until the neighborhood of every element from the list is evaluated.Compared to limiting the number of distance calculations, Hierarchical NSW stop condition has an advantage -it allows discarding candidates for evalution that are further from the query than the furthest element in the list, thus avoiding bloating of search structures.As in NSW, the list is emulated via two priority queues for better performance.The distinctions from NSW (along with some queue optimizations) are: 1) the enter point is a fixed parameter; 2) instead of changing the number of multi-searches, the quality of the search is controlled by a different parameter ef (which was set to K in NSW [26]). Algorithm 1 INSERT(hnsw, q, M, Mmax, efConstruction, mL) Input: multilayer graph hnsw, new element q, number of established connections M, maximum number of connections for each element per layer Mmax, size of the dynamic candidate list efConstruction, normalization factor for level generation mL Output: update hnsw inserting element q 1 W ← ∅ // list for the currently found nearest elements 2 ep ← get enter point for hnsw 3 L ← level of ep // top layer for hnsw 4 l ← ⌊-ln(unif(0..1))•mL⌋ // new element's level 5 for lc ← L … l+1 6 W ← SEARCH-LAYER(q, ep, ef=1, lc) 7 ep ← get the nearest element from W to q 8 for lc ← min(L, l) … 0 9 W ← SEARCH-LAYER(q, ep, efConstruction, lc) 10 neighbors ← SELECT-NEIGHBORS(q, W, M, lc) // alg. 3 or alg. 4 11 add bidirectionall connectionts from neighbors to q at layer lc 12 for each e ∈ neighbors // shrink connections if needed 13 eConn ← neighbourhood(e) at layer lc 14 if │eConn│ > Mmax // shrink connections of e // if lc = 0 then Mmax = Mmax0 15 eNewConn ← SELECT-NEIGHBORS(e, eConn, Mmax, lc) // alg. 3 or alg. 4 16 set neighbourhood(e) at layer lc to eNewConn 17 ep ← W 18 if l > L 19 set enter point for hnsw to q Algorithm 2 SEARCH-LAYER(q, ep, ef, lc) Input: query element q, enter points ep, number of nearest to q elements to return ef, layer number lc Output: ef closest neighbors to q 1 v ← ep // set of visited elements 2 C ← ep // set of candidates 3 W ← ep // dynamic list of found nearest neighbors 4 while │C│ > 0 5 c ← extract nearest element from C to q 6 f ← get furthest element from W to q 7 if distance(c, q) > distance(f, q) 8 break // all elements in W are evaluated 9 for each e ∈ neighbourhood(c) at layer lc // update C and W 10 if e ∉ v 11 v ← v ⋃ e 12 f ← get furthest element from W to q 13 if distance(e, q) < distance(f, q) or │W│ < ef 14 C ← C ⋃ e 15 W ← W ⋃ e 16 if │W│ > ef 17 remove furthest element from W to q 18 return W Algorithm 3 SELECT-NEIGHBORS-SIMPLE(q, C, M) Input: base element q, candidate elements C, number of neighbors to return M Output: M nearest elements to q return M nearest elements from C to q Algorithm 5 K-NN-SEARCH(hnsw, q, K, ef) Input: multilayer graph hnsw, query element q, number of nearest neighbors to return K, size of the dynamic candidate list ef Output: K nearest elements to q 1 W ← ∅ // set for the current nearest elements 2 ep ← get enter point for hnsw 3 L ← level of ep // top layer for hnsw 4 for lc ← L … 1 5 W ← SEARCH-LAYER(q, ep, ef=1, lc) 6 ep ← get nearest element from W to q 7 W ← SEARCH-LAYER(q, ep, ef, lc =0) 8 return K nearest elements from W to q During the first phase of the search the ef parameter is set to 1 (simple greedy search) to avoid introduction of additional parameters. When the search reaches the layer that is equal or less than l, the second phase of the construction algorithm is initiated.The second phase differs in two points: 1) the ef parameter is increased from 1 to efConstruction in order to control the recall of the greedy search procedure; 2) the found closest neighbors on each layer are also used as candidates for the connections of the inserted element. Two methods for the selection of M neighbors from the candidates were considered: simple connection to the closest elements (alg.3) and the heuristic that accounts for the distances between the candidate elements to create connections in diverse directions (alg.4), described in the Section 3. The heuristic has two additional parameters: extendCandidates (set to false by default) which extends the candidate set and useful only for extremely clustered data, and keepPrunedConnections which allows getting fixed number of connection per element.The maximum number of connections that an element can have per layer is defined by the parameter M max for every layer higher than zero (a special parameter M max0 is used for the ground layer separately).If a node is already full at the moment of making of a new connection, then its extended connection list gets shrunk by the same algorithm that used for the neighbors selection (algs.3 or 4).The insertion procedure terminates when the connections of the inserted elements are established on the zero layer. The K-ANNS search algorithm used in Hierarchical NSW is presented in alg. 5.It is roughly equivalent to the insertion algorithm for an item with layer l=0.The difference is that the closest neighbors found at the ground layer which are used as candidates for the connections are now returned as the search result.The quality of the search is controlled by the ef parameter (corresponding to efConstruction in the construction algorithm).",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+    },
+    {
+      "id": "83223f8d-82b0-5c87-8e0d-a65da2ddeb70",
+      "score": 0.16666667,
+      "chunk_id": "1603.09320::s007::influence-of-the-construction-parameters::c000",
+      "document_id": "1603.09320",
+      "section_title": "Influence of the construction parameters",
+      "section_index": 7,
+      "chunk_index": 0,
+      "token_count": 1779,
+      "overlap_prev_tokens": 0,
+      "text": "Algorithm construction parameters m L and M max0 are responsible for maintaining the small world navigability in the constructed graphs.Setting m L to zero (this corresponds to a single layer in the graph) and M max0 to M leads to production of directed k-NN graphs with a power-law search complexity well studied before [21,29] (assuming using the alg. 3 for neighbor selection).Setting m L to zero and M max0 to infinity leads to production of NSW graphs with polylogarithmic complexity [25,26].Finally, setting m L to some non-zero value leads to emergence of controllable hierarchy graphs which allow logarithmic search complexity by introduction of layers (see the Section 3). To achieve the optimum performance advantage of the controllable hierarchy, the overlap between neighbors on different layers (i.e.percent of element neighbors that are also belong to other layers) has to be small.In order to decrease the overlap we need to decrease the m L .However, at the same time, decreasing m L leads to an increase of average hop number during a greedy search on each layer, which negatively affects the performance.This leads to existence of the optimal value for the m L parameter. A simple choice for the optimal m L is 1/ln(M), this corresponds to the skip list parameter p=1/M with an average single element overlap between the layers.Simulations done on an Intel Core i7 5930K CPU show that the proposed selection of m L is a reasonable choice (see Fig. 3 for data on 10M random d=4 vectors).In addition, the plot demonstrates a massive speedup on low dimensional data when increasing the m L from zero and the effect of using the heuristic for selection of the graph connections.It is hard to expect the same behavior for high dimensional data since in this case the k-NN graph already has Algorithm 4 SELECT-NEIGHBORS-HEURISTIC(q, C, M, lc, extendCandidates, keep-PrunedConnections) Input: base element q, candidate elements C, number of neighbors to return M, layer number lc, flag indicating whether or not to extend candidate list extendCandidates, flag indicating whether or not to add discarded elements keepPrunedConnections Output: M elements selected by the heuristic 1 R ← ∅ 2 W ← C // working queue for the candidates 3 if extendCandidates // extend candidates by their neighbors 4 for each e ∈ C 5 for each eadj ∈ neighbourhood(e) at layer lc 6 if eadj ∉ W 7 W ← W ⋃ eadj 8 Wd ← ∅ // queue for the discarded candidates 9 while │W│ > 0 and │R│< M 10 e ← extract nearest element from W to q 11 if e is closer to q compared to any element from R 12 R ← R ⋃ e 13 else 14 Wd ← Wd ⋃ e 15 if keepPrunedConnections // add some of the discarded // connections from Wd 16 while │Wd│> 0 and │R│< M 17 R ← R ⋃ extract nearest element from Wd to q 18 return R very short greedy algorithm paths [28].Surprisingly, increasing the m L from zero leads to a measurable increase in speed on very high dimensional data (100k dense random d=1024 vectors, see plot in Fig. 4), and does not introduce any penalty for the Hierarchical NSW approach.For real data such as SIFT vectors [1] (which have complex mixed structure), the performance improvement by increasing the m L is higher, but less prominent at current settings compared to improvement from the heuristic (see Fig. 5 for 1-NN search performance on 5 million 128dimensional SIFT vectors from the learning set of BIG-ANN [13]). Selection of the M max0 (the maximum number of connections that an element can have in the zero layer) also has a strong influence on the search performance, especially in case of high quality (high recall) search.Simulations show that setting M max0 to M (this corresponds to k-NN graphs on each layer if the neighbors selection heuristic is not used) leads to a very strong performance penalty at high recall.Simulations also suggest that 2•M is a good choice for M max0 : setting the parameter higher leads to performance degradation and excessive memory usage.In Fig. 6 there are presented results of search performance for the 5M SIFT learn dataset depending on the M max0 parameter (done on an Intel Core i5 2400 CPU).The suggested value gives performance close to optimal at different recalls. In all of the considered cases, use of the heuristic for proximity graph neighbors selection (alg.4) leads to a higher or similar search performance compared to the naïve connection to the nearest neighbors (alg.3).The effect is the most prominent for low dimensional data, at high recall for mid-dimensional data and for the case of highly clustered data (ideologically discontinuity can be regarded as a local low dimensional feature), see the comparison in Fig. 7 (Core i5 2400 CPU).When using the closest neighbors as connections for the proximity graph, the Hierarchical NSW algorithm fails to achieve a high recall for clustered data because the search stucks at the clusters boundaries.Contrary, when the heuristic is used (together with candidates' extension, line 3 in Alg.4), clustering leads to even higher performance.For uniform and very high dimensional data there is a little difference between the neighbors selecting methods (see Fig. 4), possibly due to the fact that in this case almost all of the nearest neighbors are selected by the heuristic. The only meaningful construction parameter left for the user is M. A reasonable range of M is from 5 to 48.Simulations show that smaller M generally produces better results for lower recalls and/or lower dimensional data, while bigger M is better for high recall and/or high dimensional data (see Fig. 8 for illustration, Core i5 2400 CPU).The parameter also defines the memory consumption of the algorithm (which is proportional to M), so it should be selected with care. Selection of the efConstruction parameter is straightforward.As it was suggested in [26] it has to be large enough to produce K-ANNS recall close to unity during the construction process (0.95 is enough for the most usecases).And just like in [26], this parameter can possibly 0,0 0,5 1,0 1,5 2,0 0,01 0,02 0,03 0,04 Query time, ms m L 10M d=4 random vectors, M=6, M max0 =12 Recall 0.9, 1-NN Simple neighbors Heuristic Autoselect 0,0 0,5 1,0 1,5 2,0 14,1 14,2 14,3 14,4 14,5 Query time, ms m L 100k random vectors, d=1024 M=20, M max0 =40, Recall=0.9,1-NN Simple neighbors Heuristic Autoselect 0,0 0,5 1,0 1,5 2,0 0,09 0,10 0,11 0,12 0,13 0,14 0,15 Query time, ms m L 5M SIFT, d=128, M=16, M max0 =32, Recall=0.9,1-NN Simple Neighbors Heuristic Autoselect Fig. 3.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+    },
+    {
+      "id": "11e64d95-77bd-548d-843c-c4d15bec3f5c",
+      "score": 0.33333334,
+      "chunk_id": "2205.13147::s010::adaptive-retrieval::c000",
+      "document_id": "2205.13147",
+      "section_title": "Adaptive Retrieval",
+      "section_index": 10,
+      "chunk_index": 0,
+      "token_count": 1034,
+      "overlap_prev_tokens": 0,
+      "text": "We benchmark MRL in the adaptive retrieval setting (AR) [50].For a given query image, we obtained a shortlist, K = 200, of images from the database using a lower-dimensional representation, e.g.D s = 16 followed by reranking with a higher capacity representation, e.g.D r = 2048.In real-world scenarios where top ranking performance is the key objective, measured with mAP@k where k covers a limited yet crucial real-estate, AR provides significant compute and memory gains over single-shot retrieval with representations of fixed dimensionality.Finally, the most expensive part of AR, as with any retrieval pipeline, is the nearest neighbour search for shortlisting.For example, even naive re-ranking of 200 images with 2048 dimensions only costs 400 KFLOPs.While we report exact search cost per query for all AR experiments, the shortlisting component of the pipeline can be sped-up using ANNS (HNSW).Appendix I has a detailed discussion on compute cost for exact search, memory overhead of HNSW indices and wall-clock times for both implementations.We note that using HNSW with 32 neighbours for shortlisting does not decrease accuracy during retrieval. Figure 8 showcases the compute-vs-accuracy trade-off for adaptive retrieval using Matryoshka Representations compared to single-shot using fixed features with ResNet50 on ImageNet-1K.We observed that all AR settings lied above the Pareto frontier of single-shot retrieval with varying representation sizes.In particular for ImageNet-1K, we show that the AR model with D s = 16 & D r = 2048 is as accurate as single-shot retrieval with d = 2048 while being ∼ 128× more efficient in theory and ∼ 14× faster in practice (compared using HNSW on the same hardware).We show similar trends with ImageNet-4K, but note that we require D s = 64 given the increased difficulty of the dataset.This results in ∼ 32× and ∼ 6× theoretical and in-practice speedups respectively.Lastly, while K = 200 works well for our adaptive retrieval experiments, we ablated over the shortlist size k in Appendix K.2 and found that the accuracy gains stopped after a 128x theoretical speed-up 14x real-world speed-up 8 16 32 64 128 256 512 1024 2048 Ds Dr 6x real-world speed-up 32x theoretical speed-up (a) ImageNet-1K (b) ImageNet-4K Figure 8: The trade-off between mAP@10 vs MFLOPs/Query for Adaptive Retrieval (AR) on ImageNet-1K (left) and ImageNet-4K (right).Every combination of D s & D r falls above the Pareto line (orange dots) of single-shot retrieval with a fixed representation size while having configurations that are as accurate while being up to 14× faster in real-world deployment.Funnel retrieval is almost as accurate as the baseline while alleviating some of the parameter choices of Adaptive Retrieval.point, further strengthening the use-case for Matryoshka Representation Learning and adaptive retrieval.Even with adaptive retrieval, it is hard to determine the choice of D s & D r .In order to alleviate this issue to an extent, we propose Funnel Retrieval, a consistent cascade for adaptive retrieval.Funnel thins out the initial shortlist by a repeated re-ranking and shortlisting with a series of increasing capacity representations.Funnel halves the shortlist size and doubles the representation size at every step of re-ranking.For example on ImageNet-1K, a funnel with the shortlist progression of 200 → 100 → 50 → 25 → 10 with the cascade of 16 → 32 → 64 → 128 → 256 → 2048 representation sizes within Matryoshka Representation is as accurate as the single-shot 2048-dim retrieval while being ∼ 128× more efficient theoretically (see Appendix F for more results).All these results showcase the potential of MRL and AR for large-scale multi-stage search systems [15].",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+    },
+    {
+      "id": "bb49bf0b-9f85-5a58-beb1-e55413571e6f",
+      "score": 0.5,
+      "chunk_id": "2004.13969::s002::related-work::c000",
+      "document_id": "2004.13969",
+      "section_title": "Related Work",
+      "section_index": 2,
+      "chunk_index": 0,
+      "token_count": 904,
+      "overlap_prev_tokens": 0,
+      "text": "Traditionally, first-stage retrieval has relied on bag-of-words models such as BM25 [32] or query likelihood [19], and has augmented text representations with n-grams [25], controlled vocabularies [30], and query expansion [20].Bagof-words representations can be improved with machine learning techniques, e.g., by employing machine-learned query expansion on bag-of-sparse-features [39,5], adjusting terms' weights [8] with BERT [10], or adding terms to the document with sequence-to-sequence models [29].However, these approaches still use the lexical retrieval framework and may fail to match at a higher semantic level. Neural models excel at semantic matching with the use of dense text representations.Neural models for IR can be classified into two groups [11]: interactionbased and representation-based models.Interaction-based models model interactions between word pairs in queries and documents.Such approaches are effective for reranking, but are cost-prohibitive for first-stage retrieval as the expensive document-query interactions must be computed online for all ranked documents. Representation-based models learn a single vector representation for the query or the document and use a simple scoring function (e.g., cosine or dot product) to measure their relevance.Representation-based neural retrieval models can be traced back to efforts such as LSI [9], Siamese networks [2], and MatchPlus [3].Recent research investigated using modern deep learning techniques to build vector representations: [21] and [13] used BERT-based retrieval to find passages for QA; [4] proposes a set of pre-training tasks for sentence retrieval.Representation-based models enable low-latency, full-collection retrieval with a dense index.By representing queries and documents with dense vectors, retrieval is reduced to a maximum inner product search (MIPS) [34] problem.In recent years, there has been increasing effort on accelerating maximum inner product and nearest neighbor search, which led to high-quality implementations of libraries for nearest neighbor search such as hnsw [24], FAISS [15], and SCaNN [12].Notably, with these technologies, nearest neighbor search can now scale to millions of candidates with millisecond latency [15,12], and has been successfully used in large-scale retrieval tasks [21,13].They provide the technical foundation for fast embedding retrieval of our proposed clear model. The effectiveness of representation-based neural retrieval models for standard ad-hoc search is mixed [11,40].All of the representation-based neural retrieval models share the same limitation -they use a fixed number of dimensions, which incurs the specificity vs. exhaustiveness trade-off as in all controlled vocabularies [33].Most prior research on hybrid models has focused on the reranking stage [26].Some very recent research begins to explore hybrid lexical/embedding models.Its focus is mainly on improving the embedding part with weak-supervision [18] for low-resource setups, or new neural architectures that use multiple embedding vectors to raise model capacity [23].In these works, embedding models are all trained independently from the lexical models and rely on simple post-training fusion to form a hybrid score.To the best of our knowledge, ours is the first work that investigates jointly training latent embeddings and lexical retrieval for first-stage ad hoc retrieval. 3 Proposed Method clear consists of a lexical retrieval model and an embedding retrieval model.Between these two models, one's weakness is the other's strength: lexical retrieval performs exact token matching but cannot handle vocabulary mismatch; meanwhile, the embedding retrieval supports semantic matching but loses granular (lexical level) information.To ensure that the two types of models work together and fix each other's weakness, we propose a residual -based learning framework that teaches the neural embeddings to be complementary to the lexical retrieval.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+    },
+    {
+      "id": "0e938aa2-33e2-5be1-b110-a1919a414e0f",
+      "score": 0.5,
+      "chunk_id": "1603.09320::s007::influence-of-the-construction-parameters::c001",
+      "document_id": "1603.09320",
+      "section_title": "Influence of the construction parameters",
+      "section_index": 7,
+      "chunk_index": 1,
+      "token_count": 614,
+      "overlap_prev_tokens": 4,
+      "text": "3. Plots for query time vs mL parameter for 10M random vectors with d=4.The autoselected value 1/ln(M) for mL is shown by an arrow.0 20 40 60 80 100 120 140 160 180 200 0.1 1 Query time, ms M max0 5M SIFT, d=128, M=20, m L =0.33, 10-NN Recall=0.4Recall=0.8Recall=0.94Autoselect 0,2 0,4 0,6 0,8 1,0 0,01 0,1 Query time, ms Recall 10M random vectors, d=10 M=16, 10-NN baseline -no clusters heuristic -no clusters baseline -100 clusters heuristic -100 clusters 10 -3 10 -2 10 -1 10 0 0,01 0,1 1 Query time, ms Recall error (1-recall) 5M SIFT, d=128, 10-NN M=2 M=3 M=6 M=12 M=20 M=40 Fig. 6.Plots for query time vs Mmax0 parameter for 5M SIFT learn dataset.The autoselected value 2•M for Mmax0 is shown by an arrow.Fig. 7. Effect of the method of neighbor selections (baseline corresponds to alg. 3, heuristic to alg. 4) on clustered (100 random isolated clusters) and non-clustered d=10 random vector data.Fig. 8. Plots for recall error vs query time for different parameters of M for Hierarchical NSW on 5M SIFT learn dataset. be auto-configured by using sample data. The construction process can be easily and efficiently parallelized with only few synchronization points (as demonstrated in Fig. 9) and no measurable effect on index quality.Construction speed/index quality tradeoff is controlled via the efConstruction parameter.The tradeoff between the search time and the index construction time is presented in Fig. 10 for a 10M SIFT dataset and shows that a reasonable quality index can be constructed for efConstruction=100 on a 4X 2.4 GHz 10-core Xeon E5-4650 v2 CPU server in just 3 minutes.Further increase of the efConstruction leads to little extra performance but in exchange of significantly longer construction time.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+    },
+    {
+      "id": "846746c9-812e-5c16-b058-04e15e0704f8",
+      "score": 0.33333334,
+      "chunk_id": "1603.09320::s001::introduction::c000",
+      "document_id": "1603.09320",
+      "section_title": "INTRODUCTION",
+      "section_index": 1,
+      "chunk_index": 0,
+      "token_count": 634,
+      "overlap_prev_tokens": 0,
+      "text": "onstantly growing amount of the available information resources has led to high demand in scalable and efficient similarity search data structures.One of the generally used approaches for information search is the K-Nearest Neighbor Search (K-NNS).The K-NNS assumes you have a defined distance function between the data elements and aims at finding the K elements from the dataset which minimize the distance to a given query.Such algorithms are used in many applications, such as non-parametric machine learning algorithms, image features matching in large scale databases [1] and semantic document retrieval [2].A naïve approach to K-NNS is to compute the distances between the query and every element in the dataset and select the elements with minimal distance.Unfortunately, the complexity of the naïve approach scales linearly with the number of stored elements making it infeasible for large-scale datasets.This has led to a high interest in development of fast and scalable K-NNS algorithms. Exact solutions for K-NNS [3][4][5] may offer a substantial search speedup only in case of relatively low dimensional data due to \"curse of dimensionality\".To overcome this problem a concept of Approximate Nearest Neighbors Search (K-ANNS) was proposed, which relaxes the condition of the exact search by allowing a small number of errors.The quality of an inexact search (the recall) is defined as the ratio between the number of found true nearest neighbors and K.The most popular K-ANNS solutions are based on approximated versions of tree algorithms [6,7], locality-sensitive hashing (LSH) [8,9] and product quantization (PQ) [10][11][12][13][14][15][16][17].Proximity graph K-ANNS algorithms [10,[18][19][20][21][22][23][24][25][26] have recently gained popularity offering a better performance on high dimensional datasets.However, the power-law scaling of the proximity graph routing causes extreme performance degradation in case of low dimensional or clustered data. In this paper we propose the Hierarchical Navigable Small World (Hierarchical NSW, HNSW), a new fully graph based incremental K-ANNS structure, which can offer a much better logarithmic complexity scaling.The main contributions are: explicit selection of the graph's enter-point node, separation of links by different scales and use of an advanced heuristic to select the neighbors.Alternatively, Hierarchical NSW algorithm can be seen as an extension of the probabilistic skip list structure [27] with proximity graphs instead of the linked lists.Performance evaluation has demonstrated that the proposed general metric space method is able to strongly outperform previous opensource state-of-the-art approaches suitable only for vector spaces.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+    },
+    {
+      "id": "6d183c2d-2e85-5e17-a453-72426bd609ed",
+      "score": 0.2,
+      "chunk_id": "2205.13147::s009::retrieval::c000",
+      "document_id": "2205.13147",
+      "section_title": "Retrieval",
+      "section_index": 9,
+      "chunk_index": 0,
+      "token_count": 893,
+      "overlap_prev_tokens": 0,
+      "text": "Nearest neighbour search with learned representations powers a plethora of retrieval and search applications [15,91,11,66].In this section, we discuss the image retrieval performance of the pretrained ResNet50 models (Section 4.1) on two large-scale datasets ImageNet-1K [76] and ImageNet-4K. ImageNet-1K has a database size of ∼1.3M and a query set of 50K samples uniformly spanning 1000 classes.We also introduce ImageNet-4K which has a database size of ∼4.2M and query set of ∼200K samples uniformly spanning 4202 classes (see Appendix B for details).A single forward pass on ResNet50 costs 4 GFLOPs while exact retrieval costs 2.6 GFLOPs per query for ImageNet-1K.Although retrieval overhead is 40% of the total cost, retrieval cost grows linearly with the size of the database.ImageNet-4K presents a retrieval benchmark where the exact search cost becomes the computational bottleneck (8.6 GFLOPs per query).In both these settings, the memory and disk usage are also often bottlenecked by the large databases.However, in most real-world applications exact search, O(dN ), is replaced with an approximate nearest neighbor search (ANNS) method like HNSW [62], O(d log(N )), with minimal accuracy drop at the cost of additional memory overhead. The goal of image retrieval is to find images that belong to the same class as the query using representations obtained from a pretrained model.In this section, we compare retrieval performance using mean Average Precision @ 10 (mAP@10) which comprehensively captures the setup of relevant image retrieval at scale.We measure the cost per query using exact search in MFLOPs.All embeddings are unit normalized and retrieved using the L2 distance metric.Lastly, we report 8 1 6 3 2 6 4 1 2 8 2 5 6 5 1 2 1 0 2 4 2 0 4 8 Representation Size 40 45 50 55 60 65 mAP@10 (%) MRL MRL-E FF SVD Slim.Net Rand.FS an extensive set of metrics spanning mAP@k and P@k for k = {10, 25, 50, 100} and real-world wall-clock times for exact search and HNSW.See Appendices E and F for more details. Figure 7 compares the mAP@10 performance of ResNet50 representations on ImageNet-1K across dimensionalities for MRL, MRL-E, FF, slimmable networks along with post-hoc compression of vectors using SVD and random feature selection.Matryoshka Representations are often the most accurate while being up to 3% better than the FF baselines.Similar to classification, post-hoc compression and slimmable network baselines suffer from significant drop-off in retrieval mAP@10 with ≤ 256 dimensions.Appendix E discusses the mAP@10 of the same models on ImageNet-4K. MRL models are capable of performing accurate retrieval at various granularities without the additional expense of multiple model forward passes for the web-scale databases.FF models also generate independent databases which become prohibitively expense to store and switch in between.Matryoshka Representations enable adaptive retrieval (AR) which alleviates the need to use full-capacity representations, d = 2048, for all data and downstream tasks.Lastly, all the vector compression techniques [60,45] used as part of the ANNS pipelines are complimentary to Matryoshka Representations and can further improve the efficiency-vs-accuracy trade-off.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+    },
+    {
+      "id": "4dcaa886-ca62-52b4-8fec-c80bd971420c",
+      "score": 0.25,
+      "chunk_id": "1603.09320::s000::abstract::c000",
+      "document_id": "1603.09320",
+      "section_title": "Abstract",
+      "section_index": 0,
+      "chunk_index": 0,
+      "token_count": 273,
+      "overlap_prev_tokens": 0,
+      "text": "We present a new approach for the approximate K-nearest neighbor search based on navigable small world graphs with controllable hierarchy (Hierarchical NSW, HNSW).The proposed solution is fully graph-based, without any need for additional search structures, which are typically used at the coarse search stage of the most proximity graph techniques.Hierarchical NSW incrementally builds a multi-layer structure consisting from hierarchical set of proximity graphs (layers) for nested subsets of the stored elements.The maximum layer in which an element is present is selected randomly with an exponentially decaying probability distribution.This allows producing graphs similar to the previously studied Navigable Small World (NSW) structures while additionally having the links separated by their characteristic distance scales.Starting search from the upper layer together with utilizing the scale separation boosts the performance compared to NSW and allows a logarithmic complexity scaling.Additional employment of a heuristic for selecting proximity graph neighbors significantly increases performance at high recall and in case of highly clustered data.Performance evaluation has demonstrated that the proposed general metric space search index is able to strongly outperform previous opensource state-of-the-art vector-only approaches.Similarity of the algorithm to the skip list structure allows straightforward balanced distributed implementation.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+    },
+    {
+      "id": "57f2d0fc-c2d1-5398-a2dc-3537cb8aff67",
+      "score": 0.25,
+      "chunk_id": "2112.01488::s016::efficiency::c000",
+      "document_id": "2112.01488",
+      "section_title": "Efficiency",
+      "section_index": 16,
+      "chunk_index": 0,
+      "token_count": 305,
+      "overlap_prev_tokens": 0,
+      "text": "ColBERTv2's residual compression approach significantly reduces index sizes compared to vanilla ColBERT.Whereas ColBERT requires 154 GiB to store the index for MS MARCO, ColBERTv2 only requires 16 GiB or 25 GiB when compressing embeddings to 1 or 2 bit(s) per dimension, respectively, resulting in compression ratios of 6-10×.This storage figure includes 4.5 GiB for storing the inverted list. This matches the storage for a typical singlevector model on MS MARCO, with 4-byte lossless floating-point storage for one 768-dimensional vector for each of the 9M passages amounting to a little over 25 GiBs.In practice, the storage for a singlevector model could be even larger when using a nearest-neighbor index like HNSW for fast search.Conversely, single-vector representations could be themselves compressed very aggressively (Zhan et al., 2021a(Zhan et al., , 2022)), though often exacerbating the loss in quality relative to late interaction methods like ColBERTv2. We discuss the impact of our compression method on search quality in Appendix B and present query latency results on the order of 50-250 milliseconds per query in Appendix C.",
+      "corpus_version": "3d64f850b4d79f430ca2fd66766f5060a01d133a7b58e890622d31328747097c"
+    }
+  ],
+  "cost": {
+    "text_retrieval_ms": 78980.756,
+    "text_candidates": 9,
+    "generation_provider": "local",
+    "generation_model": "Qwen/Qwen3-VL-2B-Instruct",
+    "generation_ms": 85487.014,
+    "generation_provider_fallbacks": [],
+    "generation_input_token_ids": 8187,
+    "generation_output_tokens": null,
+    "generation_image_count": 0,
+    "generation_peak_gpu_memory_bytes": 4195290112,
+    "total_ms": 201722.387,
+    "monetary_cost_usd": null,
+    "cost_note": "Generation is timed; dollar cost is not reported by this path."
+  },
+  "generation": {
+    "answer": "Increasing the efSearch parameter in Hierarchical NSW (HNSW) leads to a **trade-off between query latency and nearest-neighbor recall**, with the following key effects:\n\n- **Increasing efSearch** (from 1 to efConstruction) improves **nearest-neighbor recall**, particularly in **highly clustered data** and at **higher recall levels**. This is because the heuristic-based neighbor selection (alg. 4) is more effective in such cases, allowing the algorithm to maintain high recall by using the quality of the search controlled by efConstruction, which is set to a value large enough to achieve near-unity recall during construction .\n\n- **Higher efSearch** results in **increased query latency**, especially at the cost of **higher construction time** and **increased memory usage**. The trade-off is more pronounced in **low-dimensional data** and when the efConstruction parameter is increased beyond a certain threshold, where the performance gain in recall is offset by higher query latency [1603.09320::s007::influence-of-the-construction-parameters::c000].\n\n- The **optimal value of efConstruction** is typically set to **100** for good recall performance, and increasing it further leads to **minimal performance gains** but **increased construction time** [1603.09320::s007::influence-of-the-construction-parameters::c000].\n\n- The **efConstruction parameter** is crucial in balancing the **recall** and **query latency**. A higher efConstruction improves recall but increases the construction time and query latency, especially in high-dimensional or clustered data [1603.09320::s007::influence-of-the-construction-parameters::c000].\n\n- The **efSearch parameter** is used to control the **quality of the search** during the construction phase. When efSearch is increased from 1 to efConstruction, the algorithm uses a more **effective heuristic** for selecting neighbors, which improves recall, especially in **clustered data** [1603.09320::s007::influence-of-the-construction-parameters::c000].\n\n- The **efConstruction parameter** is **not** directly related to the efSearch parameter, but rather is used to **control the quality of the search** during the construction phase, and is set to a value large enough to achieve near-unity recall during construction [1603.0",
+    "citations": [
+      {
+        "evidence_index": 1,
+        "source_id": "1603.09320::s006::algorithm-description::c000",
+        "source": "1603.09320, section ALGORITHM DESCRIPTION",
+        "region_id": null,
+        "chunk_id": "1603.09320::s006::algorithm-description::c000"
+      },
+      {
+        "evidence_index": 2,
+        "source_id": "1603.09320::s007::influence-of-the-construction-parameters::c000",
+        "source": "1603.09320, section Influence of the construction parameters",
+        "region_id": null,
+        "chunk_id": "1603.09320::s007::influence-of-the-construction-parameters::c000"
+      },
+      {
+        "evidence_index": 3,
+        "source_id": "2205.13147::s010::adaptive-retrieval::c000",
+        "source": "2205.13147, section Adaptive Retrieval",
+        "region_id": null,
+        "chunk_id": "2205.13147::s010::adaptive-retrieval::c000"
+      },
+      {
+        "evidence_index": 4,
+        "source_id": "2004.13969::s002::related-work::c000",
+        "source": "2004.13969, section Related Work",
+        "region_id": null,
+        "chunk_id": "2004.13969::s002::related-work::c000"
+      },
+      {
+        "evidence_index": 5,
+        "source_id": "1603.09320::s007::influence-of-the-construction-parameters::c001",
+        "source": "1603.09320, section Influence of the construction parameters",
+        "region_id": null,
+        "chunk_id": "1603.09320::s007::influence-of-the-construction-parameters::c001"
+      },
+      {
+        "evidence_index": 6,
+        "source_id": "1603.09320::s001::introduction::c000",
+        "source": "1603.09320, section INTRODUCTION",
+        "region_id": null,
+        "chunk_id": "1603.09320::s001::introduction::c000"
+      },
+      {
+        "evidence_index": 7,
+        "source_id": "2205.13147::s009::retrieval::c000",
+        "source": "2205.13147, section Retrieval",
+        "region_id": null,
+        "chunk_id": "2205.13147::s009::retrieval::c000"
+      },
+      {
+        "evidence_index": 8,
+        "source_id": "1603.09320::s000::abstract::c000",
+        "source": "1603.09320, section Abstract",
+        "region_id": null,
+        "chunk_id": "1603.09320::s000::abstract::c000"
+      },
+      {
+        "evidence_index": 9,
+        "source_id": "2112.01488::s016::efficiency::c000",
+        "source": "2112.01488, section Efficiency",
+        "region_id": null,
+        "chunk_id": "2112.01488::s016::efficiency::c000"
+      }
+    ],
+    "generation_provider": "local",
+    "citation_validation": {
+      "valid": false,
+      "cited_source_ids": [
+        "1603.09320::s007::influence-of-the-construction-parameters::c000"
+      ],
+      "unknown_source_ids": [
+        "1603.09320::s005::algorithm-description::c000"
+      ],
+      "uncited_evidence_ids": [
+        "1603.09320::s000::abstract::c000",
+        "1603.09320::s001::introduction::c000",
+        "1603.09320::s006::algorithm-description::c000",
+        "1603.09320::s007::influence-of-the-construction-parameters::c001",
+        "2004.13969::s002::related-work::c000",
+        "2112.01488::s016::efficiency::c000",
+        "2205.13147::s009::retrieval::c000",
+        "2205.13147::s010::adaptive-retrieval::c000"
+      ]
+    },
+    "generation_model": "Qwen/Qwen3-VL-2B-Instruct",
+    "generation_ms": 85487.014,
+    "generation_provider_fallbacks": [],
+    "generation_input_token_ids": 8187,
+    "generation_output_tokens": null,
+    "generation_image_count": 0,
+    "generation_peak_gpu_memory_bytes": 4195290112
+  }
+}

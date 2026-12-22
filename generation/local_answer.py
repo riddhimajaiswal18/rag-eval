@@ -1,4 +1,4 @@
-"""Generate evidence-grounded answers using NVIDIA, Gemini, or local inference."""
+"""Generate evidence-grounded answers using OpenAI, NVIDIA, Gemini, or local inference."""
 from __future__ import annotations
 
 import base64
@@ -15,6 +15,7 @@ import httpx
 import json
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_LOCAL_MODEL = "Qwen/Qwen3-VL-2B-Instruct"
+DEFAULT_OPENAI_MODEL = "gpt-4o-mini"
 DEFAULT_NVIDIA_MODEL = "nvidia/nemotron-3.5-bolt-e4b"
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
 GENERATION_MAX_NEW_TOKENS = 550
@@ -81,14 +82,14 @@ OUTPUT FORMAT (mandatory JSON; no Markdown fences):
 {"claims":[{"claim":"One factual claim.","source_id":"exact evidence ID","exact_quote":"verbatim supporting text from that source"}],"answer":"Concise synthesis using only listed claims, with exact source IDs in brackets.","evidence_gap":null}
 Extract a short exact quote for every claim before synthesizing. The answer may contain no factual claim absent from claims. If evidence is insufficient, use an empty claims array and explain the gap in evidence_gap. For each claim cite one source whose quote directly supports it. Return valid JSON only."""
 class LocalAnswerer:
-    """Provider dispatcher; auto mode tries NVIDIA, Gemini, then local inference."""
+    """Provider dispatcher; auto mode cascades OpenAI -> NVIDIA -> Gemini -> local Qwen."""
 
     def __init__(self, model_name: str | None = None,
                  max_new_tokens: int = GENERATION_MAX_NEW_TOKENS,
                  provider: str | None = None):
         self.provider = (provider or os.getenv("GENERATION_PROVIDER", "auto")).lower()
-        if self.provider not in {"auto", "nvidia", "gemini", "local"}:
-            raise ValueError("GENERATION_PROVIDER must be auto, nvidia, gemini, or local")
+        if self.provider not in {"auto", "openai", "nvidia", "gemini", "local"}:
+            raise ValueError("GENERATION_PROVIDER must be auto, openai, nvidia, gemini, or local")
         self.model_name = model_name
         self.max_new_tokens = max_new_tokens
         self.local_model = None
@@ -195,6 +196,61 @@ class LocalAnswerer:
             return None
         path = (ROOT / str(crop_uri)).resolve()
         return path if path.is_file() else None
+
+    def _openai(self, prompt: str, evidence: list[dict[str, Any]],
+                on_token: Callable[[str], None] | None = None) -> tuple[str, str, int]:
+        key = os.getenv("OPENAI_API_KEY")
+        if not key:
+            raise RuntimeError("OPENAI_API_KEY is not configured")
+        model = self.model_name or os.getenv("OPENAI_GENERATION_MODEL", DEFAULT_OPENAI_MODEL)
+        content: list[dict[str, Any]] = [{"type": "text", "text": prompt}]
+        image_count = 0
+        for index, item in enumerate(evidence, start=1):
+            if not item.get("region_id") or image_count >= 3:
+                continue
+            path = self._image_path(item)
+            if path is None:
+                continue
+            mime_type = mimetypes.guess_type(path.name)[0] or "image/png"
+            b64 = base64.b64encode(path.read_bytes()).decode("ascii")
+            citation = f"{item.get('document_id', 'unknown')}, page {item.get('page_number', '?')}, {item.get('region_type', 'visual')}"
+            source_id = item.get("region_id", f"evidence-{index}")
+            content.append({"type": "text", "text": f"\nImage for [{source_id}] ({citation}); inspect this crop as evidence."})
+            content.append({"type": "image_url", "image_url": {"url": f"data:{mime_type};base64,{b64}"}})
+            image_count += 1
+        user_content: Any = content if image_count > 0 else prompt
+        request = {
+            "model": model,
+            "messages": [
+                {"role": "system", "content": SYSTEM_PROMPT},
+                {"role": "user", "content": user_content},
+            ],
+            "max_completion_tokens": self.max_new_tokens,
+            "temperature": 0,
+            "stream": on_token is not None,
+        }
+        url = os.getenv("OPENAI_API_BASE", "https://api.openai.com/v1").rstrip("/") + "/chat/completions"
+        headers = {"Authorization": f"Bearer {key}", "Content-Type": "application/json"}
+        if on_token is None:
+            response = httpx.post(url, headers=headers, json=request, timeout=120.0)
+            if response.is_error:
+                raise RuntimeError(f"OpenAI HTTP {response.status_code}: {response.text[:1200]}")
+            return response.json()["choices"][0]["message"]["content"].strip(), model, image_count
+        pieces = []
+        with httpx.stream("POST", url, headers=headers, json=request, timeout=120.0) as response:
+            if response.is_error:
+                raise RuntimeError(f"OpenAI HTTP {response.status_code}: {response.read().decode('utf-8', 'replace')[:1200]}")
+            for line in response.iter_lines():
+                if not line.startswith("data:"):
+                    continue
+                data = line[5:].strip()
+                if not data or data == "[DONE]":
+                    continue
+                delta = httpx.Response(200, content=data).json().get("choices", [{}])[0].get("delta", {}).get("content")
+                if delta:
+                    pieces.append(delta)
+                    on_token(delta)
+        return "".join(pieces).strip(), model, image_count
 
     def _nvidia(self, prompt: str, on_token: Callable[[str], None] | None = None) -> tuple[str, str]:
         key = os.getenv("NVIDIA_API_KEY")
@@ -414,21 +470,21 @@ class LocalAnswerer:
         if configured == "auto":
             providers = []
             has_visual_crop = any(item.get("region_id") and self._image_path(item) for item in evidence)
-            has_gemini = bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
+            has_openai = bool(os.getenv("OPENAI_API_KEY"))
             has_nvidia = bool(os.getenv("NVIDIA_API_KEY"))
-            # The configured NVIDIA default is text-only. Prefer a vision-capable
-            # provider when retrieved crops are available, and keep NVIDIA as fallback.
+            has_gemini = bool(os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY"))
+            # Default auto fallback order: OpenAI -> NVIDIA -> Gemini -> local Qwen.
+            # Because the default NVIDIA model is text-only, when local visual crops
+            # exist and OpenAI is unavailable/fails, prefer vision-capable Gemini before NVIDIA.
+            if has_openai:
+                providers.append("openai")
             if has_visual_crop and has_gemini:
                 providers.append("gemini")
             if has_nvidia:
                 providers.append("nvidia")
             if has_gemini and "gemini" not in providers:
                 providers.append("gemini")
-            # Local inference remains available explicitly. When cloud keys are
-            # configured, failed hosted requests should surface instead of
-            # silently consuming minutes on the local fallback model.
-            if not providers:
-                providers.append("local")
+            providers.append("local")
         else:
             providers = [configured]
             if configured == "nvidia" and (os.getenv("GEMINI_API_KEY") or os.getenv("GOOGLE_API_KEY")):
@@ -446,7 +502,9 @@ class LocalAnswerer:
             try:
                 input_tokens = None
                 peak_memory = None
-                if provider == "nvidia":
+                if provider == "openai":
+                    answer, model, image_count = self._openai(prompt, evidence)
+                elif provider == "nvidia":
                     answer, model = self._nvidia(prompt)
                     image_count = 0
                 elif provider == "gemini":

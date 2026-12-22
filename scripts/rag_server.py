@@ -15,7 +15,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 MAX_REQUEST_BYTES = 1_000_000
-SECRET_ENV_VARS = ("QDRANT_API_KEY", "NVIDIA_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY")
+SECRET_ENV_VARS = ("QDRANT_API_KEY", "OPENAI_API_KEY", "NVIDIA_API_KEY", "GEMINI_API_KEY", "GOOGLE_API_KEY")
 ALLOWED_FIELDS = {
     "query", "top_k", "text_top_k", "visual_top_k", "fused_top_k",
     "dense_candidate_limit", "bm25_candidate_limit", "decompose_query", "decomposition_model",

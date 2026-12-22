@@ -30,11 +30,11 @@ def main() -> None:
                         help="Split the question into subqueries, retrieve each, then fuse results (provider selected below).")
     parser.add_argument("--decomposition-model",
                         help="Override the selected provider's decomposition model.")
-    parser.add_argument("--decomposition-provider", choices=("auto", "nvidia", "local"),
-                        help="Defaults to DECOMPOSITION_PROVIDER or auto (NVIDIA when keyed, otherwise cached local Qwen).")
-    parser.add_argument("--answer-model", help="Defaults to GENERATION_MODEL or Qwen/Qwen3-VL-2B-Instruct")
-    parser.add_argument("--answer-provider", choices=("auto", "nvidia", "gemini", "local"),
-                        help="Defaults to GENERATION_PROVIDER or auto (Gemini first for visual crops, otherwise NVIDIA first).")
+    parser.add_argument("--decomposition-provider", choices=("auto", "openai", "nvidia", "gemini", "local"),
+                        help="Defaults to DECOMPOSITION_PROVIDER or auto (OpenAI -> NVIDIA -> Gemini -> cached local Qwen).")
+    parser.add_argument("--answer-model", help="Defaults to provider model env var or Qwen/Qwen3-VL-2B-Instruct for local")
+    parser.add_argument("--answer-provider", choices=("auto", "openai", "nvidia", "gemini", "local"),
+                        help="Defaults to GENERATION_PROVIDER or auto (OpenAI -> NVIDIA -> Gemini -> local Qwen; Gemini before NVIDIA for visual crops).")
     parser.add_argument("--server", help="Send this query to a running persistent server, e.g. http://127.0.0.1:8765.")
     parser.add_argument("--retrieval-report", type=Path,
                         help="Generate from saved ranked chunk IDs in a per-query evaluation report; skips Qdrant retrieval.")

@@ -28,7 +28,7 @@ flowchart LR
   PDF --> VR[ColQwen3 Visual Regions] --> VQ[Separate Qdrant Visual Index]
   RR --> EV[Retrieval Evaluation]
   VQ --> EV
-  RR --> GEN[Quote-Verified Cited Answer<br/>NVIDIA / Gemini / Local VLM]
+  RR --> GEN[Quote-Verified Cited Answer<br/>OpenAI / NVIDIA / Gemini / Local VLM]
   VQ -. visual crops .-> GEN
 ```
 
@@ -95,7 +95,7 @@ uv run python scripts/rag_query.py "Compare how Self-RAG and Corrective RAG addr
 uv run python evals/evaluate_golden_retrieval.py evals/datasets/golden_single_paper_v3.jsonl evals/datasets/golden_cross_paper_v3.jsonl --mode hybrid --k 30 --output evals/reports/golden_hybrid_v3.json
 ```
 
-For full CLI flags (`--decompose`, `--retrieval-report`, NVIDIA/Gemini/local providers), `start.ps1` automation options (`-WithVisual`, `-EvaluateOnly`), example questions (including recorded local latency), and focused visual evaluation commands, see **[CLI usage and workflows](docs/cli-and-workflows.md)**.
+For full CLI flags (`--decompose`, `--retrieval-report`, OpenAI/NVIDIA/Gemini/local providers), `start.ps1` automation options (`-WithVisual`, `-EvaluateOnly`), example questions (including recorded local latency), and focused visual evaluation commands, see **[CLI usage and workflows](docs/cli-and-workflows.md)**.
 
 ## Hardware note
 
@@ -105,9 +105,9 @@ Default embedding (`Qwen3-Embedding-8B`, 4-bit NF4) and local generation (`Qwen3
 
 - **Evaluation boundary:** Implemented evaluators measure retrieval evidence relevance (paper, chunk, and visual-region metrics) on verified v3 labels. Answer generation (`generation/local_answer.py`) requests structured JSON claims with exact evidence quotes, drops claims whose quotes do not match retrieved text after whitespace normalization, rebuilds the final answer by joining verified `claim [source_id]` items (discarding the LLM's free-form synthesis field), and strips unknown bracketed citation IDs. Because verification requires the full JSON response, `on_token` / SSE emits the complete checked answer in a single chunk after generation finishes rather than token-by-token. **End-to-end answer-quality and faithfulness evaluation is not yet validated**.
 - **Configuration & artifact scope:** `BAAI/bge-reranker-v2-m3` (2,048 tokens, fp16, batch size 1) is a memory-conscious default pending full-corpus reranker ablations; Qdrant currently stores unquantized `float32` vectors. Planned quantization sweeps will measure storage savings against candidate retrieval and post-cross-encoder ranking quality; reranking cannot recover candidates missed by quantized retrieval ([experiment 04](docs/experiments/04-qdrant-quantization.md)). Saved benchmark reports are run-specific artifacts tied to their dataset hashes and settings.
-- **Chunking strategies & roadmap:** Baseline chunks (`preprocessing/data/chunks/`, `1900`/`100`) are flat and section-aware. Selectable tag-aware recursive GROBID chunking (`preprocessing/chunking.py --strategy recursive_grobid`, `633`/`75`, parent `<head>` breadcrumbs, `MIN_CHUNK_TOKENS = 120` same-major-section merging, `<p>` → `<s>` / `<table>` → `<row>` recursive splitting, intra-`<div>`-only `<s>` overlap with `0` cross-section overlap, and `<back><div type="annex">` appendix recovery in `preprocessing/data/chunks_grobid_633_recursive/`, 2,519 chunks) is implemented at the preprocessing stage, with embedding/Qdrant retrieval comparison pending ([design decisions](docs/design-decisions.md#chunk-size-paradox-and-tag-aware-recursive-grobid-rationale)). Two-stage hierarchical parent-child indexing with coarse-to-fine retrieval remains planned ([roadmap](docs/roadmap-and-limitations.md)).
+- **Chunking strategies & roadmap:** Baseline chunks (`preprocessing/data/chunks/`, `1900`/`100`) are flat and section-aware. Selectable tag-aware recursive GROBID chunking (`preprocessing/chunking.py --strategy recursive_grobid`, `633`/`75`, parent `<head>` breadcrumbs, `MIN_CHUNK_TOKENS = 120` same-major-section merging, `<p>` → `<s>` / `<table>` → `<row>` recursive splitting, intra-`<div>`-only `<s>` overlap with `0` cross-section overlap, and `<back><div type="annex">` appendix recovery in `preprocessing/data/chunks_grobid_633_recursive/`, 2,519 chunks) is embedded, indexed (`qwen3_grobid_633_recursive`), and benchmarked on Verified Dev-44 (`n = 44`) for decomposed retrieval, Weighted RRF (`0.845` R@30 / `0.459` nDCG@10 at `40/20`), and blind decomposer-LLM quality ablations ([experiment 02](docs/experiments/02-hybrid-vs-dense.md), [design decisions](docs/design-decisions.md#chunk-size-paradox-and-tag-aware-recursive-grobid-rationale)), with **Held-Out Test-30** (`evals/datasets/heldout_test30_*_grobid633.jsonl`) prepared for locked out-of-sample validation. Two-stage hierarchical parent-child indexing with coarse-to-fine retrieval remains planned ([roadmap](docs/roadmap-and-limitations.md)).
 - **Planned next steps:**
-  1. Controlled full-corpus reranker (`BAAI/bge-reranker-v2-m3` vs. no-reranker) and chunking-strategy ablations under fixed settings.
+  1. Controlled full-corpus reranker (`BAAI/bge-reranker-v2-m3` vs. no-reranker), locked **Held-Out Test-30** validation, and search-space reduction from flat 100%-collection exact `k-NN` scans to tuned **Approximate Nearest Neighbor (`ANN` / HNSW)** graph traversal and **two-stage coarse-to-fine hierarchical parent → child search** ([roadmap and limitations](docs/roadmap-and-limitations.md)).
   2. Qdrant quantization comparison against the `float32` baseline with server-reported storage and steady-state latency ([experiment 04](docs/experiments/04-qdrant-quantization.md)).
   3. Validated answer-faithfulness / claim-grounding evaluation and corpus-aware text/visual routing ([roadmap and limitations](docs/roadmap-and-limitations.md)).
 

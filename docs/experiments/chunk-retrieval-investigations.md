@@ -105,6 +105,13 @@ Gold chunk IDs supplied after the run:
 
 The decomposed raw candidate union found `2002.08909::s009::injecting-inductive-biases-into-pre-training::c000`, `2004.04906::s000::abstract::c000`, `2004.04906::s001::introduction::c000`, and `2004.04906::s005::training::c000`. The decomposed fused top 15 retained the REALM `s009` chunk and DPR `s005` chunk. The original query found none of these seven IDs.
 
+**Why the original dense@20 query missed all 7 gold chunks (observed in `unsup_vs_sup_retrieval.json`):** The original combined comparison query strongly matched later papers whose retrieved chunks explicitly discuss **both supervised and unsupervised dense-retriever training** side by side:
+- **Contriever (`2112.09118`)** occupied 7 of the top 12 dense slots (ranks 1, 2, 3, 4, 6, 11, 12 — e.g., `abstract`, `introduction`, `baselines`, `method`, `results`, `multilingual-retrieval`, `discussion`), contrasting unsupervised dense retrievers (Contriever, ICT, REALM) against supervised dense retrievers trained on MS MARCO or NaturalQuestions (DPR, ANCE).
+- **Atlas (`2208.03299`)** occupied ranks 5, 15, and 18 (`training-objectives-for-the-retriever`, `retrieval-in-natural-language-processing`, `pretext-tasks`), explicitly contrasting supervised retrievers such as DPR against unsupervised MLM and language-model-signal retriever pre-training (REALM, ICT, Contriever).
+- **HyDE (`2212.10496`)** occupied ranks 8, 14, and 17 (`instructions-following-language-models`, `related-works`, `introduction`), explicitly contrasting supervised MS MARCO dense retrieval against unsupervised / zero-shot dense retrieval without relevance labels.
+
+Together, these comparison-heavy chunks crowded out the two primary source papers: REALM (`2002.08909`) did not appear in original dense@20 at all, and DPR (`2004.04906`) appeared only via secondary sections (`sample-efficiency` #7, `conclusion` #16, `a-distant-supervision` #20) rather than its core `abstract`, `introduction`, or `training` chunks. Splitting the query removed this crowding effect cleanly on the supervised subquery—pulling DPR's `introduction` (#6), `abstract` (#7), and `training` (#10) into dense top 10 (`3/3` DPR gold chunks)—whereas on the unsupervised MLM subquery, dense@20 was still dominated by Contriever, Atlas, and HyDE (`0/4` REALM gold chunks in dense@20; only non-gold `s006` at #14), and **BM25 #5** rescued REALM's `s009` gold chunk once `"masked-LM"` was spelled out as `"masked language modeling (MLM)"` without the competing supervised terms.
+
 **What was learned:** Decomposition recovered more gold chunks in the candidate union, but the top-15 fusion retained only two. Candidate coverage and the final context budget must both be tracked. The concern that extra low-precision context may distract a generator is a motivation for the budget, not a measured generation result.
 
 **Artifacts:**
@@ -326,3 +333,20 @@ Subqueries and expansion decisions are in the JSON spec. Decisions were phrased 
 Decomposition expanded raw candidate coverage for three of the four queries, substantially for `single_033` and `single_061`. At the fixed top-15 cutoff, it improved recall only for `single_061`; the other three tied. This indicates that query decomposition can expose complementary evidence to the candidate pool, while fusion does not always rank that evidence inside the limited context budget. The result supports adding decomposition as a retrieval-pipeline capability to improve candidate coverage, with top-K fusion and query selection still requiring evaluation. It is retrieval evidence only; no answer-generation benefit or faithfulness effect was measured.
 
 **Artifacts:** See Test 4 for the query definitions, gold-count details, limitations, runner, and per-query outputs. The current pre-reranker inspection output is a separate diagnostic run and should not be confused with this four-query comparison.
+
+## Candidate pool cost and indexing
+
+See [Candidate pool size and retrieval cost](candidate-pool-cost-and-indexing.md) for the four-query comparison, corpus percentages and proposed indexing experiments. The [chronological log](../../debugging/chunk_retrieval/README.md) records the documentation follow-up.
+## QC44 full-corpus comparison plan
+
+See the [comparison runner](../../evals/experiments/compare_full_corpus_qc44.py), [blind prompt](../../evals/experiments/qc44_blind_decomposition_prompt.md) and [chronological log](../../debugging/chunk_retrieval/README.md). Compare single-query 40/20 against full-corpus decomposed wRRF at alpha 0.65 and k 30. Results are pending.
+### Bounded LLM follow-up
+
+The [QC44 runner](../../evals/experiments/compare_full_corpus_qc44.py) supports `--bounded-llm` for dense@30/BM25@10 per subquery. See the [chronological log](../../debugging/chunk_retrieval/README.md) for the comparison protocol. Results are pending.
+### Cross-encoder follow-up
+
+The [QC44 runner](../../evals/experiments/compare_full_corpus_qc44.py) supports `--rerank-candidates` for a matched cross-encoder comparison. See the [chronological log](../../debugging/chunk_retrieval/README.md). Results are pending.
+
+## QC44 retrieval selection
+
+See [QC44 retrieval selection and results](qc44-retrieval-selection.md) for the locked configuration, measured comparison tables and remaining validation.
