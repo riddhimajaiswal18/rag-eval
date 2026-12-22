@@ -27,3 +27,11 @@
 8. Extend evaluation to generated answer quality and faithfulness only with suitable reviewed references and support labels.
 
 ColPali-family visual retrieval and FastEmbed ColBERT (`colbert-ir/colbertv2.0` in `<QDRANT_COLLECTION>_colbert` via `scripts/index_colbert.py`) are both implemented as optional experimental paths; ColBERT has no saved benchmark report under `evals/reports/` yet, so controlled ColBERT vs. dense/BM25/hybrid evaluation remains roadmap work.
+
+### Proposed judge-feedback loop
+
+Investigate a separate LLM judge for claim support, citation alignment,
+coverage and relevance, with bounded feedback to the generator. Keep the
+existing deterministic checks and measure quality, latency and cost on frozen
+evidence. The loop remains unimplemented. See the
+[experiment plan](experiments/answer-judge-feedback-plan.md).

@@ -79,3 +79,19 @@ See [design decisions](design-decisions.md) for rationale and [evaluation method
 ## Retrieval component roles
 
 The [retrieval component table](experiments/candidate-pool-cost-and-indexing.md#retrieval-and-reranking-components) distinguishes dense retrieval, BM25, weighted RRF and the optional BGE cross-encoder. The QC44 comparisons run without the cross-encoder measure fusion ranking only.
+
+### Local answer JSON recovery
+
+Local generation attempts up to three repairs after invalid structured output. If all attempts fail, complete claim objects from the JSON prefix may be retained when their source IDs and exact quotes match the retrieved evidence. These results are marked `partial_json` and may omit requested information. If no claims pass, the result is marked `invalid_json`. Quote matching does not establish that a claim follows semantically from the quote. The research-question runner retries `invalid_json` results on resume and preserves completed results.
+
+The research runner supports `--answer-provider nvidia-first`. It tries NVIDIA, then configured OpenAI and Gemini providers, then local Qwen. After switching to Qwen it stays local for the remaining questions. Each output records the provider, model, and attempt statuses. Failed or partial outputs retain the last raw model text when available. `--reuse-checkpoints` copies matching decomposition, retrieval, and reranking checkpoints into a new output directory without reusing answers.
+
+For text-only Qwen fallback in this mode, the runner labels evidence chunks and numbers their runtime text spans. Qwen returns a chunk label and span number with each claim. Python resolves these to the original chunk ID and verbatim span. This reduces copying in the generated JSON. The numbering is temporary and does not represent source-paper sentence IDs. A valid reference establishes text provenance, not semantic entailment. The output-token limit remains unchanged.
+
+NVIDIA Bolt requests set `chat_template_kwargs.enable_thinking` to false to reduce reasoning overhead. This setting may reduce latency and can affect answer quality. The runner records it in the experiment manifest. Service-side delays can still cause timeouts.
+
+The research runner also accepts `--answer-provider groq`. It uses Groq's chat completions endpoint with strict JSON schema and numbered text evidence references. Set `GROQ_API_KEY` and optionally `GROQ_GENERATION_MODEL` in the environment or `.env`. The default model is `openai/gpt-oss-120b`. Groq is opt-in and is not part of the automatic provider order. Free-plan token-rate limits may reject long prompts. The runner preserves the same retrieved chunks and records provider failures without silently shortening evidence.
+
+With `--groq-batch`, an HTTP 413 response splits the evidence list in half recursively until each request fits. All chunks are processed in order. A final request synthesizes claims using their verified source references. The output records batch membership and claims. If synthesis fails, the runner retains the batch claims and marks the result `partial_synthesis`. HTTP 429 responses are retried up to three times when the provider supplies a numeric `Retry-After` of at most 60 seconds. Batching adds calls and may take longer due to token-rate limits. It changes the generation procedure and should be recorded in comparisons.
+
+If Groq reports `json_validate_failed`, the runner retries in JSON-object mode, then plain-text mode. The application parses JSON and checks claim references against the retrieved text in every mode. GPT-OSS requests use low reasoning effort and hide reasoning in the response. Batch and synthesis records identify the response format used. Successful batches are checkpointed under `_checkpoints/groq_batches` and reused on resume when their inputs and configuration match.

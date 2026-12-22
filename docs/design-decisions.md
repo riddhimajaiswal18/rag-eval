@@ -50,7 +50,29 @@ Descriptive evaluation on the Verified Dev-44 subset (`n = 44` strictly audited 
 **Implementation vs. evaluation status:** All four behaviors above are implemented in `preprocessing/chunking.py --strategy recursive_grobid` (with canonical constants in `preprocessing/config.py`) and verified on all 64 cached TEI files in `preprocessing/data/chunks_grobid_633_recursive/` (2,519 chunks). Baseline `preprocessing/data/chunks/` (`1900`/`100`) remains the default for backward compatibility. The `chunks_grobid_633_recursive` corpus has been embedded (`preprocessing/data/embeddings/chunks_grobid_633_recursive/`), indexed into Qdrant (`qwen3_grobid_633_recursive`, corpus version `ec81753db989…`), blind-annotated for Verified Dev-44 (`91` gold chunks across `44` queries), and evaluated with both unreranked decomposed retrieval (`0.8182` Candidate Recall, `0.7765` macro R@30, `0.9565` single-paper R@30, `0.4115` nDCG@30; see [chunk-retrieval-investigations.md](experiments/chunk-retrieval-investigations.md#verified-dev-44-comparison--previous-chunking-versus-full-text-63375-and-recursive-grobid-63375)) and 2D Weighted RRF tuning (`0.449` nDCG@10 / `0.475` MRR@10 at `20/5`; `0.459` nDCG@10 / `0.845` R@30 at `40/20`; see [02-hybrid-vs-dense.md](experiments/02-hybrid-vs-dense.md) and [debugging/chunk_retrieval/README.md](../debugging/chunk_retrieval/README.md)). Cross-encoder reranking over these candidates and held-out full 398-query v3 benchmarking remain pending.
 
 Implementation details may evolve; preserve collection/version and cache compatibility when changing IDs, chunking, or embedding configuration.
+## Query decomposition
+
+### Query decomposition validation and repair
+
+The automated decomposer uses deterministic Python validation in [decomposed_retrieval_pipeline.py](../evals/experiments/decomposed_retrieval_pipeline.py). The validator checks the JSON structure, requires 2–3 nonempty subqueries, rejects duplicate strings and checks the required expansion fields. Python decides whether another generation attempt is needed.
+
+On a validation error, Python sends the error message and formatting instructions to the LLM on the next attempt. The loop allows up to three repair retries after the initial generation. If all attempts fail, it uses usable partial subqueries when available or falls back to the original query. The recorded validation status identifies these fallbacks.
+
+This is a **deterministic validation-and-repair loop**. It has a feedback cycle, but it does not implement ReAct's reasoning-and-action interaction or use an LLM judge. String checks cannot establish that subqueries are semantically independent or cover the original question well.
+
+The [locked held-out runner](../evals/experiments/evaluate_locked_heldout.py) accepts externally generated JSON. It validates IDs, subquery counts and duplicate strings in Python. Invalid input stops the run for correction. It cannot automatically send repair feedback to the external blind LLM.
+
 ## Current retrieval priorities
+
+### Context selection and abstention
+
+The current pipeline retains the locked BGE input of 30 candidates and returns up to 25 evidence chunks. Keep reranker scores for analysis. Automatic score-threshold abstention is excluded from the current configuration.
+
+The v3 golden datasets contain 397 answerable queries and one unanswerable query. This provides too little evidence to calibrate a reliable abstention threshold. A low cross-encoder score can reflect a retrieval failure even when the question is answerable. Revisit abstention with a representative set of answerable and unanswerable questions, measuring false abstentions and unsupported answers on separate validation data.
+
+Generation context size can be studied on development data under an explicit token budget. Smaller contexts may omit evidence needed for cross-paper questions. Preserve quote verification in generation and evaluate answer quality separately from retrieval recall. The repository does not yet have a validated end-to-end answer-quality evaluator.
+
+See [the threshold experiment](../evals/reports/reranker_threshold_elbow_qc44_grobid_633/summary.md) and [Held-Out Test-30 results](experiments/heldout-test30-results.md).
 
 We prioritize recall of relevant chunks before reranking to provide the answer generator with sufficient evidence for a correct answer. Weighted RRF combines dense and BM25 rankings, and a limited candidate set can reduce the number of expensive cross-encoder pairs. Recall@30 is the current primary QC44 selection metric. Answer correctness and faithfulness require separate evaluation.
 

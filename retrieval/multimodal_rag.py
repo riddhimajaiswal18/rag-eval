@@ -11,7 +11,7 @@ from typing import Any, Callable
 
 from generation.local_answer import LocalAnswerer
 from retrieval import qdrant_setup
-from retrieval.search import RERANKER_MODEL, Retriever, _load_reranker
+from retrieval.search import RERANKER_MODEL, RERANKER_MAX_LENGTH, Retriever, _load_reranker
 from retrieval.visual_search import VisualRetriever
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -26,7 +26,7 @@ def _release_text_models(retriever: Retriever) -> None:
                 retriever.encoder = None
     if _load_reranker.cache_info().currsize:
         try:
-            reranker = _load_reranker(RERANKER_MODEL)
+            reranker = _load_reranker(RERANKER_MODEL, RERANKER_MAX_LENGTH)
             if reranker.device.type == "cuda":
                 reranker.to("cpu")
         except Exception:

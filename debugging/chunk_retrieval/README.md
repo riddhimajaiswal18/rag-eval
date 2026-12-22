@@ -139,4 +139,12 @@ The [comparison runner](../../evals/experiments/compare_full_corpus_qc44.py) now
 
 ## QC44 retrieval selection
 
-The [selection and comparison tables](../../docs/experiments/qc44-retrieval-selection.md) record the locked original-plus-subqueries design and measured QC44 results for the earlier decomposed-only runs. The selected design uses dense@30, BM25@10, wRRF alpha 0.65/k 30, BGE input 30 and final output 25. Original-plus-subqueries remains unmeasured. The primary selection metric is macro Recall@25.
+The [selection and comparison tables](../../docs/experiments/qc44-retrieval-selection.md) record the locked original-plus-subqueries design and measured QC44 results for the earlier decomposed-only runs. The selected design uses dense@30, BM25@10, wRRF alpha 0.65/k 30, BGE input 30 and final output 25. Original-plus-subqueries was unmeasured on QC44. The primary selection metric is macro Recall@25.
+
+## Held-Out Test-30 runner prepared
+
+The [locked runner](../../evals/experiments/evaluate_locked_heldout.py) and [blind prompt](../../evals/experiments/heldout_test30_blind_prompt.md) are ready for one-shot evaluation. The pipeline includes the original question, dense@30/BM25@10 per query, wRRF 0.65/30, BGE input 30 and output 25. Prompt generation and CLI checks were completed. No held-out retrieval or scoring was run.
+
+## Held-Out Test-30 locked evaluation — completed
+
+The saved [summary](../../evals/reports/heldout_test30_locked/summary.json) reports macro Recall@25 of 80.39% for original-plus-subqueries, dense@30/BM25@10, wRRF 0.65/30 and BGE input 30/output 25. The result found 119/153 gold assignments. [Results and comparison tables](../../docs/experiments/heldout-test30-results.md) distinguish the held-out configuration from the decomposed-only QC44 runs. No matched held-out baseline was reported. Avoid tuning against these results.

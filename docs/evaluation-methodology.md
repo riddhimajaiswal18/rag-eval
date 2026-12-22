@@ -93,3 +93,10 @@ Constructing huge *human-verified, quote-checked* golden chunk datasets (or audi
 2. **Primary downstream metric first:** Pre-commit to the metric aligned with the downstream stage (`Recall@30` when feeding a cross-encoder reranker; `nDCG@10` / `MRR@10` when no reranker runs) instead of cherry-picking across cutoffs.
 3. **Frozen held-out validation:** Treat Verified Dev-44 as a development/tuning cohort. Before locking production defaults or distinguishing small (`1–2 pp`) effects, freeze hyperparameters and evaluate on a separate, untouched held-out query subset — specifically **Held-Out Test-30** (`evals/datasets/heldout_test30_single_grobid633.jsonl` and `evals/datasets/heldout_test30_cross_grobid633.jsonl`), a stratified `15` single-paper + `15` cross-paper sample drawn from the untouched `v3` pool and blind-audited against `chunks_grobid_633_recursive` (`evals/reports/heldout_test30_grobid633_chunk_audit.md`).
 4. **Robustness tie-breaker:** When two methods are statistically tied (`p >= 0.05`), prefer broad hyperparameter plateaus over sharp single-cell peaks and favor scale-invariant mechanisms (e.g., rank-only Weighted RRF over raw-score Min-Max normalization, which degrades under single-query BM25 score outliers).
+## Proposed answer evaluation and revision
+
+The [answer judge and feedback experiment](experiments/answer-judge-feedback-plan.md)
+describes a proposed comparison using frozen retrieved evidence, claim-level
+citation support, question coverage and relevance. Current quote checks
+establish text provenance. Semantic support and completeness still require
+review. The proposal includes independent review and human calibration.

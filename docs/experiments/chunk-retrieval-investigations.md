@@ -350,3 +350,7 @@ The [QC44 runner](../../evals/experiments/compare_full_corpus_qc44.py) supports 
 ## QC44 retrieval selection
 
 See [QC44 retrieval selection and results](qc44-retrieval-selection.md) for the locked configuration, measured comparison tables and remaining validation.
+
+## Held-Out Test-30 results
+
+See [Held-Out Test-30 retrieval results](heldout-test30-results.md) for the locked evaluation.

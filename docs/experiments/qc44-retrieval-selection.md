@@ -93,4 +93,8 @@ The full-corpus run is a diagnostic comparison. It uses all dense results per su
 
 At BGE input 30, the decomposed-only arm achieved 82.58% Recall@25 (69/91) and the single-query arm achieved 79.55% (66/91). Both achieved 84.66% Recall@30. Increasing BGE input to 40 lowered Recall@25 to 80.87% and 71.97% respectively. The LLM arm used more retrieval calls, while both arms reranked up to 30 pairs per question in the selected experiment.
 
-The proposed original-plus-subqueries configuration adds up to 40 raw hits per original question before deduplication. Measure its recall and latency on QC44. Lock the final specification before running Held-Out Test-30 once. No answer correctness or faithfulness was measured in these retrieval experiments. The answer generator's ability to use the evidence requires separate evaluation.
+The proposed original-plus-subqueries configuration adds up to 40 raw hits per original question before deduplication. Measure its recall and latency on QC44. The subsequent held-out run is reported in [Held-Out Test-30 retrieval results](heldout-test30-results.md). No answer correctness or faithfulness was measured in these retrieval experiments. The answer generator's ability to use the evidence requires separate evaluation.
+
+## Held-Out Test-30
+
+The separate [Held-Out Test-30 retrieval results](heldout-test30-results.md) page reports the locked evaluation.
