@@ -18,6 +18,17 @@ DATASETS = (
 )
 
 
+def union_candidate_ids(entries):
+    """Deduplicate dense/BM25 hits without using rank fusion."""
+    return sorted({
+        str(row[0])
+        for entry in entries
+        for modality in ("dense", "bm25")
+        for row in entry[modality]
+        if row[0]
+    })
+
+
 def fetch_bounded(items, output_dir, cache_file=None):
     """Fetch B2 at 40/20 and each LLM subquery at 30/10."""
     import hashlib
@@ -88,12 +99,16 @@ def main():
                         help="Reuse an existing raw_bounded_rankings.json without querying Qdrant")
     parser.add_argument("--rerank-candidates", type=int, default=0,
                         help="Cross-encoder rerank this many fused candidates per original question")
+    parser.add_argument("--bge-union", action="store_true",
+                        help="Also score the entire deduplicated dense/BM25 union with BGE, without wRRF")
     parser.add_argument("--output-dir", type=Path, default=DATA / "qc44_single_vs_full_corpus_wrrf")
     args = parser.parse_args()
     if args.retrieval_cache and not args.bounded_llm:
         parser.error("--retrieval-cache requires --bounded-llm")
     if args.rerank_candidates < 0:
         parser.error("--rerank-candidates must be nonnegative")
+    if args.bge_union and (not args.bounded_llm or not args.rerank_candidates):
+        parser.error("--bge-union requires --bounded-llm and positive --rerank-candidates")
     if args.decompositions_file:
         if args.provider or args.model:
             parser.error("Use either --decompositions-file or --provider and --model")
@@ -168,6 +183,10 @@ def main():
     llm_name = "llm_30_10" if args.bounded_llm else "llm_full_corpus"
     evaluations = {"single_40_20": [], llm_name: []}
     pre_rerank = {"single_40_20": [], llm_name: []}
+    union_sizes = {"single_40_20": [], llm_name: []}
+    if args.bge_union:
+        for name in union_sizes:
+            evaluations[name + "_bge_union"] = []
     if args.rerank_candidates:
         from retrieval import qdrant_setup
         from retrieval.search import rerank, RERANKER_MODEL
@@ -198,6 +217,21 @@ def main():
             scored = comparison.score_ranking_full_and_cutoffs(ranking, records[qid]["gold_chunk_ids"])
             scored["query_id"] = qid
             evaluations[name].append(scored)
+        if args.bge_union:
+            for name, entries in (("single_40_20", [data["original"]]),
+                                  (llm_name, data["subqueries"])):
+                ids = union_candidate_ids(entries)
+                union_sizes[name].append(len(ids))
+                candidates = [{"chunk_id": cid, "text": chunk_text[cid]} for cid in ids]
+                print(f"Reranking {qid} {name}_bge_union: {len(candidates)} pairs", flush=True)
+                ranked = rerank(records[qid]["query"], candidates)
+                # Match the final output cutoff of the wRRF → BGE arm.
+                ranking = [{"chunk_id": row["chunk_id"], "rank": rank}
+                           for rank, row in enumerate(ranked[:args.rerank_candidates], 1)]
+                scored = comparison.score_ranking_full_and_cutoffs(ranking, records[qid]["gold_chunk_ids"])
+                scored["query_id"] = qid
+                scored["bge_input_count"] = len(candidates)
+                evaluations[name + "_bge_union"].append(scored)
     summary = {name: comparison.macro_average(rows) for name, rows in evaluations.items()}
     result = {"corpus_version": fetched["corpus_version"], "config": config,
               "summary": summary, "per_query": evaluations}
@@ -206,6 +240,12 @@ def main():
                                "query": "original"}
         result["pre_rerank_summary"] = {name: comparison.macro_average(rows)
                                         for name, rows in pre_rerank.items()}
+    if args.bge_union:
+        result["bge_union"] = {
+            "selection": "deduplicated dense/BM25 union; no wRRF before BGE",
+            "output_k": args.rerank_candidates,
+            "mean_bge_input_count": {name: sum(sizes) / len(sizes) for name, sizes in union_sizes.items()},
+        }
     (args.output_dir / "summary.json").write_text(
         json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps(summary, indent=2), flush=True)

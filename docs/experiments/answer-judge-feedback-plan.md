@@ -40,6 +40,28 @@ The advertised window does not measure how accurately the model uses the
 evidence. Availability, rate limits, output budgets and effective provider
 limits also matter.
 
+### Generator model choice
+
+Answer quality can depend substantially on the generator model. Models can
+differ in scientific reasoning, instruction following, use of long contexts,
+selection of supporting passages and citation formatting. A large advertised
+context window makes it possible to submit more evidence together, but does not
+guarantee that the model will use the most relevant passages or distinguish
+similar papers. Model size alone does not establish which generator works best.
+
+The Nemotron run is a diagnostic example. We have not measured the size of the
+model-choice effect on this corpus. Compare candidate generators on the same
+questions and frozen reranked chunks, with equivalent instructions and output
+schemas. Record model and provider IDs, reasoning settings, actual input and
+output tokens, truncation, latency and cost. Check that each model receives
+the full evidence within its own token limits. Evaluate citation support,
+coverage and relevance using the same independent rubric.
+
+First compare generators without feedback. Then compare each selected
+generator with and without the judge-feedback loop. This separates the
+contribution of model choice from the effect of feedback. Prefer a separate
+judge model and check its judgments against human review.
+
 The proposed judge would assess whether claims answer the question and are
 supported by their cited passages. Feedback would guide the generator to
 remove irrelevant claims, correct citations and cover missing parts using

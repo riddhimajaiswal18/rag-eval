@@ -1,5 +1,7 @@
 # Chunk Retrieval Debugging Log
 
+The [later three-method comparison](query-decomposer-recomparison.md) records single-query, local Qwen and blind LLM results with BGE input 30, including the chart and JSON-retry limitations. Its entry is also linked from the [experiment log](../../debugging/chunk_retrieval/README.md).
+
 This folder tracks the query-decomposition and chunk-retrieval experiments (Tests 1–11) and the Verified Dev-44 633/75 comparison, why each was run, what was learned, and which test should follow. Newer December 2026 Verified Dev-44 cross-encoder reranking, Weighted RRF 2D grid tuning, and recursive GROBID 633/75 metric-audit entries are recorded in [`debugging/chunk_retrieval/README.md`](../../debugging/chunk_retrieval/README.md). The full ranked outputs remain in their established `evals/` paths; links below point to those source artifacts instead of keeping stale copies here.
 
 ## Verified Dev-44 comparison — previous chunking versus full-text 633/75 and recursive GROBID 633/75

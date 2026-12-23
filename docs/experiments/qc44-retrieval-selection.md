@@ -1,5 +1,9 @@
 # QC44 retrieval selection and results
 
+## Later comparison of local and blind decomposition
+
+The [three-method comparison](query-decomposer-recomparison.md) includes the chart and results for single-query 40/20, local Qwen 30/10 and external blind LLM 30/10. All use BGE input 30. Recall@30 measures coverage of those candidates and cannot show changes in their order after reranking. The chart therefore shows Recall@10, @15 and @20. The full table retains Recall@30.
+
 ## Locked configuration for the next evaluation
 
 1. Keep the original question and generate 2–3 blind subqueries using the fixed [QC44 decomposition specification](../../evals/experiments/qc44_blind_subqueries.json) for this development comparison.

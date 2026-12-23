@@ -2,6 +2,18 @@
 
 Chronological notes for December 2026 Verified Dev-44 reranking, Weighted RRF tuning, and recursive GROBID chunking experiments. Earlier query-decomposition and chunk-retrieval experiments (Tests 1–11, including the full 398-query runtime decomposition run) and the full Verified Dev-44 633/75 breakdown are recorded in [`docs/experiments/chunk-retrieval-investigations.md`](../../docs/experiments/chunk-retrieval-investigations.md). Each result is tied to its source questions, evidence labels, corpus version, retrieval settings, and full per-query artifacts.
 
+## Later three-method comparison on the 44 development questions
+
+The [comparison and chart](../../docs/experiments/query-decomposer-recomparison.md) link the [local Qwen run](../../evals/reports/recompare_qwen_local/summary.json), [blind LLM run](../../evals/reports/recompare_blind_llm/summary.json), exact [local subqueries](../../evals/reports/recompare_qwen_local/decompositions.json), [blind subqueries](../../evals/experiments/qc44_blind_subqueries.json), and [runner](../../evals/experiments/compare_full_corpus_qc44.py). The [single-paper](../../evals/reports/decomposed_retrieval_grobid_633_recursive_qc44_input/single_paper_qc44_grobid633.jsonl) and [cross-paper](../../evals/reports/decomposed_retrieval_grobid_633_recursive_qc44_input/cross_paper_qc44_grobid633.jsonl) inputs contain the original questions and gold IDs.
+
+On recursive GROBID 633/75, corpus version `ec81753db9890821291aef55a70914deeecd2e3317020c76a6a6462252db143a`, single-query dense@40/BM25@20 and decomposed-only dense@30/BM25@10 used wRRF 0.65/30 and BGE input 30 scored against the original query. The original was excluded from decomposed fusion. Macro Recall@30 was 84.66% (72/91 gold assignments) for single query, 75.57% (62/91) for local Qwen and 84.66% (72/91) for the blind LLM. The linked reports contain the retrieved gold IDs and per-query metrics. These questions were used for tuning.
+
+Blind decomposition ranked gold earlier at 10–20. Recall@30 measures coverage of the BGE input and is unchanged by reordering. The comparison does not retain retry metadata, so the impact of JSON repair failures on these results is unknown. Matched latency, cost and answer quality remain unmeasured.
+
+## Planned direct BGE comparison
+
+The [comparison runner](../../evals/experiments/compare_full_corpus_qc44.py) now offers `--bge-union` to score the deduplicated dense/BM25 union directly with BGE. It adds arms alongside wRRF → BGE using the same cached retrieval lists. BGE may score more pairs in the union arms. [Setup and command](../../docs/experiments/query-decomposer-recomparison.md). No live evaluation has been run for this option.
+
 ## 2026-12-15 — Cross-encoder rerank of decomposed Verified Dev-44 candidates
 
 **Question and motivation.** Does cross-encoder reranking improve the precision/recall trade-off at K=20, K=25, and K=30 after the earlier decomposed run had low precision at K=15? The saved per-subquery candidate lists were reused, so this pass measures ranking over that fixed candidate pool; it does not measure a new retrieval or decomposition run.
